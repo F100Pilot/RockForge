@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 14] — 2026-11-30
+
 ### Novidades
 
 - **Modo Simples para a aplicação toda.** Na barra de cima do projeto (e em **Definições →

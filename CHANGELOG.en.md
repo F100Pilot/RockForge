@@ -6,6 +6,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.12.0 beta 14] — 2026-11-30
+
 ### New
 
 - **Simple mode for the whole app.** In the project's top bar (and in **Settings → General →

@@ -1,35 +1,31 @@
 ### New
 
-- **Smooth a Songsterr video's bar times.** The bar times Songsterr keeps for a video are
-  marked by hand, and now and then one is out of place: the bar before comes out short, the next
-  one long, and that bar's notes arrive early or late. With **Smooth the video's bar times** on
-  (step 3 of a new project, or **Export → Build options**), a mark out of place between two
-  neighbours that agree with the tab's tempo moves to where the tab puts it. A real change of
-  tempo stays as it is, and the warnings say which bars moved. It is off by default.
-
-### Fixes
-
-- **A muted string's X stays inside its chord.** A tab stores a fret for every muted note,
-  often unrelated to the chord (in a 10 X 12 octave the X came on fret 5). The game draws the X
-  at that fret, outside the chord. A muted string in a chord now sits on the chord's lowest fret,
-  where the index finger mutes it. Rebuild the song to see it in game.
+- **Simple mode for the whole app.** In the project's top bar (and in **Settings → General →
+  Level of detail**) you choose **Simple** or **Advanced**. Simple shows only what it takes to
+  get a song into the game; Advanced shows every tool, as before. Someone new to RockForge
+  starts in Simple; someone who already used it stays in Advanced. Nothing is lost when you
+  switch.
+- **The next step, in the project's top bar.** Instead of the "Missing: …" chip, a button says
+  one thing to do next: sync with the recording, choose the tones (optional), add a cover
+  (optional) and install in the game. A click takes you there; the arrow shows the whole path
+  and lets you skip an optional step. The home page's cards show the same next step.
+- **A simpler home page.** Someone opening RockForge for the first time sees a welcome card with
+  two ways in: the example project with its tutorial, or a new project. Import project, Batch,
+  Example project, the coffee and the star moved into the **More** menu.
 
 ---
 
 ### Novidades
 
-- **Suavizar os tempos de um vídeo do Songsterr.** Os tempos de compasso que o Songsterr guarda
-  para um vídeo são marcados à mão, e às vezes um fica fora do sítio: o compasso anterior fica
-  curto, o seguinte comprido, e as notas desse compasso chegam cedo ou tarde. Com **Suavizar os
-  tempos do vídeo** ligado (no passo 3 do novo projeto, ou em **Exportar → Opções da
-  construção**), uma marca fora do sítio entre duas vizinhas que batem com o andamento da tab
-  passa para onde a tab a põe. Uma mudança de andamento verdadeira fica como está, e os avisos
-  dizem que compassos mudaram. Vem desligado.
-
-### Correções
-
-- **O X de uma corda abafada fica dentro do acorde.** A tab guarda um traste para cada nota
-  abafada, e muitas vezes não tem nada a ver com o acorde (numa oitava 10 X 12, o X vinha no
-  traste 5). O jogo desenha o X nesse traste, fora do acorde. Agora uma corda abafada num acorde
-  fica no traste mais baixo do acorde, onde o indicador a abafa. Reconstrói a música para o ver
-  no jogo.
+- **Modo Simples para a aplicação toda.** Na barra de cima do projeto (e em **Definições →
+  Geral → Nível de detalhe**) escolhes **Simples** ou **Avançado**. Simples mostra só o que é
+  preciso para levar uma música ao jogo; Avançado mostra todas as ferramentas, como até agora.
+  Quem começa a usar o RockForge começa em Simples; quem já o usava fica em Avançado. Nada se
+  perde ao mudar.
+- **O próximo passo, na barra do projeto.** Em vez da etiqueta "Falta: …", um botão diz uma
+  coisa a fazer a seguir: sincronizar com a gravação, escolher os tons (opcional), pôr uma capa
+  (opcional) e instalar no jogo. Um clique leva-te lá; a seta mostra o caminho todo e deixa
+  saltar um passo opcional. Os cartões da página inicial dizem o mesmo próximo passo.
+- **Página inicial mais simples.** Quem abre o RockForge pela primeira vez vê um cartão de
+  boas-vindas com duas entradas: o projeto de exemplo com o tutorial, ou um projeto novo.
+  Importar projeto, Lote, Projeto de exemplo, o café e a estrela passaram para o menu **Mais**.
