@@ -1956,3 +1956,43 @@ A fret-hand mute (X) in a chord carries a fret in the file (where the hand mutes
 - 2026-11-17 — Fixed: FIX-0415 (a736709)
 - 2026-11-26 — Verified: the reporter saw the dead notes grey on the neck (issue #30, 2026-11-18)
 - 2026-11-26 — Closed: issue #30 closed by the reporter
+
+## BUG-0418
+
+**With the A–B loop on, the notes just before B were never judged in "Tocar"**
+
+| | |
+|---|---|
+| Detected | 2026-12-10 |
+| Reported by | found while building "Subir a velocidade no trecho A–B" (2026-12-10) |
+| Found in | 0.12.0-beta.1 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+In practice mode a note is judged a little after its window closes (PRACTICE_JUDGE_DELAY_S, longer for a chord). When the A–B loop reached B and jumped back to A, the jump dropped the readings and moved the judging pointer, so the notes in roughly the last 0.2 s before B were never judged on any pass.
+
+**Steps to reproduce:** 
+
+1. mark an A–B passage whose last note sits less than ~0.2 s before B
+2. connect the guitar in "Tocar" and play the passage on a loop
+
+**Expected:** Every note of the passage judged on each pass.
+
+**Observed:** The last note(s) before B left without a mark on every pass.
+
+**Root cause:** The jump back to A ran before the notes near B had waited out their judging delay, and practiceResetPointer drops the readings on a jump.
+
+**Fixes:** [FIX-0417](../FIX_LOG.md#fix-0417) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-10 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-10 — Open: reported
+- 2026-12-10 — Triaged: a note within the judging delay of B is dropped by the jump
+- 2026-12-10 — In Progress: judge what is ready before the jump
+- 2026-12-10 — Fixed: FIX-0417 (8f9b363)

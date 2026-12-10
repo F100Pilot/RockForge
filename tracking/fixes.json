@@ -10504,6 +10504,30 @@
       "test_result": "passed",
       "regression_risk": "Low: only the fret of a muted string inside a chord changes; it was never a pitch the game scores. Not seen in game.",
       "validation": "confirmed by user"
+    },
+    {
+      "id": "FIX-0417",
+      "bugs": [
+        "BUG-0418"
+      ],
+      "date": "2026-12-10",
+      "author": "Claude (AI coding assistant) on the maintainer's request",
+      "root_cause": "The jump back to A ran before the notes near B had waited out their judging delay, and practiceResetPointer drops the readings on a jump.",
+      "solution": "When syncFrame finds the loop at B, every note whose window has closed is judged first with the readings there are (practiceJudgeReady(now, true)), then the loop jumps back.",
+      "components": [
+        "viewer"
+      ],
+      "commits": [
+        "8f9b363"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "Playwright on the example project with a fake guitar through the real judging: 7 of 7 notes judged per pass of a 1.8–4.0 s loop, the note at 3.8 s included (PT 1440 / EN 760 px)"
+      ],
+      "test_result": "pending",
+      "regression_risk": "Low: only the notes left when the loop jumps are judged sooner, with fewer readings after them (a chord with less of its spectrum).",
+      "validation": "manual"
     }
   ]
 }

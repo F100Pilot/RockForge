@@ -422,6 +422,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0414](#fix-0414) | BUG-0415 | 0.12.0-beta.11 | passed | automated |
 | [FIX-0415](#fix-0415) | BUG-0416 | 0.12.0-beta.12 | passed | confirmed by user |
 | [FIX-0416](#fix-0416) | BUG-0417 | 0.12.0-beta.13 | passed | confirmed by user |
+| [FIX-0417](#fix-0417) | BUG-0418 | unreleased | pending | manual |
 
 ## FIX-0001
 
@@ -9158,3 +9159,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | confirmed by user |
 | Regression risk | Low: only the fret of a muted string inside a chord changes; it was never a pitch the game scores. Not seen in game. |
+
+## FIX-0417
+
+**Bugs:** [BUG-0418](bugs/viewer.md#bug-0418)
+
+**Root cause:** The jump back to A ran before the notes near B had waited out their judging delay, and practiceResetPointer drops the readings on a jump.
+
+**Solution:** When syncFrame finds the loop at B, every note whose window has closed is judged first with the readings there are (practiceJudgeReady(now, true)), then the loop jumps back.
+
+| | |
+|---|---|
+| Date | 2026-12-10 |
+| By | Claude (AI coding assistant) on the maintainer's request |
+| Version | unreleased |
+| Commits | 8f9b363 |
+| Components | viewer |
+| Tests | — |
+| Manual checks | Playwright on the example project with a fake guitar through the real judging: 7 of 7 notes judged per pass of a 1.8–4.0 s loop, the note at 3.8 s included (PT 1440 / EN 760 px) |
+| Test result | _pending_ |
+| Validation | manual |
+| Regression risk | Low: only the notes left when the loop jumps are judged sooner, with fewer readings after them (a chord with less of its spectrum). |

@@ -27,7 +27,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 
 **Bugs fixed:** —
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -54,7 +56,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 
 - [BUG-0417](bugs/import.md#bug-0417) A muted string in a chord kept the tab's stored fret, so the game drew its X outside the chord
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -87,6 +91,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 **Known bugs it carried:** 
 
 - [BUG-0417](bugs/import.md#bug-0417) A muted string in a chord kept the tab's stored fret, so the game drew its X outside the chord (Low, now Closed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -114,6 +119,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 **Known bugs it carried:** 
 
 - [BUG-0416](bugs/viewer.md#bug-0416) A dead note in a chord lit the neck at its stored fret and gave its pitch to the chord's name (Low, now Closed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -142,6 +148,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0413](bugs/editor.md#bug-0413) Editing a note in the viewer dropped its tremolo, pinch harmonic and let ring (Medium, now Fixed)
 - [BUG-0414](bugs/editor.md#bug-0414) Moving a note in the note editor left the old note and put the new one at its time from before a sync correction (High, now Fixed)
 - [BUG-0415](bugs/import.md#bug-0415) A slide into a note turned the picked note before it into a slide the tab does not have (Medium, now Fixed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -175,6 +182,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0411](bugs/psarc.md#bug-0411) A chord with one dead string was muted whole in the native PSARC, and the score showed the dead string as a fret (High, now Closed)
 - [BUG-0412](bugs/import.md#bug-0412) Songsterr imports failed with "Songsterr refused (403): Access declined" (High, now Fixed)
 - [BUG-0413](bugs/editor.md#bug-0413) Editing a note in the viewer dropped its tremolo, pinch harmonic and let ring (Medium, now Fixed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -202,6 +210,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 **Known bugs it carried:** 
 
 - [BUG-0410](bugs/import.md#bug-0410) A Songsterr tab played at the bass's tempo because the other parts did not download (High, now Fixed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -266,7 +275,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0408](bugs/import.md#bug-0408) A Songsterr tab took the tempo map of its first charted part
 - [BUG-0409](bugs/import.md#bug-0409) A Songsterr tab's capo was ignored
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -334,6 +345,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0407](bugs/import.md#bug-0407) Palm mutes from a Songsterr tab were lost (Medium, now Fixed)
 - [BUG-0408](bugs/import.md#bug-0408) A Songsterr tab took the tempo map of its first charted part (Medium, now Fixed)
 - [BUG-0409](bugs/import.md#bug-0409) A Songsterr tab's capo was ignored (Medium, now Fixed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -362,7 +374,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0372](bugs/editor.md#bug-0372) A bend set in the note editor was not drawn, not heard and built as no bend
 - [BUG-0373](bugs/import.md#bug-0373) Songsterr refused every tab with a 403 that its browser did not get
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -392,6 +406,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0371](bugs/tones.md#bug-0371) The bass tones the tone detection proposed were always distortion-oriented, a clean bass included (Low, now Fixed)
 - [BUG-0372](bugs/editor.md#bug-0372) A bend set in the note editor was not drawn, not heard and built as no bend (Medium, now Fixed)
 - [BUG-0373](bugs/import.md#bug-0373) Songsterr refused every tab with a 403 that its browser did not get (High, now Fixed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -427,6 +442,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 **Known bugs it carried:** 
 
 - [BUG-0371](bugs/tones.md#bug-0371) The bass tones the tone detection proposed were always distortion-oriented, a clean bass included (Low, now Fixed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -468,6 +484,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0368](bugs/tones.md#bug-0368) The tone detection proposed guitar tones only, so a bass chart could be given a guitar amp from it (Medium, now Fixed)
 - [BUG-0369](bugs/import.md#bug-0369) A tab imported from Songsterr played some notes after dotted rests too early (Medium, now Fixed)
 - [BUG-0370](bugs/import.md#bug-0370) A Songsterr tab with repeats is imported with each repeated section played once, so the chart ends early (High, now Fixed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -511,6 +528,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0365](bugs/game.md#bug-0365) The game skipped the recording's intro when the chart's bar 1 starts long after the recording does (High, now Fixed)
 - [BUG-0366](bugs/import.md#bug-0366) A PDF's multi-bar rest written as one empty bar with 'x19' over it was read as one bar (Medium, now Fixed)
 - [BUG-0367](bugs/tones.md#bug-0367) The tone collection scan stopped at the first folder or file it could not open (PermissionError), leaving the list at the artists before it (Medium, now Fixed)
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar" (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
