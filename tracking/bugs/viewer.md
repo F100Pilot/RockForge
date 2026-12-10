@@ -1984,7 +1984,7 @@ In practice mode a note is judged a little after its window closes (PRACTICE_JUD
 
 **Root cause:** The jump back to A ran before the notes near B had waited out their judging delay, and practiceResetPointer drops the readings on a jump.
 
-**Fixes:** [FIX-0417](../FIX_LOG.md#fix-0417) (unreleased)
+**Fixes:** [FIX-0417](../FIX_LOG.md#fix-0417) (0.12.0-beta.15)
 
 **Verified:** _pending_ (by _pending_)
 

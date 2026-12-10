@@ -422,7 +422,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0414](#fix-0414) | BUG-0415 | 0.12.0-beta.11 | passed | automated |
 | [FIX-0415](#fix-0415) | BUG-0416 | 0.12.0-beta.12 | passed | confirmed by user |
 | [FIX-0416](#fix-0416) | BUG-0417 | 0.12.0-beta.13 | passed | confirmed by user |
-| [FIX-0417](#fix-0417) | BUG-0418 | unreleased | pending | manual |
+| [FIX-0417](#fix-0417) | BUG-0418 | 0.12.0-beta.15 | pending | manual |
 
 ## FIX-0001
 
@@ -9172,7 +9172,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-10 |
 | By | Claude (AI coding assistant) on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.15 |
 | Commits | 8f9b363 |
 | Components | viewer |
 | Tests | — |

@@ -427,4 +427,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0415](bugs/import.md#bug-0415) | A slide into a note turned the picked note before it into a slide the tab does not have | import | Medium | P2 | Fixed | 0.12.0-beta.10 | 0.12.0-beta.11 |
 | [BUG-0416](bugs/viewer.md#bug-0416) | A dead note in a chord lit the neck at its stored fret and gave its pitch to the chord's name | viewer | Low | P3 | Closed | 0.12.0-beta.11 | 0.12.0-beta.12 |
 | [BUG-0417](bugs/import.md#bug-0417) | A muted string in a chord kept the tab's stored fret, so the game drew its X outside the chord | import | Low | P3 | Closed | 0.12.0-beta.12 | 0.12.0-beta.13 |
-| [BUG-0418](bugs/viewer.md#bug-0418) | With the A–B loop on, the notes just before B were never judged in "Tocar" | viewer | Low | P3 | Fixed | 0.12.0-beta.1 | — |
+| [BUG-0418](bugs/viewer.md#bug-0418) | With the A–B loop on, the notes just before B were never judged in "Tocar" | viewer | Low | P3 | Fixed | 0.12.0-beta.1 | 0.12.0-beta.15 |

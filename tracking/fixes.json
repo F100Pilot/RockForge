@@ -10520,7 +10520,7 @@
       "commits": [
         "8f9b363"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.15",
       "tests": [],
       "manual_checks": [
         "Playwright on the example project with a fake guitar through the real judging: 7 of 7 notes judged per pass of a 1.8–4.0 s loop, the note at 3.8 s included (PT 1440 / EN 760 px)"

@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 15] — 2026-12-10
+
 ### Novidades
 
 - **Pista 3D com mais realismo, efeito a efeito.** Na barra da pista 3D há um menu novo,
@@ -36,6 +38,12 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
   que ficam no seu máximo), onde a música vai e, por cima, a frase e o nível em que toca. Clicar
   numa frase leva a música ao início dela, e na pista a linha de cada frase diz o nível em que
   toca e o máximo dela.
+
+### Correções
+
+- **Tocar com o trecho A–B: as notas mesmo antes do B ficavam sem avaliação.** Quando a música
+  voltava ao A, a nota (ou notas) nos últimos ~0,2 s antes do B nunca levava marca, em nenhuma
+  passagem. Agora é avaliada antes do salto.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

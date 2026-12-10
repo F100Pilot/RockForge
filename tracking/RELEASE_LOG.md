@@ -4,6 +4,36 @@
 
 Every version, newest first. What a version fixed and the bugs it still carried come from the bug and fix registers. Process: [docs/RELEASE_PROCESS.md](../docs/RELEASE_PROCESS.md).
 
+## 0.12.0-beta.15
+
+| | |
+|---|---|
+| Status | Beta |
+| Created | 2026-12-10 |
+| Published | _pending_ |
+| Commit | _pending_ |
+| Build | GitHub Actions release workflow |
+| Artifacts | — |
+| Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
+| Approved by | the maintainer (asked for the release) |
+
+**Goal:** New: graphics effects on the 3D highway, Play on the 3D highway with a streak, speeding up the A–B passage, the difficulty of each phrase under the .sng view. Fix: the notes just before B of an A–B loop were never judged
+
+**New:**
+
+- A more realistic 3D highway, one effect at a time
+- "Play" on the 3D highway too
+- Speed up the A–B passage
+- Difficulty of each phrase on the 3D highway
+
+**Bugs fixed:** 
+
+- [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar"
+
+**Known bugs it carried:** —
+
+**Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
+
 ## 0.12.0-beta.14
 
 | | |

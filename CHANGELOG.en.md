@@ -6,6 +6,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.12.0 beta 15] — 2026-12-10
+
 ### New
 
 - **A more realistic 3D highway, one effect at a time.** The 3D highway's bar has a new menu,
@@ -36,6 +38,12 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
   top), where the music is and, above it, the phrase and the level it plays at. Clicking a phrase
   takes the music to its start, and on the highway each phrase's line says the level it plays at
   and its top.
+
+### Fixes
+
+- **Play with the A–B passage: the notes just before B were never judged.** When the music went
+  back to A, the note (or notes) in the last ~0.2 s before B never got a mark, on any pass. They
+  are now judged before the jump.
 
 ## [0.12.0 beta 14] — 2026-11-30
 
