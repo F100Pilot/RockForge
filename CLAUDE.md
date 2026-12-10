@@ -7722,7 +7722,9 @@ in ways no test of the source sees. Only then: `RockForge-<v>-Setup.exe`,
 pre-release for a `-beta.N` tag, text `docs/RELEASE_NOTES.md` — **only what
 is new and the bugs fixed in that version, English then Portuguese, nothing
 else**: the user's rule for every bump, 2026-10-16). A manual run
-(workflow_dispatch) is a dry build whose files stay as artifacts. The tag must
+(workflow_dispatch) is a dry build whose files stay as artifacts — for ONE day
+(`retention-days: 1`, 2026-12-10: the 47 kept so far took 7.8 GB of Actions
+storage and were deleted; the release itself keeps the downloads). The tag must
 equal `installer.iss`'s version, and `tests/test_release_version.py` keeps
 `installer.iss` and `__version__` (both `0.10.0-beta.17`, SemVer; pyproject
 reads `__version__`) and both changelogs' `## [0.10.0 beta 17]` in step. Since

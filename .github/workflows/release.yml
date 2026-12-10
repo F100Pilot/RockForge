@@ -208,6 +208,9 @@ jobs:
         with:
           name: RockForge-${{ steps.version.outputs.version }}-windows
           path: release/
+          # The release keeps the downloads; this copy only has to outlive a
+          # dry run's look at it (~170 MB each, counted in the Actions storage).
+          retention-days: 1
 
       - name: Attach to the GitHub Release
         if: env.RELEASE_TAG != ''
