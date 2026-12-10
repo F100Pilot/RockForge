@@ -6,6 +6,10 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Novidades
+
+- **Quintinas e septinas em PDFs de tabs:** ao importar um PDF de um editor (MuseScore), as notas por baixo de um "5" ou "7" com parêntese recto passam a ter o ritmo exato (5 ou 7 no tempo de 4), como as tercinas; antes, o ritmo desse compasso era estimado.
+
 ## [0.12.0 beta 15] — 2026-12-10
 
 ### Novidades

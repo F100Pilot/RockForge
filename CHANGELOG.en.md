@@ -6,6 +6,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### New
+
+- **Quintuplets and septuplets in tab PDFs:** importing an editor's PDF (MuseScore), the notes under a bracketed "5" or "7" now get their exact rhythm (5 or 7 in the time of 4), like triplets; before, that bar's rhythm was estimated.
+
 ## [0.12.0 beta 15] — 2026-12-10
 
 ### New
