@@ -876,7 +876,7 @@
     },
     {
       "version": "0.12.0-beta.14",
-      "status": "Beta",
+      "status": "Superseded",
       "created": "2026-11-30",
       "published": "2026-11-30",
       "commit": "8d42fbdb32c983896e6cfeb18b368f393fc73361",
@@ -901,10 +901,12 @@
       "version": "0.12.0-beta.15",
       "status": "Beta",
       "created": "2026-12-10",
-      "published": "pending",
+      "published": "2026-12-10",
       "commit": "pending",
       "build": "GitHub Actions release workflow",
-      "artifacts": [],
+      "artifacts": [
+        "https://github.com/F100Pilot/RockForge/releases/tag/v0.12.0-beta.15"
+      ],
       "goal": "New: graphics effects on the 3D highway, Play on the 3D highway with a streak, speeding up the A–B passage, the difficulty of each phrase under the .sng view. Fix: the notes just before B of an A–B loop were never judged",
       "features": [
         "A more realistic 3D highway, one effect at a time",
