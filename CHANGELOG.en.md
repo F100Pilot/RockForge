@@ -20,6 +20,11 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
   They all start off — the highway looks as it always has — and the choice is remembered.
   **All** turns them on at once. On a slower computer, leave the glow and the stage off.
+- **"Play" on the 3D highway too.** With the guitar connected and the 3D highway open, each note
+  judged lights up on the strings, in the score's colours: a green ring right and in time, yellow
+  early or late (with the ms), red wrong (with the note heard), dashed red missed; on a chord, each
+  string gets its own. Top left, the **Streak** counts the notes right in a row, with the accuracy
+  and the best streak, and at 10, 25, 50 and 100 in a row a word appears.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

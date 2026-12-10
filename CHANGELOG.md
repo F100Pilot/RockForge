@@ -20,6 +20,11 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
   Vêm todos desligados — a pista fica como sempre foi — e a escolha fica guardada. **Todos**
   liga-os de uma vez. Num computador mais lento, deixa desligados o brilho e o palco.
+- **"Tocar" também na pista 3D.** Com a guitarra ligada e a pista 3D aberta, cada nota avaliada
+  acende-se nas cordas, nas cores da partitura: anel verde certa e a tempo, amarelo cedo ou tarde
+  (com os ms), vermelho errada (com a nota ouvida), vermelho tracejado falhada; num acorde, cada
+  corda leva a sua. Em cima, à esquerda, a **Sequência** conta as notas certas seguidas, com a
+  percentagem de acerto e a melhor sequência, e aos 10, 25, 50 e 100 seguidas aparece um aviso.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

@@ -2092,7 +2092,8 @@ const INFO = {
   },
   'practice': {
     title: T('Tocar com a guitarra (experimental)'),
-    body: T('<p>Liga a guitarra ao computador — o <b>Real Tone Cable</b> do Rocksmith, ou uma placa de som — escolhe-a na lista e carrega em <b>"Ligar a guitarra"</b> (o browser pede autorização para usar a entrada de áudio). Depois toca a pista com a música: cada nota é avaliada quando a reprodução passa por ela — <b>verde</b> certa e a tempo, <b>amarelo</b> certa mas cedo ou tarde (com os milissegundos), <b>vermelho</b> a nota errada (com a que se ouviu), <b>vermelho tracejado</b> falhada.</p><p><b>Acordes:</b> uma moldura à volta do acorde diz se foi a tempo (verde ou amarelo) ou errado (vermelho); só as cordas com problema levam marca — a vermelho a que estava noutro traste (com o traste que se ouviu), a tracejado a que não se ouviu. Num acorde de quatro cordas ou mais, falhar uma ainda conta como certo; um traste errado não. Uma corda que repete outra uma oitava abaixo não se distingue dela e conta como ouvida. Cada acorde precisa de ser palhetado.</p><p><b>Calibrar o atraso:</b> entre a música sair das colunas e o som da guitarra chegar à página passa algum tempo. Com a reprodução parada, carrega em "Calibrar o atraso" e toca uma corda solta em cada um dos 8 cliques; o atraso medido fica guardado neste browser (e podes acertá-lo à mão, em ms). Sem calibrar, as notas tendem a aparecer como tarde.</p><p><b>O que conta numa nota:</b> a nota certa (até 60 cêntimos de desafinação, ou uma oitava acima ou abaixo), de 120 ms antes a 150 ms depois do sítio dela. Uma nota igual à anterior precisa de ser tocada outra vez (um ataque); um hammer-on, pull-off ou tapping não. Um bend conta em qualquer ponto entre o traste e o alvo. As notas abafadas e os harmónicos ficam de fora e são contados à parte.</p><p>Conta o que está desenhado — correções de sincronização e edições de notas pendentes incluídas — e podes abrandar a música. "Ouvir a guitarra" manda o som da guitarra para as colunas, sem efeitos e com algum atraso. Nada sai do teu computador.</p>')
+    body: T('<p>Liga a guitarra ao computador — o <b>Real Tone Cable</b> do Rocksmith, ou uma placa de som — escolhe-a na lista e carrega em <b>"Ligar a guitarra"</b> (o browser pede autorização para usar a entrada de áudio). Depois toca a pista com a música: cada nota é avaliada quando a reprodução passa por ela — <b>verde</b> certa e a tempo, <b>amarelo</b> certa mas cedo ou tarde (com os milissegundos), <b>vermelho</b> a nota errada (com a que se ouviu), <b>vermelho tracejado</b> falhada.</p><p><b>Acordes:</b> uma moldura à volta do acorde diz se foi a tempo (verde ou amarelo) ou errado (vermelho); só as cordas com problema levam marca — a vermelho a que estava noutro traste (com o traste que se ouviu), a tracejado a que não se ouviu. Num acorde de quatro cordas ou mais, falhar uma ainda conta como certo; um traste errado não. Uma corda que repete outra uma oitava abaixo não se distingue dela e conta como ouvida. Cada acorde precisa de ser palhetado.</p><p><b>Calibrar o atraso:</b> entre a música sair das colunas e o som da guitarra chegar à página passa algum tempo. Com a reprodução parada, carrega em "Calibrar o atraso" e toca uma corda solta em cada um dos 8 cliques; o atraso medido fica guardado neste browser (e podes acertá-lo à mão, em ms). Sem calibrar, as notas tendem a aparecer como tarde.</p><p><b>O que conta numa nota:</b> a nota certa (até 60 cêntimos de desafinação, ou uma oitava acima ou abaixo), de 120 ms antes a 150 ms depois do sítio dela. Uma nota igual à anterior precisa de ser tocada outra vez (um ataque); um hammer-on, pull-off ou tapping não. Um bend conta em qualquer ponto entre o traste e o alvo. As notas abafadas e os harmónicos ficam de fora e são contados à parte.</p><p>Conta o que está desenhado — correções de sincronização e edições de notas pendentes incluídas — e podes abrandar a música. "Ouvir a guitarra" manda o som da guitarra para as colunas, sem efeitos e com algum atraso. Nada sai do teu computador.</p>') +
+      T('<p><b>Na Pista 3D:</b> com a pista aberta, cada nota avaliada acende-se também nas cordas, com as mesmas cores — um anel à volta da nota, com os milissegundos, a nota ouvida ou o traste ouvido por cima — e, em cima à esquerda, a <b>sequência</b> conta as notas certas seguidas (uma errada ou falhada volta a zero), com a percentagem de acerto e a melhor sequência. Aos 10, 25, 50 e 100 seguidas aparece um aviso.</p>')
   },
   'attacks': {
     title: T('Ataques da gravação'),
@@ -12753,6 +12754,7 @@ async function setHw3d(on) {
     hw3dApplyEffects();
     hw3dLastSong = null;
     if (arrangements.length) showArr(currentArr);
+    renderPracticeStats();  // the streak over the highway, when playing along
   } catch (err) {
     msg.textContent = err && err.message && err.message.includes('WebGL')
       ? err.message
@@ -12893,6 +12895,7 @@ function practiceOnFrames(batch, spectra, df) {
       : PracticeCore.judgeTarget(tg, fr, practice.used, practice.pitchLag);
     practiceResults.set(tg.key, r);
     practiceDrawMark(tg, r);
+    hw3dJudge(tg, r);
     judged = true;
   }
   if (judged) renderPracticeStats();
@@ -12960,6 +12963,71 @@ function practiceChordSvg(tg, r, ROW) {
   });
   return s;
 }
+// The same verdict on the 3D highway: a ring around each note on the strings, in the colours of
+// the score's marks, with the ms off (early/late), the note heard (wrong) or the fret heard on a
+// chord's string — the label of a chord's timing on its top note.
+function hw3dPracticeMarks(tg, r) {
+  const timing = res => {
+    if (res.result !== 'hit') return null;
+    const ms = Math.round(res.dt * 1000);
+    return Math.abs(res.dt) <= PRACTICE_GOOD_S ? { kind: 'good', label: '' } : { kind: 'off', label: `${ms > 0 ? '+' : ''}${ms}` };
+  };
+  if (!tg.chord) {
+    const hit = timing(r);
+    if (hit) return [{ string: tg.string, fret: tg.fret, ...hit }];
+    if (r.result === 'wrong') return [{ string: tg.string, fret: tg.fret, kind: 'bad', label: PracticeCore.midiName(r.heard) }];
+    return [{ string: tg.string, fret: tg.fret, kind: 'miss', label: '' }];
+  }
+  if (r.result === 'miss') return tg.notes.map(n => ({ string: n.string, fret: n.fret, kind: 'miss', label: '' }));
+  const ms = Math.round(r.dt * 1000);
+  const on = Math.abs(r.dt) <= PRACTICE_GOOD_S ? 'good' : 'off';
+  const top = Math.min(...tg.notes.map(n => n.string));
+  return tg.notes.map((n, i) => {
+    const st = r.notes[i] || { status: 'ok' };
+    if (st.status === 'wrong') {
+      const fret = n.fret + (st.heard - Math.round(n.midi));
+      return { string: n.string, fret: n.fret, kind: 'bad', label: fret >= 0 ? `${fret}?` : PracticeCore.midiName(st.heard) };
+    }
+    if (st.status === 'missing') return { string: n.string, fret: n.fret, kind: 'miss', label: '' };
+    // a string played right, in a chord that was not: right in time, the problem is on the others
+    return { string: n.string, fret: n.fret, kind: on, label: n.string === top && on === 'off' ? `${ms > 0 ? '+' : ''}${ms}` : '' };
+  });
+}
+function hw3dJudge(tg, r) {
+  if (!hw3dOn || !window.Highway3D || !window.Highway3D.ready) return;
+  window.Highway3D.judge({ t: tg.time, marks: hw3dPracticeMarks(tg, r) });
+}
+
+// Over the highway while playing along: the notes right in a row (the streak), how many are right,
+// and a word at 10, 25, 50, 100 and every 100 after.
+let hw3dStreakShown = 0;
+function renderHw3dHud(st) {
+  const hud = document.getElementById('hw3dHud');
+  if (!hud) return;
+  const show = hw3dOn && practiceOn && (!!practice || st.judged > 0);
+  hud.hidden = !show;
+  if (!show) { hw3dStreakShown = st.streak; return; }
+  const num = document.getElementById('hw3dStreak');
+  num.textContent = String(st.streak);
+  document.getElementById('hw3dHudPct').textContent = st.judged
+    ? T('Acerto: {pct}% · melhor sequência {best}', { pct: st.percent, best: st.best })
+    : T('Toca com a música: as notas certas seguidas contam aqui.');
+  const before = hw3dStreakShown;
+  hw3dStreakShown = st.streak;
+  const flash = cls => { num.classList.remove('up', 'broke'); void num.offsetWidth; num.classList.add(cls); };
+  if (st.streak > before) {
+    flash('up');
+    const crossed = [10, 25, 50, 100].find(m => before < m && st.streak >= m)
+      || (st.streak >= 200 && Math.floor(st.streak / 100) > Math.floor(before / 100) ? Math.floor(st.streak / 100) * 100 : 0);
+    if (crossed) {
+      const ms = document.getElementById('hw3dMilestone');
+      ms.textContent = T('{n} seguidas!', { n: crossed });
+      ms.hidden = false;
+      ms.classList.remove('go'); void ms.offsetWidth; ms.classList.add('go');
+    }
+  } else if (st.streak === 0 && before >= 5) flash('broke');
+}
+
 function practiceDrawMark(tg, r) {
   const g = document.getElementById('practiceMarks');
   if (g) g.insertAdjacentHTML('beforeend', practiceMarkSvg(tg, r, staffRow(arrangements[currentArr])));
@@ -12997,6 +13065,7 @@ function renderPracticeStats() {
   }
   if (skipped) parts.push(T('{n} notas abafadas ou harmónicos não avaliados', { n: skipped }));
   el.textContent = parts.join(' · ');
+  renderHw3dHud(st);
 }
 
 function renderPracticeLatency() {
@@ -13162,6 +13231,7 @@ function setPractice(on) {
   if (!on) practiceDisconnect();
   else { practiceListInputs().catch(() => {}); renderPracticeUi(); }
   if (arrangements.length) showArr(currentArr);
+  renderPracticeStats();  // the streak over the highway goes or comes with it
 }
 document.getElementById('showPractice').addEventListener('change', e => setPractice(e.target.checked));
 document.getElementById('practiceMic').addEventListener('click', () => { practiceConnect(); });

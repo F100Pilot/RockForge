@@ -354,6 +354,10 @@ They stay pending as before; Undo goes back to the built version.
   strings or more, missing one still counts as right; a wrong fret does not. A string that doubles
   another an octave lower cannot be told apart from it. Muted notes and harmonics are not judged.
   **Hear the guitar** sends the guitar's sound to the speakers (no effects, some delay).
+  With the **3D highway** open at the same time, each note judged also lights up on the strings,
+  in the same colours (a ring around the note, with the ms, the note or the fret heard above it),
+  and top left the **Streak** counts the notes right in a row — a wrong or missed one sets it back
+  to zero — with the accuracy and the best streak; at 10, 25, 50 and 100 in a row a word appears.
   Nothing leaves your computer.
 - **Audio bars** puts two lanes of bars above the score, on the same time axis: on top the
   recording, below the sound of the track's notes where they are drawn (pending corrections

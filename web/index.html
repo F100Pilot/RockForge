@@ -945,6 +945,20 @@ button.pv-loop-btn[aria-pressed="true"] { background:#2d2350; color:#e2d6ff; bor
 .hw3d-fx-body .check { display:flex; align-items:flex-start; gap:8px; color:#c9d1e3; }
 .hw3d-fx-body .check small { display:block; color:#8d97ad; font-size:11px; line-height:1.3; }
 .hw3d-fx-row { display:flex; gap:6px; }
+.hw3d-hud { position:absolute; top:8px; left:8px; display:grid; justify-items:start; max-width:min(260px, 45%); background:rgba(12,16,26,.78); border:1px solid rgba(150,170,210,.18); border-radius:10px; padding:6px 12px 8px; pointer-events:none; }
+.hw3d-hud-label { color:#8d97ad; font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+.hw3d-hud-streak { font:700 34px/1 "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; color:#eef2fb; font-variant-numeric:tabular-nums; }
+.hw3d-hud-streak.up { animation:hw3dUp .35s ease-out; }
+.hw3d-hud-streak.broke { animation:hw3dBroke .8s ease-out; }
+.hw3d-hud-pct { color:#c9d1e3; font-size:12px; line-height:1.3; margin-top:2px; }
+@keyframes hw3dUp { 0% { transform:scale(1.35); color:#3fdc8a; } 100% { transform:scale(1); color:#eef2fb; } }
+@keyframes hw3dBroke { 0%, 40% { color:#ff5a5f; } 100% { color:#eef2fb; } }
+.hw3d-milestone { position:absolute; left:50%; top:34%; transform:translate(-50%, -50%); margin:0; font:700 40px/1 "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; color:#3fdc8a; text-shadow:0 0 18px rgba(63,220,138,.6), 0 2px 0 #000; pointer-events:none; opacity:0; white-space:nowrap; }
+.hw3d-milestone.go { animation:hw3dMilestone 1.6s ease-out forwards; }
+@keyframes hw3dMilestone { 0% { opacity:0; transform:translate(-50%, -30%) scale(.8); } 15% { opacity:1; transform:translate(-50%, -50%) scale(1.06); } 70% { opacity:1; transform:translate(-50%, -55%) scale(1); } 100% { opacity:0; transform:translate(-50%, -75%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .hw3d-hud-streak.up, .hw3d-hud-streak.broke { animation:none; } .hw3d-milestone.go { animation:hw3dFadeOnly 1.6s linear forwards; } }
+@keyframes hw3dFadeOnly { 0%, 70% { opacity:1; } 100% { opacity:0; } }
+@media (max-width: 760px) { .hw3d-hud { top:auto; bottom:8px; } .hw3d-hud-streak { font-size:26px; } }
 .hw3d-msg { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:16px; text-align:center; color:#8d97ad; }
 #fretboardWrap { overflow-x:auto; background:#121318; border:1px solid #262831; border-radius:14px; text-align:center; }
 #fretboard .fb-cell { cursor:pointer; }
@@ -1430,6 +1444,13 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
               <button class="info-btn" type="button" data-info="highway-3d">ⓘ</button>
             </div>
             <p id="hw3dMsg" class="hw3d-msg" hidden></p>
+            <!-- "Tocar": the streak over the highway (renderHw3dHud) -->
+            <div id="hw3dHud" class="hw3d-hud" hidden>
+              <span class="hw3d-hud-label">Sequência</span>
+              <b id="hw3dStreak" class="hw3d-hud-streak">0</b>
+              <span id="hw3dHudPct" class="hw3d-hud-pct"></span>
+            </div>
+            <p id="hw3dMilestone" class="hw3d-milestone" hidden aria-live="polite"></p>
           </div>
           <!-- Practice mode: play along with the guitar plugged in (practice-core.js, practice-worklet.js) -->
           <div id="practiceWrap" class="practice" hidden>

@@ -99,6 +99,11 @@
   const TEAL = 0x3ddcc4;
   const BEND_Y = GAP / 2;
   const BEND_MAX = 3;
+  // "Tocar" (practice-core.js judges, app.js hands the verdicts over): a ring flashes around the
+  // note on the strings and its label (the ms off, the note heard) rises from it.
+  const JUDGE_COLORS = { good: "#3fdc8a", off: "#ffd479", bad: "#ff5a5f", miss: "#ff5a5f" };
+  const JUDGE_LIFE = 0.9; // seconds a verdict stays on the strings
+  const JUDGE_LATE = 2; // a verdict for a note further than this from the playhead is not drawn
 
   let stage = null; // renderer, scene, camera and everything static
   let song = null; // the current notes and their live meshes
@@ -353,6 +358,17 @@
         g.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       }),
+      // "Tocar": the ring around a note just judged — green in time, yellow early/late, red wrong,
+      // dashed red missed (the colours of the marks on the score).
+      judgeTex: cache((kind) => canvasTexture(256, 128, (ctx) => {
+        const color = JUDGE_COLORS[kind];
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = kind === "miss" ? 8 : 11;
+        if (kind === "miss") ctx.setLineDash([20, 12]);
+        ctx.beginPath(); ctx.roundRect(12, 12, 232, 104, 26); ctx.stroke();
+      })),
       // A gem: the note's rounded rectangle, solid, with a bevelled edge (w:h).
       gemGeo: cache((key) => {
         const [w, h] = key.split(":").map(Number);
@@ -657,7 +673,7 @@
       nutLabels: [], effects: [], cameraX: 2.5, anchorFirst: 1, anchorWidth: 4, stringCount: 6,
       window: { group: windowFrame, fill: windowFill, core: windowCore, halo: windowHalo, sides: windowSides, glow: 0, first: 1, width: 4 },
       swaps, composer: null, bloom: null, env: null, gemMats: null, scenery: null,
-      camVel: 0, kick: 0, clock: 0, gems: null,
+      camVel: 0, kick: 0, clock: 0, gems: null, judgements: [],
     };
     return built;
   }
@@ -1156,9 +1172,68 @@
     });
   }
 
+  // A verdict of "Tocar" on the strings: for each note judged a ring around it, in the colour of
+  // the verdict, growing and fading, and its label rising from it. Notes are where the highway
+  // strikes them (an open string: across the hand's window at that moment).
+  function judge(v) {
+    if (!song || lastNow === null || !Number.isFinite(v.t) || Math.abs(lastNow - v.t) > JUDGE_LATE) return;
+    const r = resources();
+    for (const m of v.marks || []) {
+      if (!(m.string >= 0 && m.string < stage.stringCount) || !JUDGE_COLORS[m.kind]) continue;
+      let x = fretX(m.fret), width = 1;
+      if (!(m.fret > 0)) {
+        const a = anchorAt(v.t) || { first: stage.anchorFirst, width: stage.anchorWidth };
+        width = a.width; x = a.first - 1 + a.width / 2;
+      }
+      const group = new THREE.Group();
+      const mats = [];
+      const ringMat = new THREE.MeshBasicMaterial({ map: r.judgeTex(m.kind), transparent: true, depthWrite: false });
+      mats.push(ringMat);
+      const ringMesh = new THREE.Mesh(r.square, ringMat);
+      ringMesh.scale.set(width + 0.3, 0.62, 1);
+      group.add(ringMesh);
+      let label = null;
+      if (m.label) {
+        // Its own texture (the ms differ note to note: a shared cache would grow without end).
+        const labelMat = new THREE.MeshBasicMaterial({ map: textTexture(String(m.label), JUDGE_COLORS[m.kind], { width: 512, size: 80 }), transparent: true, depthWrite: false });
+        mats.push(labelMat);
+        label = new THREE.Mesh(r.square, labelMat);
+        label.scale.set(2.2, 0.55, 1);
+        label.position.set(0, 0.5, 0.06);
+        group.add(label);
+      }
+      group.position.set(x, stringY(m.string), 0.14);
+      stage.scene.add(group);
+      stage.judgements.push({ group, ring: ringMesh, label, mats, age: 0, kind: m.kind, string: m.string, width });
+    }
+  }
+  function removeJudgement(j) {
+    stage.scene.remove(j.group);
+    if (j.label) j.mats[1].map.dispose();
+    for (const m of j.mats) m.dispose();
+  }
+  function updateJudgements(dt) {
+    const list = stage.judgements;
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      const j = list[i];
+      j.age += dt;
+      const k = Math.min(1, j.age / JUDGE_LIFE);
+      const grow = j.kind === "miss" ? 1 : 1 + 0.35 * Math.min(1, j.age / 0.25);
+      j.ring.scale.set((j.width + 0.3) * grow, 0.62 * grow, 1);
+      j.mats[0].opacity = j.age < 0.35 ? 1 : Math.max(0, 1 - (j.age - 0.35) / (JUDGE_LIFE - 0.35));
+      if (j.label) {
+        j.label.position.y = 0.5 + 0.6 * Math.sqrt(k);
+        j.mats[1].opacity = j.age < 0.5 ? 1 : Math.max(0, 1 - (j.age - 0.5) / (JUDGE_LIFE - 0.5));
+      }
+      if (j.age >= JUDGE_LIFE) { removeJudgement(j); list.splice(i, 1); }
+    }
+  }
+
   function clearEffects() {
     for (const e of stage.effects) removeEffect(e);
     stage.effects = [];
+    for (const j of stage.judgements) removeJudgement(j);
+    stage.judgements = [];
     for (const st of stage.strings) { st.amp = 0; st.bend = 0; st.bendTarget = 0; }
     stage.kick = 0;
     stage.window.glow = 0;
@@ -1551,6 +1626,7 @@
     stage.camera.position.set(px + flat * Math.sin(yaw), lookY + dist * Math.sin(pitch), PIVOT_Z + flat * Math.cos(yaw));
     stage.camera.lookAt(px, lookY, PIVOT_Z);
     updateEffects(dt, now);
+    updateJudgements(dt);
     updateScenery(dt, now);
     lightFrets(now);
     if (fx.bloom && stage.composer) stage.composer.render(dt);
@@ -1592,6 +1668,7 @@
         strings: stage.strings.map((st) => ({ amp: Math.round(st.amp * 1000) / 1000, bend: Math.round(st.bend * 1000) / 1000 })),
         window: { glow: stage.window.glow, first: stage.window.first, width: stage.window.width },
         bends: stage.effects.filter((e) => e.held.bend).map((e) => ({ string: e.string, rise: e.held.bend.dy / BEND_Y })),
+        judgements: stage.judgements.map((j) => ({ kind: j.kind, string: j.string, label: j.label ? true : false, age: Math.round(j.age * 1000) / 1000 })),
         rolls: [...song.live.values()].filter((o) => o.head).map((o) => ({ t: o.note.t, string: o.note.string, deg: o.head.rotation.z * 180 / Math.PI })),
       } : null;
     },
@@ -1601,6 +1678,12 @@
     setSong(data) {
       if (!stage) return;
       buildSong(data);
+    },
+    // "Tocar": a note or chord just judged. t in the display clock; marks: [{string, fret, kind:
+    // "good"|"off"|"bad"|"miss", label}] — one per note to mark.
+    judge(verdict) {
+      if (!stage || !raf) return;
+      judge(verdict);
     },
     get cameraDefault() { return { ...CAMERA_DEFAULT }; },
     get effectsDefault() { return { ...FX_DEFAULT }; },

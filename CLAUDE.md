@@ -3675,6 +3675,26 @@ mutation-checked); with Playwright on an invented chord chart (PT 1440 / EN 760 
 the planted fret error, missing string, unstrummed chord and 72 ms-late chord all read as planted,
 the rest green within 4 ms, no page errors. Not tried with a real (or distorted) guitar.
 
+**On the 3D highway too** ("Avança com o 2", 2026-12-10). Each verdict `practiceOnFrames` makes also
+goes to `hw3dJudge` → `Highway3D.judge({t, marks})`: `hw3dPracticeMarks` turns it into one mark per
+note (`kind` good/off/bad/miss in the score's colours, `label` the ms off, the note heard, or "N?"
+for a chord string's fret heard; a chord's timing label on its top note; a string played right in
+a wrong chord keeps its timing colour, only the strings with a problem are red). The highway draws
+each as a ring around the note on its string (`judgeTex`, an open string across the hand window)
+that grows and fades over `JUDGE_LIFE` (0.9 s), its label rising (its own texture, disposed with
+it — a shared cache keyed by ms would grow without end); a verdict further than `JUDGE_LATE` (2 s)
+from the playhead is not drawn, and a jump clears them with the other effects. Over the highway,
+`#hw3dHud` (`renderHw3dHud`, from `renderPracticeStats`; shown with the highway, "Tocar" on and a
+guitar connected or results) gives the streak (`practiceStats.streak`), accuracy and best streak,
+flashing green on a step up and red when a streak of 5+ breaks, and `#hw3dMilestone` says "N
+seguidas!" at 10, 25, 50, 100 and every 100 after (still under `prefers-reduced-motion`, only
+fading); under 760 px the HUD sits at the bottom. Browser-only; verified with Playwright under
+software WebGL on the example project (PT 1440 / EN 760 px) with a fake guitar feeding frames
+through the real `practiceOnFrames`/`judgeTarget`: rings green/yellow "+85"/dashed missed on the
+strings as the notes were judged, the streak counting to 25 with both words, a planted wrong chord
+drawn green/red "6?"/dashed, a seek clearing the rings, the HUD gone with "Tocar" off, no page
+errors. Not tried with a real guitar.
+
 ### The score's legend ("Legenda", `scoreLegendHtml`)
 
 "coloca legenda nestas opções todas e na deteção das batidas (bola laranja,

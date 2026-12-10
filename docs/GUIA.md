@@ -355,6 +355,10 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   cordas ou mais, falhar uma ainda conta como certo; um traste errado não. Uma corda que repete
   outra uma oitava abaixo não se distingue dela. As notas abafadas e os harmónicos não são avaliados.
   **Ouvir a guitarra** manda o som da guitarra para as colunas (sem efeitos, com algum atraso).
+  Com a **Pista 3D** aberta ao mesmo tempo, cada nota avaliada também se acende nas cordas, com as
+  mesmas cores (um anel à volta da nota, com os ms, a nota ou o traste ouvido por cima), e em cima,
+  à esquerda, a **Sequência** conta as notas certas seguidas — uma errada ou falhada volta a zero —
+  com a percentagem de acerto e a melhor sequência; aos 10, 25, 50 e 100 seguidas aparece um aviso.
   Nada sai do teu computador.
 - **Barras de áudio** põe duas faixas de barras por cima da partitura, no mesmo eixo do tempo:
   em cima a gravação, em baixo o som das notas da pista onde estão desenhadas (com as
