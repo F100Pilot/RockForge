@@ -3488,7 +3488,7 @@ real GPU from here.
 **"Gráficos": six looks, each switched on and off** ("Quero todas, mas com as opções de ligar e
 desligar", 2026-12-10, after a prototype the user saw: an artifact with each toggle and an FPS
 readout). `#hw3dFxBox` in the highway's bar, `data-hw3d-fx` checkboxes + Todos/Nenhum, remembered
-in `localStorage` `rf-hw3d-fx` (all on by default; "Nenhum" = the look from before), handed over by
+in `localStorage` `rf-hw3d-fx` (all OFF by default — the look from before; "Desligar", 2026-12-10), handed over by
 `Highway3D.setEffects` → `applyFx`:
 - **bloom**: an `EffectComposer` (RenderPass → `UnrealBloomPass` `BLOOM` 0.55/0.4/0.88 → OutputPass,
   which tone-maps as the plain render does), made the first time; outlines ×1.25 and trails 1.1 so
@@ -3524,8 +3524,8 @@ disabled with a title saying why. Guarded by
 `test_the_3d_highways_graphics_add_ons_are_served_with_the_import_map_they_need` (the import map
 before highway3d.js, every add-on and every file it imports served, nothing else); the rest is
 browser-only, verified with Playwright on the example project under software WebGL (PT 1440 /
-EN 760 px): all six on (composer, reflections and scenery present, strings vibrating while
-playing), "Nenhum" and one at a time, the choice kept after a reload, the menu scrolling inside
+EN 760 px): all off on a fresh browser, all six on (composer, reflections and scenery present,
+strings vibrating while playing), "Nenhum" and one at a time, the choice kept after a reload, the menu scrolling inside
 the panel, no horizontal scroll, no page errors. Frame rate on a real GPU is the user's to see.
 
 **It knows nothing about sync — it reads the score's own clock.** `hw3dRefresh`

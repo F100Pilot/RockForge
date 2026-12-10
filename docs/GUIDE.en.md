@@ -330,8 +330,8 @@ They stay pending as before; Undo goes back to the built version.
   **Graphics** switches six effects on or off, one by one: real glow, reflective materials (metal
   frets, wound low strings, wood with relief), vibrating strings (which the finger pulls on a
   bend), 3D gem notes with a shadow, a stage with lights that change each section, and a living
-  camera. They all start on; **None** brings back the look from before. On a slower computer,
-  turn off the glow and the stage first. In the highway's bar, **What goes
+  camera. They all start off (the usual look); **All** turns them on at once. On a slower
+  computer, leave the glow and the stage off: they ask the most of the graphics card. In the highway's bar, **What goes
   to the game (.sng)** swaps the score for what ended up in the built `.psarc`, at a difficulty
   **Level**: each phrase at that level, or at its own top when it does not reach it, with the
   `.sng`'s hand anchors and phrases. It shows the last build (pending edits only get there after

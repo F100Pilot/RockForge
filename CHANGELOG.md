@@ -18,8 +18,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
   - **palco e luzes**: projetores que mudam de cor a cada secção e piscam com as notas;
   - **câmara viva**: segue a mão com suavidade e aproxima-se um pouco nos acordes.
 
-  Vêm todos ligados, e a escolha fica guardada. **Nenhum** volta ao aspeto de antes. Num
-  computador mais lento, desliga primeiro o brilho e o palco.
+  Vêm todos desligados — a pista fica como sempre foi — e a escolha fica guardada. **Todos**
+  liga-os de uma vez. Num computador mais lento, deixa desligados o brilho e o palco.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

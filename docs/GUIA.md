@@ -330,8 +330,8 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   **Gráficos** liga ou desliga, um a um, seis efeitos: brilho real, materiais que refletem
   (trastes de metal, cordas graves enroladas, madeira com relevo), cordas que vibram (e que o dedo
   puxa num bend), notas em gema 3D com sombra, palco com luzes que mudam em cada secção, e câmara
-  viva. Vêm todos ligados; **Nenhum** volta ao aspeto de antes. Num computador mais lento, desliga
-  primeiro o brilho e o palco.
+  viva. Vêm todos desligados (o aspeto de sempre); **Todos** liga-os de uma vez. Num computador
+  mais lento, deixa desligados o brilho e o palco, os que mais pedem à placa gráfica.
   Na barra da pista, **O que vai para o jogo (.sng)** troca a partitura pelo que ficou no `.psarc`
   construído, com um **Nível** de dificuldade: cada frase nesse nível, ou no seu máximo quando não
   chega lá, com as âncoras da mão e as frases do `.sng`. Mostra a última construção (o pendente só

@@ -18,8 +18,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
   - **stage and lights**: lights that change colour each section and flash with the notes;
   - **living camera**: follows the hand smoothly and leans in a little on chords.
 
-  They all start on, and the choice is remembered. **None** brings back the look from before.
-  On a slower computer, turn off the glow and the stage first.
+  They all start off — the highway looks as it always has — and the choice is remembered.
+  **All** turns them on at once. On a slower computer, leave the glow and the stage off.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

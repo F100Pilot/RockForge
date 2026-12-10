@@ -114,14 +114,15 @@
   const PIVOT_Y = 2;
   const PIVOT_Z = -4;
   let options = { numbers: false, ...CAMERA_DEFAULT };
-  // "Gráficos": each look switched on and off on its own (app.js remembers the choice).
+  // "Gráficos": each look switched on and off on its own, all off to begin with (app.js remembers
+  // the choice).
   //   bloom      light that spreads around what glows (notes, strings, hits, the stage's lamps)
   //   materials  reflections: metal frets and tuners, wound low strings, wood with relief, pearl
   //   vibrate    a struck string vibrates from its fret to the end; a bend pulls it at the finger
   //   gems       notes as solid bevelled gems, with a soft shadow on the highway
   //   stage      a stage behind the highway: lights that change colour per section and flash
   //   camera     follows the hand on a spring, sways a little, leans in on a chord
-  const FX_DEFAULT = { bloom: true, materials: true, vibrate: true, gems: true, stage: true, camera: true };
+  const FX_DEFAULT = { bloom: false, materials: false, vibrate: false, gems: false, stage: false, camera: false };
   let fx = { ...FX_DEFAULT };
   const BG = 0x06080d;
   const ENV_INTENSITY = 0.32; // the reflections are a sheen: at 1 the room's light washes the colours out
