@@ -361,6 +361,9 @@ class TabNote:
     # (Rocksmith's linkNext): a legato slide, the next note held on. Only
     # meaningful once ``resolve_links`` has checked it — see there.
     link_next: bool = False
+    # The chord symbol the tab prints over this note's chord ("Am", "G/B"), "" when it
+    # has none: Rocksmith shows it instead of a name worked out from the pitches.
+    chord_name: str = ""
 
     def __post_init__(self) -> None:
         if not 0 <= self.string <= 5:

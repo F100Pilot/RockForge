@@ -14,9 +14,11 @@ what comes out is the chart as RockForge actually plays it.
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 
 from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, SongMetadata
+from rockforge.domain.chords import name_chord
 from rockforge.domain.music import (
     BASS_STANDARD_MIDI,
     STANDARD_E_MIDI,
@@ -124,6 +126,14 @@ def _note_from_el(el: ET.Element) -> TabNote:
     )
 
 
+def chord_template_names(root: ET.Element) -> dict[int, str]:
+    """The name of each chord template by its index (a chord's ``chordId``)."""
+    return {
+        i: el.get("chordName", "")
+        for i, el in enumerate(root.findall("chordTemplates/chordTemplate"))
+    }
+
+
 def read_arrangement_xml(path: Path, kind: ArrangementKind | None = None) -> Arrangement:
     """Rebuild an :class:`Arrangement` from a built Song2014 XML file."""
     root = ET.parse(path).getroot()
@@ -148,9 +158,20 @@ def read_arrangement_xml(path: Path, kind: ArrangementKind | None = None) -> Arr
         Beat(time=float(el.get("time", "0") or 0), measure=_int(el, "measure", -1))
         for el in root.findall("ebeats/ebeat")
     )
+    capo = int(root.findtext("capo", "0") or 0)  # the writer emits <capo>N</capo>
+    templates = chord_template_names(root)
     notes = [_note_from_el(el) for el in root.findall("levels/level/notes/note")]
     for chord in root.findall("levels/level/chords/chord"):
-        notes.extend(_note_from_el(el) for el in chord.findall("chordNote"))
+        members = [_note_from_el(el) for el in chord.findall("chordNote")]
+        # A chord symbol of the tab is written as the template's name: keep it on the
+        # notes when it is not the name the pitches would get anyway (so a note edited
+        # later is named again from what it plays).
+        printed = templates.get(_int(chord, "chordId", -1), "")
+        sounding = [midi[n.string] + (n.fret or capo) for n in members
+                    if Technique.FRET_MUTE not in n.techniques]
+        if printed and printed != (name_chord(sounding) or ""):
+            members = [replace(n, chord_name=printed) for n in members]
+        notes.extend(members)
     notes.sort(key=lambda n: (n.time, n.string))
 
     sections = [
@@ -188,5 +209,5 @@ def read_arrangement_xml(path: Path, kind: ArrangementKind | None = None) -> Arr
         ),
         notes=notes,
         sections=sections,
-        capo=int(root.findtext("capo", "0") or 0),  # the writer emits <capo>N</capo>
+        capo=capo,
     )

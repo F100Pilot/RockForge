@@ -1,8 +1,8 @@
 """Best-effort chord naming from a set of sounding pitches.
 
-RockForge does not carry authored chord names (the GP diagram names are dropped
-and the Song2014 ``chordName`` is written empty), so the tab viewer's chord
-labels are *derived* from the notes actually played. This is a heuristic:
+A chord the Guitar Pro file names (its chord symbol, read into
+``TabNote.chord_name``) keeps that name — :func:`chord_display`. The others are
+*derived* from the notes actually played. This is a heuristic:
 inversions, added tensions and ambiguous voicings are only partially recovered,
 and a voicing that matches no template returns ``None`` rather than inventing a
 name (the honesty principle — never label what we cannot identify).
@@ -181,6 +181,7 @@ def chord_display(
     """``(fingers, name)`` of a chord template — what the game shows on the
     chord. ``notes`` are the chord's notes (anything with ``string`` and
     ``left_hand``), read for the Guitar Pro file's own fingering; the name is
+    the chord symbol the tab prints (a note's ``chord_name``), else
     :func:`name_chord` of the sounding pitches, "" when it has none. A string
     played dead (fret-hand mute, the X of tab) sounds no pitch, so it is left
     out of the name — its fret only says where the hand mutes it (GitHub issue
@@ -196,7 +197,8 @@ def chord_display(
     # An open string under a capo sounds at the capo (it is held there, unfingered).
     pitches = [open_midi[s] + (f or capo) for s, f in enumerate(frets)
                if f >= 0 and s not in dead]
-    return group_fingering(frets, left), name_chord(pitches) or ""
+    printed = next((name for n in notes if (name := getattr(n, "chord_name", ""))), "")
+    return group_fingering(frets, left), printed or name_chord(pitches) or ""
 
 
 # Two identical chords further apart than this (from the end of one to the

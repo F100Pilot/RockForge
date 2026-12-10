@@ -14,7 +14,7 @@ from rockforge.domain.bar_edits import BarEdit, bar_edit_from_stage, source_bars
 from rockforge.domain.chords import name_chord
 from rockforge.domain.music import BASS_STANDARD_MIDI, STANDARD_E_MIDI
 from rockforge.infrastructure.db.models import Job, JobStatus
-from rockforge.infrastructure.rsxml.reader import note_flags, section_elements
+from rockforge.infrastructure.rsxml.reader import chord_template_names, note_flags, section_elements
 from rockforge.interfaces.api import app as api
 from rockforge.interfaces.api.schemas import (
     ArpeggioOut,
@@ -244,16 +244,19 @@ def get_arrangements(job_id: str) -> list[ArrangementOut]:
             )
 
         notes = [parse_note(el, False) for el in root.findall("levels/level/notes/note")]
-        # Chords: name each from the pitches its chordNotes actually sound
-        # (RockForge stores no authored chord name). pitch = standard open-string
-        # MIDI + this arrangement's tuning offset + fret.
+        # Chords: the name the chart gives each (its template's: the tab's chord
+        # symbol when it printed one), else one worked out from the pitches its
+        # chordNotes sound. pitch = standard open-string MIDI + this arrangement's
+        # tuning offset + fret.
+        template_names = chord_template_names(root)
         chord_notes: list[ArrangementNoteOut] = []
         for chord_el in root.findall("levels/level/chords/chord"):
             members = [parse_note(el, True) for el in chord_el.findall("chordNote")]
             # A dead string (X) sounds no pitch: it is not part of the name.
             pitches = [open_midi[m.string] + offsets[m.string] + m.fret
                        for m in members if "mute" not in m.techniques]
-            cname = name_chord(pitches)
+            chord_id = int(chord_el.get("chordId", "-1") or -1)
+            cname = template_names.get(chord_id) or name_chord(pitches)
             for m in members:
                 m.chord_name = cname
             chord_notes.extend(members)

@@ -711,6 +711,7 @@ def parse_gpif_track(
     beats = {b.attrib["id"]: b for b in (root.find("Beats") or [])}
     notes_map = {n.attrib["id"]: n for n in (root.find("Notes") or [])}
     rhythms = {r.attrib["id"]: r for r in (root.find("Rhythms") or [])}
+    chord_names = _chord_names(track)
 
     written_bars = list(root.find("MasterBars") or [])
     written_durations = _master_bar_durations(written_bars)
@@ -817,7 +818,8 @@ def parse_gpif_track(
                 start = t(main)
                 sustain = max(0.0, t(tick + dur) - start)
                 dropped_out_of_range += _emit_beat_notes(
-                    beat, notes_map, tuning_midi, start, sustain, raw
+                    beat, notes_map, tuning_midi, start, sustain, raw,
+                    chord_name=chord_names.get(_text(beat.find("Chord")), ""),
                 )
                 tick += dur
 
@@ -1047,6 +1049,21 @@ def _left_fingering(note: ET.Element) -> int:
     return v if 0 <= v <= 4 else -1
 
 
+def _chord_names(track: ET.Element) -> dict[str, str]:
+    """The track's chord symbols by id (a beat's ``<Chord>`` names one): the items of
+    its ``DiagramCollection`` (``ChordCollection`` in older files), on the track or
+    its staves, as alphaTab reads them."""
+    names: dict[str, str] = {}
+    for prop in track.iter("Property"):
+        if prop.get("name") not in ("DiagramCollection", "ChordCollection"):
+            continue
+        for item in prop.iter("Item"):
+            name = (item.get("name") or "").strip()
+            if item.get("id") is not None and name:
+                names.setdefault(item.get("id", ""), name)
+    return names
+
+
 def _beat_pick_direction(beat: ET.Element) -> int:
     """0 = unspecified, 1 = down, 2 = up, from a GPIF beat's brush/pick stroke."""
     brush = beat.find("Brush")
@@ -1079,8 +1096,11 @@ def _emit_beat_notes(
     start: float,
     sustain: float,
     raw: list[tuple[TabNote, bool, bool, bool]],
+    *,
+    chord_name: str = "",
 ) -> int:
-    """Append this beat's notes to ``raw``; return how many were dropped for
+    """Append this beat's notes to ``raw`` (``chord_name``: the chord symbol over the
+    beat); return how many were dropped for
     being off the 24-fret neck / on a string beyond the tuning (so the caller
     can warn instead of silently swallowing them)."""
     note_ids = _text(beat.find("Notes"))
@@ -1201,6 +1221,7 @@ def _emit_beat_notes(
                     slide_in_from=slide_in,
                     trill_fret=trill_fret,
                     link_next=link_next,
+                    chord_name=chord_name,
                 ),
                 hopo_dest,
                 slide_to,

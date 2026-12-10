@@ -570,6 +570,8 @@ def parse_gp_track(
                         techs.add(Technique.FRET_MUTE)
                     left_hand = _finger_value(getattr(eff, "leftHandFinger", None))
                     pick_dir = _pick_direction(beat.effect)
+                    chord = beat.effect.chord
+                    chord_name = (chord.name or "").strip() if chord is not None else ""
                     # Only a SHIFT/legato slide (types 1/2) is a pitched slide to a
                     # landing fret (slideTo, filled from the next note). A slide-OUT
                     # (types 3/4) slides off into nowhere — an UNPITCHED slide with a
@@ -634,6 +636,7 @@ def parse_gp_track(
                                 link_next=any(
                                     int(sl.value) == _SLIDE_LEGATO for sl in eff.slides
                                 ),
+                                chord_name=chord_name,
                             ),
                             bool(eff.hammer),
                         )

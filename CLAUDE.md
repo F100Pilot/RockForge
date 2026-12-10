@@ -5431,9 +5431,15 @@ both songs' levels; single notes never start one). Now:
   then string, never a fifth finger (left unfingered instead). 79 of the 100
   fully fingered shapes in those two CDLC come out identical; the rest are
   single notes of an open chord and wide stretches where hand-made charts
-  disagree among themselves. **Name** = `name_chord` of the sounding pitches
-  ("" when it has none). Both in the SNG template and the XML's
-  `chordName`/`displayName`/`finger0..5`.
+  disagree among themselves. **Name** = the chord symbol of the GP file
+  (`TabNote.chord_name`: GP3-5 `beat.effect.chord.name`, GP7+ the track's
+  `DiagramCollection` item a beat's `<Chord>` names), else `name_chord` of the
+  sounding pitches ("" when it has none). Both in the SNG template and the XML's
+  `chordName`/`displayName`/`finger0..5`. Templates are per shape: the first
+  chord of a shape names it. `read_arrangement_xml` puts a template's name back
+  on its chord's notes only when it is not the name the pitches would get (so a
+  chord edited later is named again from what it plays), and the editor's chart
+  (`charts` router) shows the template's name.
 - **Hand shapes** (`hand_shape_spans`, shared by `sng._build_fingerprints` and
   the XML writer, so the two cannot disagree): one per run of consecutive
   identical chords (any other note, or more than `HAND_SHAPE_BREAK_S` = 1 s of
