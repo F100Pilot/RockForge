@@ -18,7 +18,6 @@ from dataclasses import replace
 from pathlib import Path
 
 from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, SongMetadata
-from rockforge.domain.chords import name_chord
 from rockforge.domain.music import (
     BASS_STANDARD_MIDI,
     STANDARD_E_MIDI,
@@ -158,19 +157,16 @@ def read_arrangement_xml(path: Path, kind: ArrangementKind | None = None) -> Arr
         Beat(time=float(el.get("time", "0") or 0), measure=_int(el, "measure", -1))
         for el in root.findall("ebeats/ebeat")
     )
-    capo = int(root.findtext("capo", "0") or 0)  # the writer emits <capo>N</capo>
     templates = chord_template_names(root)
     notes = [_note_from_el(el) for el in root.findall("levels/level/notes/note")]
     for chord in root.findall("levels/level/chords/chord"):
         members = [_note_from_el(el) for el in chord.findall("chordNote")]
-        # A chord symbol of the tab is written as the template's name: keep it on the
-        # notes when it is not the name the pitches would get anyway (so a note edited
-        # later is named again from what it plays).
-        printed = templates.get(_int(chord, "chordId", -1), "")
-        sounding = [midi[n.string] + (n.fret or capo) for n in members
-                    if Technique.FRET_MUTE not in n.techniques]
-        if printed and printed != (name_chord(sounding) or ""):
-            members = [replace(n, chord_name=printed) for n in members]
+        # The chord's name in the chart (its template's: the tab's chord symbol, or
+        # the one worked out from its notes) goes back on its notes, so a chart read
+        # back keeps it — in the SNG and in a Guitar Pro export.
+        name = templates.get(_int(chord, "chordId", -1), "")
+        if name:
+            members = [replace(n, chord_name=name) for n in members]
         notes.extend(members)
     notes.sort(key=lambda n: (n.time, n.string))
 
@@ -209,5 +205,5 @@ def read_arrangement_xml(path: Path, kind: ArrangementKind | None = None) -> Arr
         ),
         notes=notes,
         sections=sections,
-        capo=capo,
+        capo=int(root.findtext("capo", "0") or 0),  # the writer emits <capo>N</capo>
     )

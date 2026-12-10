@@ -1,7 +1,7 @@
 """Chord symbols of the Guitar Pro file ("Am", "G/B") are the names Rocksmith shows on the
 chords, instead of names worked out from the pitches; a chord without one keeps the
-worked-out name. They reach the arrangement XML, the SNG and the editor, and survive the
-XML being read back."""
+worked-out name. They reach the arrangement XML, the SNG and the editor, survive the XML
+being read back, and are written in the Guitar Pro export."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from rockforge.application.gp_pipeline import GenerateFromGpUseCase, GpJobSpec
 from rockforge.domain.arrangement import SongMetadata
 from rockforge.domain.chords import chord_display
 from rockforge.domain.music import STANDARD_E_MIDI, TabNote
+from rockforge.infrastructure.gpexport.arrangement_writer import write_arrangement_gp5
 from rockforge.infrastructure.gpimport.gpif_parser import _chord_names
 from rockforge.infrastructure.packaging.dlcbuilder import DlcBuilderPackager
 from rockforge.infrastructure.packaging.psarc.sng import from_arrangement, read_sng, write_sng
@@ -77,9 +78,16 @@ def test_printed_chord_names_reach_the_xml_the_sng_and_the_xml_read_back(tmp_pat
     arrangement = read_arrangement_xml(xml_path)
     printed = {n.chord_name for n in arrangement.notes if n.time == arrangement.notes[0].time}
     assert printed == {PRINTED}
-    assert {n.chord_name for n in arrangement.notes} == {PRINTED, ""}  # nothing invented for G
+    assert {n.chord_name for n in arrangement.notes} == {PRINTED, names[1]}
     sng = read_sng(write_sng(from_arrangement(arrangement)))
     assert [t.name for t in sng.chord_templates][:2] == names[:2]
+
+    # Exported to Guitar Pro: each chord's name over its beat, with its frets as the diagram.
+    report = write_arrangement_gp5(arrangement, tmp_path / "corrected.gp5", track_name="Rhythm")
+    assert report.notes_written == 8
+    beats = gp.parse(str(tmp_path / "corrected.gp5")).tracks[0].measures[0].voices[0].beats
+    chords = [(b.effect.chord.name, b.effect.chord.strings) for b in beats if b.effect.chord]
+    assert chords == [(PRINTED, [-1, 0, 2, 2, 0, -1]), (names[1], [-1, -1, 0, 0, 2, 3])]
 
 
 def test_the_printed_name_wins_over_the_worked_out_one() -> None:

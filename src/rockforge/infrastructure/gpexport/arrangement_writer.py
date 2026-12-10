@@ -250,6 +250,24 @@ def _fewer_bend_points(points: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return out
 
 
+def _chord(guitarpro: Any, name: str, gp_notes: list[Any], n_strings: int) -> Any:
+    """The chord's name over its beat, with its frets as the diagram (GP strings: 1 = the
+    highest), drawn from the nut unless the shape reaches past the 4th fret."""
+    frets = [-1] * n_strings
+    for gp_note in gp_notes:
+        if getattr(gp_note.type, "name", "") != "dead":  # a muted string: "x" in the diagram
+            frets[gp_note.string - 1] = gp_note.value
+    fretted = [f for f in frets if f > 0]
+    return guitarpro.Chord(
+        n_strings,
+        name=name[:21],
+        sharp="#" in name,
+        add=False,
+        firstFret=min(fretted) if fretted and max(fretted) > 4 else 1,
+        strings=frets,
+    )
+
+
 def write_arrangement_gp5(
     arrangement: Arrangement, dst: Path, *, track_name: str | None = None
 ) -> ExportedArrangement:
@@ -402,6 +420,9 @@ def write_arrangement_gp5(
                 beat.notes.append(gp_note)
                 report.notes_written += 1
             if beat.notes:
+                name = next((n.chord_name for n in group if n.chord_name), "")
+                if name:
+                    beat.effect.chord = _chord(guitarpro, name, beat.notes, n_strings)
                 voice.beats.append(beat)
                 # Anything the note's own figure could not cover becomes rests,
                 # so the next note still starts exactly on its tick.

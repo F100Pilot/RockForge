@@ -11,6 +11,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 - **Quintuplets and septuplets in tab PDFs:** importing an editor's PDF (MuseScore), the notes under a bracketed "5" or "7" now get their exact rhythm (5 or 7 in the time of 4), like triplets; before, that bar's rhythm was estimated.
 - **rit. / accel. in tab PDFs:** importing an editor's PDF, a "rit.", "rall." or "accel." above the tab now changes the tempo little by little, a step on each beat, to the tempo printed next (without one, to 75 % or 133 %); "a tempo" goes back to the one before. The chart follows that tempo.
 - **Guitar Pro chord names in the game:** a chord named in the Guitar Pro file ("Am", "G/B", "C#m7b5" — the symbol above the tab, also in converted PDFs) now has that name in Rocksmith and on the 3D highway, instead of a name worked out from its notes. Chords without one keep the worked-out name.
+- **Chord names in the Guitar Pro export:** the Guitar Pro file exported from an arrangement now has each chord's name over its beat, with a diagram of the frets played — the name the chord has in the game (the original file's, or the one worked out from its notes).
 
 ## [0.12.0 beta 15] — 2026-12-10
 

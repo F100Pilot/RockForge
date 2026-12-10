@@ -11,6 +11,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 - **Quintinas e septinas em PDFs de tabs:** ao importar um PDF de um editor (MuseScore), as notas por baixo de um "5" ou "7" com parêntese recto passam a ter o ritmo exato (5 ou 7 no tempo de 4), como as tercinas; antes, o ritmo desse compasso era estimado.
 - **rit. / accel. em PDFs de tabs:** ao importar um PDF de um editor, um "rit.", "rall." ou "accel." por cima da tab passa a mudar o andamento aos poucos, um pouco em cada tempo, até ao andamento escrito a seguir (sem ele, até 75 % ou 133 %); "a tempo" volta ao de antes. O chart segue esse andamento.
 - **Nomes dos acordes do Guitar Pro no jogo:** um acorde com nome no ficheiro Guitar Pro ("Am", "G/B", "C#m7b5" — o símbolo por cima da tab, também nos PDFs convertidos) passa a ter esse nome no Rocksmith e na pista 3D, em vez de um nome calculado pelas notas. Os acordes sem nome continuam com o calculado.
+- **Nomes dos acordes na exportação para Guitar Pro:** o ficheiro Guitar Pro exportado de um arranjo passa a ter o nome de cada acorde por cima do seu tempo, com o diagrama das casas tocadas — o nome que o acorde tem no jogo (o do ficheiro original, ou o calculado pelas notas).
 
 ## [0.12.0 beta 15] — 2026-12-10
 

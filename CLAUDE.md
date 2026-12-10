@@ -5437,9 +5437,13 @@ both songs' levels; single notes never start one). Now:
   sounding pitches ("" when it has none). Both in the SNG template and the XML's
   `chordName`/`displayName`/`finger0..5`. Templates are per shape: the first
   chord of a shape names it. `read_arrangement_xml` puts a template's name back
-  on its chord's notes only when it is not the name the pitches would get (so a
-  chord edited later is named again from what it plays), and the editor's chart
-  (`charts` router) shows the template's name.
+  on its chord's notes (`chord_name`), so the SNG built from the XML and the
+  Guitar Pro export (`arrangement_writer`: the name and a diagram of its frets
+  on the chord's beat) keep the names the chart has — the tab's symbols and the
+  worked-out ones alike; the editor's chart (`charts` router) shows the
+  template's name. (Edits never go through the XML — the chart is rebuilt from
+  the GP file and the overrides — so an edited chord is named again from what it
+  plays unless the GP file names it.)
 - **Hand shapes** (`hand_shape_spans`, shared by `sng._build_fingerprints` and
   the XML writer, so the two cannot disagree): one per run of consecutive
   identical chords (any other note, or more than `HAND_SHAPE_BREAK_S` = 1 s of
