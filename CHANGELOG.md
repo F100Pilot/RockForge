@@ -9,6 +9,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 ### Novidades
 
 - **Quintinas e septinas em PDFs de tabs:** ao importar um PDF de um editor (MuseScore), as notas por baixo de um "5" ou "7" com parêntese recto passam a ter o ritmo exato (5 ou 7 no tempo de 4), como as tercinas; antes, o ritmo desse compasso era estimado.
+- **rit. / accel. em PDFs de tabs:** ao importar um PDF de um editor, um "rit.", "rall." ou "accel." por cima da tab passa a mudar o andamento aos poucos, um pouco em cada tempo, até ao andamento escrito a seguir (sem ele, até 75 % ou 133 %); "a tempo" volta ao de antes. O chart segue esse andamento.
 
 ## [0.12.0 beta 15] — 2026-12-10
 
