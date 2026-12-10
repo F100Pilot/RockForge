@@ -339,7 +339,12 @@ They stay pending as before; Undo goes back to the built version.
   to the game (.sng)** swaps the score for what ended up in the built `.psarc`, at a difficulty
   **Level**: each phrase at that level, or at its own top when it does not reach it, with the
   `.sng`'s hand anchors and phrases. It shows the last build (pending edits only get there after
-  **Apply and rebuild**) and does not replace playing the song in the game. **− / + / Reset**: zoom.
+  **Apply and rebuild**) and does not replace playing the song in the game. Underneath, the
+  **Difficulty of each phrase** works like Riff Repeater's graph: each phrase as tall as its top
+  level, the amber line at the level chosen (blue the phrases that reach it, grey those that stay
+  at their top), the white stripe where the music is and, above it, the phrase and the level it
+  plays at; clicking a phrase takes the music to its start. On the highway, each phrase's line says
+  the level it plays at and its top (for example p3 · 8/12). **− / + / Reset**: zoom.
   **Legend** shows, under the score, what each mark means (rings, tails, lines, the orange circles
   of the attacks, the hand-position lane…), drawn as it appears; the ⓘ beside it shows the same.
 - **Play** (experimental) opens, above the score, the **Play with the guitar** panel: connect

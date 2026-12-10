@@ -339,7 +339,12 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   Na barra da pista, **O que vai para o jogo (.sng)** troca a partitura pelo que ficou no `.psarc`
   construído, com um **Nível** de dificuldade: cada frase nesse nível, ou no seu máximo quando não
   chega lá, com as âncoras da mão e as frases do `.sng`. Mostra a última construção (o pendente só
-  entra depois de **Aplicar e reconstruir**) e não substitui tocar a música no jogo.
+  entra depois de **Aplicar e reconstruir**) e não substitui tocar a música no jogo. Por baixo
+  aparece a **Dificuldade de cada frase**, como o gráfico do Riff Repeater: cada frase com a altura
+  do seu nível máximo, a linha âmbar no nível escolhido (a azul as frases que chegam lá, a cinzento
+  as que ficam no seu máximo), a risca branca onde a música vai e, por cima, a frase e o nível em
+  que toca; clicar numa frase leva a música ao início dela. Na pista, a linha de cada frase diz o
+  nível em que toca e o máximo dela (por exemplo p3 · 8/12).
   **− / + / Repor**: zoom. **Legenda** mostra, debaixo da pauta, o que quer dizer cada marca
   (anéis, caudas, linhas, as bolas laranja dos ataques, a faixa da posição da mão…), desenhada
   como aparece; o ⓘ ao lado mostra o mesmo.

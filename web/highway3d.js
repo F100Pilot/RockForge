@@ -479,8 +479,11 @@
 
     const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, FAR + 30);
     let built = null; // this stage, once made: resize also sizes its glow (made later, when asked)
+    // Sized by the canvas itself, not its panel: the panel can give part of its height to what
+    // sits under the highway (the difficulty graph of the .sng).
+    const canvasEl = renderer.domElement;
     const resize = () => {
-      const w = host.clientWidth || 800, h = host.clientHeight || 450;
+      const w = canvasEl.clientWidth || host.clientWidth || 800, h = canvasEl.clientHeight || host.clientHeight || 450;
       renderer.setSize(w, h, false);
       if (built && built.composer) built.composer.setSize(w, h);
       camera.aspect = w / h;
@@ -490,6 +493,7 @@
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
+    observer.observe(canvasEl);
     resize();
 
     // Highway into the distance, with a faint line per fret.

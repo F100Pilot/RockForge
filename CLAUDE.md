@@ -3586,6 +3586,20 @@ software WebGL on the example project (PT 1440 / EN 760 px): 112 notes from the 
 112 at level 22 ("2 de 5 frases chegam a este nível"), 4 at level 0, back to the score,
 no horizontal scroll, no page errors. Not looked at against a real song's DD from here.
 
+**The difficulty of each phrase, under it** ("Avança com o 4", 2026-12-10). With the .sng source,
+`hw3dShowDiff` (from `hw3dShowSng`, the answer's `phrases` with their `max_difficulty`) draws
+`#hw3dDiff` under the highway: one bar per phrase iteration across the song, as tall as its ceiling
+(Riff Repeater's graph), the chosen level as an amber line, blue the phrases whose ceiling reaches
+it and grey those played at their own ceiling, the phrase under the music lighter, a white cursor
+(`hw3dDiffCursor`, from `syncFrame` and `seekPreview`) and "Agora: p3 · toca no nível 8 (máx. 22)";
+a click seeks to the phrase's start. The highway's phrase lines read `p3 · 8/22` (the level played
+here / the ceiling). The graph takes the bottom 72 px of the panel (`.hw3d.has-diff` shortens the
+canvas), so the highway now sizes itself by its CANVAS (`ResizeObserver` on it too) instead of the
+panel. Browser-only; verified with Playwright under software WebGL on an invented GP5 whose
+phrases climb in density (ceilings 4/7/15/22, a rest, PT 1440 / EN 760 px): 10 phrases drawn, 2
+blue at 22 and 4 at 8, the cursor and its line following playback, a click landing on the phrase's
+start, gone with the score source, no horizontal scroll, no page errors.
+
 ### Playing along with the guitar ("Tocar", `web/practice-core.js`) — EXPERIMENTAL
 
 "Tal como no rocksmith, pretendo ter a possibilidade de ligar a guitar, tocar e ter o feedback

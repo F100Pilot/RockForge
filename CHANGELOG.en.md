@@ -30,6 +30,12 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
   repeats with the speed going up 5% or 10% each pass — when you get the chosen share of the notes
   right (70–100%, with the guitar connected) or every 1, 2 or 3 passes (without a guitar). How
   each pass went shows underneath. Playback speed gained 95, 85, 65 and 55%.
+- **Difficulty of each phrase on the 3D highway.** With **What goes to the game (.sng)** chosen, a
+  graph under the highway shows each phrase as tall as its top level, like Riff Repeater's graph,
+  with the level chosen as a line (blue the phrases that reach it, grey those that stay at their
+  top), where the music is and, above it, the phrase and the level it plays at. Clicking a phrase
+  takes the music to its start, and on the highway each phrase's line says the level it plays at
+  and its top.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

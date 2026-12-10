@@ -2142,7 +2142,8 @@ const INFO = {
       T('<p><strong>Câmara:</strong> arrasta a pista para a rodar — para os lados até 120° de cada lado, e de rente à pista (0°) até vista de cima (90°); depois de clicares na pista, a roda do rato aproxima ou afasta (antes disso a roda desloca a página; Esc ou um clique fora largam a pista), e um duplo clique (ou "Repor câmara") volta à vista inicial. Os mesmos três eixos estão em "Câmara", com controlos deslizantes, e a vista fica guardada para o próximo projeto.</p>') +
       T('<p><strong>Gráficos:</strong> seis efeitos, cada um com o seu interruptor (todos desligados de início, e a escolha fica guardada): <strong>brilho real</strong> (a luz das notas, das cordas e dos acertos espalha-se à volta), <strong>materiais que refletem</strong> (trastes e carrilhões de metal, as quatro cordas mais graves enroladas, madeira com relevo e verniz, embutidos de madrepérola), <strong>cordas que vibram</strong> (a corda tocada vibra do traste até ao fim enquanto soa; num bend, o dedo puxa-a), <strong>notas em gema 3D</strong> (notas sólidas com relevo e verniz, e uma sombra suave na pista), <strong>palco e luzes</strong> (projetores atrás da pista que mudam de cor em cada secção da música, piscam na cor da corda quando uma nota bate e balançam ao ritmo) e <strong>câmara viva</strong> (segue a mão como uma mola, sem solavancos, balança ligeiramente e aproxima-se um pouco nos acordes; parada se o sistema pedir menos movimento). "Todos" e "Nenhum" ligam ou desligam tudo — "Nenhum" é o aspeto de sempre. O brilho e o palco são os que mais pedem à placa gráfica: num computador mais lento, desliga-os primeiro.</p>') +
       T('<p>Segue a gravação e as correções de sincronização <strong>ainda por aplicar</strong>, tal como a partitura por baixo — serve para confirmar a sincronização a ver as notas chegar. Precisa de WebGL (aceleração gráfica) no browser.</p>') +
-      T('<p><strong>O que vai para o jogo (.sng):</strong> em vez da partitura, mostra a pista como ficou no .psarc construído — o ficheiro que o jogo lê — com o nível de dificuldade escolhido: cada frase no nível escolhido, ou no seu máximo quando não chega lá, como o jogo a mostra a quem toca nesse nível. As âncoras da mão e as frases são as do .sng. Mostra a última construção: as correções pendentes só lá entram depois de "Aplicar e reconstruir". É a nossa leitura do ficheiro: serve para ver as notas, as âncoras e os níveis sem abrir o jogo, mas não substitui tocar a música no jogo.</p>')
+      T('<p><strong>O que vai para o jogo (.sng):</strong> em vez da partitura, mostra a pista como ficou no .psarc construído — o ficheiro que o jogo lê — com o nível de dificuldade escolhido: cada frase no nível escolhido, ou no seu máximo quando não chega lá, como o jogo a mostra a quem toca nesse nível. As âncoras da mão e as frases são as do .sng. Mostra a última construção: as correções pendentes só lá entram depois de "Aplicar e reconstruir". É a nossa leitura do ficheiro: serve para ver as notas, as âncoras e os níveis sem abrir o jogo, mas não substitui tocar a música no jogo.</p>') +
+      T('<p><strong>Dificuldade de cada frase:</strong> com "O que vai para o jogo" escolhido, um gráfico por baixo da pista mostra cada frase da música com a altura do seu nível máximo, como o gráfico do Riff Repeater. A linha âmbar é o nível escolhido: as frases que chegam lá (a azul) tocam-se nele; as outras (a cinzento) ficam no seu máximo. A risca branca é onde a música vai, e por cima diz a frase e o nível em que toca. Clicar numa frase leva a música para o início dela. Na pista, a linha de cada frase diz o nível em que toca e o máximo dela (por exemplo p3 · 8/12).</p>')
   },
   'tab-viewer': {
     title: T('Partitura — legenda'),
@@ -12687,6 +12688,7 @@ async function hw3dShowSng(a) {
   if (data.error) {
     range.max = '0'; range.value = '0'; range.disabled = true;
     hw3dSngInfo(T('Sem .sng: {msg}', { msg: data.error }));
+    hw3dShowDiff(null);
     window.Highway3D.setSong({ notes: [], bars: [], beats: [], sections: [], fhps: [], tuning: a.tuning_offsets || [0, 0, 0, 0, 0, 0], strings: stringCount(a) });
     hw3dLastSong = null;
     return;
@@ -12704,11 +12706,13 @@ async function hw3dShowSng(a) {
     })),
     bars: data.bars.map(b => ({ t: b.time, measure: b.measure })),
     beats: data.beats,
-    sections: data.phrases.map(ph => ({ t: ph.start, name: ph.name })),
+    // each phrase line says the level it plays at here, and its ceiling
+    sections: data.phrases.map(ph => ({ t: ph.start, name: `${ph.name} · ${Math.min(data.level, ph.max_difficulty)}/${ph.max_difficulty}` })),
     fhps: data.anchors.map(h => ({ t: h.time, fret: h.fret, width: h.width })),
     tuning: data.tuning.length >= 6 ? data.tuning.slice(0, 6) : (a.tuning_offsets || [0, 0, 0, 0, 0, 0]),
     strings: stringCount(a),
   };
+  hw3dShowDiff(data);
   const songKey = 'sng|' + key;
   if (songKey === hw3dLastSong) return;
   hw3dLastSong = songKey;
@@ -12719,6 +12723,7 @@ function setHw3dSource(source) {
   try { localStorage.setItem('rf-hw3d-source', hw3dSource); } catch { /* not remembered */ }
   document.getElementById('hw3dSource').value = hw3dSource;
   document.getElementById('hw3dLevelRow').hidden = hw3dSource !== 'sng';
+  if (hw3dSource !== 'sng') hw3dShowDiff(null);
   hw3dLastSong = null;
   if (arrangements.length) showArr(currentArr);
 }
@@ -12731,6 +12736,70 @@ document.getElementById('hw3dLevel').addEventListener('input', e => {
   if (a && hw3dSource === 'sng') hw3dShowSng(a);
 });
 // A new version (a rebuild) has another .sng: forget what was read for the last one.
+// "Dificuldade de cada frase": under the highway while it shows the .sng, every phrase
+// iteration of the song as a bar as tall as its ceiling (Riff Repeater's difficulty graph), the
+// level chosen as a line — blue the phrases that reach it, grey those played at their own ceiling —
+// and where the music is. A click goes to that phrase's start. Times: the built chart's, which is
+// the display clock the highway's .sng uses (no pending edits there).
+let hw3dDiff = null;  // {phrases, levels, level, start, end, at}
+function hw3dShowDiff(data) {
+  const box = document.getElementById('hw3dDiff');
+  const wrap = document.getElementById('hw3dWrap');
+  const phrases = data && data.phrases ? data.phrases.filter(ph => ph.end > ph.start) : [];
+  if (!phrases.length) {
+    hw3dDiff = null;
+    if (box) box.hidden = true;
+    wrap?.classList.remove('has-diff');
+    return;
+  }
+  const start = phrases[0].start, end = phrases[phrases.length - 1].end;
+  hw3dDiff = { phrases, levels: Math.max(1, data.levels), level: data.level, start, end, at: -2 };
+  box.hidden = false;
+  wrap.classList.add('has-diff');
+  const top = Math.max(1, hw3dDiff.levels - 1), H = 40, W = 1000, span = end - start || 1;
+  const x = t => (t - start) / span * W;
+  let s = '';
+  phrases.forEach((ph, i) => {
+    const plays = Math.min(data.level, ph.max_difficulty);
+    const h = ph.max_difficulty > 0 ? Math.max(2, ph.max_difficulty / top * (H - 2)) : 1.5;
+    const reach = ph.max_difficulty >= data.level && ph.max_difficulty > 0;
+    const tip = ph.max_difficulty > 0
+      ? T('{name}: até ao nível {max} · neste nível toca no {lv}', { name: ph.name, max: ph.max_difficulty, lv: plays })
+      : T('{name}: sem notas', { name: ph.name });
+    s += `<rect data-i="${i}" x="${x(ph.start) + 0.6}" y="${H - h}" width="${Math.max(1, x(ph.end) - x(ph.start) - 1.2)}" height="${h}" fill="${reach ? '#5aa0ff' : '#4a5470'}"><title>${esc(tip)}</title></rect>`;
+  });
+  const ly = H - data.level / top * (H - 2);
+  s += `<line x1="0" x2="${W}" y1="${ly}" y2="${ly}" stroke="#ffb43a" stroke-width="1.5" stroke-dasharray="6,4" vector-effect="non-scaling-stroke"/>`;
+  document.getElementById('hw3dDiffBars').innerHTML = s;
+  hw3dDiffCursor(hw3dNow().t, true);
+}
+function hw3dDiffCursor(t, force = false) {
+  const d = hw3dDiff;
+  if (!d || !hw3dOn || hw3dSource !== 'sng') return;
+  const cur = document.getElementById('hw3dDiffCursor');
+  cur.style.left = `${Math.max(0, Math.min(100, (t - d.start) / (d.end - d.start || 1) * 100))}%`;
+  let i = d.phrases.findIndex(ph => t >= ph.start && t < ph.end);
+  if (i < 0 && t >= d.end) i = d.phrases.length - 1;
+  if (i === d.at && !force) return;
+  d.at = i;
+  document.querySelectorAll('#hw3dDiffBars rect.now').forEach(r => r.classList.remove('now'));
+  const info = document.getElementById('hw3dDiffInfo');
+  if (i < 0) { info.textContent = ''; return; }
+  document.querySelector(`#hw3dDiffBars rect[data-i="${i}"]`)?.classList.add('now');
+  const ph = d.phrases[i];
+  info.textContent = ph.max_difficulty > 0
+    ? T('Agora: {name} · toca no nível {lv} (máx. {max})', { name: ph.name, lv: Math.min(d.level, ph.max_difficulty), max: ph.max_difficulty })
+    : T('Agora: {name} · sem notas', { name: ph.name });
+}
+document.getElementById('hw3dDiffBars').addEventListener('click', e => {
+  const d = hw3dDiff;
+  const r = e.target.closest('rect[data-i]');
+  if (!d || !r) return;
+  const ph = d.phrases[Number(r.dataset.i)];
+  audioSeek(Math.max(0, ph.start - playheadDisplay(0)));
+  hw3dDiffCursor(ph.start, true);
+});
+
 function hw3dForgetSng() { hw3dSngCache.clear(); hw3dSngLevel = null; }
 
 function hw3dRefresh(a, notes) {
@@ -14019,6 +14088,7 @@ function seekPreview(t) {
   if (ph) { const x = timeToX(vt); ph.setAttribute('x1', x); ph.setAttribute('x2', x); moveLevelsPlayhead(x); }
   updateFretboard(vt);  // scrubbing/pausing lights the neck at the cursor too
   updateLiveBpm(vt);
+  if (hw3dDiff) hw3dDiffCursor(vt);
 }
 
 // m:ss, whole seconds cut (a player's clock). The ONE way a length reads: the
@@ -14122,6 +14192,7 @@ function syncFrame() {
   const vtDisp = playheadDisplay(heardTime());  // bundle time, as heard (cursor, lit notes)
   const vtAudio = playheadDisplay(audioTime());  // as rendered: a tick sounds through the same output
   currentPlayheadT = vtDisp - viewOrigin;  // recording-time offset; used by showArr + tap-sync
+  if (hw3dDiff) hw3dDiffCursor(vtDisp);
   const x = timeToX(vtDisp);  // recording-time x — cursor sits at 0 when audio is at 0
   // Keep the view aligned with the music while playing — the waveform/notes
   // scroll under a centered playhead. syncFrame only runs while playing, so

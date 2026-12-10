@@ -30,6 +30,12 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
   com a velocidade a subir 5% ou 10% a cada passagem — quando acertas a percentagem escolhida das
   notas (70–100%, com a guitarra ligada) ou a cada 1, 2 ou 3 passagens (sem guitarra). Por baixo
   diz como correu cada passagem. A velocidade de reprodução ganhou 95, 85, 65 e 55%.
+- **Dificuldade de cada frase na pista 3D.** Com **O que vai para o jogo (.sng)** escolhido, um
+  gráfico por baixo da pista mostra cada frase com a altura do seu nível máximo, como o gráfico do
+  Riff Repeater, com o nível escolhido numa linha (a azul as frases que chegam lá, a cinzento as
+  que ficam no seu máximo), onde a música vai e, por cima, a frase e o nível em que toca. Clicar
+  numa frase leva a música ao início dela, e na pista a linha de cada frase diz o nível em que
+  toca e o máximo dela.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

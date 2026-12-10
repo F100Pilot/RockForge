@@ -2047,5 +2047,11 @@
   "Passagem {n} — fica a {rate}.": "Pass {n} — stays at {rate}.",
   "Passagem {n}: {score}, a {rate} — o alvo.": "Pass {n}: {score}, at {rate} — the target.",
   "Passagem {n}, a {rate} — o alvo.": "Pass {n}, at {rate} — the target.",
-  "Chegaste aos {rate}!": "You reached {rate}!"
+  "Chegaste aos {rate}!": "You reached {rate}!",
+  "Dificuldade de cada frase": "Difficulty of each phrase",
+  "<p><strong>Dificuldade de cada frase:</strong> com \"O que vai para o jogo\" escolhido, um gráfico por baixo da pista mostra cada frase da música com a altura do seu nível máximo, como o gráfico do Riff Repeater. A linha âmbar é o nível escolhido: as frases que chegam lá (a azul) tocam-se nele; as outras (a cinzento) ficam no seu máximo. A risca branca é onde a música vai, e por cima diz a frase e o nível em que toca. Clicar numa frase leva a música para o início dela. Na pista, a linha de cada frase diz o nível em que toca e o máximo dela (por exemplo p3 · 8/12).</p>": "<p><strong>Difficulty of each phrase:</strong> with \"What goes to the game\" chosen, a graph under the highway shows each phrase of the song as tall as its top level, like Riff Repeater's graph. The amber line is the level chosen: the phrases that reach it (in blue) are played at it; the others (in grey) stay at their top. The white stripe is where the music is, and above it you read the phrase and the level it plays at. Clicking a phrase takes the music to its start. On the highway, each phrase's line says the level it plays at and its top (for example p3 · 8/12).</p>",
+  "{name}: até ao nível {max} · neste nível toca no {lv}": "{name}: up to level {max} · at this level it plays at {lv}",
+  "{name}: sem notas": "{name}: no notes",
+  "Agora: {name} · toca no nível {lv} (máx. {max})": "Now: {name} · plays at level {lv} (top {max})",
+  "Agora: {name} · sem notas": "Now: {name} · no notes"
 };

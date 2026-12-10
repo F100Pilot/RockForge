@@ -959,7 +959,16 @@ button.pv-loop-btn[aria-pressed="true"] { background:#2d2350; color:#e2d6ff; bor
 @keyframes hw3dMilestone { 0% { opacity:0; transform:translate(-50%, -30%) scale(.8); } 15% { opacity:1; transform:translate(-50%, -50%) scale(1.06); } 70% { opacity:1; transform:translate(-50%, -55%) scale(1); } 100% { opacity:0; transform:translate(-50%, -75%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .hw3d-hud-streak.up, .hw3d-hud-streak.broke { animation:none; } .hw3d-milestone.go { animation:hw3dFadeOnly 1.6s linear forwards; } }
 @keyframes hw3dFadeOnly { 0%, 70% { opacity:1; } 100% { opacity:0; } }
-@media (max-width: 760px) { .hw3d-hud { top:auto; bottom:8px; } .hw3d-hud-streak { font-size:26px; } }
+@media (max-width: 760px) { .hw3d-hud { top:auto; bottom:8px; } .hw3d-hud-streak { font-size:26px; } .hw3d.has-diff .hw3d-hud { bottom:80px; } }
+.hw3d.has-diff .hw3d-canvas { height:calc(100% - 72px); }
+.hw3d-diff { position:absolute; left:0; right:0; bottom:0; height:72px; box-sizing:border-box; background:#0b0f18; border-top:1px solid #262831; padding:6px 12px 8px; font-size:12px; }
+.hw3d-diff-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; color:#8d97ad; margin-bottom:4px; }
+.hw3d-diff-head #hw3dDiffInfo { color:#e3e8f3; }
+.hw3d-diff-plot { position:relative; height:40px; }
+.hw3d-diff-plot svg { display:block; width:100%; height:100%; cursor:pointer; }
+.hw3d-diff-plot rect:hover { filter:brightness(1.35); }
+.hw3d-diff-plot rect.now { fill:#9cc6ff; }
+.hw3d-diff-cursor { position:absolute; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:#fff; box-shadow:0 0 6px rgba(255,255,255,.7); pointer-events:none; }
 .hw3d-msg { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:16px; text-align:center; color:#8d97ad; }
 #fretboardWrap { overflow-x:auto; background:#121318; border:1px solid #262831; border-radius:14px; text-align:center; }
 #fretboard .fb-cell { cursor:pointer; }
@@ -1449,6 +1458,11 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
               <button class="info-btn" type="button" data-info="highway-3d">ⓘ</button>
             </div>
             <p id="hw3dMsg" class="hw3d-msg" hidden></p>
+            <!-- "O que vai para o jogo": the difficulty of each phrase (hw3dShowDiff) -->
+            <div id="hw3dDiff" class="hw3d-diff" hidden>
+              <div class="hw3d-diff-head"><span>Dificuldade de cada frase</span> <span id="hw3dDiffInfo"></span></div>
+              <div class="hw3d-diff-plot"><svg id="hw3dDiffBars" viewBox="0 0 1000 40" preserveAspectRatio="none"></svg><div id="hw3dDiffCursor" class="hw3d-diff-cursor"></div></div>
+            </div>
             <!-- "Tocar": the streak over the highway (renderHw3dHud) -->
             <div id="hw3dHud" class="hw3d-hud" hidden>
               <span class="hw3d-hud-label">Sequência</span>
