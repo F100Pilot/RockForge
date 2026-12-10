@@ -282,7 +282,11 @@ They stay pending as before; Undo goes back to the built version.
     **L**) turns the repeat on and off. While it repeats, playback stays between A and B
     (playing from outside starts at A); paused, the cursor moves freely. The passage shows in
     purple on the score; **×** removes it. Good for hearing a bit slowly (with the speed) until
-    the sync is right;
+    the sync is right. To learn the passage, the **Play** panel has **Speed up the A–B passage**
+    (like Riff Repeater): choose where to start (60%, say) and how far to go, and after each pass
+    the speed goes up 5% or 10% — when you get the chosen share of the notes right (with the
+    guitar connected) or every 1, 2 or 3 passes (without a guitar). How each pass went shows
+    underneath;
   - music and note volumes, **Tick per note**;
   - **Metronome** (the click's volume) and **Click on every beat**: a click on every beat of the
     score as drawn (with the corrections still to apply), the 1st beat of each bar higher — you

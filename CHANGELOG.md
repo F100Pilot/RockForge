@@ -25,6 +25,11 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
   (com os ms), vermelho errada (com a nota ouvida), vermelho tracejado falhada; num acorde, cada
   corda leva a sua. Em cima, à esquerda, a **Sequência** conta as notas certas seguidas, com a
   percentagem de acerto e a melhor sequência, e aos 10, 25, 50 e 100 seguidas aparece um aviso.
+- **Subir a velocidade no trecho A–B**, como o Riff Repeater do Rocksmith. No painel **Tocar**,
+  com um trecho marcado com A e B: escolhe onde começar (50–95%) e até onde ir, e o trecho repete
+  com a velocidade a subir 5% ou 10% a cada passagem — quando acertas a percentagem escolhida das
+  notas (70–100%, com a guitarra ligada) ou a cada 1, 2 ou 3 passagens (sem guitarra). Por baixo
+  diz como correu cada passagem. A velocidade de reprodução ganhou 95, 85, 65 e 55%.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

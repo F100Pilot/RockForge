@@ -305,3 +305,26 @@ test('a chord nobody strums is missed; a chug needs a strum on every chord', () 
   const held = strumAndJudge([SHAPES.E5, sig, sig, sig], SHAPES.E5, [0.3, 0.8, 1.3, 1.8], 15);
   assert.deepEqual(held.map(r => r.result), ['hit', 'miss', 'miss', 'miss']);
 });
+
+test('a passage trained faster: up a step when enough notes were right, never past the target', () => {
+  const base = { rate: 0.6, to: 1, step: 0.05, mode: 'score', need: 90, pass: 1 };
+  assert.deepEqual(P.nextLoopSpeed({ ...base, judged: 10, hits: 9 }), { rate: 0.65, raised: true, reason: 'raised', pct: 90 });
+  assert.deepEqual(P.nextLoopSpeed({ ...base, judged: 10, hits: 8 }), { rate: 0.6, raised: false, reason: 'below', pct: 80 });
+  // Nothing judged (no guitar, or a pass too short): it stays, and says why.
+  assert.deepEqual(P.nextLoopSpeed({ ...base, judged: 0, hits: 0 }), { rate: 0.6, raised: false, reason: 'none', pct: null });
+  // The last step stops at the target, and at the target nothing more happens.
+  assert.equal(P.nextLoopSpeed({ ...base, rate: 0.95, to: 0.97, judged: 4, hits: 4 }).rate, 0.97);
+  assert.equal(P.nextLoopSpeed({ ...base, rate: 1, judged: 4, hits: 4 }).reason, 'top');
+  // Sums of fifths stay on the hundredth (0.7 + 0.05 is not 0.7500000000000001).
+  let r = 0.5;
+  for (let i = 0; i < 10; i++) r = P.nextLoopSpeed({ ...base, rate: r, judged: 1, hits: 1 }).rate;
+  assert.equal(r, 1);
+});
+
+test('a passage trained faster without a guitar: up every N passes, whatever was played', () => {
+  const base = { rate: 0.7, to: 1, step: 0.1, need: 90, judged: 0, hits: 0 };
+  assert.equal(P.nextLoopSpeed({ ...base, mode: '1', pass: 1 }).rate, 0.8);
+  assert.deepEqual(P.nextLoopSpeed({ ...base, mode: '2', pass: 1 }), { rate: 0.7, raised: false, reason: 'wait', pct: null });
+  assert.equal(P.nextLoopSpeed({ ...base, mode: '2', pass: 2 }).rate, 0.8);
+  assert.equal(P.nextLoopSpeed({ ...base, mode: '3', pass: 6 }).rate, 0.8);
+});

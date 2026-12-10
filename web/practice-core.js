@@ -451,6 +451,29 @@
     return { result: 'miss', dt: null, heard: null };
   }
 
+  // Training a passage faster (the A–B loop with "Subir a velocidade"): after each pass, the speed
+  // for the next. `mode` 'score' raises by `step` when at least `need` % of the notes judged in the
+  // pass were right (nothing judged: no change, 'none'); a number N raises every N passes, whatever
+  // was played. Never past `to`. Speeds are fractions (0.75 = 75 %), kept to the hundredth.
+  // Answers {rate, raised, reason: 'raised'|'below'|'none'|'wait'|'top', pct}.
+  function nextLoopSpeed({ rate, to, step, mode, need, pass, judged, hits }) {
+    const pct = judged > 0 ? Math.round(100 * hits / judged) : null;
+    const top = Math.min(1, to);
+    if (rate >= top - 1e-9) return { rate, raised: false, reason: 'top', pct };
+    let raise;
+    if (mode === 'score') {
+      if (pct == null) return { rate, raised: false, reason: 'none', pct };
+      raise = pct >= need;
+      if (!raise) return { rate, raised: false, reason: 'below', pct };
+    } else {
+      const every = Math.max(1, Math.round(Number(mode)) || 1);
+      raise = pass % every === 0;
+      if (!raise) return { rate, raised: false, reason: 'wait', pct };
+    }
+    const next = Math.min(top, Math.round((rate + step) * 100) / 100);
+    return { rate: next, raised: next > rate, reason: 'raised', pct };
+  }
+
   // Running totals over the judged notes.
   function practiceStats(results) {
     let hits = 0, wrong = 0, miss = 0, sumDt = 0, streak = 0, best = 0;
@@ -493,7 +516,7 @@
   }
 
   const api = {
-    createTracker, practiceTargets, judgeTarget, judgeChord, chordNotesHeard, pitchError, practiceStats, calibrate, midiName,
+    createTracker, practiceTargets, judgeTarget, judgeChord, chordNotesHeard, pitchError, practiceStats, nextLoopSpeed, calibrate, midiName,
     EARLY_S, LATE_S, CENTS_OK,
   };
   root.PracticeCore = api;

@@ -25,6 +25,11 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
   early or late (with the ms), red wrong (with the note heard), dashed red missed; on a chord, each
   string gets its own. Top left, the **Streak** counts the notes right in a row, with the accuracy
   and the best streak, and at 10, 25, 50 and 100 in a row a word appears.
+- **Speed up the A–B passage**, like Rocksmith's Riff Repeater. In the **Play** panel, with a
+  passage marked with A and B: choose where to start (50–95%) and how far to go, and the passage
+  repeats with the speed going up 5% or 10% each pass — when you get the chosen share of the notes
+  right (70–100%, with the guitar connected) or every 1, 2 or 3 passes (without a guitar). How
+  each pass went shows underneath. Playback speed gained 95, 85, 65 and 55%.
 
 ## [0.12.0 beta 14] — 2026-11-30
 

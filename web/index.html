@@ -161,6 +161,7 @@
   .practice-tuner.ok { color:#3fdc8a; }
   .practice-lat input { width:4.5rem; }
   .practice-stats { color:#c9cdd6; }
+  .practice-sel { display:inline-flex; align-items:center; gap:.35rem; color:#c9cdd6; }
   .practice-msg { margin:.4rem 0 0; color:#ffd479; }
   .pair-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin:.35rem 0 .2rem; font-size:.9rem; }
   .pair-bar select { width:auto; }
@@ -1292,11 +1293,15 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
               <span id="liveTone" class="pv-live-tone"></span>
               <select id="playbackSpeed" aria-label="Velocidade de reprodução" title="Velocidade de reprodução">
                 <option value="1">100%</option>
+                <option value="0.95">95%</option>
                 <option value="0.9">90%</option>
+                <option value="0.85">85%</option>
                 <option value="0.8">80%</option>
                 <option value="0.75">75%</option>
                 <option value="0.7">70%</option>
+                <option value="0.65">65%</option>
                 <option value="0.6">60%</option>
+                <option value="0.55">55%</option>
                 <option value="0.5">50%</option>
                 <option value="0.4">40%</option>
                 <option value="0.3">30%</option>
@@ -1469,6 +1474,17 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
               <button type="button" id="practiceCalib" class="secondary">Calibrar o atraso</button>
               <span id="practiceStats" class="practice-stats"></span>
               <button type="button" id="practiceClear" class="secondary">Limpar resultados</button>
+            </div>
+            <!-- A passage trained faster: the A–B loop, the speed going up pass after pass (riffStart) -->
+            <div class="practice-row">
+              <label class="check" title="Repete o trecho A–B e sobe a velocidade a cada passagem que tocas bem"><input type="checkbox" id="riffOn"> Subir a velocidade no trecho A–B</label>
+              <label class="practice-sel">Começar em <select id="riffFrom"></select></label>
+              <label class="practice-sel">Até <select id="riffTo"></select></label>
+              <select id="riffStep" aria-label="Quanto sobe de cada vez"></select>
+              <select id="riffMode" aria-label="Quando sobe"></select>
+              <select id="riffNeed" aria-label="Notas certas para subir"></select>
+              <button class="info-btn" type="button" data-info="riff">ⓘ</button>
+              <span id="riffStatus" class="practice-stats" aria-live="polite"></span>
             </div>
             <p id="practiceMsg" class="practice-msg" hidden></p>
           </div>

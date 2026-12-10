@@ -3695,6 +3695,26 @@ strings as the notes were judged, the streak counting to 25 with both words, a p
 drawn green/red "6?"/dashed, a seek clearing the rings, the HUD gone with "Tocar" off, no page
 errors. Not tried with a real guitar.
 
+**A passage trained faster** ("Subir a velocidade no trecho A–B", Riff Repeater's accelerator; "Avança
+com o 3", 2026-12-10). A row of the practice panel (`#riffOn`, `#riffFrom` 50-95 %, `#riffTo`,
+`#riffStep` 5/10 %, `#riffMode` score / every 1-3 passes, `#riffNeed` 70-100 %; `rf-riff`, ⓘ
+`riff`). On: needs A and B (else the loop's own toast), turns the loop on and sets the start speed
+(`setPlaybackRate`, now the one way to change the speed — the selector calls it, and it adds an
+option for a speed not listed). When `syncFrame` finds the loop at B, `riffPassEnded` first judges
+every note whose window has closed with the readings there are (`practiceJudgeReady(now, true)`;
+before, the notes in the last ~0.2 s before B were dropped by the jump and never judged, on any
+loop), then `PracticeCore.nextLoopSpeed` (pure, tested under Node) gives the next speed from the
+pass's verdicts (`riff.results`, filled where the verdicts are made): up a step when ≥ need % were
+right, nothing judged = no change ('none', said), or every N passes whatever was played, never past
+the target, kept to the hundredth; the new rate is set without seeking and the loop's jump to A
+starts the source at it (keep-pitch's worklet included). Off, or the loop cleared, or "Tocar" off:
+the speed stays where it is. The speed selector gained 95/85/65/55 %. Guarded by the two
+`nextLoopSpeed` tests in `tests/web/practice-core.test.js` (the threshold, the cap, the rounding);
+with Playwright on the example project (PT 1440 / EN 760 px) and a fake guitar through the real
+judging: refused without A–B, 60 → 65 → 70 % on two clean passes (7 of 7 notes, the one 0.2 s
+before B included), stays at 70 % with 4 of 7, then every pass without a guitar 75 → 80 %, the
+choice remembered, clearing the loop stops it, no page errors. Not tried with a real guitar.
+
 ### The score's legend ("Legenda", `scoreLegendHtml`)
 
 "coloca legenda nestas opções todas e na deteção das batidas (bola laranja,

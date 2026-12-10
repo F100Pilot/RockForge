@@ -282,7 +282,11 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
     os dois marcados o trecho repete-se sozinho, e o botão ao lado (ou **L**) liga e desliga a
     repetição. Enquanto repete, a reprodução fica entre A e B (dar play de fora começa em A);
     parado, o cursor anda livremente. O trecho aparece a roxo na partitura; o **×** tira-o.
-    Bom para ouvir um passo devagar (com a velocidade) até a sincronização bater;
+    Bom para ouvir um passo devagar (com a velocidade) até a sincronização bater. Para aprender o
+    trecho, o painel **Tocar** tem **Subir a velocidade no trecho A–B** (como o Riff Repeater):
+    escolhe onde começar (por exemplo 60%) e até onde ir, e a cada passagem a velocidade sobe 5%
+    ou 10% — quando acertas a percentagem escolhida das notas (com a guitarra ligada) ou a cada
+    1, 2 ou 3 passagens (sem guitarra). Por baixo diz como correu cada passagem;
   - volumes da música e das notas, **Tique por nota**;
   - **Metrónomo** (o volume do clique) e **Clique em cada tempo**: um clique em cada tempo da
     partitura, como está desenhada (com as correções ainda por aplicar), o 1.º tempo de cada

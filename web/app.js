@@ -2095,6 +2095,10 @@ const INFO = {
     body: T('<p>Liga a guitarra ao computador — o <b>Real Tone Cable</b> do Rocksmith, ou uma placa de som — escolhe-a na lista e carrega em <b>"Ligar a guitarra"</b> (o browser pede autorização para usar a entrada de áudio). Depois toca a pista com a música: cada nota é avaliada quando a reprodução passa por ela — <b>verde</b> certa e a tempo, <b>amarelo</b> certa mas cedo ou tarde (com os milissegundos), <b>vermelho</b> a nota errada (com a que se ouviu), <b>vermelho tracejado</b> falhada.</p><p><b>Acordes:</b> uma moldura à volta do acorde diz se foi a tempo (verde ou amarelo) ou errado (vermelho); só as cordas com problema levam marca — a vermelho a que estava noutro traste (com o traste que se ouviu), a tracejado a que não se ouviu. Num acorde de quatro cordas ou mais, falhar uma ainda conta como certo; um traste errado não. Uma corda que repete outra uma oitava abaixo não se distingue dela e conta como ouvida. Cada acorde precisa de ser palhetado.</p><p><b>Calibrar o atraso:</b> entre a música sair das colunas e o som da guitarra chegar à página passa algum tempo. Com a reprodução parada, carrega em "Calibrar o atraso" e toca uma corda solta em cada um dos 8 cliques; o atraso medido fica guardado neste browser (e podes acertá-lo à mão, em ms). Sem calibrar, as notas tendem a aparecer como tarde.</p><p><b>O que conta numa nota:</b> a nota certa (até 60 cêntimos de desafinação, ou uma oitava acima ou abaixo), de 120 ms antes a 150 ms depois do sítio dela. Uma nota igual à anterior precisa de ser tocada outra vez (um ataque); um hammer-on, pull-off ou tapping não. Um bend conta em qualquer ponto entre o traste e o alvo. As notas abafadas e os harmónicos ficam de fora e são contados à parte.</p><p>Conta o que está desenhado — correções de sincronização e edições de notas pendentes incluídas — e podes abrandar a música. "Ouvir a guitarra" manda o som da guitarra para as colunas, sem efeitos e com algum atraso. Nada sai do teu computador.</p>') +
       T('<p><b>Na Pista 3D:</b> com a pista aberta, cada nota avaliada acende-se também nas cordas, com as mesmas cores — um anel à volta da nota, com os milissegundos, a nota ouvida ou o traste ouvido por cima — e, em cima à esquerda, a <b>sequência</b> conta as notas certas seguidas (uma errada ou falhada volta a zero), com a percentagem de acerto e a melhor sequência. Aos 10, 25, 50 e 100 seguidas aparece um aviso.</p>')
   },
+  'riff': {
+    title: T('Subir a velocidade no trecho A–B'),
+    body: T('<p>Para aprender uma passagem difícil como no Riff Repeater do Rocksmith: marca o trecho com <b>A</b> e <b>B</b> (os botões junto ao play, ou <b>[</b> e <b>]</b>), escolhe a velocidade de onde começar e até onde ir, e liga <b>"Subir a velocidade no trecho A–B"</b>. O trecho repete-se e, no fim de cada passagem, a velocidade sobe um degrau (5% ou 10%) — <b>quando acertas</b> pelo menos a percentagem escolhida das notas dessa passagem (precisa da guitarra ligada em "Tocar"), ou <b>a cada passagem</b> (ou a cada 2 ou 3), sem guitarra. Nunca passa do alvo.</p><p>A música abranda sem mudar de tom quando "Ao abrandar, manter o tom" está ligado (Áudio ▾). Por baixo aparece como correu cada passagem. Deixa o B um pouco depois da última nota do trecho, para ela também contar. Desligar deixa a velocidade onde está; mudar o início recomeça daí.</p>')
+  },
   'attacks': {
     title: T('Ataques da gravação'),
     body: T('<p>Para uma tab cujo <b>ritmo</b> não bate com a gravação (comum nas tabs feitas à pressa): a gravação é analisada e cada <b>ataque</b> — o instante em que algo é tocado — fica marcado por cima da pauta. Os traços azuis são ataques com uma nota da pauta perto; a <b>laranja</b>, as diferenças: um círculo é uma nota sem ataque perto na gravação, um traço é um ataque forte sem nota na pauta. "Diferença anterior/seguinte" leva o cursor a cada uma, para ouvires e corrigires no editor de notas.</p><p>Não usa a amplitude do som, que quase não desce numa guitarra distorcida, mas o <b>fluxo espectral</b> (energia nova em cada 10 ms), que apanha cada palhetada. Em <b>Medir em</b> escolhes onde: num instrumento já separado (Áudio ▾ → Separar instrumentos) — por omissão a guitarra, e o baixo na pista Bass — ou na mistura, onde a bateria e a voz também dão ataques (sem nada separado, pede confirmação antes). A comparação segue a sincronização que está no ecrã, por isso sincroniza primeiro.</p><p>Limites: diz <b>quando</b> se toca, nunca que notas nem para que lado é a palhetada; o stem tem todas as guitarras juntas, por isso com dois guitarristas aparecem os ataques dos dois; a tolerância é de 60 ms. Não muda nada na partitura. Precisa da análise de áudio (o extra [ml], ou os componentes extra no .exe).</p>')
@@ -11857,13 +11861,32 @@ let metroGain = 1.0;
     if (levelsOn && arrangements.length) showArr(currentArr);  // its lane in the audio bars
   });
 })();
-document.getElementById('playbackSpeed')?.addEventListener('change', e => {
+document.getElementById('playbackSpeed')?.addEventListener('change', e => setPlaybackRate(parseFloat(e.target.value)));
+function makeOption(text, value) {
+  const o = document.createElement('option');
+  o.textContent = text;
+  o.value = value;
+  return o;
+}
+// The playback speed, from the selector or from a passage trained faster. `seek` false: the
+// caller seeks right after (the A–B loop going back to A), which starts the source at this rate.
+function setPlaybackRate(rate, seek = true) {
+  const sel = document.getElementById('playbackSpeed');
+  if (sel && sel.value !== String(rate)) {
+    if (![...sel.options].some(o => o.value === String(rate))) {
+      const o = makeOption(`${Math.round(rate * 100)}%`, String(rate));
+      const after = [...sel.options].find(x => parseFloat(x.value) < rate);
+      sel.add(o, after || null);
+    }
+    sel.value = String(rate);
+  }
   const now = audioTime();          // capture position under the OLD rate first
-  playbackRate = parseFloat(e.target.value);
+  playbackRate = rate;
   if (keepPitch && playbackRate !== 1 && playBuffer) prepareStretch();
+  if (!seek) return;
   if (audioIsPlaying()) audioSeek(now);  // restart the source at the new rate
   else { const au = document.getElementById('syncAudio'); if (au) au.playbackRate = playbackRate; }
-});
+}
 
 // ── Tone preview (test a CREATED tone's character on the score playback) ──────
 // RockForge has no amp modelling, so this is an honest *character* approximation
@@ -12882,9 +12905,18 @@ function practiceOnFrames(batch, spectra, df) {
   while (fr.length && fr[0].t < now - PRACTICE_KEEP_S) fr.shift();
   const sp = practice.spectra;
   while (sp.length && sp[0].t < now - PRACTICE_KEEP_S) sp.shift();
+  practiceJudgeReady(now, false);
+}
+
+// Judges every note whose window has closed by `now` (the newest reading). Normally a note waits a
+// little more (PRACTICE_*_DELAY_S) for the readings after it; `flush` judges with what there is —
+// the A–B loop is about to jump back, and the readings go with the jump.
+function practiceJudgeReady(now, flush) {
+  const fr = practice.frames, sp = practice.spectra;
+  if (!fr.length) return;
   const { targets } = practiceTargets();
   let judged = false;
-  const ready = tg => tg.time + tg.late + (tg.chord ? PRACTICE_CHORD_DELAY_S : PRACTICE_JUDGE_DELAY_S) < now;
+  const ready = tg => tg.time + tg.late + (flush ? 0 : tg.chord ? PRACTICE_CHORD_DELAY_S : PRACTICE_JUDGE_DELAY_S) < now;
   while (practiceIdx < targets.length && ready(targets[practiceIdx])) {
     const tg = targets[practiceIdx++];
     if (practice.judged.has(tg.key)) continue;
@@ -12896,6 +12928,7 @@ function practiceOnFrames(batch, spectra, df) {
     practiceResults.set(tg.key, r);
     practiceDrawMark(tg, r);
     hw3dJudge(tg, r);
+    if (riff.on && loopOn) riff.results.push(r);
     judged = true;
   }
   if (judged) renderPracticeStats();
@@ -13228,12 +13261,105 @@ function setPractice(on) {
   try { localStorage.setItem('rf-practice', on ? '1' : '0'); } catch { /* not remembered */ }
   document.getElementById('showPractice').checked = on;
   document.getElementById('practiceWrap').hidden = !on;
-  if (!on) practiceDisconnect();
+  if (!on) { practiceDisconnect(); riffStop(); }
   else { practiceListInputs().catch(() => {}); renderPracticeUi(); }
   if (arrangements.length) showArr(currentArr);
   renderPracticeStats();  // the streak over the highway goes or comes with it
 }
 document.getElementById('showPractice').addEventListener('change', e => setPractice(e.target.checked));
+
+// ---- Training a passage faster ("Subir a velocidade no trecho A–B") ---------
+// Rocksmith's Riff Repeater, from what RockForge already has: the A–B loop repeats the passage,
+// playback slows down without lowering the pitch, and "Tocar" judges each pass. When a pass ends
+// (the loop reaches B), the notes still waiting are judged and PracticeCore.nextLoopSpeed says the
+// speed for the next: a step up when enough were right, or every N passes without a guitar.
+const riff = { on: false, pass: 0, results: [], reached: false };
+const RIFF_DEFAULTS = { from: 0.6, to: 1, step: 0.05, mode: 'score', need: 90 };
+let riffCfg = { ...RIFF_DEFAULTS };
+try {
+  const saved = JSON.parse(localStorage.getItem('rf-riff') || '{}') || {};
+  for (const k of Object.keys(RIFF_DEFAULTS)) if (saved[k] != null && typeof saved[k] === typeof RIFF_DEFAULTS[k]) riffCfg[k] = saved[k];
+} catch { /* defaults */ }
+const pctLabel = v => `${Math.round(v * 100)}%`;
+function riffFillSelects() {
+  const speeds = [];
+  for (let v = 50; v <= 100; v += 5) speeds.push(v / 100);
+  const fill = (id, list, label, value) => {
+    const sel = document.getElementById(id);
+    sel.replaceChildren(...list.map(v => makeOption(label(v), String(v))));
+    sel.value = String(value);
+  };
+  fill('riffFrom', speeds.filter(v => v < 1), pctLabel, riffCfg.from);
+  fill('riffTo', speeds.filter(v => v > 0.5), pctLabel, riffCfg.to);
+  fill('riffStep', [0.05, 0.1], v => `+${Math.round(v * 100)}%`, riffCfg.step);
+  fill('riffNeed', [70, 80, 90, 100], v => T('com {pct}% certas', { pct: v }), riffCfg.need);
+  const mode = document.getElementById('riffMode');
+  mode.replaceChildren(
+    makeOption(T('quando acertas'), 'score'),
+    makeOption(T('a cada passagem'), '1'),
+    makeOption(T('a cada 2 passagens'), '2'),
+    makeOption(T('a cada 3 passagens'), '3'));
+  mode.value = riffCfg.mode;
+  document.getElementById('riffNeed').hidden = riffCfg.mode !== 'score';
+}
+function riffReadCfg() {
+  const num = id => parseFloat(document.getElementById(id).value);
+  riffCfg = { from: num('riffFrom'), to: num('riffTo'), step: num('riffStep'), mode: document.getElementById('riffMode').value, need: num('riffNeed') };
+  if (riffCfg.to <= riffCfg.from) { riffCfg.to = Math.min(1, Math.round((riffCfg.from + riffCfg.step) * 100) / 100); document.getElementById('riffTo').value = String(riffCfg.to); }
+  document.getElementById('riffNeed').hidden = riffCfg.mode !== 'score';
+  try { localStorage.setItem('rf-riff', JSON.stringify(riffCfg)); } catch { /* not remembered */ }
+}
+function riffStatus(text) {
+  const el = document.getElementById('riffStatus');
+  if (el) el.textContent = text;
+}
+function riffStart() {
+  if (loopA == null || loopB == null) {
+    toast(T('Marca primeiro o início (A) e o fim (B) do trecho, no cursor.'));
+    document.getElementById('riffOn').checked = false;
+    return;
+  }
+  riffReadCfg();
+  riff.on = true; riff.pass = 0; riff.results = []; riff.reached = false;
+  if (!loopOn) { loopOn = true; updateLoopUi(); redrawScore(); }
+  setPlaybackRate(riffCfg.from);
+  if (audioIsPlaying()) keepInsideLoop();
+  riffStatus(T('A {rate}. Toca o trecho: a velocidade sobe sozinha até {to}.', { rate: pctLabel(riffCfg.from), to: pctLabel(riffCfg.to) }));
+}
+function riffStop() {
+  if (!riff.on) return;
+  riff.on = false; riff.results = [];
+  const box = document.getElementById('riffOn');
+  if (box) box.checked = false;
+  riffStatus('');
+}
+function riffPassEnded() {
+  if (practice && practice.frames.length) practiceJudgeReady(practice.frames[practice.frames.length - 1].t, true);
+  if (!riff.on) return;
+  riff.pass += 1;
+  const judged = riff.results.length, hits = riff.results.filter(r => r.result === 'hit').length;
+  riff.results = [];
+  const v = PracticeCore.nextLoopSpeed({ rate: playbackRate, ...riffCfg, pass: riff.pass, judged, hits });
+  const n = riff.pass, rate = pctLabel(v.rate);
+  const score = v.pct != null ? T('{hits} de {judged} certas ({pct}%)', { hits, judged, pct: v.pct }) : '';
+  let text;
+  if (v.reason === 'raised') text = score ? T('Passagem {n}: {score} — sobe para {rate}.', { n, score, rate }) : T('Passagem {n} — sobe para {rate}.', { n, rate });
+  else if (v.reason === 'below') text = T('Passagem {n}: {score} — {need}% para subir, fica a {rate}.', { n, score, need: riffCfg.need, rate });
+  else if (v.reason === 'none') text = T('Passagem {n}: nenhuma nota avaliada — liga a guitarra, ou escolhe subir a cada passagem.', { n });
+  else if (v.reason === 'wait') text = T('Passagem {n} — fica a {rate}.', { n, rate });
+  else text = score ? T('Passagem {n}: {score}, a {rate} — o alvo.', { n, score, rate }) : T('Passagem {n}, a {rate} — o alvo.', { n, rate });
+  riffStatus(text);
+  if (v.raised) {
+    setPlaybackRate(v.rate, false);  // the loop's jump back to A starts the source at it
+    if (v.rate >= Math.min(1, riffCfg.to) - 1e-9 && !riff.reached) { riff.reached = true; toast(T('Chegaste aos {rate}!', { rate })); }
+  }
+}
+riffFillSelects();
+document.getElementById('riffOn').addEventListener('change', e => { if (e.target.checked) riffStart(); else riffStop(); });
+['riffFrom', 'riffTo', 'riffStep', 'riffMode', 'riffNeed'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+  riffReadCfg();
+  if (riff.on && id === 'riffFrom') { riff.pass = 0; setPlaybackRate(riffCfg.from); }
+}));
 document.getElementById('practiceMic').addEventListener('click', () => { practiceConnect(); });
 document.getElementById('practiceCalib').addEventListener('click', () => { practiceCalibrate(); });
 document.getElementById('practiceClear').addEventListener('click', () => {
@@ -13812,6 +13938,7 @@ function toggleLoop() {
   redrawScore();
 }
 function clearLoop(redraw = true) {
+  riffStop();
   loopA = loopB = null;
   loopOn = false;
   updateLoopUi();
@@ -13986,7 +14113,10 @@ function syncResetPointer() {
 function syncFrame() {
   const ph = document.getElementById('playhead');
   if (!ph) { syncRaf = null; return; }
-  if (loopOn && audioIsPlaying() && loopB != null && audioTime() >= loopB) keepInsideLoop();
+  if (loopOn && audioIsPlaying() && loopB != null && audioTime() >= loopB) {
+    riffPassEnded();  // a pass of the A–B loop: the notes up to B judged, the speed for the next
+    keepInsideLoop();
+  }
   // Playhead tracks the audio (and thus the waveform). It stays in audio
   // coordinates; tempo preview moves the notes over it, not the other way.
   const vtDisp = playheadDisplay(heardTime());  // bundle time, as heard (cursor, lit notes)
