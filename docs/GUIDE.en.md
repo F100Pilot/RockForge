@@ -326,7 +326,12 @@ They stay pending as before; Undo goes back to the built version.
   the 3D highway, drag to turn the camera (up to 120° either
   way, from level with the highway to a view from above), once you click the highway the mouse wheel
   moves closer or further (before that it scrolls the page; Esc or a click elsewhere lets go) and
-  a double-click resets; **Camera** has the same axes as sliders. In the highway's bar, **What goes
+  a double-click resets; **Camera** has the same axes as sliders.
+  **Graphics** switches six effects on or off, one by one: real glow, reflective materials (metal
+  frets, wound low strings, wood with relief), vibrating strings (which the finger pulls on a
+  bend), 3D gem notes with a shadow, a stage with lights that change each section, and a living
+  camera. They all start on; **None** brings back the look from before. On a slower computer,
+  turn off the glow and the stage first. In the highway's bar, **What goes
   to the game (.sng)** swaps the score for what ended up in the built `.psarc`, at a difficulty
   **Level**: each phrase at that level, or at its own top when it does not reach it, with the
   `.sng`'s hand anchors and phrases. It shows the last build (pending edits only get there after

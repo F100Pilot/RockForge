@@ -2135,6 +2135,7 @@ const INFO = {
     body: T('<p>As notas da pista escolhida a descer para as cordas, como no Rocksmith: cada corda na sua cor (Mi grave vermelho em cima) e uma linha até ao traste onde se toca. Como no Rocksmith, a nota não tem número: o número do traste no braço passa a âmbar e brilha à medida que se aproxima uma nota desse traste, e fica aceso enquanto ela soa ("Traste na nota" volta a pôr o número na nota). Quando a nota chega à corda, a corda brilha, um retângulo acende à volta dos trastes onde está a mão (por exemplo 2–5), como no Rocksmith, e a nota fica pousada na corda enquanto soa.</p>') +
       T('<p>A afinação está escrita na pestana do headstock. Acordes têm moldura e nome; uma corda solta é uma barra ao longo da zona da mão (a faixa azul), que a câmara segue. As técnicas têm os símbolos do Rocksmith: ▼ hammer-on e ▲ pull-off na nota; cruz translúcida dentro da nota = palm mute; por cima, anel com ponto = harmónico, olho = harmónico pinch, V largo = tapping, bloco com entalhe = slap, com bico = pop, chevrons ˄ verde-água = bend (um = meio tom, dois = um tom, três = mais), com o rasto verde-água a subir com o bend, e na corda a nota sobe à medida que é dobrada, até à moldura tracejada da altura que o bend alcança; moldura dupla = acento; rasto ondulado = vibrato, em zigue-zague = tremolo picking; X = nota abafada.</p>') +
       T('<p><strong>Câmara:</strong> arrasta a pista para a rodar — para os lados até 120° de cada lado, e de rente à pista (0°) até vista de cima (90°); depois de clicares na pista, a roda do rato aproxima ou afasta (antes disso a roda desloca a página; Esc ou um clique fora largam a pista), e um duplo clique (ou "Repor câmara") volta à vista inicial. Os mesmos três eixos estão em "Câmara", com controlos deslizantes, e a vista fica guardada para o próximo projeto.</p>') +
+      T('<p><strong>Gráficos:</strong> seis efeitos, cada um com o seu interruptor (todos ligados de início, e a escolha fica guardada): <strong>brilho real</strong> (a luz das notas, das cordas e dos acertos espalha-se à volta), <strong>materiais que refletem</strong> (trastes e carrilhões de metal, as quatro cordas mais graves enroladas, madeira com relevo e verniz, embutidos de madrepérola), <strong>cordas que vibram</strong> (a corda tocada vibra do traste até ao fim enquanto soa; num bend, o dedo puxa-a), <strong>notas em gema 3D</strong> (notas sólidas com relevo e verniz, e uma sombra suave na pista), <strong>palco e luzes</strong> (projetores atrás da pista que mudam de cor em cada secção da música, piscam na cor da corda quando uma nota bate e balançam ao ritmo) e <strong>câmara viva</strong> (segue a mão como uma mola, sem solavancos, balança ligeiramente e aproxima-se um pouco nos acordes; parada se o sistema pedir menos movimento). "Todos" e "Nenhum" ligam ou desligam tudo — "Nenhum" é o aspeto de antes. O brilho e o palco são os que mais pedem à placa gráfica: num computador mais lento, desliga-os primeiro.</p>') +
       T('<p>Segue a gravação e as correções de sincronização <strong>ainda por aplicar</strong>, tal como a partitura por baixo — serve para confirmar a sincronização a ver as notas chegar. Precisa de WebGL (aceleração gráfica) no browser.</p>') +
       T('<p><strong>O que vai para o jogo (.sng):</strong> em vez da partitura, mostra a pista como ficou no .psarc construído — o ficheiro que o jogo lê — com o nível de dificuldade escolhido: cada frase no nível escolhido, ou no seu máximo quando não chega lá, como o jogo a mostra a quem toca nesse nível. As âncoras da mão e as frases são as do .sng. Mostra a última construção: as correções pendentes só lá entram depois de "Aplicar e reconstruir". É a nossa leitura do ficheiro: serve para ver as notas, as âncoras e os níveis sem abrir o jogo, mas não substitui tocar a música no jogo.</p>')
   },
@@ -12587,6 +12588,39 @@ function hw3dShowCamera(cam) {
 }
 try { hw3dShowCamera(JSON.parse(localStorage.getItem('rf-hw3d-cam') || '{}') || {}); } catch { /* defaults */ }
 function hw3dNow() { return { t: playheadDisplay(heardTime()), playing: audioIsPlaying() }; }
+// "Gráficos": six looks, each on or off (all on by default), remembered for the next project.
+const HW3D_FX = ['bloom', 'materials', 'vibrate', 'gems', 'stage', 'camera'];
+let hw3dFx = Object.fromEntries(HW3D_FX.map(k => [k, true]));
+try {
+  const saved = JSON.parse(localStorage.getItem('rf-hw3d-fx') || '{}') || {};
+  for (const k of HW3D_FX) if (typeof saved[k] === 'boolean') hw3dFx[k] = saved[k];
+} catch { /* defaults */ }
+function hw3dApplyEffects() {
+  document.querySelectorAll('[data-hw3d-fx]').forEach(box => { box.checked = hw3dFx[box.dataset.hw3dFx]; });
+  try { localStorage.setItem('rf-hw3d-fx', JSON.stringify(hw3dFx)); } catch { /* not remembered */ }
+  const hw = window.Highway3D;
+  if (!hw || !hw.ready) return;
+  hw.setEffects(hw3dFx);
+  // The glow and the reflections need three.js's add-ons: said when they would not load.
+  if (!hw.effectsAvailable) {
+    for (const k of ['bloom', 'materials']) {
+      const box = document.querySelector(`[data-hw3d-fx="${k}"]`);
+      box.disabled = true;
+      box.closest('label').title = T('Não disponível: os ficheiros do three.js para isto não carregaram.');
+    }
+  }
+}
+document.querySelectorAll('[data-hw3d-fx]').forEach(box => box.addEventListener('change', () => {
+  hw3dFx[box.dataset.hw3dFx] = box.checked;
+  hw3dApplyEffects();
+}));
+// Câmara and Gráficos open under the bar: one at a time.
+document.querySelectorAll('#hw3dWrap details.hw3d-cam').forEach(d => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('#hw3dWrap details.hw3d-cam').forEach(o => { if (o !== d) o.open = false; });
+}));
+document.getElementById('hw3dFxAll').addEventListener('click', () => { for (const k of HW3D_FX) hw3dFx[k] = true; hw3dApplyEffects(); });
+document.getElementById('hw3dFxNone').addEventListener('click', () => { for (const k of HW3D_FX) hw3dFx[k] = false; hw3dApplyEffects(); });
+hw3dApplyEffects();
 // A bend's curve in the display clock, as seconds after the note's own displayed attack. A note
 // whose bend was edited and not rebuilt has no curve of its own (or one of another bend): the
 // highway then draws a plain bend, rising to its peak at the note's end.
@@ -12715,6 +12749,7 @@ async function setHw3d(on) {
   try {
     await window.Highway3D.open(wrap, hw3dNow, hw3dShowCamera);
     window.Highway3D.setOptions({ numbers: document.getElementById('hw3dNumbers').checked, ...hw3dCamera() });
+    hw3dApplyEffects();
     hw3dLastSong = null;
     if (arrangements.length) showArr(currentArr);
   } catch (err) {

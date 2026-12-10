@@ -6,6 +6,21 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### New
+
+- **A more realistic 3D highway, one effect at a time.** The 3D highway's bar has a new menu,
+  **Graphics**, with six effects you switch on and off one by one:
+  - **real glow**: the light of the notes, the strings and each hit spreads around them;
+  - **reflective materials**: metal frets, wound low strings, wood with relief, mother-of-pearl;
+  - **vibrating strings**: from the fret played to the end, and on a bend the finger pulls the
+    string;
+  - **3D gem notes**: solid, bevelled, varnished, with a shadow on the highway;
+  - **stage and lights**: lights that change colour each section and flash with the notes;
+  - **living camera**: follows the hand smoothly and leans in a little on chords.
+
+  They all start on, and the choice is remembered. **None** brings back the look from before.
+  On a slower computer, turn off the glow and the stage first.
+
 ## [0.12.0 beta 14] — 2026-11-30
 
 ### New

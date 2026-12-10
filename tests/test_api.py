@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import importlib
 import json
+import posixpath
+import re
 import time
 import urllib.parse
 from collections.abc import Iterator
@@ -144,6 +146,36 @@ def test_the_3d_highway_and_its_three_js_are_served(client: TestClient) -> None:
     # Only those two files: never an arbitrary path under web/.
     assert client.get("/vendor/three/LICENSE").status_code == 404
     assert client.get("/vendor/three/..%2F..%2Findex.html").status_code == 404
+
+
+def test_the_3d_highways_graphics_add_ons_are_served_with_the_import_map_they_need(
+    client: TestClient,
+) -> None:
+    """Pista 3D → "Gráficos": the glow and the reflections come from three.js's own
+    add-ons, which import "three" by name — so the page carries an import map
+    pointing that name at the vendored module, every add-on the highway imports
+    (and every file those import, by their relative paths) is served, and nothing
+    else under the vendor folder is."""
+    page = client.get("/").text
+    assert '"three": "/vendor/three/three.module.js"' in page
+    assert page.index('type="importmap"') < page.index('<script src="/highway3d.js')
+    highway = client.get("/highway3d.js").text
+    imported = re.findall(r'"(/vendor/three/addons/[^"]+)"', highway)
+    assert len(imported) == 5
+    seen, queue = set(), list(imported)
+    while queue:
+        url = queue.pop()
+        if url in seen:
+            continue
+        seen.add(url)
+        r = client.get(url)
+        assert r.status_code == 200 and "javascript" in r.headers["content-type"], url
+        folder = url.rsplit("/", 1)[0]
+        for rel in re.findall(r"from '(\.{1,2}/[^']+)'", r.text):
+            queue.append(posixpath.normpath(f"{folder}/{rel}"))
+    assert len(seen) == 11  # the five, and the six they import
+    assert client.get("/vendor/three/addons/postprocessing/Unknown.js").status_code == 404
+    assert client.get("/vendor/three/addons/..%2F..%2Findex.html/x").status_code == 404
 
 
 def test_api_token_gates_every_route_when_set(tmp_path, monkeypatch) -> None:

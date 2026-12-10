@@ -14,7 +14,17 @@
   "use strict";
 
   const THREE_URL = "/vendor/three/three.module.js";
+  // three.js's own add-ons for the glow and the reflections; they import "three" by name, which
+  // the page's import map points at THREE_URL (one module, one THREE).
+  const ADDON_URLS = [
+    "/vendor/three/addons/postprocessing/EffectComposer.js",
+    "/vendor/three/addons/postprocessing/RenderPass.js",
+    "/vendor/three/addons/postprocessing/UnrealBloomPass.js",
+    "/vendor/three/addons/postprocessing/OutputPass.js",
+    "/vendor/three/addons/environments/RoomEnvironment.js",
+  ];
   let THREE = null;
+  let addons = null; // null when they could not be loaded: the glow and reflections stay off
   let loading = null;
 
   // --- Look (the approved sketch) ---------------------------------------------------------------
@@ -104,6 +114,22 @@
   const PIVOT_Y = 2;
   const PIVOT_Z = -4;
   let options = { numbers: false, ...CAMERA_DEFAULT };
+  // "Gráficos": each look switched on and off on its own (app.js remembers the choice).
+  //   bloom      light that spreads around what glows (notes, strings, hits, the stage's lamps)
+  //   materials  reflections: metal frets and tuners, wound low strings, wood with relief, pearl
+  //   vibrate    a struck string vibrates from its fret to the end; a bend pulls it at the finger
+  //   gems       notes as solid bevelled gems, with a soft shadow on the highway
+  //   stage      a stage behind the highway: lights that change colour per section and flash
+  //   camera     follows the hand on a spring, sways a little, leans in on a chord
+  const FX_DEFAULT = { bloom: true, materials: true, vibrate: true, gems: true, stage: true, camera: true };
+  let fx = { ...FX_DEFAULT };
+  const BG = 0x06080d;
+  const ENV_INTENSITY = 0.32; // the reflections are a sheen: at 1 the room's light washes the colours out
+  const BLOOM = { strength: 0.55, radius: 0.4, threshold: 0.88 };
+  // The stage's light colours, a pair per section of the song, in turn.
+  const STAGE_COLORS = [[0xff3d78, 0x6a5cff], [0x19c6ff, 0xffa526], [0x3fdc7a, 0xff5ad1], [0xffc23d, 0x3d7bff]];
+  const BRIDGE_X = FRETS + 0.3; // where the strings end
+  const reduceMotion = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let onCamera = null; // told when the camera is turned on the canvas
   let raf = 0;
   let lastNow = null;
@@ -114,7 +140,16 @@
     if (THREE) return Promise.resolve(THREE);
     if (!loading) {
       loading = import(THREE_URL).then(
-        (module) => { THREE = module; return THREE; },
+        async (module) => {
+          THREE = module;
+          try {
+            const [c, r, b, o, e] = await Promise.all(ADDON_URLS.map((url) => import(url)));
+            addons = { EffectComposer: c.EffectComposer, RenderPass: r.RenderPass, UnrealBloomPass: b.UnrealBloomPass, OutputPass: o.OutputPass, RoomEnvironment: e.RoomEnvironment };
+          } catch {
+            addons = null; // the highway still works, as it did before the graphics options
+          }
+          return THREE;
+        },
         (error) => { loading = null; throw error; },
       );
     }
@@ -216,7 +251,7 @@
     if (!n.techniques.includes("palmMute") || n.techniques.includes("mute")) return;
     const size = n.fret === 0 ? `${(Math.round((width - 0.15) * 4) / 4).toFixed(2)}:0.26` : "0.82:0.4";
     const cross = new THREE.Mesh(resources().cross(size), material);
-    cross.position.z = 0.002;
+    cross.position.z = fx.gems ? 0.1 : 0.002; // on a gem: on its front
     group.add(cross);
   }
   function outlineMats(color, clip, lit = false) {
@@ -225,6 +260,27 @@
       halo: new THREE.MeshBasicMaterial({ color, transparent: true, opacity: lit ? 0.55 : 0.3, blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: clip }),
       fill: new THREE.MeshBasicMaterial({ color, transparent: true, opacity: lit ? 0.3 : 0.12, depthWrite: false, clippingPlanes: clip }),
     };
+  }
+
+  // Grain along the neck, the same strokes for the colour and for the relief.
+  function woodGrain(ctx, w, h, base, stroke) {
+    ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 140; i += 1) {
+      ctx.strokeStyle = stroke(rnd);
+      ctx.lineWidth = 1 + rnd() * 2;
+      const y = rnd() * h;
+      ctx.beginPath(); ctx.moveTo(0, y);
+      ctx.bezierCurveTo(w * 0.3, y + (rnd() - 0.5) * 12, w * 0.7, y + (rnd() - 0.5) * 12, w, y + (rnd() - 0.5) * 8);
+      ctx.stroke();
+    }
+  }
+  // A texture read as numbers (a bump map), not as colour; repeated.
+  function dataTexture(texture) {
+    texture.colorSpace = THREE.NoColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    return texture;
   }
 
   function resources() {
@@ -296,19 +352,38 @@
         g.addColorStop(1, "rgba(255,255,255,0)");
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       }),
-      woodTex: canvasTexture(1024, 128, (ctx, w, h) => {
-        ctx.fillStyle = "#2a170e"; ctx.fillRect(0, 0, w, h);
-        let seed = 7;
-        const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-        for (let i = 0; i < 140; i += 1) {
-          ctx.strokeStyle = `rgba(${60 + rnd() * 40},${30 + rnd() * 20},${16 + rnd() * 10},${0.25 + rnd() * 0.3})`;
-          ctx.lineWidth = 1 + rnd() * 2;
-          const y = rnd() * h;
-          ctx.beginPath(); ctx.moveTo(0, y);
-          ctx.bezierCurveTo(w * 0.3, y + (rnd() - 0.5) * 12, w * 0.7, y + (rnd() - 0.5) * 12, w, y + (rnd() - 0.5) * 8);
-          ctx.stroke();
-        }
+      // A gem: the note's rounded rectangle, solid, with a bevelled edge (w:h).
+      gemGeo: cache((key) => {
+        const [w, h] = key.split(":").map(Number);
+        const r = Math.min(0.1, h / 2 - 0.04);
+        const g = new THREE.ExtrudeGeometry(roundedRect(w - 0.07, h - 0.07, Math.max(0.02, r)), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 3, curveSegments: 6 });
+        g.center();
+        return g;
       }),
+      shadowMat: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, clippingPlanes: clip, map: canvasTexture(128, 128, (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+        g.addColorStop(0, "rgba(0,0,0,0.85)"); g.addColorStop(0.5, "rgba(0,0,0,0.4)"); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }) }),
+      // The relief of the wood, and the winding of a low string (grey levels: a bump map).
+      woodBump: dataTexture(canvasTexture(1024, 128, (ctx, w, h) => woodGrain(ctx, w, h, "#9a9a9a", (rnd) => { rnd(); rnd(); rnd(); return `rgba(0,0,0,${0.3 + rnd() * 0.4})`; }))),
+      woundTex: dataTexture(canvasTexture(32, 32, (ctx) => {
+        ctx.fillStyle = "#d0d0d0"; ctx.fillRect(0, 0, 32, 32);
+        ctx.fillStyle = "#202020";
+        for (let y = -32; y < 64; y += 8) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(32, y + 6); ctx.lineTo(32, y + 9); ctx.lineTo(0, y + 3); ctx.fill(); }
+      })),
+      beamTex: canvasTexture(4, 128, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.25, "rgba(255,255,255,0.35)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }),
+      backdropTex: canvasTexture(4, 256, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, "#000000"); g.addColorStop(0.55, "#3a3a3a"); g.addColorStop(0.85, "#9a9a9a"); g.addColorStop(1, "#4a4a4a");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      }),
+      woodTex: canvasTexture(1024, 128, (ctx, w, h) => woodGrain(ctx, w, h, "#2a170e",
+        (rnd) => `rgba(${60 + rnd() * 40},${30 + rnd() * 20},${16 + rnd() * 10},${0.25 + rnd() * 0.3})`)),
     };
     return res;
   }
@@ -359,6 +434,9 @@
 
   function createStage(host) {
     const r = resources();
+    // Each surface in two looks, today's and the reflective one ("Gráficos" → materials).
+    const swaps = [];
+    const swap = (mesh, mats, geos = null) => { swaps.push({ mesh, mats, geos }); return mesh; };
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -383,9 +461,11 @@
     scene.add(key);
 
     const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, FAR + 30);
+    let built = null; // this stage, once made: resize also sizes its glow (made later, when asked)
     const resize = () => {
       const w = host.clientWidth || 800, h = host.clientHeight || 450;
       renderer.setSize(w, h, false);
+      if (built && built.composer) built.composer.setSize(w, h);
       camera.aspect = w / h;
       // A tall panel needs a wider lens to keep a few frets and the headstock in view.
       camera.fov = camera.aspect < 1 ? 50 + 22 * (1 - camera.aspect) : 46;
@@ -396,7 +476,10 @@
     resize();
 
     // Highway into the distance, with a faint line per fret.
-    const highway = new THREE.Mesh(new THREE.PlaneGeometry(FRETS + 2, FAR + 2), new THREE.MeshStandardMaterial({ color: 0x0d1220, roughness: 1 }));
+    const highway = swap(new THREE.Mesh(new THREE.PlaneGeometry(FRETS + 2, FAR + 2), new THREE.MeshStandardMaterial({ color: 0x0d1220, roughness: 1 })), [
+      new THREE.MeshStandardMaterial({ color: 0x0d1220, roughness: 1 }),
+      new THREE.MeshStandardMaterial({ color: 0x0b101c, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.12 }),
+    ]);
     highway.rotation.x = -Math.PI / 2;
     highway.position.set(FRETS / 2, -0.02, NECK_FAR - (FAR + 2) / 2);
     scene.add(highway);
@@ -407,21 +490,34 @@
     scene.add(new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: 0x27304a })));
 
     // The neck under the strings: rosewood, nickel frets, pearl inlays, fret numbers in front.
-    const neck = new THREE.Mesh(new THREE.BoxGeometry(FRETS, 0.12, NECK_NEAR - NECK_FAR), new THREE.MeshStandardMaterial({ map: r.woodTex, roughness: 0.75 }));
+    const neckMats = [
+      new THREE.MeshStandardMaterial({ map: r.woodTex, roughness: 0.75 }),
+      new THREE.MeshStandardMaterial({ map: r.woodTex, bumpMap: r.woodBump, bumpScale: 2.5, roughness: 0.6, envMapIntensity: 0.35 }),
+    ];
+    const neck = swap(new THREE.Mesh(new THREE.BoxGeometry(FRETS, 0.12, NECK_NEAR - NECK_FAR), neckMats[0]), neckMats);
     neck.position.set(FRETS / 2, -0.06, (NECK_NEAR + NECK_FAR) / 2);
     scene.add(neck);
-    const wireMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 0.9, roughness: 0.28 });
-    const wireGeo = new THREE.BoxGeometry(0.05, 0.05, NECK_NEAR - NECK_FAR);
+    const wireMats = [
+      new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 0.9, roughness: 0.28 }),
+      new THREE.MeshStandardMaterial({ color: 0xd8dce3, metalness: 1, roughness: 0.24 }),
+    ];
+    const wireGeos = [ // a square bar today, a rounded wire with reflections
+      new THREE.BoxGeometry(0.05, 0.05, NECK_NEAR - NECK_FAR),
+      new THREE.CylinderGeometry(0.038, 0.038, NECK_NEAR - NECK_FAR, 16).rotateX(Math.PI / 2),
+    ];
     for (let f = 1; f <= FRETS; f += 1) {
-      const wire = new THREE.Mesh(wireGeo, wireMat);
+      const wire = swap(new THREE.Mesh(wireGeos[0], wireMats[0]), wireMats, wireGeos);
       wire.position.set(f, 0.02, (NECK_NEAR + NECK_FAR) / 2);
       scene.add(wire);
     }
-    const pearl = new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.35, emissive: 0x2a2822 });
+    const pearlMats = [
+      new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.35, emissive: 0x2a2822 }),
+      new THREE.MeshPhysicalMaterial({ color: 0xf4f0e6, roughness: 0.12, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 820], emissive: 0x1e1c18 }),
+    ];
     const dotGeo = new THREE.CircleGeometry(0.13, 28);
     for (const f of INLAYS) {
       for (const dz of f % 12 === 0 ? [-0.35, 0.35] : [0]) {
-        const dot = new THREE.Mesh(dotGeo, pearl);
+        const dot = swap(new THREE.Mesh(dotGeo, pearlMats[0]), pearlMats);
         dot.rotation.x = -Math.PI / 2;
         dot.position.set(fretX(f), 0.005, 0.5 + dz);
         scene.add(dot);
@@ -488,53 +584,81 @@
     shape.quadraticCurveTo(-3.85, top + 0.42, -2.9, top + 0.34);
     shape.lineTo(-NUT_W, top);
     shape.closePath();
-    const head = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 4 }),
+    const headMats = [
       new THREE.MeshStandardMaterial({ map: r.woodTex, color: 0xa0673c, roughness: 0.5 }),
-    );
+      new THREE.MeshPhysicalMaterial({ map: r.woodTex, bumpMap: r.woodBump, bumpScale: 2, color: 0xa0673c, roughness: 0.45, clearcoat: 0.8, clearcoatRoughness: 0.15 }),
+    ];
+    const head = swap(new THREE.Mesh(
+      new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 4 }),
+      headMats[0],
+    ), headMats);
     head.position.z = -0.42;
     headstock.add(head);
-    const nut = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(roundedRect(NUT_W, top - bottom, 0.06), { depth: 0.22, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 }),
+    const nutMats = [
       new THREE.MeshStandardMaterial({ color: 0xece4cf, roughness: 0.38 }),
-    );
+      new THREE.MeshPhysicalMaterial({ color: 0xf2ead6, roughness: 0.25, clearcoat: 0.6, sheen: 0.4 }),
+    ];
+    const nut = swap(new THREE.Mesh(
+      new THREE.ExtrudeGeometry(roundedRect(NUT_W, top - bottom, 0.06), { depth: 0.22, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 }),
+      nutMats[0],
+    ), nutMats);
     nut.position.set(-NUT_W / 2, (top + bottom) / 2, -0.2);
     headstock.add(nut);
-    const pegMat = new THREE.MeshStandardMaterial({ color: 0xd4d8de, metalness: 0.9, roughness: 0.25 });
+    const pegMats = [
+      new THREE.MeshStandardMaterial({ color: 0xd4d8de, metalness: 0.9, roughness: 0.25 }),
+      new THREE.MeshStandardMaterial({ color: 0xeef1f5, metalness: 1, roughness: 0.1 }),
+    ];
     const bushing = new THREE.CylinderGeometry(0.13, 0.13, 0.1, 28).rotateX(Math.PI / 2);
     const post = new THREE.CylinderGeometry(0.055, 0.055, 0.3, 16).rotateX(Math.PI / 2);
     const pegs = [];
     for (let s = 0; s <= 5; s += 1) {
-      const b = new THREE.Mesh(bushing, pegMat);
+      const b = swap(new THREE.Mesh(bushing, pegMats[0]), pegMats);
       b.position.set(pegX(s), stringY(s), -0.22);
-      const p = new THREE.Mesh(post, pegMat);
+      const p = swap(new THREE.Mesh(post, pegMats[0]), pegMats);
       p.position.set(pegX(s), stringY(s), -0.08);
       headstock.add(b, p);
       pegs.push([b, p]);
     }
 
-    // Strings from each tuner to the end of the neck, with a glow band that lights on a hit.
+    // Strings from each tuner to the end of the neck, with a glow band that lights on a hit. Many
+    // segments along the length, so a string can vibrate and bend ("Gráficos" → vibrate); the
+    // four lowest are wound (a spiral in relief, with the reflections on).
     const strings = [];
     for (let s = 0; s <= 5; s += 1) {
-      const x0 = pegX(s), x1 = FRETS + 0.3, length = x1 - x0, radius = 0.045 - s * 0.005;
+      const x0 = pegX(s), x1 = BRIDGE_X, length = x1 - x0, radius = 0.045 - s * 0.005;
       const material = new THREE.MeshStandardMaterial({ color: STRING_COLORS[s], emissive: STRING_COLORS[s], emissiveIntensity: 0.35, metalness: 0.4, roughness: 0.35 });
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 12).rotateZ(Math.PI / 2), material);
+      const wound = s <= 3;
+      const winding = r.woundTex.clone();
+      winding.repeat.set(1, length * 26);
+      const real = new THREE.MeshStandardMaterial({
+        color: STRING_COLORS[s], emissive: STRING_COLORS[s], emissiveIntensity: 0.18,
+        metalness: wound ? 0.8 : 0.95, roughness: wound ? 0.3 : 0.16, bumpMap: wound ? winding : null, bumpScale: 1.2,
+      });
+      const geometry = new THREE.CylinderGeometry(radius, radius, length, 12, 160).rotateZ(Math.PI / 2);
+      const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set((x0 + x1) / 2, stringY(s), 0);
       scene.add(mesh);
       const glowMat = new THREE.MeshBasicMaterial({ map: r.lineGlowTex, color: STRING_COLORS[s], transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(FRETS + 1, 0.42), glowMat);
       glow.position.set((FRETS + 1) / 2 - 0.5, stringY(s), 0.03);
       scene.add(glow);
-      strings.push({ material, glowMat, glow: 0, mesh, glowMesh: glow, pegs: pegs[s] });
+      strings.push({
+        material, today: material, real, glowMat, glow: 0, mesh, glowMesh: glow, pegs: pegs[s],
+        geometry, base: Float32Array.from(geometry.attributes.position.array), flat: true,
+        amp: 0, phase: s * 1.3, from: 0, bend: 0, bendTarget: 0, bendX: 0,
+      });
     }
 
     const lane = new THREE.Group(); // notes, chord frames, bar lines: everything that moves
     scene.add(lane);
-    return {
+    built = {
       host, renderer, scene, camera, observer, anchor, edges, headstock, strings, fretLabels, lane,
       nutLabels: [], effects: [], cameraX: 2.5, anchorFirst: 1, anchorWidth: 4, stringCount: 6,
       window: { group: windowFrame, fill: windowFill, core: windowCore, halo: windowHalo, sides: windowSides, glow: 0, first: 1, width: 4 },
+      swaps, composer: null, bloom: null, env: null, gemMats: null, scenery: null,
+      camVel: 0, kick: 0, clock: 0, gems: null,
     };
+    return built;
   }
 
   // A bass has four strings: the two it does not have (and their tuners) are hidden.
@@ -659,7 +783,9 @@
     ].filter((l) => Number.isFinite(l.t)).sort((a, b) => a.t - b.t);
     const maxSustain = notes.reduce((m, n) => Math.max(m, n.sustain || 0), 0);
     const fhps = (data.fhps || []).filter((h) => Number.isFinite(h.t)).slice().sort((a, b) => a.t - b.t);
-    song = { notes, chords, lines, fhps, live: new Map(), liveLines: new Map(), back: Math.min(8, maxSustain) + 0.8 };
+    const sectionTimes = (data.sections || []).map((x) => x.t).filter(Number.isFinite).sort((a, b) => a - b);
+    const beatTimes = lines.filter((l) => !l.section).map((l) => l.t);
+    song = { notes, chords, lines, fhps, sectionTimes, beatTimes, live: new Map(), liveLines: new Map(), back: Math.min(8, maxSustain) + 0.8 };
     setTuning(data.tuning || [0, 0, 0, 0, 0, 0], count);
     lastNow = null;
   }
@@ -796,11 +922,14 @@
       const a = anchorAt(n.t) || { first: stage.anchorFirst, width: stage.anchorWidth };
       width = a.width;
       x = a.first - 1 + a.width / 2;
-      addOutline(head, r.openOutline(Math.round((a.width - 0.15) * 4) / 4), mats);
+      const w = Math.round((a.width - 0.15) * 4) / 4;
+      if (fx.gems) addGem(head, `${w}:0.26`, muted ? 6 : s); else addOutline(head, r.openOutline(w), mats);
       addPalmMute(head, n, a.width, r.crossMats[s]);
+      if (fx.gems) addShadow(group, s, w + 0.3);
     } else {
-      addOutline(head, r.noteOutline, mats);
+      if (fx.gems) addGem(head, "0.82:0.4", muted ? 6 : s); else addOutline(head, r.noteOutline, mats);
       addPalmMute(head, n, 1, r.crossMats[s]);
+      if (fx.gems) addShadow(group, s, 1.05);
       // Drop line to the highway, under the fret it is played on.
       const h = stringY(s) - 0.15;
       const stem = new THREE.Mesh(r.square, r.stemMats[s]);
@@ -826,6 +955,33 @@
     }
     stage.lane.add(group);
     return { group, head, trail, trailLength, x, width, note: n, owned };
+  }
+
+  // "Gráficos" → gems: the note as a solid bevelled gem in the string's colour (index 6 = a muted
+  // note's grey), varnished, with the room's reflections; the face sits in front of it.
+  function gemMats() {
+    if (stage.gemMats) return stage.gemMats;
+    const clip = resources().clip;
+    stage.gemMats = [...STRING_COLORS, 0x8a90a0].map((color) => new THREE.MeshPhysicalMaterial({
+      color, emissive: color, emissiveIntensity: fx.bloom ? 0.55 : 0.3, roughness: 0.35, metalness: 0,
+      clearcoat: 1, clearcoatRoughness: 0.05, envMap: stage.env, envMapIntensity: 0.22, clippingPlanes: clip,
+    }));
+    return stage.gemMats;
+  }
+  function addGem(group, size, index, material = null) {
+    const gem = new THREE.Mesh(resources().gemGeo(size), material || gemMats()[index]);
+    gem.position.z = 0.03; // its front stays behind the face (0.125)
+    group.add(gem);
+    return gem;
+  }
+  // A soft shadow on the highway under a coming note, larger and fainter the higher its string.
+  function addShadow(group, s, width) {
+    const shadow = new THREE.Mesh(resources().square, resources().shadowMat);
+    const y = stringY(s), spread = 1 + y * 0.18;
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.scale.set(width * spread * 1.2, 0.75 * spread, 1);
+    shadow.position.set(0, 0.006 - y, 0);
+    group.add(shadow);
   }
 
   // The box around a chord's notes: its frame, and the centre the chord turns around.
@@ -896,8 +1052,20 @@
     const color = n.techniques.includes("mute") ? 0x8a90a0 : STRING_COLORS[n.string];
     // Lit on the string: the same outline, brighter, with its own materials so it can fade.
     const mats = outlineMats(color, null, true);
-    const materials = [mats.ring, mats.halo, mats.fill];
-    addOutline(group, n.fret === 0 ? r.openOutline(Math.round((obj.width - 0.15) * 4) / 4) : r.noteOutline, mats);
+    let materials = [mats.ring, mats.halo, mats.fill];
+    const w = Math.round((obj.width - 0.15) * 4) / 4;
+    if (fx.gems) {
+      // Its own copy of the gem's material, lit, so it can glow and fade alone.
+      const lit = gemMats()[n.techniques.includes("mute") ? 6 : n.string].clone();
+      lit.clippingPlanes = null;
+      lit.transparent = true;
+      lit.emissiveIntensity = fx.bloom ? 1.1 : 0.7;
+      addGem(group, n.fret === 0 ? `${w}:0.26` : "0.82:0.4", 0, lit);
+      for (const m of materials) m.dispose();
+      materials = [lit];
+    } else {
+      addOutline(group, n.fret === 0 ? r.openOutline(w) : r.noteOutline, mats);
+    }
     const crossMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false });
     addPalmMute(group, n, obj.width, crossMat);
     materials.push(crossMat);
@@ -960,7 +1128,12 @@
   function hit(obj) {
     const r = resources();
     const n = obj.note, s = n.string, color = STRING_COLORS[s];
-    stage.strings[s].glow = 1;
+    const st = stage.strings[s];
+    st.glow = 1;
+    st.amp = n.chord ? 0.075 : 0.095; // "Gráficos" → vibrate: from the fret played to the end
+    st.from = Math.max(0, n.fret);
+    if (n.chord) stage.kick = 1;
+    flashBeam(obj.x, color);
     flashWindow(n.t);
     const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: r.glowTex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: r.glowTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -985,6 +1158,8 @@
   function clearEffects() {
     for (const e of stage.effects) removeEffect(e);
     stage.effects = [];
+    for (const st of stage.strings) { st.amp = 0; st.bend = 0; st.bendTarget = 0; }
+    stage.kick = 0;
     stage.window.glow = 0;
     stage.window.group.visible = false;
   }
@@ -997,6 +1172,7 @@
 
   function updateEffects(dt, now) {
     const effects = stage.effects;
+    for (const st of stage.strings) st.bendTarget = 0;
     for (let i = effects.length - 1; i >= 0; i -= 1) {
       const e = effects[i];
       e.age += dt;
@@ -1010,6 +1186,7 @@
       if (holding) {
         stage.strings[e.string].glow = Math.max(stage.strings[e.string].glow, 0.55 + 0.2 * pulse);
         stage.window.glow = Math.max(stage.window.glow, 0.45 + 0.15 * pulse);
+        stage.strings[e.string].amp = Math.max(stage.strings[e.string].amp, 0.04); // it still rings
       }
       const pos = e.sparks.geometry.attributes.position;
       for (let j = 0; j < e.velocities.length; j += 1) {
@@ -1031,6 +1208,8 @@
         // The note rises on the string as it is bent, in the song's own clock (a pause holds it).
         const dy = BEND_Y * bendAt(b.curve, Math.max(0, now - b.t0));
         b.dy = dy;
+        const st = stage.strings[e.string];
+        if (fade > 0 && dy > st.bendTarget) { st.bendTarget = dy; st.bendX = e.held.group.position.x; }
         const y = stringY(e.string);
         e.held.group.position.y = y + dy;
         e.flash.position.y = y + dy;
@@ -1048,8 +1227,12 @@
     }
     for (const st of stage.strings) {
       st.glow = Math.max(0, st.glow - dt * 2.2);
-      st.material.emissiveIntensity = 0.35 + 2.2 * st.glow;
+      st.material.emissiveIntensity = (fx.materials ? 0.18 : 0.35) + (fx.bloom ? 1.4 : 2.2) * st.glow;
       st.glowMat.opacity = 0.85 * st.glow;
+      st.amp *= Math.exp(-dt * 2.6);
+      st.phase += dt * Math.PI * 2 * 17;
+      st.bend += (st.bendTarget - st.bend) * Math.min(1, dt * 20);
+      if (fx.vibrate) shapeString(st); else flattenString(st);
     }
     const w = stage.window;
     w.glow = Math.max(0, w.glow - dt * 1.8);
@@ -1057,6 +1240,184 @@
     w.core.opacity = 0.95 * w.glow;
     w.halo.opacity = 0.9 * w.glow;
     w.fill.material.opacity = 0.14 * w.glow;
+  }
+
+  // "Gráficos" → vibrate. A struck string vibrates between the fret it is played at and the end
+  // (its fundamental and a little of the second harmonic, flickering faster than the eye follows),
+  // dying away unless the note is still held; a bend pulls it at the finger in a straight line
+  // from the nut and from the end, as a real string bends.
+  function shapeString(st) {
+    if (st.amp < 0.002 && st.bend < 0.002) { flattenString(st); return; }
+    const pos = st.geometry.attributes.position.array, base = st.base, cx = st.mesh.position.x;
+    const a = st.from, span = Math.max(0.5, BRIDGE_X - a), bx = Math.min(BRIDGE_X - 0.5, Math.max(0.5, st.bendX));
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = cx + base[i];
+      let dy = 0, dz = 0;
+      if (x > a && st.amp >= 0.002) {
+        const u = (x - a) / span, hump = Math.sin(Math.PI * u);
+        dy = st.amp * (hump * Math.sin(st.phase) + 0.35 * Math.sin(2 * Math.PI * u) * Math.sin(2.03 * st.phase));
+        dz = st.amp * 0.5 * hump * Math.cos(st.phase * 1.07);
+      }
+      if (st.bend >= 0.002 && x > 0) dy += st.bend * (x < bx ? x / bx : Math.max(0, (BRIDGE_X - x) / (BRIDGE_X - bx)));
+      pos[i + 1] = base[i + 1] + dy;
+      pos[i + 2] = base[i + 2] + dz;
+    }
+    st.geometry.attributes.position.needsUpdate = true;
+    st.flat = false;
+  }
+  function flattenString(st) {
+    if (st.flat) return;
+    st.geometry.attributes.position.array.set(st.base);
+    st.geometry.attributes.position.needsUpdate = true;
+    st.flat = true;
+  }
+
+  // "Gráficos" → stage: a backdrop, a truss of lights whose beams sway and change colour with each
+  // section of the song and flash in a string's colour when a note strikes under them, side
+  // lights along the highway that pulse with the beat, and haze in the air. Made the first time
+  // it is switched on.
+  function buildScenery() {
+    const r = resources();
+    const group = new THREE.Group();
+    const backdropMat = new THREE.MeshBasicMaterial({ map: r.backdropTex, color: 0x221133, fog: false });
+    const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(160, 60), backdropMat);
+    backdrop.position.set(FRETS / 2, 12, -FAR - 8);
+    group.add(backdrop);
+    const trussMat = new THREE.MeshStandardMaterial({ color: 0x2b2f38, metalness: 0.8, roughness: 0.4 });
+    for (const dy of [0, 0.7]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(70, 0.12, 0.12), trussMat);
+      bar.position.set(FRETS / 2, 15 + dy, -24);
+      group.add(bar);
+    }
+    const coneGeo = new THREE.CylinderGeometry(0.15, 4.2, 26, 32, 1, true).translate(0, -13, 0);
+    const lampGeo = new THREE.SphereGeometry(0.32, 16, 12);
+    const beams = [];
+    for (let i = 0; i < 9; i += 1) {
+      const pivot = new THREE.Group();
+      pivot.position.set(-8 + i * 5, 15, -24);
+      const mat = new THREE.MeshBasicMaterial({ map: r.beamTex, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
+      pivot.add(new THREE.Mesh(coneGeo, mat), new THREE.Mesh(lampGeo, lampMat));
+      group.add(pivot);
+      beams.push({ pivot, mat, lampMat, flash: 0, flashColor: new THREE.Color(), i });
+    }
+    const sideMats = [-0.25, FRETS + 0.25].map((x) => {
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.12, FAR).rotateX(-Math.PI / 2), mat);
+      strip.position.set(x, 0.015, -FAR / 2);
+      group.add(strip);
+      return mat;
+    });
+    const count = 500, positions = new Float32Array(count * 3);
+    let seed = 11;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < count; i += 1) positions.set([-12 + rnd() * 48, rnd() * 15, -32 + rnd() * 30], i * 3);
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const dustMat = new THREE.PointsMaterial({ size: 0.07, map: r.glowTex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+    group.add(new THREE.Points(dustGeo, dustMat));
+    stage.scene.add(group);
+    stage.scenery = {
+      group, backdropMat, beams, sideMats, dustMat,
+      colors: [new THREE.Color(STAGE_COLORS[0][0]), new THREE.Color(STAGE_COLORS[0][1])],
+      target: [new THREE.Color(), new THREE.Color()], bg: new THREE.Color(BG), mix: new THREE.Color(),
+    };
+  }
+  function flashBeam(x, color) {
+    const sc = stage.scenery;
+    if (!sc || !fx.stage) return;
+    const beam = sc.beams.reduce((best, b) => (Math.abs(b.pivot.position.x - x) < Math.abs(best.pivot.position.x - x) ? b : best));
+    beam.flash = 1;
+    beam.flashColor.setHex(color);
+  }
+  function updateScenery(dt, now) {
+    const sc = stage.scenery;
+    if (!sc || !fx.stage) return;
+    let section = 0, beat = 0;
+    if (song) {
+      section = Math.max(0, lowerBound(song.sectionTimes, now + 0.001, (t) => t) - 1);
+      const i = lowerBound(song.beatTimes, now + 0.001, (t) => t) - 1;
+      if (i >= 0) beat = Math.exp(-(now - song.beatTimes[i]) * 7);
+    }
+    const pair = STAGE_COLORS[section % STAGE_COLORS.length];
+    const ease = Math.min(1, dt * 2.5);
+    sc.target[0].setHex(pair[0]); sc.target[1].setHex(pair[1]);
+    sc.colors[0].lerp(sc.target[0], ease); sc.colors[1].lerp(sc.target[1], ease);
+    const sway = reduceMotion() ? 0 : 1;
+    for (const b of sc.beams) {
+      b.flash = Math.max(0, b.flash - dt * 2.4);
+      sc.mix.copy(sc.colors[b.i % 2]).lerp(b.flashColor, b.flash);
+      b.mat.color.copy(sc.mix);
+      b.mat.opacity = 0.08 + 0.04 * beat + 0.22 * b.flash;
+      b.lampMat.color.copy(sc.mix).multiplyScalar(fx.bloom ? 2 : 1.2);
+      b.pivot.rotation.z = sway * Math.sin(stage.clock * 0.55 + b.i * 0.9) * 0.32;
+      b.pivot.rotation.x = 0.55 + sway * Math.sin(stage.clock * 0.4 + b.i) * 0.12;
+    }
+    sc.backdropMat.color.copy(sc.colors[0]).multiplyScalar(0.35);
+    sc.sideMats[0].color.copy(sc.colors[0]);
+    sc.sideMats[1].color.copy(sc.colors[1]);
+    for (const m of sc.sideMats) m.opacity = 0.25 + 0.25 * beat;
+    sc.dustMat.color.copy(sc.colors[1]).lerp(new THREE.Color(0xffffff), 0.6);
+    stage.scene.fog.color.copy(sc.bg).lerp(sc.colors[0], 0.08);
+    stage.scene.background.copy(sc.bg).lerp(sc.colors[0], 0.04);
+  }
+
+  // The reflections of a room, made once (three.js's RoomEnvironment): what the metal, the
+  // varnish and the gems reflect.
+  function ensureEnv() {
+    if (stage.env || !addons) return stage.env;
+    const pmrem = new THREE.PMREMGenerator(stage.renderer);
+    stage.env = pmrem.fromScene(new addons.RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    if (stage.gemMats) for (const m of stage.gemMats) { m.envMap = stage.env; m.needsUpdate = true; }
+    return stage.env;
+  }
+  // "Gráficos" → bloom: the scene drawn into a buffer that keeps light above white, the glow
+  // spread from what is brighter than BLOOM.threshold, then tone-mapped as the plain render is.
+  function ensureComposer() {
+    if (stage.composer || !addons) return stage.composer;
+    const host = stage.host, w = host.clientWidth || 800, h = host.clientHeight || 450;
+    const composer = new addons.EffectComposer(stage.renderer);
+    composer.addPass(new addons.RenderPass(stage.scene, stage.camera));
+    stage.bloom = new addons.UnrealBloomPass(new THREE.Vector2(w, h), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
+    composer.addPass(stage.bloom);
+    composer.addPass(new addons.OutputPass());
+    composer.setSize(w, h);
+    stage.composer = composer;
+    return composer;
+  }
+  // Puts the chosen looks on the stage (and on the notes, which are made again for gems).
+  function applyFx() {
+    if (!stage) return;
+    const r = resources();
+    if (fx.materials || fx.gems) ensureEnv();
+    stage.scene.environment = fx.materials ? stage.env : null;
+    stage.scene.environmentIntensity = ENV_INTENSITY;
+    for (const sw of stage.swaps) {
+      sw.mesh.material = sw.mats[fx.materials ? 1 : 0];
+      if (sw.geos) sw.mesh.geometry = sw.geos[fx.materials ? 1 : 0];
+    }
+    for (const st of stage.strings) {
+      st.material = fx.materials ? st.real : st.today;
+      st.mesh.material = st.material;
+      if (!fx.vibrate) { st.amp = 0; st.bend = 0; flattenString(st); }
+    }
+    // With the glow on, the outlines are a little brighter than white can be, so they glow too.
+    r.outlineMats.forEach((m, s) => m.ring.color.setHex(STRING_COLORS[s]).multiplyScalar(fx.bloom ? 1.25 : 1));
+    for (const m of r.trailMats) m.emissiveIntensity = fx.bloom ? 1.1 : 0.6;
+    if (stage.gemMats) for (const m of stage.gemMats) m.emissiveIntensity = fx.bloom ? 0.55 : 0.3;
+    if (fx.bloom) ensureComposer();
+    if (fx.stage && !stage.scenery) buildScenery();
+    if (stage.scenery) stage.scenery.group.visible = fx.stage;
+    if (!fx.stage) { stage.scene.background.setHex(BG); stage.scene.fog.color.setHex(BG); }
+    if (!fx.camera) { stage.camVel = 0; stage.kick = 0; }
+    if (stage.gems !== fx.gems && song) {
+      // The notes in view were made in the other look: drop them, the next frame makes them again.
+      for (const obj of song.live.values()) dropLive(obj);
+      song.live.clear();
+      clearEffects();
+    }
+    stage.gems = fx.gems;
   }
 
   // A fret number of the neck lights up (amber, with a halo) as a note on that fret comes —
@@ -1159,18 +1520,40 @@
       stage.anchor.position.x += (targetX - stage.anchor.position.x) * ease;
       stage.edges[0].position.x = stage.anchor.position.x - stage.anchor.scale.x / 2;
       stage.edges[1].position.x = stage.anchor.position.x + stage.anchor.scale.x / 2;
-      stage.cameraX += (targetX - 0.4 - stage.cameraX) * (jumped ? 1 : Math.min(1, dt * 2.5));
+      if (fx.camera && !jumped && dt > 0) {
+        // "Gráficos" → camera: a critically damped spring — no lurch when the hand jumps, no overshoot.
+        const omega = 2 / 0.55, x = omega * dt, decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+        const change = stage.cameraX - (targetX - 0.4), temp = (stage.camVel + omega * change) * dt;
+        stage.camVel = (stage.camVel - omega * temp) * decay;
+        stage.cameraX = targetX - 0.4 + (change + temp) * decay;
+      } else {
+        stage.cameraX += (targetX - 0.4 - stage.cameraX) * (jumped ? 1 : Math.min(1, dt * 2.5));
+        stage.camVel = 0;
+      }
       lastNow = now;
       wasPlaying = playing;
     }
+    stage.clock += dt;
+    let yawDeg = options.yaw, pitchDeg = options.pitch, dist = options.dist, lookY = PIVOT_Y;
+    stage.kick = Math.max(0, stage.kick - dt * 2.5);
+    if (fx.camera && !reduceMotion()) {
+      // A slow sway, and a lean in on a chord.
+      const c = stage.clock;
+      yawDeg += Math.sin(c * 0.23) * 1.4;
+      pitchDeg = Math.max(0, pitchDeg + Math.sin(c * 0.31) * 0.7);
+      dist += Math.sin(c * 0.17) * 0.35 - stage.kick * stage.kick * 0.55;
+      lookY += Math.sin(c * 0.27) * 0.08;
+    }
     // Short of 90: straight down, "up" would be undefined and the view would spin.
-    const yaw = (options.yaw * Math.PI) / 180, pitch = (Math.min(options.pitch, 89.9) * Math.PI) / 180;
-    const px = stage.cameraX + 0.2, flat = options.dist * Math.cos(pitch);
-    stage.camera.position.set(px + flat * Math.sin(yaw), PIVOT_Y + options.dist * Math.sin(pitch), PIVOT_Z + flat * Math.cos(yaw));
-    stage.camera.lookAt(px, PIVOT_Y, PIVOT_Z);
+    const yaw = (yawDeg * Math.PI) / 180, pitch = (Math.min(pitchDeg, 89.9) * Math.PI) / 180;
+    const px = stage.cameraX + 0.2, flat = dist * Math.cos(pitch);
+    stage.camera.position.set(px + flat * Math.sin(yaw), lookY + dist * Math.sin(pitch), PIVOT_Z + flat * Math.cos(yaw));
+    stage.camera.lookAt(px, lookY, PIVOT_Z);
     updateEffects(dt, now);
+    updateScenery(dt, now);
     lightFrets(now);
-    stage.renderer.render(stage.scene, stage.camera);
+    if (fx.bloom && stage.composer) stage.composer.render(dt);
+    else stage.renderer.render(stage.scene, stage.camera);
   }
 
   let openGen = 0;  // each open/close; an open that finds it moved on gives up
@@ -1187,7 +1570,7 @@
       // closed while three.js was still loading (toggled off, project left):
       // starting now would draw on a hidden panel for good
       if (opening !== openGen) return;
-      if (!stage || stage.host !== host) stage = createStage(host);
+      if (!stage || stage.host !== host) { stage = createStage(host); applyFx(); }
       if (!raf) { lastFrame = 0; raf = requestAnimationFrame(frame); }
     },
     // Stop drawing (the panel was hidden); the scene is kept for a quick reopen.
@@ -1204,6 +1587,8 @@
       return song ? {
         notes: song.notes.length, lines: song.lines.length, liveNotes: song.live.size, liveLines: song.liveLines.size,
         geometries: stage.renderer.info.memory.geometries,
+        effects: { ...fx, glow: Boolean(fx.bloom && stage.composer), reflections: Boolean(stage.scene.environment), scenery: Boolean(stage.scenery && stage.scenery.group.visible) },
+        strings: stage.strings.map((st) => ({ amp: Math.round(st.amp * 1000) / 1000, bend: Math.round(st.bend * 1000) / 1000 })),
         window: { glow: stage.window.glow, first: stage.window.first, width: stage.window.width },
         bends: stage.effects.filter((e) => e.held.bend).map((e) => ({ string: e.string, rise: e.held.bend.dy / BEND_Y })),
         rolls: [...song.live.values()].filter((o) => o.head).map((o) => ({ t: o.note.t, string: o.note.string, deg: o.head.rotation.z * 180 / Math.PI })),
@@ -1217,6 +1602,14 @@
       buildSong(data);
     },
     get cameraDefault() { return { ...CAMERA_DEFAULT }; },
+    get effectsDefault() { return { ...FX_DEFAULT }; },
+    // "Gráficos": {bloom, materials, vibrate, gems, stage, camera}, each true or false. Glow and
+    // reflections need three.js's add-ons; `effectsAvailable` is false when they would not load.
+    setEffects(next) {
+      for (const key of Object.keys(FX_DEFAULT)) if (typeof next[key] === "boolean") fx[key] = next[key];
+      applyFx();
+    },
+    get effectsAvailable() { return addons !== null; },
     // numbers: the fret on the note; yaw/pitch (degrees) and dist: the camera.
     setOptions(next) {
       options = { ...options, ...next };

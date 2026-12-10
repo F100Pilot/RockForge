@@ -51,6 +51,21 @@ WEB_SCRIPTS = (
 
 # three.js, vendored so the app works offline: the module and the core it imports.
 THREE_FILES = ("three.module.js", "three.core.js")
+# three.js's own add-ons the highway's "Gráficos" use (the glow and the reflections), from the
+# same npm package, served under their package folders so their relative imports resolve.
+THREE_ADDONS = (
+    "environments/RoomEnvironment.js",
+    "postprocessing/EffectComposer.js",
+    "postprocessing/MaskPass.js",
+    "postprocessing/OutputPass.js",
+    "postprocessing/Pass.js",
+    "postprocessing/RenderPass.js",
+    "postprocessing/ShaderPass.js",
+    "postprocessing/UnrealBloomPass.js",
+    "shaders/CopyShader.js",
+    "shaders/LuminosityHighPassShader.js",
+    "shaders/OutputShader.js",
+)
 
 
 def _serve_web_js(relative: str) -> FileResponse:
@@ -148,3 +163,12 @@ def three_js(name: str) -> FileResponse:
     if name not in THREE_FILES:
         raise HTTPException(404, "not found")
     return _serve_web_js(f"vendor/three/{name}")
+
+
+@router.get("/vendor/three/addons/{group}/{name}", include_in_schema=False)
+def three_addon(group: str, name: str) -> FileResponse:
+    """One of three.js's add-ons in THREE_ADDONS — never an arbitrary path."""
+    relative = f"{group}/{name}"
+    if relative not in THREE_ADDONS:
+        raise HTTPException(404, "not found")
+    return _serve_web_js(f"vendor/three/addons/{relative}")

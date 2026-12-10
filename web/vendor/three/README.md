@@ -9,4 +9,12 @@ them on first use — so the rest of the UI never loads them, and the app works 
 inside the standalone `.exe` (the PyInstaller spec walks `web/`). Served by
 `GET /vendor/three/{name}`, which answers these two file names and nothing else.
 
-To update: replace both files from the same `npm pack three@<version>` and the LICENSE with it.
+`addons/` holds eleven of the package's add-ons (`examples/jsm/…`, unchanged, same version):
+the bloom passes (`postprocessing/EffectComposer.js`, `RenderPass.js`, `UnrealBloomPass.js`,
+`OutputPass.js`, `ShaderPass.js`, `MaskPass.js`, `Pass.js`), the shaders they import
+(`shaders/CopyShader.js`, `LuminosityHighPassShader.js`, `OutputShader.js`) and
+`environments/RoomEnvironment.js` — the highway's "Gráficos" glow and reflections. They import
+`three` by name; `web/index.html`'s import map points it at `/vendor/three/three.module.js`.
+Served by `GET /vendor/three/addons/{group}/{name}`, which answers only those eleven.
+
+To update: replace every file from the same `npm pack three@<version>` and the LICENSE with it.

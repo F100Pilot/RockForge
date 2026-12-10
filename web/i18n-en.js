@@ -2003,5 +2003,21 @@
   "Ir": "Go",
   "Retomar": "Resume",
   "Já tratei disto": "Already done",
-  "Saltar": "Skip"
+  "Saltar": "Skip",
+  "Gráficos": "Graphics",
+  "Brilho real": "Real glow",
+  "A luz das notas, cordas e acertos espalha-se à volta": "The light of notes, strings and hits spreads around them",
+  "Materiais que refletem": "Reflective materials",
+  "Trastes de metal, cordas graves enroladas, madeira com relevo, madrepérola": "Metal frets, wound low strings, wood with relief, mother-of-pearl",
+  "Cordas que vibram": "Vibrating strings",
+  "Do traste tocado até ao fim; num bend, o dedo puxa a corda": "From the fret played to the end; on a bend, the finger pulls the string",
+  "Notas em gema 3D": "3D gem notes",
+  "Notas sólidas com relevo e verniz, e sombra na pista": "Solid, bevelled, varnished notes with a shadow on the highway",
+  "Palco e luzes": "Stage and lights",
+  "Projetores que mudam de cor em cada secção e piscam com as notas": "Lights that change colour each section and flash with the notes",
+  "Câmara viva": "Living camera",
+  "Segue a mão com suavidade, balança e aproxima-se nos acordes": "Follows the hand smoothly, sways and leans in on chords",
+  "Num computador mais lento, desliga o brilho e o palco primeiro.": "On a slower computer, turn off the glow and the stage first.",
+  "Não disponível: os ficheiros do three.js para isto não carregaram.": "Not available: the three.js files for this did not load.",
+  "<p><strong>Gráficos:</strong> seis efeitos, cada um com o seu interruptor (todos ligados de início, e a escolha fica guardada): <strong>brilho real</strong> (a luz das notas, das cordas e dos acertos espalha-se à volta), <strong>materiais que refletem</strong> (trastes e carrilhões de metal, as quatro cordas mais graves enroladas, madeira com relevo e verniz, embutidos de madrepérola), <strong>cordas que vibram</strong> (a corda tocada vibra do traste até ao fim enquanto soa; num bend, o dedo puxa-a), <strong>notas em gema 3D</strong> (notas sólidas com relevo e verniz, e uma sombra suave na pista), <strong>palco e luzes</strong> (projetores atrás da pista que mudam de cor em cada secção da música, piscam na cor da corda quando uma nota bate e balançam ao ritmo) e <strong>câmara viva</strong> (segue a mão como uma mola, sem solavancos, balança ligeiramente e aproxima-se um pouco nos acordes; parada se o sistema pedir menos movimento). \"Todos\" e \"Nenhum\" ligam ou desligam tudo — \"Nenhum\" é o aspeto de antes. O brilho e o palco são os que mais pedem à placa gráfica: num computador mais lento, desliga-os primeiro.</p>": "<p><strong>Graphics:</strong> six effects, each with its own switch (all on to begin with, and the choice is remembered): <strong>real glow</strong> (the light of the notes, the strings and the hits spreads around them), <strong>reflective materials</strong> (metal frets and tuners, the four lowest strings wound, wood with relief and varnish, mother-of-pearl inlays), <strong>vibrating strings</strong> (the string played vibrates from its fret to the end while it sounds; on a bend, the finger pulls it), <strong>3D gem notes</strong> (solid notes with a bevel and varnish, and a soft shadow on the highway), <strong>stage and lights</strong> (lights behind the highway that change colour with each section of the song, flash in the string's colour when a note strikes and sway with the music) and <strong>living camera</strong> (follows the hand like a spring, without jolts, sways slightly and leans in a little on chords; still if the system asks for less motion). \"All\" and \"None\" switch everything on or off — \"None\" is the look from before. The glow and the stage ask the most of the graphics card: on a slower computer, turn them off first.</p>"
 };

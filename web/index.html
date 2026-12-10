@@ -941,6 +941,10 @@ button.pv-loop-btn[aria-pressed="true"] { background:#2d2350; color:#e2d6ff; bor
 .hw3d-cam summary { cursor:pointer; user-select:none; }
 .hw3d-cam-body { position:absolute; right:-10px; top:calc(100% + 10px); z-index:2; display:grid; gap:8px; width:230px; background:rgba(12,16,26,.94); border:1px solid rgba(150,170,210,.18); border-radius:8px; padding:10px; }
 .hw3d-cam-hint { margin:0; color:#8d97ad; font-size:11px; line-height:1.35; }
+.hw3d-fx-body { width:270px; max-height:290px; overflow-y:auto; overscroll-behavior:contain; }
+.hw3d-fx-body .check { display:flex; align-items:flex-start; gap:8px; color:#c9d1e3; }
+.hw3d-fx-body .check small { display:block; color:#8d97ad; font-size:11px; line-height:1.3; }
+.hw3d-fx-row { display:flex; gap:6px; }
 .hw3d-msg { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:16px; text-align:center; color:#8d97ad; }
 #fretboardWrap { overflow-x:auto; background:#121318; border:1px solid #262831; border-radius:14px; text-align:center; }
 #fretboard .fb-cell { cursor:pointer; }
@@ -1093,6 +1097,8 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
 .lyr-card .lyr-acts { display:flex; flex-direction:column; gap:.35rem; align-self:center; }
 
 </style>
+<!-- three.js's add-ons (the 3D highway's glow and reflections) import "three" by name: the same module the highway loads -->
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
 </head>
 <body class="landing">
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -1402,6 +1408,22 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
                   <label class="hw3d-tilt">Distância <input type="range" id="hw3dDist" min="6" max="40" step="0.5" value="15"></label>
                   <button type="button" id="hw3dCamReset" class="secondary">Repor câmara</button>
                   <p class="hw3d-cam-hint">Clica na pista para a controlar · arrasta: rodar a câmara · roda do rato: distância · duplo clique: repor · Esc: largar</p>
+                </div>
+              </details>
+              <details class="hw3d-cam" id="hw3dFxBox">
+                <summary>Gráficos</summary>
+                <div class="hw3d-cam-body hw3d-fx-body">
+                  <label class="check"><input type="checkbox" data-hw3d-fx="bloom"><span>Brilho real<small>A luz das notas, cordas e acertos espalha-se à volta</small></span></label>
+                  <label class="check"><input type="checkbox" data-hw3d-fx="materials"><span>Materiais que refletem<small>Trastes de metal, cordas graves enroladas, madeira com relevo, madrepérola</small></span></label>
+                  <label class="check"><input type="checkbox" data-hw3d-fx="vibrate"><span>Cordas que vibram<small>Do traste tocado até ao fim; num bend, o dedo puxa a corda</small></span></label>
+                  <label class="check"><input type="checkbox" data-hw3d-fx="gems"><span>Notas em gema 3D<small>Notas sólidas com relevo e verniz, e sombra na pista</small></span></label>
+                  <label class="check"><input type="checkbox" data-hw3d-fx="stage"><span>Palco e luzes<small>Projetores que mudam de cor em cada secção e piscam com as notas</small></span></label>
+                  <label class="check"><input type="checkbox" data-hw3d-fx="camera"><span>Câmara viva<small>Segue a mão com suavidade, balança e aproxima-se nos acordes</small></span></label>
+                  <div class="hw3d-fx-row">
+                    <button type="button" id="hw3dFxAll" class="secondary">Todos</button>
+                    <button type="button" id="hw3dFxNone" class="secondary">Nenhum</button>
+                  </div>
+                  <p class="hw3d-cam-hint" id="hw3dFxHint">Num computador mais lento, desliga o brilho e o palco primeiro.</p>
                 </div>
               </details>
               <button type="button" id="hw3dFull" class="secondary">Ecrã inteiro</button>

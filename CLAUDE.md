@@ -3485,6 +3485,49 @@ pre-bend released): the rise went 0 → 2 → 0 and 2 → 0 semitones as the not
 played, held while paused, PT 1440 / EN 760 px, no page errors. Never seen on a
 real GPU from here.
 
+**"Gráficos": six looks, each switched on and off** ("Quero todas, mas com as opções de ligar e
+desligar", 2026-12-10, after a prototype the user saw: an artifact with each toggle and an FPS
+readout). `#hw3dFxBox` in the highway's bar, `data-hw3d-fx` checkboxes + Todos/Nenhum, remembered
+in `localStorage` `rf-hw3d-fx` (all on by default; "Nenhum" = the look from before), handed over by
+`Highway3D.setEffects` → `applyFx`:
+- **bloom**: an `EffectComposer` (RenderPass → `UnrealBloomPass` `BLOOM` 0.55/0.4/0.88 → OutputPass,
+  which tone-maps as the plain render does), made the first time; outlines ×1.25 and trails 1.1 so
+  they glow; the string glow on a hit is already > 1.
+- **materials**: every surface of the stage is made in two looks (`swap(mesh, [today, real],
+  [geo, geo]?)`): metal frets as rounded wires, chrome tuners, a bump-mapped neck (`woodBump`, the
+  same grain strokes as `woodTex`, so relief and colour line up), varnished head, iridescent pearl,
+  a sheen on the highway; the four lowest strings wound (`woundTex` as a bump map). Reflections
+  from a PMREM of three.js's `RoomEnvironment` at `ENV_INTENSITY` 0.32 — at 1 the room washed every
+  colour out (seen in the prototype).
+- **vibrate**: strings are 160-segment cylinders; `shapeString` displaces them per frame — the
+  fundamental plus a little second harmonic between the fret played and `BRIDGE_X`, flickering at
+  17 Hz, decaying unless the note is held; a held bend pulls the string at the finger in two
+  straight lines (nut → finger → end), its height the note's own rise. `flattenString` restores
+  the base positions.
+- **gems**: `addGem` (an extruded, bevelled rounded rectangle, `gemGeo` per size, physical
+  material with clearcoat and the room's reflections at 0.22) instead of `addOutline`, the
+  palm-mute cross on its front, and `addShadow` on the highway (wider and fainter the higher the
+  string). The held note is a gem with its own lit copy of the material. Switching drops the live
+  notes; the next frame makes them again.
+- **stage**: `buildScenery` (first time on): a backdrop, a truss of nine lamps whose beams sway and
+  take a colour pair per section (`STAGE_COLORS`, by `song.sectionTimes`), flash in a string's
+  colour when a note strikes under them (`flashBeam`), side strips pulsing on `song.beatTimes`,
+  haze, and the fog/background tinted.
+- **camera**: a critically damped spring for `cameraX` (no lurch, no overshoot), a slow sway and a
+  lean in on a chord (`stage.kick`); the sway and lean are skipped under
+  `prefers-reduced-motion`.
+The add-ons (11 files, `web/vendor/three/addons/`, unchanged from `npm pack three@0.186.1`) import
+`three` by name, so `index.html` carries an import map pointing it at the vendored module (one
+URL, one THREE); `GET /vendor/three/addons/{group}/{name}` serves only `THREE_ADDONS`. If they do
+not load, `addons` stays null, the highway works as before and the glow/materials boxes are
+disabled with a title saying why. Guarded by
+`test_the_3d_highways_graphics_add_ons_are_served_with_the_import_map_they_need` (the import map
+before highway3d.js, every add-on and every file it imports served, nothing else); the rest is
+browser-only, verified with Playwright on the example project under software WebGL (PT 1440 /
+EN 760 px): all six on (composer, reflections and scenery present, strings vibrating while
+playing), "Nenhum" and one at a time, the choice kept after a reload, the menu scrolling inside
+the panel, no horizontal scroll, no page errors. Frame rate on a real GPU is the user's to see.
+
 **It knows nothing about sync — it reads the score's own clock.** `hw3dRefresh`
 (called from `showArr`, so on every pending edit) hands it each note at
 `warp(previewScale(t))` — the score's merged notes, pending note edits
