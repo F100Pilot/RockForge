@@ -2958,7 +2958,7 @@ A tab stores a fret for every fret-hand mute (X), and it is often unrelated to t
 | Build / commit | _pending_ |
 | Severity | Low |
 | Priority | P3 |
-| Status | Fixed |
+| Status | Closed |
 
 Importing a published Songsterr tab ended with "Couldn't import: Songsterr refused (429): challenge_required" — no word on what the code means, which address refused or what to do instead.
 
@@ -2975,9 +2975,9 @@ Importing a published Songsterr tab ended with "Couldn't import: Songsterr refus
 
 **Fixes:** [FIX-0418](../FIX_LOG.md#fix-0418) (0.12.0-beta.16)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** user: the Songsterr import works in 0.12.0-beta.16 (2026-12-14) (by maintainer)
 
-**Resolved:** 2026-12-14 · **Closed:** _pending_
+**Resolved:** 2026-12-14 · **Closed:** 2026-12-14
 
 **History:**
 
@@ -2985,3 +2985,5 @@ Importing a published Songsterr tab ended with "Couldn't import: Songsterr refus
 - 2026-12-14 — Triaged: Songsterr asks for a browser check the API client cannot pass
 - 2026-12-14 — In Progress: name the challenge and a plain 429
 - 2026-12-14 — Fixed: FIX-0418 (ce44d05)
+- 2026-12-14 — Verified: confirmed by the user in 0.12.0-beta.16
+- 2026-12-14 — Closed: released in 0.12.0-beta.16

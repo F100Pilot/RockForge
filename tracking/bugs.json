@@ -20911,16 +20911,16 @@
       "observed": "\"Songsterr refused (429): challenge_required\".",
       "severity": "Low",
       "priority": "P3",
-      "status": "Fixed",
+      "status": "Closed",
       "root_cause": "_refusal only had words of its own for ERR_UNPUBLISHED and for 403s; any other JSON reason was shown as it came, without the address.",
       "fixes": [
         "FIX-0418"
       ],
-      "verified_by": "pending",
-      "verification": "pending",
+      "verified_by": "maintainer",
+      "verification": "user: the Songsterr import works in 0.12.0-beta.16 (2026-12-14)",
       "evidence": [],
       "resolved": "2026-12-14",
-      "closed": "pending",
+      "closed": "2026-12-14",
       "history": [
         {
           "date": "2026-12-14",
@@ -20941,6 +20941,16 @@
           "date": "2026-12-14",
           "status": "Fixed",
           "note": "FIX-0418 (ce44d05)"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Verified",
+          "note": "confirmed by the user in 0.12.0-beta.16"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Closed",
+          "note": "released in 0.12.0-beta.16"
         }
       ]
     }
