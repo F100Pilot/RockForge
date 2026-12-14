@@ -2945,3 +2945,43 @@ A tab stores a fret for every fret-hand mute (X), and it is often unrelated to t
 - 2026-11-21 — Fixed: FIX-0416 (26f8498)
 - 2026-11-26 — Verified: the reporter: plays nicely after rebuilding (issue #30, 2026-11-25)
 - 2026-11-26 — Closed: issue #30 closed by the reporter
+
+## BUG-0419
+
+**Songsterr's 429 "challenge_required" reached the user as a bare code**
+
+| | |
+|---|---|
+| Detected | 2026-12-14 |
+| Reported by | maintainer's screenshot (2026-12-14) |
+| Found in | 0.12.0-beta.15 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+Importing a published Songsterr tab ended with "Couldn't import: Songsterr refused (429): challenge_required" — no word on what the code means, which address refused or what to do instead.
+
+**Steps to reproduce:** 
+
+1. paste a Songsterr tab link in step 1 of "Novo projeto"
+2. press Import while Songsterr answers 429 challenge_required
+
+**Expected:** A message that says what was refused, where, and what to do instead.
+
+**Observed:** "Songsterr refused (429): challenge_required".
+
+**Root cause:** _refusal only had words of its own for ERR_UNPUBLISHED and for 403s; any other JSON reason was shown as it came, without the address.
+
+**Fixes:** [FIX-0418](../FIX_LOG.md#fix-0418) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-14 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-14 — Open: reported
+- 2026-12-14 — Triaged: Songsterr asks for a browser check the API client cannot pass
+- 2026-12-14 — In Progress: name the challenge and a plain 429
+- 2026-12-14 — Fixed: FIX-0418 (ce44d05)

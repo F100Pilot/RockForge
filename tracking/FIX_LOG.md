@@ -423,6 +423,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0415](#fix-0415) | BUG-0416 | 0.12.0-beta.12 | passed | confirmed by user |
 | [FIX-0416](#fix-0416) | BUG-0417 | 0.12.0-beta.13 | passed | confirmed by user |
 | [FIX-0417](#fix-0417) | BUG-0418 | 0.12.0-beta.15 | pending | manual |
+| [FIX-0418](#fix-0418) | BUG-0419 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9180,3 +9181,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | _pending_ |
 | Validation | manual |
 | Regression risk | Low: only the notes left when the loop jumps are judged sooner, with fewer readings after them (a chord with less of its spectrum). |
+
+## FIX-0418
+
+**Bugs:** [BUG-0419](bugs/import.md#bug-0419)
+
+**Root cause:** _refusal only had words of its own for ERR_UNPUBLISHED and for 403s; any other JSON reason was shown as it came, without the address.
+
+**Solution:** _refusal_code reads challenge_required from code, reason or error and says what it is, the address, and to wait or export the .gp on Songsterr; a plain 429 says too many requests; _blocked asks a challenge once more with the plain request.
+
+| | |
+|---|---|
+| Date | 2026-12-14 |
+| By | Claude (AI coding assistant) on the maintainer's request |
+| Version | unreleased |
+| Commits | ce44d05 |
+| Components | import |
+| Tests | tests/test_songsterr.py::test_a_challenge_says_what_it_is_and_what_to_do_instead; tests/test_songsterr.py::test_a_plain_429_says_to_wait |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: one more request when Songsterr answers a challenge; other answers unchanged. |

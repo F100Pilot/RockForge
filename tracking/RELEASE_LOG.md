@@ -30,7 +30,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 
 - [BUG-0418](bugs/viewer.md#bug-0418) With the A–B loop on, the notes just before B were never judged in "Tocar"
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0419](bugs/import.md#bug-0419) Songsterr's 429 "challenge_required" reached the user as a bare code (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

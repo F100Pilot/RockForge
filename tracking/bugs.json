@@ -20893,6 +20893,56 @@
           "note": "FIX-0417 (8f9b363)"
         }
       ]
+    },
+    {
+      "id": "BUG-0419",
+      "title": "Songsterr's 429 \"challenge_required\" reached the user as a bare code",
+      "detected": "2026-12-14",
+      "reported_by": "maintainer's screenshot (2026-12-14)",
+      "found_in_version": "0.12.0-beta.15",
+      "found_in_build": "pending",
+      "module": "import",
+      "description": "Importing a published Songsterr tab ended with \"Couldn't import: Songsterr refused (429): challenge_required\" — no word on what the code means, which address refused or what to do instead.",
+      "steps": [
+        "paste a Songsterr tab link in step 1 of \"Novo projeto\"",
+        "press Import while Songsterr answers 429 challenge_required"
+      ],
+      "expected": "A message that says what was refused, where, and what to do instead.",
+      "observed": "\"Songsterr refused (429): challenge_required\".",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Fixed",
+      "root_cause": "_refusal only had words of its own for ERR_UNPUBLISHED and for 403s; any other JSON reason was shown as it came, without the address.",
+      "fixes": [
+        "FIX-0418"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-14",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-14",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Triaged",
+          "note": "Songsterr asks for a browser check the API client cannot pass"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "In Progress",
+          "note": "name the challenge and a plain 429"
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Fixed",
+          "note": "FIX-0418 (ce44d05)"
+        }
+      ]
     }
   ]
 }
