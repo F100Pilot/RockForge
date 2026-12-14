@@ -4408,6 +4408,16 @@ finding and the user's test. Guarded by
 `test_a_json_403_refused_both_ways_says_where_and_what_to_try` and
 `test_a_403_page_that_refuses_the_browser_too_says_so` (browser first, the
 retry and the final-refusal rule each mutation-checked).
+**A 429 "challenge_required" is named** (2026-12-14, the user's screenshot on a
+published tab: "Songsterr refused (429): challenge_required"): Songsterr asks for
+the "are you a person" check a browser passes by running its page, which no
+program asking its API can pass (the reference tool has nothing for it either,
+v1.2.3). `_refusal_code` reads it from `code`, `reason` or `error` and says what
+it is, the address, and to wait or export the `.gp` on Songsterr; `_blocked`
+asks a challenge once more with the plain request (cheap; whether it ever gets
+through was not seen); a plain 429 says "too many requests, wait". Guarded by
+`test_a_challenge_says_what_it_is_and_what_to_do_instead` and
+`test_a_plain_429_says_to_wait`.
 
 ### Automatic tone detection (`/jobs/{id}/detect-tones`)
 

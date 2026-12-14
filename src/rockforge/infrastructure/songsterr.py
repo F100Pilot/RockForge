@@ -98,7 +98,22 @@ def parse_song_id(text: str) -> int:
 # only its author may view); anything else is shown with its own ``reason``.
 # A function, not a table built at import, so it reads the language of the
 # request asking.
-def _refusal_code(code: str) -> str | None:
+def _refusal_code(code: str, url: str = "") -> str | None:
+    if code == "challenge_required":
+        # 429 {"…": "challenge_required"} (2026-12-14, on /api/meta of a
+        # published tab): Songsterr wants the "are you a person" check a browser
+        # passes by running its page. A program asking its API cannot pass it,
+        # and the reference tool has no answer for it either.
+        return tr(
+            f"o Songsterr pediu uma verificação de que és uma pessoa "
+            f"(challenge_required) em {url}, que só o browser consegue passar. "
+            "Espera uns minutos e tenta outra vez; se continuar, abre a tab no "
+            "Songsterr, exporta o ficheiro Guitar Pro (.gp) e carrega-o aqui",
+            f"Songsterr asked for a check that you are a person "
+            f"(challenge_required) at {url}, which only a browser can pass. "
+            "Wait a few minutes and try again; if it keeps happening, open the "
+            "tab on Songsterr, export the Guitar Pro file (.gp) and load it here",
+        )
     if code == "ERR_UNPUBLISHED":
         return tr(
             "esta tab do Songsterr não está publicada — só o autor a pode ver. "
@@ -119,10 +134,11 @@ def _json_or_none(response: Any) -> Any:
 def _refusal(response: Any, url: str) -> str:
     body = _json_or_none(response)
     if isinstance(body, dict):
-        known = _refusal_code(str(body.get("code") or ""))
-        if known:
-            return known
         reason = body.get("reason") or body.get("error")
+        for code in (body.get("code"), reason):
+            known = _refusal_code(str(code or "").strip(), url)
+            if known:
+                return known
         if isinstance(reason, str) and reason.strip():
             if response.status_code == 403:
                 # Refused in JSON for a reason we have no words of our own for
@@ -156,6 +172,15 @@ def _refusal(response: Any, url: str) -> str:
             "in front of it. If the address opens in your browser, Songsterr is "
             "refusing automated requests; try again later or use the .gp file "
             "exported from Songsterr",
+        )
+    if response.status_code == 429:
+        return tr(
+            f"o Songsterr recusou por agora (429, demasiados pedidos) em {url}. "
+            "Espera uns minutos e tenta outra vez; se continuar, exporta o "
+            "ficheiro .gp no Songsterr e carrega-o aqui",
+            f"Songsterr refused for now (429, too many requests) at {url}. "
+            "Wait a few minutes and try again; if it keeps happening, export "
+            "the .gp file on Songsterr and load it here",
         )
     return tr(
         f"o Songsterr respondeu {response.status_code} a {url}",
@@ -209,10 +234,17 @@ FINAL_REFUSALS = frozenset({"ERR_UNPUBLISHED"})
 
 def _blocked(response: Any) -> bool:
     """A 403 worth asking again: anything but a refusal of the API's that says
-    why for good (a protection page, a JSON "Access declined")."""
+    why for good (a protection page, a JSON "Access declined") — and a 429
+    challenge."""
+    body = _json_or_none(response)
+    if response.status_code == 429:
+        # A challenge may be aimed at the browser's headers; the plain request
+        # costs one more call. Whether it gets through has not been seen.
+        return isinstance(body, dict) and "challenge_required" in (
+            str(body.get("code") or ""), str(body.get("reason") or ""),
+            str(body.get("error") or ""))
     if response.status_code != 403:
         return False
-    body = _json_or_none(response)
     return not (isinstance(body, dict) and str(body.get("code") or "") in FINAL_REFUSALS)
 
 

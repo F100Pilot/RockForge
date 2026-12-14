@@ -15,6 +15,10 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 - **Nomes dos acordes do Guitar Pro no jogo:** um acorde com nome no ficheiro Guitar Pro ("Am", "G/B", "C#m7b5" — o símbolo por cima da tab, também nos PDFs convertidos) passa a ter esse nome no Rocksmith e na pista 3D, em vez de um nome calculado pelas notas. Os acordes sem nome continuam com o calculado.
 - **Nomes dos acordes na exportação para Guitar Pro:** o ficheiro Guitar Pro exportado de um arranjo passa a ter o nome de cada acorde por cima do seu tempo, com o diagrama das casas tocadas — o nome que o acorde tem no jogo (o do ficheiro original, ou o calculado pelas notas).
 
+### Correções
+
+- **Songsterr "challenge_required" (429):** quando o Songsterr pede uma verificação de que és uma pessoa, a mensagem passa a dizer o que é, em que endereço, e o que fazer — esperar uns minutos ou exportar o ficheiro .gp no Songsterr e carregá-lo aqui —, em vez de só "Songsterr refused (429): challenge_required". O pedido também é repetido uma vez de outra forma.
+
 ## [0.12.0 beta 15] — 2026-12-10
 
 ### Novidades

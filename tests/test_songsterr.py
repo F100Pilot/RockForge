@@ -407,3 +407,50 @@ def test_a_json_403_refused_both_ways_says_where_and_what_to_try(
     assert "Access declined" in message and url in message and ".gp file" in message
     assert info.value.status == 403
     assert len(calls) == 2
+
+
+def test_a_challenge_says_what_it_is_and_what_to_do_instead(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 2026-12-14: "Songsterr refused (429): challenge_required", with no word
+    # on what that means or where. Shape seen in the user's screenshot only.
+    import requests
+
+    from rockforge import i18n
+    from rockforge.infrastructure import songsterr
+
+    calls: list[dict[str, Any]] = []
+
+    def fake_get(_url: str, **k: Any) -> _Answer:
+        calls.append(k)
+        return _Answer(429, {"reason": "challenge_required"})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    url = "https://www.songsterr.com/api/meta/8468216"
+    token = i18n.use("en")
+    try:
+        with pytest.raises(SongsterrError, match="only a browser can pass") as info:
+            songsterr._http_get_json(url)
+    finally:
+        i18n.reset(token)
+    assert url in str(info.value) and ".gp" in str(info.value)
+    assert info.value.status == 429
+    # asked as a browser, then once more with the plain request
+    assert [k.get("headers") for k in calls] == [songsterr.BROWSER_HEADERS, None]
+
+
+def test_a_plain_429_says_to_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    import requests
+
+    from rockforge.infrastructure import songsterr
+
+    calls: list[dict[str, Any]] = []
+
+    def fake_get(_url: str, **k: Any) -> _Answer:
+        calls.append(k)
+        return _Answer(429, ValueError("<html>slow down</html>"))
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    with pytest.raises(SongsterrError, match="demasiados pedidos"):
+        songsterr._http_get_json("https://www.songsterr.com/api/meta/1")
+    assert len(calls) == 1

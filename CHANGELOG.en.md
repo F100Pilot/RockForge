@@ -15,6 +15,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 - **Guitar Pro chord names in the game:** a chord named in the Guitar Pro file ("Am", "G/B", "C#m7b5" — the symbol above the tab, also in converted PDFs) now has that name in Rocksmith and on the 3D highway, instead of a name worked out from its notes. Chords without one keep the worked-out name.
 - **Chord names in the Guitar Pro export:** the Guitar Pro file exported from an arrangement now has each chord's name over its beat, with a diagram of the frets played — the name the chord has in the game (the original file's, or the one worked out from its notes).
 
+### Fixes
+
+- **Songsterr "challenge_required" (429):** when Songsterr asks for a check that you are a person, the message now says what it is, at which address, and what to do — wait a few minutes or export the .gp file on Songsterr and load it here — instead of only "Songsterr refused (429): challenge_required". The request is also asked once more another way.
+
 ## [0.12.0 beta 15] — 2026-12-10
 
 ### New
