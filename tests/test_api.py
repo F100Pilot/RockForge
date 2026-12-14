@@ -5709,3 +5709,75 @@ def test_the_example_project_is_made_here_and_built(client: TestClient) -> None:
         row = session.get(app_module.Job, job["id"])
         assert Path(row.source).is_file() and Path(row.source).suffix == ".wav"
         assert Path(row.params["gp_path"]).is_file() and row.params["lead_track"] == 0
+
+
+def test_the_songs_youtube_video_offers_its_image_as_a_cover(
+    client: TestClient, monkeypatch
+) -> None:
+    """The wizard's YouTube video (2026-12-14: "a imagem da capa … pelo que estiver
+    disponível no youtube … tem de ficar na lista de capas"): its thumbnail is the
+    last card, also on its own and when the services are down; the project keeps
+    the video so the Capa page can offer it; the largest thumbnail falls back to
+    the one every video has and is stored cut to a square."""
+    import io
+
+    from PIL import Image
+
+    import rockforge.interfaces.api.app as app_module
+    from rockforge.infrastructure import album_lookup
+
+    def albums(title: str, artist: str, **_k):
+        return [album_lookup.AlbumCandidate(
+            source="itunes", album="A", artist="B", year=2001,
+            cover_url=_COVER, thumb_url=_COVER, track="t", kind="album")]
+
+    monkeypatch.setattr(album_lookup, "search_albums", albums)
+    vid = "dQw4w9WgXcQ"
+    r = client.get("/album-lookup", params={"title": "t", "artist": "b", "youtube": vid})
+    assert r.status_code == 200, r.text
+    cards = r.json()["candidates"]
+    assert [c["source"] for c in cards] == ["itunes", "youtube"]
+    assert cards[1]["cover_url"] == f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg"
+    assert cards[1]["album"] == "" and cards[1]["year"] is None
+
+    only = client.get("/album-lookup", params={"youtube": vid}).json()["candidates"]
+    assert [c["source"] for c in only] == ["youtube"]
+    assert client.get("/album-lookup", params={"youtube": "not a video"}).status_code == 422
+
+    def down(*_a, **_k):
+        raise album_lookup.AlbumLookupError("iTunes: timeout; MusicBrainz: timeout")
+
+    monkeypatch.setattr(album_lookup, "search_albums", down)
+    r = client.get("/album-lookup", params={"title": "t", "artist": "b", "youtube": vid})
+    assert r.status_code == 200
+    assert [c["source"] for c in r.json()["candidates"]] == ["youtube"]
+    assert r.json()["failures"] == ["iTunes: timeout", "MusicBrainz: timeout"]
+
+    # A 16:9 picture letterboxed in a 4:3 thumbnail, as YouTube's hqdefault is.
+    img = Image.new("RGB", (480, 360), (0, 0, 0))
+    img.paste((200, 30, 30), (0, 45, 480, 315))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG")
+    asked: list[str] = []
+
+    def open_url(url: str) -> bytes:
+        asked.append(url)
+        if "maxresdefault" in url:
+            raise album_lookup.AlbumLookupError("a capa não está disponível (404)")
+        return buf.getvalue()
+
+    monkeypatch.setattr(album_lookup, "_open_url", open_url)
+    monkeypatch.setattr(app_module, "_enqueue", lambda job: None)
+    body = client.post(
+        "/gp/inspect", files={"file": ("s.gp", _gp8_with_embedded_audio(b"ID3x"), "x")}
+    ).json()
+    r = client.post("/jobs/gp", data={
+        "gp_token": body["gp_token"], "lead_track": "0", "use_embedded_audio": "true",
+        "cover_url": cards[1]["cover_url"], "youtube_video": vid})
+    assert r.status_code == 202, r.text
+    assert r.json()["youtube_video"] == vid and r.json()["cover_art"]
+    assert asked == [cards[1]["cover_url"], f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"]
+    with Image.open(io.BytesIO(client.get(f"/jobs/{r.json()['id']}/cover").content)) as cover:
+        assert cover.size == (270, 270)  # the picture's height, no black bars
+        r_, g, b = cover.convert("RGB").getpixel((5, 5))
+        assert r_ > 150 and g < 80

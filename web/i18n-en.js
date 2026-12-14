@@ -4,6 +4,13 @@
 // attribute with its whitespace collapsed. Strict JSON between the braces:
 // tests/test_i18n.py reads it, and fails if a text the UI uses has no entry.
 (self.I18N_DICTS = self.I18N_DICTS || {}).en = {
+ "Imagem do vídeo do YouTube": "Image from the YouTube video",
+ "cortada ao centro, em quadrado": "cut to a square at the centre",
+ "Fica a imagem do vídeo do YouTube.": "The YouTube video's image is still there.",
+ "Esse link não é de um vídeo do YouTube.": "That link is not a YouTube video.",
+ "Link do vídeo do YouTube (opcional)": "YouTube video link (optional)",
+ "A imagem desse vídeo também entra na lista.": "That video's image is added to the list too.",
+ "<p>Quando se sabe qual é o vídeo do YouTube da música (o do Songsterr, o áudio do YouTube de um ficheiro GP8, ou um link teu), a imagem desse vídeo também entra na lista, cortada ao centro em quadrado.</p>": "<p>When the song's YouTube video is known (Songsterr's, a GP8 file's YouTube audio, or a link you gave), that video's image is added to the list too, cut to a square at the centre.</p>",
  "Se o Songsterr pedir uma verificação de que és uma pessoa, abre-se uma janela do Songsterr: faz a verificação lá e isto continua sozinho.": "If Songsterr asks for a check that you are a person, a Songsterr window opens: pass the check there and this carries on by itself.",
  "RockForge": "RockForge",
  "Vários ficheiros Guitar Pro + gravações de uma vez — um álbum inteiro": "Several Guitar Pro files + recordings at once — a whole album",

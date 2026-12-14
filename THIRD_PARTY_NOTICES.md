@@ -143,6 +143,7 @@ to the user who makes the request.
 | LRCLIB (lrclib.net) | Synced lyrics | Open, no key |
 | iTunes Search API | Album, year, cover | Apple's terms |
 | MusicBrainz + Cover Art Archive | Album, year, cover | MusicBrainz data CC0; cover images belong to their rights holders |
+| YouTube thumbnails (i.ytimg.com) | The song's video image as a cover | Only the thumbnail of a video the project already names, when the user picks it; images belong to their rights holders |
 | Google Images, and any site whose image link the user pastes | A cover not in those catalogues | The search opens in the user's browser; RockForge downloads only the one image link pasted, from a public address; images belong to their rights holders |
 | OpenRouter (openrouter.ai), Google Gemini (generativelanguage.googleapis.com), Ollama (on the user's own computer) | "Ask the AI": the tone requests, answered by the assistant the user connects | Off until the user chooses one in Settings → Tones and AI and presses the button; the user's own account or key, stored only on their computer and sent only to that provider; costs and limits between the user and the provider |
 | GitHub (api.github.com) | Whether a newer RockForge is out | Once an hour at most, nothing about the user sent; off in Settings |

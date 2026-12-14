@@ -22,6 +22,13 @@ use recorded-shape fakes; the user confirmed it against the live services on a
 real machine (2026-09-26).
 Downloading a chosen cover goes through ``fetch_cover``, which only follows
 URLs on these services' own image hosts.
+
+A third kind of candidate is the **thumbnail of the song's YouTube video**
+(``youtube_candidate``), when the project knows which video it is (the
+Songsterr video, a GP8 file's YouTube audio, or a link the user gave): its
+largest image (``maxresdefault``, else ``hqdefault`` — not every video has the
+first) from ``i.ytimg.com``, cut to the square at its centre after the black
+bars YouTube adds are taken off (``square_thumbnail``).
 """
 
 from __future__ import annotations
@@ -58,7 +65,13 @@ _USER_AGENT = "RockForge ( https://github.com/F100Pilot/RockForge )"
 # archive.org. Anything else is refused, so the download can never be pointed
 # at an arbitrary address.
 _COVER_HOST_SUFFIXES = (".mzstatic.com", ".archive.org")
-_COVER_HOSTS = {"coverartarchive.org", "archive.org"}
+_COVER_HOSTS = {"coverartarchive.org", "archive.org", "i.ytimg.com"}
+
+YOUTUBE_THUMB = "https://i.ytimg.com/vi/{id}/{name}.jpg"
+_YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_YOUTUBE_THUMB_URL = re.compile(
+    r"^https://i\.ytimg\.com/vi/([A-Za-z0-9_-]{11})/(maxresdefault|hqdefault)\.jpg$"
+)
 
 
 class AlbumLookupError(IngestionError):
@@ -79,6 +92,21 @@ class AlbumCandidate:
     track: str
     #: "album", "single", "compilation"… as far as the service says.
     kind: str
+
+
+def youtube_candidate(video_id: str) -> AlbumCandidate:
+    """The cover a YouTube video offers: its thumbnail, with no album or year."""
+    if not _YOUTUBE_ID.match(video_id):
+        raise AlbumLookupError(tr(
+            "isso não é o identificador de um vídeo do YouTube",
+            "that is not the id of a YouTube video",
+        ))
+    return AlbumCandidate(
+        source="youtube", album="", artist="", year=None,
+        cover_url=YOUTUBE_THUMB.format(id=video_id, name="maxresdefault"),
+        thumb_url=YOUTUBE_THUMB.format(id=video_id, name="mqdefault"),
+        track="", kind="video",
+    )
 
 
 def _http_get_json(url: str) -> Any:
@@ -330,7 +358,17 @@ def fetch_cover(
         ))
     # Resolved at call time (not as a default argument) so the one network
     # function can be replaced as a whole.
-    data = (open_url or _open_url)(url)
+    opener = open_url or _open_url
+    youtube = _YOUTUBE_THUMB_URL.match(url)
+    try:
+        data = opener(url)
+    except AlbumLookupError:
+        if not youtube or youtube.group(2) != "maxresdefault":
+            raise
+        # Not every video has the largest thumbnail; every one has this.
+        data = opener(YOUTUBE_THUMB.format(id=youtube.group(1), name="hqdefault"))
+    if youtube:
+        data = square_thumbnail(data)
     suffix = image_suffix(data)
     if suffix is None:
         raise AlbumLookupError(tr(
@@ -338,3 +376,32 @@ def fetch_cover(
             "the address did not return a JPEG or PNG image",
         ))
     return data, suffix
+
+
+def square_thumbnail(data: bytes) -> bytes:
+    """A video thumbnail as a square cover: the black bars YouTube puts around
+    a picture of another shape taken off, then the square at the centre.
+
+    Without Pillow (the ``[psarc]`` extra) or for an image it cannot read, the
+    thumbnail is kept as it is — the game's texture then shows it squeezed.
+    """
+    try:
+        import io
+
+        from PIL import Image
+    except ImportError:
+        return data
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            rgb = img.convert("RGB")
+    except Exception:  # noqa: BLE001 - not an image Pillow reads: leave it
+        return data
+    # The picture is what is brighter than the bars (near black).
+    box = rgb.convert("L").point(lambda v: 255 if v > 24 else 0).getbbox()
+    if box and (box[2] - box[0]) * (box[3] - box[1]) >= rgb.width * rgb.height // 4:
+        rgb = rgb.crop(box)
+    side = min(rgb.width, rgb.height)
+    left, top = (rgb.width - side) // 2, (rgb.height - side) // 2
+    out = io.BytesIO()
+    rgb.crop((left, top, left + side, top + side)).save(out, "JPEG", quality=92)
+    return out.getvalue()

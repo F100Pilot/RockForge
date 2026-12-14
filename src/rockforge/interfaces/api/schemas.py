@@ -112,6 +112,9 @@ class JobOut(BaseModel):
     # The recording is the audio the Guitar Pro file carries (its own copy, the
     # one its sync points describe), not a separate upload.
     recording_from_gp: bool = False
+    # The song's YouTube video (its id), when the wizard knew it — its
+    # thumbnail is one of the covers offered.
+    youtube_video: str | None = None
     # True if the bundle carries lyrics from ANY source — edited/GP-embedded
     # events, an LRC/UltraStar file, or completed WhisperX detection — not just
     # `lyrics_status == "ready"` (which only covers detection).

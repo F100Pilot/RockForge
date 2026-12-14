@@ -2179,6 +2179,7 @@ const INFO = {
     title: T('Álbum, ano e capa automáticos'),
     body: T('<p>Procura a música pelo <strong>título e banda</strong> no iTunes e no MusicBrainz (capas do Cover Art Archive) e mostra os álbuns onde ela aparece. <strong>Escolhes tu</strong> o certo: o clique preenche o álbum e o ano e usa essa capa.</p>') +
       T('<p>A pesquisa é por texto, por isso pode trazer versões de outros artistas, compilações ou reedições — cada cartão mostra a faixa encontrada e a fonte para o veres. "Sem capa" não usa imagem nenhuma. Precisa de internet; sem ela, preenche à mão como antes.</p>') +
+      T('<p>Quando se sabe qual é o vídeo do YouTube da música (o do Songsterr, o áudio do YouTube de um ficheiro GP8, ou um link teu), a imagem desse vídeo também entra na lista, cortada ao centro em quadrado.</p>') +
       T('<p>A capa escolhida é descarregada quando o projeto é criado. Num projeto que já existe, usa "Procurar capa online" na página Capa.</p>')
   },
   'wz-lyrics': {
@@ -9837,6 +9838,7 @@ function loadCoverArt(j) {
     capaCandidates = [];
     document.getElementById('capaResults').replaceChildren();
     document.getElementById('capaSearchInfo').textContent = '';
+    document.getElementById('capaYoutube').value = j.youtube_video ? `https://youtu.be/${j.youtube_video}` : '';
   }
   const img = document.getElementById('coverArtPreview');
   const info = document.getElementById('coverArtInfo');
@@ -9978,10 +9980,13 @@ document.addEventListener('paste', async e => {
 // they cannot see. Each card shows the matched track and the source, so a
 // wrong match (a cover version, a compilation) is visible before it is used.
 const ALBUM_KIND = { album: T('álbum'), ep: 'EP', single: 'single', compilation: T('compilação') };
-const ALBUM_SOURCE = { itunes: 'iTunes', musicbrainz: 'MusicBrainz' };
+const ALBUM_SOURCE = { itunes: 'iTunes', musicbrainz: 'MusicBrainz', youtube: 'YouTube' };
 
-async function lookupAlbums(title, artist) {
-  const q = `title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}`;
+// ``youtube``: the id of the song's video, whose thumbnail is added to the list
+// (album_lookup.youtube_candidate) — on its own when the title/band are missing.
+async function lookupAlbums(title, artist, youtube) {
+  let q = `title=${encodeURIComponent(title)}&artist=${encodeURIComponent(artist)}`;
+  if (youtube) q += `&youtube=${encodeURIComponent(youtube)}`;
   const r = await getJSON(`/album-lookup?${q}`);
   lastAlbumLookup = r;
   return r.candidates || [];
@@ -10043,11 +10048,30 @@ function renderAlbumGrid(el, candidates, selected, onPick, { withNone = false } 
         art.replaceWith(placeholder('image'));
       });
     }
+    if (c.source === 'youtube') {
+      card(i, art, T('Imagem do vídeo do YouTube'), [T('cortada ao centro, em quadrado'), 'YouTube']);
+      return;
+    }
     const meta = [c.year, ALBUM_KIND[c.kind] || c.kind].filter(Boolean).join(' · ');
     card(i, art, c.album, [meta, `"${c.track}" · ${ALBUM_SOURCE[c.source] || c.source}`]);
   });
   if (withNone && candidates.length)
     card(-1, placeholder('x'), T('Sem capa'), [T('não usar nenhuma imagem')]);
+}
+
+// The song's YouTube video as the wizard knows it: the link in step 3's "Não
+// tens o áudio?" (where a Songsterr video and a GP8 file's YouTube audio are
+// written too), else the Songsterr video whose times are in use.
+function wizardYoutubeVideo() {
+  const v = songsterrChosenVideo();
+  return youtubeVideoId(document.getElementById('ytLink').value) || (v && v.video_id) || '';
+}
+
+// What a search found, said honestly when the only card is the video's image.
+function albumResultsLine(candidates, found) {
+  const albums = candidates.filter(c => c.source !== 'youtube').length;
+  if (albums) return found;
+  return albumNothingFound() + ' ' + T('Fica a imagem do vídeo do YouTube.');
 }
 
 // Wizard step 4: searched once automatically on arrival (title and band are
@@ -10087,7 +10111,7 @@ function pickWizardAlbum(idx, { fillEmptyOnly = false } = {}) {
   wzAlbumPick = idx;
   const c = wzAlbumCandidates[idx];
   document.getElementById('wzCoverUrl').value = c && c.cover_url ? c.cover_url : '';
-  if (c) {
+  if (c && c.album) {  // a video's image brings no album or year
     const album = form.querySelector('input[name=album]');
     const year = form.querySelector('input[name=year]');
     if (!fillEmptyOnly || !album.value.trim()) album.value = c.album;
@@ -10102,12 +10126,13 @@ async function searchWizardAlbum() {
   const title = form.querySelector('input[name=title]').value.trim();
   const artist = form.querySelector('input[name=artist]').value.trim();
   const info = document.getElementById('wzAlbumInfo');
-  if (!title || !artist) { info.textContent = T('Preenche o título e a banda para procurar.'); return; }
+  const video = wizardYoutubeVideo();
+  if ((!title || !artist) && !video) { info.textContent = T('Preenche o título e a banda para procurar.'); return; }
   const btn = document.getElementById('wzAlbumSearch');
   btn.disabled = true;
   info.textContent = T('A procurar…');
   try {
-    wzAlbumCandidates = await lookupAlbums(title, artist);
+    wzAlbumCandidates = await lookupAlbums(title, artist, video);
   } catch (err) {
     wzAlbumCandidates = [];
     info.textContent = T('Não consegui procurar agora ({msg}). Podes preencher à mão.', { msg: err.message });
@@ -10122,7 +10147,7 @@ async function searchWizardAlbum() {
     document.getElementById('wzCoverUrl').value = '';
     return;
   }
-  info.textContent = T('{n} resultado(s) — escolhe o álbum e a capa certos.', { n: wzAlbumCandidates.length });
+  info.textContent = albumResultsLine(wzAlbumCandidates, T('{n} resultado(s) — escolhe o álbum e a capa certos.', { n: wzAlbumCandidates.length }));
   // Preselect the best guess but never overwrite what the user (or the GP
   // file) already typed; clicking a card is an explicit choice and does.
   // An image already chosen from the computer stays the cover.
@@ -10299,7 +10324,7 @@ async function applyCapaCandidate(idx) {
       loadCoverArt(selectedJob);
       done.push(T('capa'));
     }
-    if (document.getElementById('capaFillMeta').checked) {
+    if (document.getElementById('capaFillMeta').checked && c.album) {
       const j = await getJSON(`/jobs/${selectedJob.id}/metadata`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -10321,15 +10346,25 @@ async function applyCapaCandidate(idx) {
   if (done.length) toast(T('Aplicado — "Aplicar e reconstruir" para o incluir no bundle.'), 'ok');
 }
 
+// The Capa page's video: a link typed there, else the one the project was
+// created with (JobOut.youtube_video).
+function capaYoutubeVideo() {
+  const typed = document.getElementById('capaYoutube').value.trim();
+  if (typed) return youtubeVideoId(typed) || '';
+  return (selectedJob && selectedJob.youtube_video) || '';
+}
+
 document.getElementById('capaSearch').addEventListener('click', async () => {
   if (!selectedJob) return;
+  const typed = document.getElementById('capaYoutube').value.trim();
+  if (typed && !youtubeVideoId(typed)) { toast(T('Esse link não é de um vídeo do YouTube.')); return; }
   const info = document.getElementById('capaSearchInfo');
   const grid = document.getElementById('capaResults');
   const btn = document.getElementById('capaSearch');
   btn.disabled = true;
   info.textContent = T('A procurar…');
   try {
-    capaCandidates = await lookupAlbums(selectedJob.title || '', selectedJob.artist || '');
+    capaCandidates = await lookupAlbums(selectedJob.title || '', selectedJob.artist || '', capaYoutubeVideo());
   } catch (err) {
     capaCandidates = [];
     grid.replaceChildren();
@@ -10339,7 +10374,7 @@ document.getElementById('capaSearch').addEventListener('click', async () => {
     btn.disabled = false;
   }
   info.textContent = capaCandidates.length
-    ? T('{n} resultado(s) — clica no certo para o aplicar.', { n: capaCandidates.length })
+    ? albumResultsLine(capaCandidates, T('{n} resultado(s) — clica no certo para o aplicar.', { n: capaCandidates.length }))
     : albumNothingFound();
   renderAlbumGrid(grid, capaCandidates, null, applyCapaCandidate);
 });
@@ -15873,6 +15908,8 @@ document.getElementById('gpJobForm').addEventListener('submit', async e => {
   // The picked card's image never loaded: its cover is not there to download.
   const picked = wzAlbumCandidates[wzAlbumPick];
   if (picked && picked.cover_broken) f.delete('cover_url');
+  const video = wizardYoutubeVideo();
+  if (video) f.set('youtube_video', video);
   const b = await fetchOrToast('/jobs/gp', { method: 'POST', body: f });
   if (!b) return;
   // The cover is downloaded while the job is created; a failure there must

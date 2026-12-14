@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
 import time
 import uuid
@@ -110,6 +111,9 @@ def create_gp_job(
     use_embedded_audio: bool = Form(False),
     # The audio of the chosen YouTube video, already fetched by /youtube/audio.
     audio_token: str = Form(""),
+    # The song's YouTube video (its 11-character id), when the wizard knows it:
+    # kept so the Capa page can offer its thumbnail as a cover.
+    youtube_video: str = Form(""),
     # Where each bar starts in the recording (JSON list of seconds), e.g. the
     # Songsterr timestamps /songsterr returned for the video the user picked.
     bar_times: str = Form(""),
@@ -288,6 +292,8 @@ def create_gp_job(
         }
         if parsed_estimated_bars:
             params["estimated_bars"] = parsed_estimated_bars
+        if re.fullmatch(r"[A-Za-z0-9_-]{11}", youtube_video.strip()):
+            params["youtube_video"] = youtube_video.strip()
         if smooth_bar_times and api._video_bar_times(params):
             params["bar_times_smooth"] = True
         if lead_track.strip().isdecimal():

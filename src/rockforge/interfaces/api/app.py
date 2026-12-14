@@ -498,7 +498,8 @@ def _check_imported_params(params: dict[str, object]) -> None:
         v = params.get(key)
         if v is not None and (not isinstance(v, int) or isinstance(v, bool) or not 0 <= v < 64):
             raise bad(key, "o número de uma pista")
-    for key in ("sync_main", "bar_times_source", "tone_base", "lrc_text", "backing_without"):
+    for key in ("sync_main", "bar_times_source", "tone_base", "lrc_text", "backing_without",
+                "youtube_video"):
         if params.get(key) is not None and not isinstance(params[key], str):
             raise bad(key, "texto")
     for key in ("sync_confirmed", "gp_synced", "import_mute_techniques", "recording_from_gp",
@@ -723,6 +724,7 @@ def _to_out(job: Job) -> JobOut:
         sync_source=_sync_source(params),
         synced_arrangements=_synced_arrangements(params, job.bundle_dir),
         recording_from_gp=bool(params.get("recording_from_gp")),
+        youtube_video=_param_text(params.get("youtube_video")),
         has_lyrics=has_lyrics,
         rebuilt_from=cast("str | None", params.get("rebuilt_from") or None),
         in_game=_in_game(job.id, params),

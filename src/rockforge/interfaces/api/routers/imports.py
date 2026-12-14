@@ -310,28 +310,44 @@ def songsterr_lookup(song: str) -> SongsterrOut:
 
 
 @router.get("/album-lookup", response_model=AlbumLookupOut)
-def album_lookup(title: str = "", artist: str = "") -> AlbumLookupOut:
+def album_lookup(title: str = "", artist: str = "", youtube: str = "") -> AlbumLookupOut:
     """Album name, year and cover candidates for a song, for the user to choose.
 
     Asks the iTunes Search API and MusicBrainz/Cover Art Archive (no keys);
-    nothing is written anywhere until the user picks one. No results is an
-    empty list; both services unreachable is a 502. See
-    ``infrastructure/album_lookup.py``.
+    nothing is written anywhere until the user picks one. ``youtube`` (a
+    video's 11-character id) adds that video's thumbnail as the last
+    candidate — on its own when there is no title/band, and also when the
+    services cannot be asked. No results is an empty list; both services
+    unreachable with no video is a 502. See ``infrastructure/album_lookup.py``.
     """
     from rockforge.infrastructure.album_lookup import (
         AlbumLookupError,
         primary_artist,
         search_albums,
         search_title,
+        youtube_candidate,
     )
 
-    if not title.strip() or not artist.strip():
+    video = None
+    if youtube.strip():
+        try:
+            video = youtube_candidate(youtube.strip())
+        except AlbumLookupError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    searchable = bool(title.strip() and artist.strip())
+    if not searchable and video is None:
         raise HTTPException(422, "title and artist are required to look up an album")
     failures: list[str] = []
-    try:
-        found = search_albums(title, artist, failures=failures)
-    except AlbumLookupError as exc:
-        raise HTTPException(502, str(exc)) from exc
+    found = []
+    if searchable:
+        try:
+            found = search_albums(title, artist, failures=failures)
+        except AlbumLookupError as exc:
+            if video is None:
+                raise HTTPException(502, str(exc)) from exc
+            failures.extend(str(exc).split("; "))
+    if video is not None:
+        found.append(video)
     return AlbumLookupOut(
         candidates=[AlbumCandidateOut(**vars(c)) for c in found],
         searched_title=search_title(title),

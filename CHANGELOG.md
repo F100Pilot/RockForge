@@ -6,6 +6,10 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Novidades
+
+- **Capa a partir do vídeo do YouTube:** quando o projeto sabe qual é o vídeo do YouTube da música (o do Songsterr, o áudio do YouTube de um ficheiro GP8, ou um link teu), a imagem desse vídeo entra na lista de capas, cortada ao centro em quadrado e sem as barras pretas. Na página Capa há um campo para o link do vídeo, já preenchido nos projetos criados com um.
+
 ## [0.12.0 beta 16] — 2026-12-14
 
 ### Novidades

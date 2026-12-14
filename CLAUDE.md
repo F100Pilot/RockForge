@@ -4327,6 +4327,31 @@ undocumented; if covers ever stop loading, check that first. Guarded by
 `test_the_wizards_chosen_cover_is_in_place_before_the_first_build` and
 `test_a_wizard_cover_that_fails_still_creates_the_project`.
 
+**The song's YouTube video is a cover candidate too** ("quero que implementes a
+imagem da capa da música também pelo que estiver disponível no youtube. Tem de
+ficar na lista de capas disponíveis", 2026-12-14). `/album-lookup?youtube=<id>`
+appends `album_lookup.youtube_candidate(id)` as the LAST card (source
+"youtube", no album/year, `cover_url` = `i.ytimg.com/vi/<id>/maxresdefault.jpg`,
+thumb `mqdefault`) — on its own without a title/band, and kept when both
+services fail (their reasons go to `failures`, not a 502). `i.ytimg.com` joins
+the cover hosts; `fetch_cover` falls back to `hqdefault` when `maxresdefault`
+is refused (not every video has it) and stores the thumbnail through
+`square_thumbnail` (Pillow: the near-black letterbox bars taken off, then the
+centre square; without Pillow the image is kept as it is). The wizard's video is
+`wizardYoutubeVideo` (the "Não tens o áudio?" link, where Songsterr and GP8
+YouTube audio are written, else the chosen Songsterr video), sent to the lookup
+and to `/jobs/gp` as `youtube_video` → `params["youtube_video"]` (portable in
+`.rfproj`, type-checked on import) → `JobOut.youtube_video`; the Capa page has
+`#capaYoutube`, prefilled from it. A video card fills no album/year
+(`pickWizardAlbum`, `applyCapaCandidate`), and a search that found only it says
+so (`albumResultsLine`). Guarded by
+`test_the_songs_youtube_video_offers_its_image_as_a_cover` (the fallback and the
+bar trimming mutation-checked); with Playwright on a live server (PT 1440 / EN
+760 px, thumbnails faked, iTunes/MusicBrainz blocked here): a bad link refused,
+the video card alone with the "nothing found … still there" line, no page
+errors. The wizard's step 4 itself was not driven in the browser, and the real
+i.ytimg.com was never reached from here.
+
 ### Outbound HTTPS trusts the system roots PLUS certifi's (`infrastructure/_https.py`)
 
 Every stdlib `urllib` client (LRCLIB, iTunes/MusicBrainz, the cover

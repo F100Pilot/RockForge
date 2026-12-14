@@ -201,6 +201,9 @@ baixo no jogo com a referência a 220 Hz. Um baixo de 6 cordas faz-se como guita
 - **Título, Banda, Álbum, Ano.** Vêm do ficheiro ou das etiquetas do áudio quando existem.
 - **Álbum, ano e capa → Procurar online**: lista resultados do iTunes e do MusicBrainz;
   escolhe o certo (ou "Sem capa"). Fan remixes e versões feitas por IA raramente lá estão.
+  Quando o assistente sabe qual é o vídeo do YouTube da música (o do Songsterr, o áudio do
+  YouTube de um GP8, ou o link que puseste em "Não tens o áudio?"), a **Imagem do vídeo do
+  YouTube** também está na lista, cortada ao centro em quadrado.
   Também podes escolher uma imagem do teu computador (JPEG ou PNG), logo por baixo.
   **Ou de outro sítio:** **Procurar no Google Imagens** abre a pesquisa no browser; quando
   encontrares a capa, copia o endereço da imagem e cola-o em **Link da imagem** → **Usar**, ou
@@ -862,7 +865,9 @@ acompanham), **Só esta = cursor**, ◀ ▶, −/+.
 ## 10. Capa e informação da música
 
 - **Capa:** arrasta uma imagem JPG/PNG, ou **Procurar capa online** e escolhe um resultado
-  (pode também preencher o álbum e o ano). Se não estiver lá, **Ou de outro sítio**:
+  (pode também preencher o álbum e o ano). O **Link do vídeo do YouTube** por baixo junta a
+  imagem desse vídeo à lista (já vem preenchido quando o projeto foi criado com um vídeo).
+  Se não estiver lá, **Ou de outro sítio**:
   **Procurar no Google Imagens**, e depois cola o **Link da imagem** (→ **Usar**) ou a própria
   imagem (Ctrl+V). Vai para o PSARC na próxima reconstrução.
 - **Editar info** (barra de cima): título, artista, álbum, ano; e as pistas, a pista juntada a um

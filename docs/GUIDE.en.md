@@ -200,7 +200,10 @@ bass is charted as a guitar.
 
 - **Title, Band, Album, Year.** Taken from the file or the audio's tags when present.
 - **Album, year and cover → Search online**: lists results from iTunes and MusicBrainz; pick
-  the right one (or "No cover"). Fan remixes and AI-made songs are rarely there. You can also
+  the right one (or "No cover"). Fan remixes and AI-made songs are rarely there. When the
+  wizard knows the song's YouTube video (Songsterr's, a GP8 file's YouTube audio, or the link
+  you put in "No audio?"), the **Image from the YouTube video** is in the list too, cut to a
+  square at the centre. You can also
   pick an image from your computer (JPEG or PNG), just below.
   **Or from somewhere else:** **Search Google Images** opens the search in your browser; when you
   find the cover, copy the image address and paste it into **Image link** → **Use**, or copy the
@@ -860,7 +863,9 @@ follow), **Only this = cursor**, ◀ ▶, −/+.
 ## 10. Cover and song information
 
 - **Cover:** drop a JPG/PNG image, or **Search cover online** and pick a result (it can fill in
-  album and year too). If it is not there, **Or from somewhere else**: **Search Google Images**,
+  album and year too). The **YouTube video link** under it adds that video's image to the
+  list (already filled in when the project was created with a video). If it is not there,
+  **Or from somewhere else**: **Search Google Images**,
   then paste the **Image link** (→ **Use**) or the image itself (Ctrl+V). It goes into the PSARC
   on the next rebuild.
 - **Edit info** (top bar): title, artist, album, year; and the Guitar Pro tracks, the track merged
