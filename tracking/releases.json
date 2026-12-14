@@ -899,7 +899,7 @@
     },
     {
       "version": "0.12.0-beta.15",
-      "status": "Beta",
+      "status": "Superseded",
       "created": "2026-12-10",
       "published": "2026-12-10",
       "commit": "pending",
@@ -925,10 +925,12 @@
       "version": "0.12.0-beta.16",
       "status": "Beta",
       "created": "2026-12-14",
-      "published": "pending",
+      "published": "2026-12-14",
       "commit": "pending",
       "build": "GitHub Actions release workflow",
-      "artifacts": [],
+      "artifacts": [
+        "https://github.com/F100Pilot/RockForge/releases/tag/v0.12.0-beta.16"
+      ],
       "goal": "Songsterr's person check passed in a Songsterr window; PDF/picture tuplets, sections and rit./accel.; Guitar Pro chord names",
       "features": [
         "Songsterr's check in a window",
