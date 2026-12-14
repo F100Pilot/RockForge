@@ -28,10 +28,13 @@ Honest limits, stated where they bite:
 
 from __future__ import annotations
 
+import contextlib
+import json
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import requests
@@ -47,10 +50,13 @@ TIMEOUT_S = 20.0
 class SongsterrError(IngestionError):
     """Songsterr could not be reached, or answered in a shape we do not know."""
 
-    def __init__(self, message: str, status: int | None = None) -> None:
+    def __init__(self, message: str, status: int | None = None,
+                 challenge: bool = False) -> None:
         super().__init__(message)
         #: The HTTP status when the failure was an HTTP answer (403, 404…).
         self.status = status
+        #: Songsterr asked for its "are you a person" check (429).
+        self.challenge = challenge
 
 
 @dataclass(frozen=True)
@@ -232,17 +238,22 @@ def _get(url: str, headers: dict[str, str] | None) -> Any:
 FINAL_REFUSALS = frozenset({"ERR_UNPUBLISHED"})
 
 
+def _is_challenge(response: Any) -> bool:
+    body = _json_or_none(response)
+    return response.status_code == 429 and isinstance(body, dict) and "challenge_required" in (
+        str(body.get("code") or ""), str(body.get("reason") or ""),
+        str(body.get("error") or ""))
+
+
 def _blocked(response: Any) -> bool:
     """A 403 worth asking again: anything but a refusal of the API's that says
     why for good (a protection page, a JSON "Access declined") — and a 429
     challenge."""
-    body = _json_or_none(response)
     if response.status_code == 429:
         # A challenge may be aimed at the browser's headers; the plain request
         # costs one more call. Whether it gets through has not been seen.
-        return isinstance(body, dict) and "challenge_required" in (
-            str(body.get("code") or ""), str(body.get("reason") or ""),
-            str(body.get("error") or ""))
+        return _is_challenge(response)
+    body = _json_or_none(response)
     if response.status_code != 403:
         return False
     return not (isinstance(body, dict) and str(body.get("code") or "") in FINAL_REFUSALS)
@@ -258,7 +269,8 @@ def _http_get_json(url: str) -> Any:
         if not _blocked(retry):
             response = retry
     if response.status_code >= 400:
-        raise SongsterrError(_refusal(response, url), response.status_code)
+        raise SongsterrError(_refusal(response, url), response.status_code,
+                             challenge=_is_challenge(response))
     try:
         return response.json()
     except ValueError as exc:
@@ -440,4 +452,101 @@ def fetch_tab(
         artist=str(meta.get("artist") or ""),
         parts=tuple(parts),
         missing=tuple(missing),
+    )
+
+
+# --- when Songsterr asks for its check: the Songsterr window -----------------
+
+
+class _PageAnswer:
+    """What the page's ``fetch`` answered, shaped like a requests response."""
+
+    def __init__(self, status: int, text: str) -> None:
+        self.status_code = status
+        self.text = text
+
+    def json(self) -> Any:
+        return json.loads(self.text)
+
+
+def _page_for(song: str) -> str:
+    """The user's own link when it is on songsterr.com, else the home page."""
+    text = song.strip()
+    if re.match(r"^https://(www\.)?songsterr\.com/", text):
+        return text
+    return f"{BASE_URL}/"
+
+
+@contextlib.contextmanager
+def asked_through_a_browser_when_challenged(
+    song: str, *, open_session: Callable[[str], Any] | None = None,
+) -> Iterator[Callable[[str], Any]]:
+    """A ``get_json`` for ``fetch_tab``/``fetch_song``: asked as usual until
+    Songsterr answers its check; then a Songsterr window opens
+    (``songsterr_browser``), the user passes the check there, and the rest is
+    asked by that page. Without a window to open, the check's own message."""
+    from rockforge.infrastructure import songsterr_browser as sb
+
+    session: Any = None
+
+    def through_page(url: str) -> Any:
+        answer = session.fetch(url)
+        if "status" not in answer:
+            # The page could not ask (a part distribution's CORS): as usual.
+            return _http_get_json(url)
+        page = _PageAnswer(answer["status"], answer["text"])
+        if page.status_code >= 400:
+            raise SongsterrError(_refusal(page, url), page.status_code,
+                                 challenge=_is_challenge(page))
+        try:
+            return page.json()
+        except ValueError as exc:
+            raise SongsterrError(tr(
+                f"resposta do Songsterr ilegível em {url}",
+                f"unreadable answer from Songsterr at {url}",
+            )) from exc
+
+    def get_json(url: str) -> Any:
+        nonlocal session
+        if session is not None:
+            return through_page(url)
+        try:
+            return _http_get_json(url)
+        except SongsterrError as exc:
+            if not exc.challenge:
+                raise
+            opener = open_session or _open_window
+            if open_session is None and not sb.available():
+                raise
+            try:
+                session = opener(_page_for(song))
+                first = sb.wait_until_passed(session, url)
+            except sb.BrowserClosed as closed:
+                raise SongsterrError(tr(
+                    "a janela do Songsterr fechou antes de a verificação passar "
+                    f"({closed}). {exc}",
+                    "the Songsterr window closed before the check passed "
+                    f"({closed}). {exc}",
+                ), exc.status, challenge=True) from exc
+            page = _PageAnswer(first["status"], first["text"])
+            if page.status_code >= 400:
+                raise SongsterrError(_refusal(page, url), page.status_code) from exc
+            return page.json()
+
+    try:
+        yield get_json
+    finally:
+        if session is not None:
+            session.close()
+
+
+def _open_window(page: str) -> Any:
+    from rockforge.config import settings
+    from rockforge.infrastructure import songsterr_browser as sb
+
+    return sb.BrowserSession.open(
+        page,
+        tr("Songsterr — faz a verificação; o RockForge continua sozinho",
+           "Songsterr — pass the check; RockForge carries on by itself"),
+        Path(settings.work_dir) / "songsterr_browser",
     )

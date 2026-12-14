@@ -4418,6 +4418,34 @@ asks a challenge once more with the plain request (cheap; whether it ever gets
 through was not seen); a plain 429 says "too many requests, wait". Guarded by
 `test_a_challenge_says_what_it_is_and_what_to_do_instead` and
 `test_a_plain_429_says_to_wait`.
+**And then the check is passed in a Songsterr window** ("quero que quando é
+preciso verificação de pessoa que abras o browser e continues por aí o
+processo", 2026-12-14). `songsterr.asked_through_a_browser_when_challenged(song)`
+is the `get_json` both `/songsterr/import` and `/songsterr` use: requests as
+usual until an answer is a challenge (`SongsterrError.challenge`); then
+`infrastructure/songsterr_browser.py` opens a pywebview window (the `[desktop]`
+extra) on the user's songsterr.com link (else the home page), asks the same URL
+through the page every 2 s until it is no longer the check (`wait_until_passed`,
+≤ `CHALLENGE_WAIT_S` 300 s), and every later URL of that import is a `fetch` in
+the page with its cookies (`_FETCH_JS`; one the page cannot ask — a part
+distribution's CORS — goes by requests). The window closes when the import ends;
+closing it first is a SongsterrError naming it; with no window possible (no
+pywebview, no display — Docker) the challenge's own message stands. **The window
+is a child process** (pywebview must own its process's main thread: the `.exe`'s
+main window or uvicorn have it): the `.exe` started again with
+`--songsterr-browser PORT` (handled first in `start_standalone.main`), or
+`python -m` the module; they talk over `multiprocessing.connection` on 127.0.0.1
+with a key in the child's environment, JSON both ways (a windowed `.exe` has no
+stdin/stdout). One window at a time; its profile persists in
+`work_dir/songsterr_browser` so a passed check may hold for the next import.
+`start.bat` installs `[desktop]` in a warn-only step. UI: after 4 s an import or
+lookup still running says a Songsterr window may have opened
+(`songsterrCheckHint`). Guarded by `test_songsterr_browser.py` (the flow with a
+fake session — asked until the check passes, then through the page; what the
+page cannot ask; the window closed; no window; none opened when Songsterr
+answers — and the real child process over its socket with a fake `webview`).
+**Never run against Songsterr or a real pywebview window from here**: whether
+the page's own `fetch` passes after the check is the user's test.
 
 ### Automatic tone detection (`/jobs/{id}/detect-tones`)
 

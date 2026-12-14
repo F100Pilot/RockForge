@@ -118,7 +118,10 @@ Uma de três origens:
   por cada vez que toca.
 - **Link do Songsterr** ("… ou importa a tab do Songsterr"): descarrega a tab e cria um GP5 com
   ela, letra incluída quando a tab a tem. As pistas de bateria e as notas de ornamento ficam de
-  fora (a aplicação diz quantas). Só tabs publicadas.
+  fora (a aplicação diz quantas). Só tabs publicadas. Se o Songsterr pedir uma verificação de
+  que és uma pessoa, abre-se uma janela do Songsterr: faz lá a verificação e a importação continua
+  sozinha por essa janela, que fecha no fim (precisa do pywebview: vem com o `.exe` e o
+  `start.bat` instala-o).
 
 Carrega em **Seguinte** para ver as pistas.
 

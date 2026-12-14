@@ -403,6 +403,13 @@ def default_log_path() -> Path:
 
 
 def main() -> None:
+    if len(sys.argv) > 2 and sys.argv[1] == "--songsterr-browser":
+        # This .exe started again as the Songsterr window (its "are you a
+        # person" check, infrastructure/songsterr_browser.py), not a RockForge.
+        from rockforge.infrastructure.songsterr_browser import helper_main
+
+        helper_main(sys.argv[2:])
+        return
     hide_child_consoles()  # before anything can start a child process
     windowed = webview_available()
     configure_environment(windowed=windowed)

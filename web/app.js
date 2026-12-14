@@ -244,6 +244,7 @@ async function fetchSongsterrVideos() {
   const sel = document.getElementById('songsterrVideo');
   if (!link) { toast(T('Cola o link da música no Songsterr.')); return; }
   info.textContent = T('a procurar no Songsterr…');
+  const hint = songsterrCheckHint(info);
   try {
     songsterrSong = await getJSON(`/songsterr?song=${encodeURIComponent(link)}`);
   } catch (err) {
@@ -251,6 +252,8 @@ async function fetchSongsterrVideos() {
     document.getElementById('songsterrSmoothRow').hidden = true;
     info.textContent = T('Erro: {m}', { m: err.message || err });
     return;
+  } finally {
+    clearTimeout(hint);
   }
   sel.innerHTML = `<option value="">${T('— não usar os tempos do Songsterr —')}</option>` +
     songsterrSong.videos.map((v, i) =>
@@ -15751,6 +15754,14 @@ function applyInspectResult(b) {
 // then feeds step 3's Songsterr bar times — the tab and the times come from the
 // same song, which is what makes measure N the same in both.
 let songsterrImported = false;
+// When Songsterr asks for its "are you a person" check, the server opens a
+// Songsterr window and waits there (infrastructure/songsterr_browser.py); a
+// request still running after a few seconds says so.
+function songsterrCheckHint(info) {
+  return setTimeout(() => {
+    info.textContent += ' ' + T('Se o Songsterr pedir uma verificação de que és uma pessoa, abre-se uma janela do Songsterr: faz a verificação lá e isto continua sozinho.');
+  }, 4000);
+}
 async function importSongsterrTab() {
   const link = document.getElementById('songsterrImportLink').value.trim();
   const info = document.getElementById('songsterrImportInfo');
@@ -15758,6 +15769,7 @@ async function importSongsterrTab() {
   if (!link) { toast(T('Cola o link da música no Songsterr.')); return; }
   btn.disabled = true;
   info.textContent = T('A descarregar a tab do Songsterr e a criar o ficheiro Guitar Pro…');
+  const hint = songsterrCheckHint(info);
   let b;
   try {
     b = await getJSON('/songsterr/import', {
@@ -15769,6 +15781,7 @@ async function importSongsterrTab() {
     return;
   } finally {
     btn.disabled = false;
+    clearTimeout(hint);
   }
   info.textContent = b.import_warnings && b.import_warnings.length
     ? T('Importada, com avisos: {warnings}.', { warnings: b.import_warnings.join('; ') }) : T('Tab importada.');

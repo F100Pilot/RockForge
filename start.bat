@@ -108,6 +108,17 @@ if defined NEED_PDF (
   if errorlevel 1 echo WARNING: the PDF converter was not installed ^(it needs the internet and git^). The rest of RockForge works.
 )
 
+REM --- The window for Songsterr's "are you a person" check (pywebview, the
+REM [desktop] extra), also a step of its own that only warns.
+%PY% -c "import webview" >nul 2>&1
+if errorlevel 1 (
+  echo A instalar a janela do Songsterr ^(pywebview^)...
+  echo Installing the Songsterr window ^(pywebview^)...
+  %PY% -m pip install --disable-pip-version-check --no-warn-script-location -q -e ".[desktop]"
+  if errorlevel 1 echo AVISO: o pywebview nao foi instalado. O resto do RockForge funciona.
+  if errorlevel 1 echo WARNING: pywebview was not installed. The rest of RockForge works.
+)
+
 netstat -an | find ":%PORT% " | find "LISTENING" >nul
 if not errorlevel 1 (
   echo ERRO: a porta %PORT% ja esta em uso - o RockForge ja esta a correr noutra janela?

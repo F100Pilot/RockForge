@@ -8,6 +8,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Novidades
 
+- **Verificação do Songsterr numa janela:** quando o Songsterr pede uma verificação de que és uma pessoa (ao importar uma tab ou ao procurar os tempos dos vídeos), abre-se uma janela do Songsterr; fazes lá a verificação e a importação continua sozinha por essa janela, que fecha no fim. O `start.bat` passa a instalar o pywebview para isso (o `.exe` já o tem).
 - **Quintinas e septinas em PDFs de tabs:** ao importar um PDF de um editor (MuseScore), as notas por baixo de um "5" ou "7" com parêntese recto passam a ter o ritmo exato (5 ou 7 no tempo de 4), como as tercinas; antes, o ritmo desse compasso era estimado.
 - **Quiálteras em imagens de tabs:** ao importar um print ou uma foto de uma tab com ritmo, o número da quiáltera (3, 5, 6 ou 7) num parêntese recto ou por baixo da barra das suas notas passa a ser lido, e o compasso fica com o ritmo exato. Nos PDFs, uma quiáltera de notas unidas por uma barra com o número sem parêntese (como o MuseScore a imprime) também.
 - **Secções em imagens de tabs:** ao importar um print de uma tab, os nomes das secções por cima da pauta com uma palavra como Intro, Verse, Chorus, Solo ou Outro passam a ser lidos e ficam como secções.

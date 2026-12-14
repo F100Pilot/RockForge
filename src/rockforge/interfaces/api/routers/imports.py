@@ -171,14 +171,20 @@ def songsterr_import(payload: SongsterrImportIn) -> GpInspectOut:
     """
     from rockforge.domain.errors import IngestionError
     from rockforge.infrastructure.gpimport.songsterr_gp import write_songsterr_gp5
-    from rockforge.infrastructure.songsterr import SongsterrError, fetch_tab, parse_song_id
+    from rockforge.infrastructure.songsterr import (
+        SongsterrError,
+        asked_through_a_browser_when_challenged,
+        fetch_tab,
+        parse_song_id,
+    )
 
     try:
         parse_song_id(payload.song)
     except SongsterrError as exc:
         raise HTTPException(422, str(exc)) from exc
     try:
-        tab = fetch_tab(payload.song)
+        with asked_through_a_browser_when_challenged(payload.song) as get_json:
+            tab = fetch_tab(payload.song, get_json=get_json)
     except SongsterrError as exc:
         raise HTTPException(502, str(exc)) from exc
     gp_dir = api.settings.work_dir / "gp"
@@ -273,14 +279,20 @@ def songsterr_lookup(song: str) -> SongsterrOut:
     a changed or unreachable Songsterr is a 502 saying so, never a crash; a
     link we cannot read is a 422. See ``infrastructure/songsterr.py``.
     """
-    from rockforge.infrastructure.songsterr import SongsterrError, fetch_song, parse_song_id
+    from rockforge.infrastructure.songsterr import (
+        SongsterrError,
+        asked_through_a_browser_when_challenged,
+        fetch_song,
+        parse_song_id,
+    )
 
     try:
         parse_song_id(song)
     except SongsterrError as exc:
         raise HTTPException(422, str(exc)) from exc
     try:
-        found = fetch_song(song)
+        with asked_through_a_browser_when_challenged(song) as get_json:
+            found = fetch_song(song, get_json=get_json)
     except SongsterrError as exc:
         raise HTTPException(502, str(exc)) from exc
     return SongsterrOut(

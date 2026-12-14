@@ -119,7 +119,10 @@ One of three sources:
   each time it plays.
 - **A Songsterr link** ("… or import the tab from Songsterr"): downloads the tab and writes a
   GP5 from it, lyrics included when the tab has them. Drum tracks and grace notes are left out
-  (the app says how many). Published tabs only.
+  (the app says how many). Published tabs only. If Songsterr asks for a check that you are a
+  person, a Songsterr window opens: pass the check there and the import carries on by itself
+  through that window, which closes at the end (needs pywebview: it comes with the `.exe` and
+  `start.bat` installs it).
 
 Press **Next** to see the tracks.
 

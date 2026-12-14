@@ -4,6 +4,7 @@
 // attribute with its whitespace collapsed. Strict JSON between the braces:
 // tests/test_i18n.py reads it, and fails if a text the UI uses has no entry.
 (self.I18N_DICTS = self.I18N_DICTS || {}).en = {
+ "Se o Songsterr pedir uma verificação de que és uma pessoa, abre-se uma janela do Songsterr: faz a verificação lá e isto continua sozinho.": "If Songsterr asks for a check that you are a person, a Songsterr window opens: pass the check there and this carries on by itself.",
  "RockForge": "RockForge",
  "Vários ficheiros Guitar Pro + gravações de uma vez — um álbum inteiro": "Several Guitar Pro files + recordings at once — a whole album",
  "Lote (álbum)": "Batch (album)",

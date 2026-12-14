@@ -8,6 +8,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **Songsterr's check in a window:** when Songsterr asks for a check that you are a person (importing a tab or looking up the videos' times), a Songsterr window opens; you pass the check there and the import carries on by itself through that window, which closes at the end. `start.bat` now installs pywebview for it (the `.exe` already has it).
 - **Quintuplets and septuplets in tab PDFs:** importing an editor's PDF (MuseScore), the notes under a bracketed "5" or "7" now get their exact rhythm (5 or 7 in the time of 4), like triplets; before, that bar's rhythm was estimated.
 - **Tuplets in tab pictures:** importing a screenshot or photo of a tab with rhythm, the tuplet's number (3, 5, 6 or 7) in a bracket or under its notes' beam is now read, and the bar gets its exact rhythm. In PDFs, a tuplet of beamed notes with its number and no bracket (as MuseScore prints it) too.
 - **Sections in tab pictures:** importing a screenshot of a tab, the section names over the staff with a word such as Intro, Verse, Chorus, Solo or Outro are now read and become sections.
