@@ -10544,7 +10544,7 @@
       "commits": [
         "ce44d05"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.16",
       "tests": [
         "tests/test_songsterr.py::test_a_challenge_says_what_it_is_and_what_to_do_instead",
         "tests/test_songsterr.py::test_a_plain_429_says_to_wait"

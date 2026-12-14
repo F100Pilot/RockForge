@@ -1,75 +1,29 @@
 ### New
 
-- **A more realistic 3D highway, one effect at a time.** The 3D highway's bar has a new menu,
-  **Graphics**, with six effects you switch on and off one by one:
-  - **real glow**: the light of the notes, the strings and each hit spreads around them;
-  - **reflective materials**: metal frets, wound low strings, wood with relief, mother-of-pearl;
-  - **vibrating strings**: from the fret played to the end, and on a bend the finger pulls the
-    string;
-  - **3D gem notes**: solid, bevelled, varnished, with a shadow on the highway;
-  - **stage and lights**: lights that change colour each section and flash with the notes;
-  - **living camera**: follows the hand smoothly and leans in a little on chords.
-
-  They all start off — the highway looks as it always has — and the choice is remembered.
-  **All** turns them on at once. On a slower computer, leave the glow and the stage off.
-- **"Play" on the 3D highway too.** With the guitar connected and the 3D highway open, each note
-  judged lights up on the strings, in the score's colours: a green ring right and in time, yellow
-  early or late (with the ms), red wrong (with the note heard), dashed red missed; on a chord, each
-  string gets its own. Top left, the **Streak** counts the notes right in a row, with the accuracy
-  and the best streak, and at 10, 25, 50 and 100 in a row a word appears.
-- **Speed up the A–B passage**, like Rocksmith's Riff Repeater. In the **Play** panel, with a
-  passage marked with A and B: choose where to start (50–95%) and how far to go, and the passage
-  repeats with the speed going up 5% or 10% each pass — when you get the chosen share of the notes
-  right (70–100%, with the guitar connected) or every 1, 2 or 3 passes (without a guitar). How
-  each pass went shows underneath. Playback speed gained 95, 85, 65 and 55%.
-- **Difficulty of each phrase on the 3D highway.** With **What goes to the game (.sng)** chosen, a
-  graph under the highway shows each phrase as tall as its top level, like Riff Repeater's graph,
-  with the level chosen as a line (blue the phrases that reach it, grey those that stay at their
-  top), where the music is and, above it, the phrase and the level it plays at. Clicking a phrase
-  takes the music to its start, and on the highway each phrase's line says the level it plays at
-  and its top.
+- **Songsterr's check in a window:** when Songsterr asks for a check that you are a person (importing a tab or looking up the videos' times), a Songsterr window opens; you pass the check there and the import carries on by itself through that window, which closes at the end. `start.bat` now installs pywebview for it (the `.exe` already has it).
+- **Quintuplets and septuplets in tab PDFs:** importing an editor's PDF (MuseScore), the notes under a bracketed "5" or "7" now get their exact rhythm (5 or 7 in the time of 4), like triplets; before, that bar's rhythm was estimated.
+- **Tuplets in tab pictures:** importing a screenshot or photo of a tab with rhythm, the tuplet's number (3, 5, 6 or 7) in a bracket or under its notes' beam is now read, and the bar gets its exact rhythm. In PDFs, a tuplet of beamed notes with its number and no bracket (as MuseScore prints it) too.
+- **Sections in tab pictures:** importing a screenshot of a tab, the section names over the staff with a word such as Intro, Verse, Chorus, Solo or Outro are now read and become sections.
+- **rit. / accel. in tab PDFs:** importing an editor's PDF, a "rit.", "rall." or "accel." above the tab now changes the tempo little by little, a step on each beat, to the tempo printed next (without one, to 75 % or 133 %); "a tempo" goes back to the one before. The chart follows that tempo.
+- **Guitar Pro chord names in the game:** a chord named in the Guitar Pro file ("Am", "G/B", "C#m7b5" — the symbol above the tab, also in converted PDFs) now has that name in Rocksmith and on the 3D highway, instead of a name worked out from its notes. Chords without one keep the worked-out name.
+- **Chord names in the Guitar Pro export:** the Guitar Pro file exported from an arrangement now has each chord's name over its beat, with a diagram of the frets played — the name the chord has in the game (the original file's, or the one worked out from its notes).
 
 ### Fixes
 
-- **Play with the A–B passage: the notes just before B were never judged.** When the music went
-  back to A, the note (or notes) in the last ~0.2 s before B never got a mark, on any pass. They
-  are now judged before the jump.
+- **Songsterr "challenge_required" (429):** when Songsterr asks for a check that you are a person, the message now says what it is, at which address, and what to do — wait a few minutes or export the .gp file on Songsterr and load it here — instead of only "Songsterr refused (429): challenge_required". The request is also asked once more another way.
 
 ---
 
 ### Novidades
 
-- **Pista 3D com mais realismo, efeito a efeito.** Na barra da pista 3D há um menu novo,
-  **Gráficos**, com seis efeitos que ligas e desligas um a um:
-  - **brilho real**: a luz das notas, das cordas e de cada acerto espalha-se à volta;
-  - **materiais que refletem**: trastes de metal, cordas graves enroladas, madeira com relevo,
-    madrepérola;
-  - **cordas que vibram**: do traste tocado até ao fim, e num bend o dedo puxa a corda;
-  - **notas em gema 3D**: sólidas, com relevo, verniz e sombra na pista;
-  - **palco e luzes**: projetores que mudam de cor a cada secção e piscam com as notas;
-  - **câmara viva**: segue a mão com suavidade e aproxima-se um pouco nos acordes.
-
-  Vêm todos desligados — a pista fica como sempre foi — e a escolha fica guardada. **Todos**
-  liga-os de uma vez. Num computador mais lento, deixa desligados o brilho e o palco.
-- **"Tocar" também na pista 3D.** Com a guitarra ligada e a pista 3D aberta, cada nota avaliada
-  acende-se nas cordas, nas cores da partitura: anel verde certa e a tempo, amarelo cedo ou tarde
-  (com os ms), vermelho errada (com a nota ouvida), vermelho tracejado falhada; num acorde, cada
-  corda leva a sua. Em cima, à esquerda, a **Sequência** conta as notas certas seguidas, com a
-  percentagem de acerto e a melhor sequência, e aos 10, 25, 50 e 100 seguidas aparece um aviso.
-- **Subir a velocidade no trecho A–B**, como o Riff Repeater do Rocksmith. No painel **Tocar**,
-  com um trecho marcado com A e B: escolhe onde começar (50–95%) e até onde ir, e o trecho repete
-  com a velocidade a subir 5% ou 10% a cada passagem — quando acertas a percentagem escolhida das
-  notas (70–100%, com a guitarra ligada) ou a cada 1, 2 ou 3 passagens (sem guitarra). Por baixo
-  diz como correu cada passagem. A velocidade de reprodução ganhou 95, 85, 65 e 55%.
-- **Dificuldade de cada frase na pista 3D.** Com **O que vai para o jogo (.sng)** escolhido, um
-  gráfico por baixo da pista mostra cada frase com a altura do seu nível máximo, como o gráfico do
-  Riff Repeater, com o nível escolhido numa linha (a azul as frases que chegam lá, a cinzento as
-  que ficam no seu máximo), onde a música vai e, por cima, a frase e o nível em que toca. Clicar
-  numa frase leva a música ao início dela, e na pista a linha de cada frase diz o nível em que
-  toca e o máximo dela.
+- **Verificação do Songsterr numa janela:** quando o Songsterr pede uma verificação de que és uma pessoa (ao importar uma tab ou ao procurar os tempos dos vídeos), abre-se uma janela do Songsterr; fazes lá a verificação e a importação continua sozinha por essa janela, que fecha no fim. O `start.bat` passa a instalar o pywebview para isso (o `.exe` já o tem).
+- **Quintinas e septinas em PDFs de tabs:** ao importar um PDF de um editor (MuseScore), as notas por baixo de um "5" ou "7" com parêntese recto passam a ter o ritmo exato (5 ou 7 no tempo de 4), como as tercinas; antes, o ritmo desse compasso era estimado.
+- **Quiálteras em imagens de tabs:** ao importar um print ou uma foto de uma tab com ritmo, o número da quiáltera (3, 5, 6 ou 7) num parêntese recto ou por baixo da barra das suas notas passa a ser lido, e o compasso fica com o ritmo exato. Nos PDFs, uma quiáltera de notas unidas por uma barra com o número sem parêntese (como o MuseScore a imprime) também.
+- **Secções em imagens de tabs:** ao importar um print de uma tab, os nomes das secções por cima da pauta com uma palavra como Intro, Verse, Chorus, Solo ou Outro passam a ser lidos e ficam como secções.
+- **rit. / accel. em PDFs de tabs:** ao importar um PDF de um editor, um "rit.", "rall." ou "accel." por cima da tab passa a mudar o andamento aos poucos, um pouco em cada tempo, até ao andamento escrito a seguir (sem ele, até 75 % ou 133 %); "a tempo" volta ao de antes. O chart segue esse andamento.
+- **Nomes dos acordes do Guitar Pro no jogo:** um acorde com nome no ficheiro Guitar Pro ("Am", "G/B", "C#m7b5" — o símbolo por cima da tab, também nos PDFs convertidos) passa a ter esse nome no Rocksmith e na pista 3D, em vez de um nome calculado pelas notas. Os acordes sem nome continuam com o calculado.
+- **Nomes dos acordes na exportação para Guitar Pro:** o ficheiro Guitar Pro exportado de um arranjo passa a ter o nome de cada acorde por cima do seu tempo, com o diagrama das casas tocadas — o nome que o acorde tem no jogo (o do ficheiro original, ou o calculado pelas notas).
 
 ### Correções
 
-- **Tocar com o trecho A–B: as notas mesmo antes do B ficavam sem avaliação.** Quando a música
-  voltava ao A, a nota (ou notas) nos últimos ~0,2 s antes do B nunca levava marca, em nenhuma
-  passagem. Agora é avaliada antes do salto.
+- **Songsterr "challenge_required" (429):** quando o Songsterr pede uma verificação de que és uma pessoa, a mensagem passa a dizer o que é, em que endereço, e o que fazer — esperar uns minutos ou exportar o ficheiro .gp no Songsterr e carregá-lo aqui —, em vez de só "Songsterr refused (429): challenge_required". O pedido também é repetido uma vez de outra forma.

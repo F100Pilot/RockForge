@@ -4,6 +4,39 @@
 
 Every version, newest first. What a version fixed and the bugs it still carried come from the bug and fix registers. Process: [docs/RELEASE_PROCESS.md](../docs/RELEASE_PROCESS.md).
 
+## 0.12.0-beta.16
+
+| | |
+|---|---|
+| Status | Beta |
+| Created | 2026-12-14 |
+| Published | _pending_ |
+| Commit | _pending_ |
+| Build | GitHub Actions release workflow |
+| Artifacts | — |
+| Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
+| Approved by | the maintainer (asked for the release) |
+
+**Goal:** Songsterr's person check passed in a Songsterr window; PDF/picture tuplets, sections and rit./accel.; Guitar Pro chord names
+
+**New:**
+
+- Songsterr's check in a window
+- Quintuplets and septuplets in tab PDFs
+- Tuplets in tab pictures
+- Sections in tab pictures
+- rit. / accel. in tab PDFs
+- Guitar Pro chord names in the game
+- Chord names in the Guitar Pro export
+
+**Bugs fixed:** 
+
+- [BUG-0419](bugs/import.md#bug-0419) Songsterr's 429 "challenge_required" reached the user as a bare code
+
+**Known bugs it carried:** —
+
+**Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
+
 ## 0.12.0-beta.15
 
 | | |

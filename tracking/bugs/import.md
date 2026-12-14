@@ -2973,7 +2973,7 @@ Importing a published Songsterr tab ended with "Couldn't import: Songsterr refus
 
 **Root cause:** _refusal only had words of its own for ERR_UNPUBLISHED and for 403s; any other JSON reason was shown as it came, without the address.
 
-**Fixes:** [FIX-0418](../FIX_LOG.md#fix-0418) (unreleased)
+**Fixes:** [FIX-0418](../FIX_LOG.md#fix-0418) (0.12.0-beta.16)
 
 **Verified:** _pending_ (by _pending_)
 

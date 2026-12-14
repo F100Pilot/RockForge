@@ -6,6 +6,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.12.0 beta 16] — 2026-12-14
+
 ### New
 
 - **Songsterr's check in a window:** when Songsterr asks for a check that you are a person (importing a tab or looking up the videos' times), a Songsterr window opens; you pass the check there and the import carries on by itself through that window, which closes at the end. `start.bat` now installs pywebview for it (the `.exe` already has it).

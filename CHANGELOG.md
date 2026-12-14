@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 16] — 2026-12-14
+
 ### Novidades
 
 - **Verificação do Songsterr numa janela:** quando o Songsterr pede uma verificação de que és uma pessoa (ao importar uma tab ou ao procurar os tempos dos vídeos), abre-se uma janela do Songsterr; fazes lá a verificação e a importação continua sozinha por essa janela, que fecha no fim. O `start.bat` passa a instalar o pywebview para isso (o `.exe` já o tem).
