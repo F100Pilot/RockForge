@@ -5677,7 +5677,7 @@ one whose slide would leave the neck keeps its fret. Guarded by
 `test_a_muted_string_in_a_chord_sits_on_the_chords_lowest_fret`,
 `test_a_muted_string_in_a_songsterr_chord_is_charted_inside_the_chord` and
 `test_gp7_a_muted_string_in_a_chord_sits_on_the_chords_lowest_fret` (the rule and
-both parsers' wiring mutation-checked). **Confirmed in game by the user (2026-12-19): the chords show their notes**; the fret numbers were not commented on.
+both parsers' wiring mutation-checked). Not seen in game from here.
 
 **Repeated chords are marked HIGH DENSITY (condensed rendering).** A fast
 repeated identical chord — an 8th-note power-chord chug, say — must carry
