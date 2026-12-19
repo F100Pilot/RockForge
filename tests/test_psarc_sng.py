@@ -1597,7 +1597,9 @@ def test_read_sng_skips_populated_sections_a_real_file_carries() -> None:
     event = struct.pack("<f", 1.25) + b"E3".ljust(256, b"\x00")
     assert len(event) == sng_mod._EVENT_SIZE
     block = (
-        struct.pack("<i", 1) + struct.pack("<f", 1.0) + b"\x00" * 8  # PhraseExtraInfo
+        # PhraseExtraInfo: 16 bytes (Rocksmith2014.NET's PhraseExtraInfo.fs; an
+        # official SNG with nine of them only reads at that size).
+        struct.pack("<i", 1) + struct.pack("<iiibhx", 1, 2, 0, -1, 3)
         + struct.pack("<ii", 1, 1) + struct.pack("<i", 0)             # NLD: 1 linked phrase
         + struct.pack("<i", 1) + action                               # Actions
         + struct.pack("<i", 1) + event                                # Events
@@ -1609,6 +1611,9 @@ def test_read_sng_skips_populated_sections_a_real_file_carries() -> None:
     assert len(restored.arrangements) == len(plain.arrangements)
     assert restored.metadata.max_difficulty == plain.metadata.max_difficulty
     assert [(e.time, e.code) for e in restored.events] == [(1.25, "E3")]
+    assert [(p.phrase_id, p.difficulty, p.level_jump, p.redundant)
+            for p in restored.phrase_extra_info] == [(1, 2, -1, 3)]
+    assert [n.phrase_ids for n in restored.new_linked_difficulties] == [()]
 
 
 def test_stage_cues_are_emitted_where_the_reference_puts_them() -> None:

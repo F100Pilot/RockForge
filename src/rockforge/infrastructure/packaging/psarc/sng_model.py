@@ -199,7 +199,7 @@ _MEASURES_PER_PHRASE = 8
 
 # Entry sizes of the Sng2014 sections RockForge writes empty but a real file may
 # populate. Needed to SKIP them when reading someone else's SNG (see read_sng).
-_PHRASE_EXTRA_SIZE = 12   # PhraseExtraInfoByLevel
+_PHRASE_EXTRA_SIZE = 16   # PhraseExtraInfo: 3 × int32, int8, int16, 1 pad byte
 
 
 _ACTION_SIZE = 260        # float time + char[256] name
@@ -422,6 +422,33 @@ class SngTone:
     tone_id: int
 
 
+@dataclass(frozen=True)
+class SngPhraseExtraInfo:
+    """A leftover from Rocksmith 1 (SNG section 7), carried when an XML has it."""
+
+    phrase_id: int
+    difficulty: int
+    empty: int
+    level_jump: int
+    redundant: int
+
+
+@dataclass(frozen=True)
+class SngNewLinkedDifficulty:
+    """Phrases whose difficulty levels are linked (SNG section 8)."""
+
+    level_break: int
+    phrase_ids: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class SngDna:
+    """A "DNA" marker (SNG section 12): 0 none, 1 solo, 2 riff, 3 chord."""
+
+    time: float
+    dna_id: int
+
+
 @dataclass
 class SngModel:
     beats: list[SngBeat] = field(default_factory=list)
@@ -435,3 +462,8 @@ class SngModel:
     sections: list[SngSection] = field(default_factory=list)
     arrangements: list[SngArrangementLevel] = field(default_factory=list)
     metadata: SngMetadata = field(default_factory=SngMetadata)
+    # Empty for a chart RockForge builds; filled when an XML that carries them
+    # is compiled as it is (xml_to_sng).
+    phrase_extra_info: list[SngPhraseExtraInfo] = field(default_factory=list)
+    new_linked_difficulties: list[SngNewLinkedDifficulty] = field(default_factory=list)
+    dnas: list[SngDna] = field(default_factory=list)

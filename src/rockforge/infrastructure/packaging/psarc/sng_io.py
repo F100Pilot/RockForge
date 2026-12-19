@@ -24,12 +24,15 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     SngBendData32,
     SngChordNotes,
     SngChordTemplate,
+    SngDna,
     SngEvent,
     SngFingerprint,
     SngMetadata,
     SngModel,
+    SngNewLinkedDifficulty,
     SngNote,
     SngPhrase,
+    SngPhraseExtraInfo,
     SngPhraseIteration,
     SngSection,
     SngTone,
@@ -159,8 +162,8 @@ def _write_chord_notes_entry(cn: SngChordNotes) -> bytes:
                 out += b"\x00" * _BEND32_SIZE
         out += struct.pack("<i", len(bends))
     # SlideTo[6], SlideUnpitchTo[6]
-    out += bytes(cn.slide_to)
-    out += bytes(cn.slide_unpitch_to)
+    out += bytes(v & 0xFF for v in cn.slide_to)
+    out += bytes(v & 0xFF for v in cn.slide_unpitch_to)
     # Vibrato[6]
     for v in cn.vibrato:
         out += struct.pack("<h", v)
@@ -289,7 +292,7 @@ def write_sng(model: SngModel) -> bytes:
         out += struct.pack(
             _CHORD_TEMPLATE_FMT,
             ct.mask,
-            bytes(ct.frets[:6]),
+            bytes(f & 0xFF for f in ct.frets[:6]),
             bytes(f & 0xFF for f in ct.fingers[:6]),
             *ct.notes[:6],
             _pack_str(ct.name, _NAME_LEN),
@@ -321,9 +324,20 @@ def write_sng(model: SngModel) -> bytes:
             *pi.difficulty,
         )
 
-    # 7-9. Empty: PhraseExtraInfo, NLinkedDifficulty, Actions.
-    for _ in range(3):
-        out += _write_count(0)
+    # 7. PhraseExtraInfo (16 bytes: three int32, an int8, an int16, a pad byte)
+    out += _write_count(len(model.phrase_extra_info))
+    for pe in model.phrase_extra_info:
+        out += struct.pack("<iiibhx", pe.phrase_id, pe.difficulty, pe.empty,
+                           pe.level_jump, pe.redundant)
+
+    # 8. NLinkedDifficulty (a level break, then a counted list of phrase ids)
+    out += _write_count(len(model.new_linked_difficulties))
+    for nld in model.new_linked_difficulties:
+        out += struct.pack("<ii", nld.level_break, len(nld.phrase_ids))
+        out += b"".join(struct.pack("<i", p) for p in nld.phrase_ids)
+
+    # 9. Empty: Actions.
+    out += _write_count(0)
 
     # 10. Events (stage/crowd cues) — see _build_events.
     out += _write_count(len(model.events))
@@ -335,8 +349,10 @@ def write_sng(model: SngModel) -> bytes:
     for tone in model.tones:
         out += struct.pack("<fi", tone.time, tone.tone_id)
 
-    # 12. Empty: DNAs.
-    out += _write_count(0)
+    # 12. DNAs
+    out += _write_count(len(model.dnas))
+    for dna in model.dnas:
+        out += struct.pack("<fi", dna.time, dna.dna_id)
 
     # 13. Sections
     out += _write_count(len(model.sections))
@@ -613,16 +629,31 @@ def read_sng(data: bytes) -> SngModel:
     # section as Events (and left the real ones unread).
     events: list[SngEvent] = []
     tones: list[SngTone] = []
+    extra: list[SngPhraseExtraInfo] = []
+    nlds: list[SngNewLinkedDifficulty] = []
+    dnas: list[SngDna] = []
     for kind, entry_size in (
-        ("skip", _PHRASE_EXTRA_SIZE), ("nld", 0), ("skip", _ACTION_SIZE),
-        ("events", _EVENT_SIZE), ("tones", _SNG_TONE_SIZE), ("skip", _DNA_SIZE),
+        ("extra", _PHRASE_EXTRA_SIZE), ("nld", 0), ("skip", _ACTION_SIZE),
+        ("events", _EVENT_SIZE), ("tones", _SNG_TONE_SIZE), ("dna", _DNA_SIZE),
     ):
         count, pos = _read_count(data, pos)
         if kind == "nld":
             # Variable-length: a header pair plus one int32 per linked phrase.
             for _ in range(count):
-                _level_break, phrase_count = struct.unpack_from("<ii", data, pos)
+                level_break, phrase_count = struct.unpack_from("<ii", data, pos)
+                ids = struct.unpack_from(f"<{phrase_count}i", data, pos + 8)
+                nlds.append(SngNewLinkedDifficulty(level_break, tuple(ids)))
                 pos += 8 + 4 * phrase_count
+        elif kind == "extra":
+            for _ in range(count):
+                pid, diff, empty, jump, redundant = struct.unpack_from("<iiibhx", data, pos)
+                extra.append(SngPhraseExtraInfo(pid, diff, empty, jump, redundant))
+                pos += entry_size
+        elif kind == "dna":
+            for _ in range(count):
+                d_time, d_id = struct.unpack_from("<fi", data, pos)
+                dnas.append(SngDna(d_time, d_id))
+                pos += entry_size
         elif kind == "events":
             for _ in range(count):
                 (ev_time,) = struct.unpack_from("<f", data, pos)
@@ -699,4 +730,5 @@ def read_sng(data: bytes) -> SngModel:
         chord_notes=chord_notes, vocals=vocals,
         phrase_iterations=phrase_iterations, events=events, tones=tones, sections=sections,
         arrangements=arrangements, metadata=metadata,
+        phrase_extra_info=extra, new_linked_difficulties=nlds, dnas=dnas,
     )

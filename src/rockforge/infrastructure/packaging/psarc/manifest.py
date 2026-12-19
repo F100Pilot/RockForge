@@ -294,6 +294,11 @@ def arrangement_stats(
         from rockforge.infrastructure.packaging.psarc import sng
 
         model = sng.from_arrangement(arrangement, dynamic_difficulty=dynamic_difficulty)
+    return stats_from_model(model)
+
+
+def stats_from_model(model: SngModel) -> dict[str, object]:
+    """``arrangement_stats`` of an SNG already built (from a chart or an XML)."""
     levels = model.arrangements
     # Easy/Medium/Hard are the notes the player actually SEES at each hero
     # setting: for every phrase iteration, the count at ITS OWN hero level,

@@ -6228,6 +6228,49 @@ Unverified-by-design: the binary layout is ported from the open format docs and
 round-trip-tested (`read_sng` ∘ `write_sng` = identity), but is NOT byte-diffed
 against a retail/DLC Builder SNG — no reference file exists in CI.
 
+### Building a PSARC from Rocksmith XMLs (`rsxml/song2014.py`, `psarc/xml_to_sng.py`, `psarc/xml_package.py`)
+
+"quero que construas um psarc com todos estes ficheiros … com os xml originais. É
+importante" (2026-12-19, an official song unpacked to its Song2014 XMLs + `.wem`). A chart
+that already exists as Rocksmith XML is compiled AS AUTHORED, never rebuilt through the
+domain: `song2014.read_instrumental` keeps every level (notes, chords + chord notes,
+anchors, hand shapes), phrases with hero levels (Hard = Medium when absent, as official
+files write it), linked difficulties, phrase properties, events, tone slots and changes —
+times as integer ms keeping three decimals without rounding, binary flags by their first
+character (Rocksmith2014.XML's rules); `xml_to_sng.xml_to_sng` is a port of
+Rocksmith2014.NET's `ConvertInstrumental.xmlToSng` (`XmlToSng`/`XmlToSngLevel`/
+`XmlToSngNote`/`AccuData`/`NoteFlagFunctions.onAnchorChange`, commit 4cf3325, MIT, in
+THIRD_PARTY_NOTICES). One deliberate departure: a chord WITHOUT chord notes marks its
+template's strings in the section string masks (DLC Builder marks only chord notes'; the
+game's own files mark the template's — measured). `vocals_to_sng` keeps each syllable's
+pitch and the empty metadata the game's vocals SNGs carry. `xml_package.build_xml_psarc`
+packs them with RockForge's usual pieces: manifests built from the SNG
+(`manifest.stats_from_model`, split out of `arrangement_stats`) with the XML's own
+ArrangementProperties (less Metronome), ArrangementName as the XML says (Combo stays
+Combo, partitions counted per name: COMBO 1/2/3), Tone_Base/A-D as named, matched to their
+gear WHATEVER THE CASE (the game's own manifest spells one tone `IsThisLove_Bass` in the
+slot and `IsThisLove_bass` in Tones), a missing gear said and the path's default used; the
+`.wem` packed as it is (no Wwise) with a generated SoundBank, also as the preview; the
+showlights XML and album-art DDS as given; a new song key from artist + title, so it never
+collides with the official song's identity. `tones_from_game_manifests` takes every
+`ToneDto` of a game PSARC's manifests verbatim.
+
+**Checked against the game's own files, by hand** (an official song: its four XMLs against
+the four SNGs of the same archive, field by field after a write/read): identical except
+the note `Hash` (F# structural hash — 0, as always), the fret-numbering `NoteFlags` (the
+game's rule is not onAnchorChange, not reproducible), `ChordPanel` on chords the XML wrote
+without chord notes (the older tool that made the XMLs dropped them — unrecoverable), a
+handful of anchor/hand-shape first/last-note times (Rocksmith2014.NET documents the same),
+and sub-millisecond beat lengths; manifests: the same note counts per hero level, max
+difficulty, phrases and sections. `verify.check_sng` reports on the built charts exactly
+what it reports on the game's own SNGs (its rules are RockForge's authoring rules, not the
+game's). **Found on the way: `read_sng` skipped PhraseExtraInfo entries as 12 bytes; they
+are 16** (Rocksmith2014.NET `PhraseExtraInfo.fs`; an official SNG with nine of them only
+reads at 16), and the SngModel now carries PhraseExtraInfo/NLD/DNA both ways. Guarded by
+`test_xml_import.py` (all invented XMLs; the string-mask carry, the 16-byte entry and the
+case-blind tone match mutation-checked). No UI yet; the song was not played in game from
+here. The Ubisoft files never enter the repo.
+
 ### Dual output: Bundle + PSARC always
 
 `psarc_mode` defaults to `"native"`. Every completed job produces **both** a
