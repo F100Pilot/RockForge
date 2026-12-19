@@ -62,6 +62,8 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     SngSection,
     SngTone,
     SngVocal,
+    anchor_last_note_time,
+    hand_shape_last_note_time,
     note_numbers,
 )
 from rockforge.infrastructure.rsxml.vocals import VOCAL_NOTE
@@ -399,11 +401,9 @@ def _anchor_note_times(anchors: list[SngAnchor], notes: list[SngNote]) -> list[S
                 a, first_note_time=ANCHOR_NO_NOTE_FIRST, last_note_time=ANCHOR_NO_NOTE_LAST,
             ))
             continue
-        last = notes[hi - 1]
-        slides = last.mask & (NOTE_MASK_SLIDE | NOTE_MASK_PARENT)
         out.append(replace(
             a, first_note_time=notes[lo].time,
-            last_note_time=last.time if slides else last.time + last.sustain,
+            last_note_time=anchor_last_note_time(notes[hi - 1]),
         ))
     return out
 
@@ -445,19 +445,16 @@ def _build_fingerprints(notes: list[SngNote]) -> list[SngFingerprint]:
     (``notes`` is mutated in place: DLC Builder's ``findFingerPrintId`` gives
     every note in ``[start, end)`` that shape's index)."""
     spans = hand_shape_spans([(n.time, n.sustain, n.chord_id) for n in notes])
+    times = [n.time for n in notes]
     fingerprints: list[SngFingerprint] = []
     for k, (chord_id, first, last, end) in enumerate(spans):
         start = notes[first].time
-        last_end = notes[last].time + notes[last].sustain
         fingerprints.append(SngFingerprint(
             chord_id=chord_id,
             start_time=start,
             end_time=end,
             first_note_time=start,
-            # DLC Builder compares whole milliseconds (convertHandshape: -1 when
-            # last + sustain >= end); a float hair under the end would be equal
-            # once written as float32, so compare at that resolution too.
-            last_note_time=last_end if last_end < end - 0.0005 else -1.0,
+            last_note_time=hand_shape_last_note_time(notes, times, start, end),
         ))
         for i in range(first, last + 1):
             notes[i] = replace(notes[i], fingerprint_id=(k, notes[i].fingerprint_id[1]))
@@ -475,17 +472,17 @@ def _build_arpeggio_prints(
     as its second fingerprint id and the Arpeggio mask (XmlToSngNote:
     ``isArpeggio = fingerPrintIds[1] <> -1``); ``notes`` is mutated in place."""
     prints: list[SngFingerprint] = []
+    times = [n.time for n in notes]
     for chord_id, start, end in arpeggios:
         inside = [i for i, n in enumerate(notes) if start <= n.time < end]
         if not inside:
             continue
         k = len(prints)
-        last = notes[inside[-1]]
-        last_end = last.time + last.sustain
+        first_t = notes[inside[0]].time
         prints.append(SngFingerprint(
-            chord_id=chord_id, start_time=notes[inside[0]].time, end_time=end,
-            first_note_time=notes[inside[0]].time,
-            last_note_time=last_end if last_end < end - 0.0005 else -1.0,
+            chord_id=chord_id, start_time=first_t, end_time=end,
+            first_note_time=first_t,
+            last_note_time=hand_shape_last_note_time(notes, times, first_t, end),
         ))
         for i in inside:
             n = notes[i]

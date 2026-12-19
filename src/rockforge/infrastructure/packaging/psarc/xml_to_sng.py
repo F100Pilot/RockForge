@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import struct
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from rockforge.infrastructure.packaging.psarc.sng_model import (
     LAST_CONVERSION,
@@ -44,6 +44,8 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     SngSection,
     SngTone,
     SngVocal,
+    anchor_last_note_time,
+    hand_shape_last_note_time,
     note_numbers,
 )
 from rockforge.infrastructure.rsxml.song2014 import (
@@ -334,6 +336,14 @@ def _handshape(note_times: Sequence[int], entities: Sequence[XmlNote | XmlChord]
                           first_note_time=first_t, last_note_time=last_t)
 
 
+def _with_last_note(fp: SngFingerprint, notes: Sequence[SngNote],
+                    times: Sequence[float]) -> SngFingerprint:
+    if fp.first_note_time == -1.0:
+        return fp
+    return replace(fp, last_note_time=hand_shape_last_note_time(
+        notes, times, fp.start_time, fp.end_time))
+
+
 def _convert_level(arr: InstrumentalXml, accu: _Accu, pi_times: Sequence[int],
                    difficulty: int) -> SngArrangementLevel:
     level = arr.levels[difficulty]
@@ -439,6 +449,11 @@ def _convert_level(arr: InstrumentalXml, accu: _Accu, pi_times: Sequence[int],
         _anchor(arr, level.anchors, notes, note_times, i)
         for i in range(len(level.anchors))
     ]
+    # LastNoteTime as the game's charts write it, now the notes carry their
+    # Child bits (the fingerprint ids above only needed start/end).
+    seconds_times = [n.time for n in notes]
+    hand_shapes = [_with_last_note(fp, notes, seconds_times) for fp in hand_shapes]
+    arpeggios = [_with_last_note(fp, notes, seconds_times) for fp in arpeggios]
     _mark_chord_panels(notes, arr.chord_templates)
     numbers = note_numbers(notes, [t.frets for t in arr.chord_templates])
     for note, flag in zip(notes, numbers, strict=True):
@@ -529,9 +544,7 @@ def _anchor(arr: InstrumentalXml, anchors: Sequence[XmlAnchor], notes: Sequence[
             # An anchor at the end of a slide: where the target note would be.
             if prev.mask & M_SLIDE and f32(f32(prev.time + prev.sustain) - start) < f32(0.001):
                 first_t = start
-        last = notes[li]
-        last_t = (last.time if last.mask & (M_SLIDE | M_PARENT)
-                  else f32(last.time + last.sustain))
+        last_t = anchor_last_note_time(notes[li])
     return SngAnchor(
         start_time=start, end_time=ms_to_sec(end_ms), first_note_time=first_t,
         last_note_time=last_t, fret=a.fret, width=a.width,

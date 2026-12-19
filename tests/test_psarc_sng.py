@@ -8,6 +8,7 @@ from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, 
 from rockforge.domain.music import Beat, TabNote, Technique, TempoMap, Tuning
 from rockforge.infrastructure.packaging.psarc.sng import (
     NOTE_MASK_BEND,
+    NOTE_MASK_CHILD,
     NOTE_MASK_CHORD,
     NOTE_MASK_CHORDNOTES,
     NOTE_MASK_DOUBLESTOP,
@@ -26,6 +27,7 @@ from rockforge.infrastructure.packaging.psarc.sng import (
     TECHNIQUE_BITS,
     TECHNIQUE_TO_MASK,
     SngBeat,
+    SngNote,
     _note_tier,
     _pack_str,
     _unpack_str,
@@ -2033,3 +2035,43 @@ def test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do() -> Non
     model = read_sng(write_sng(from_arrangement(_arrangement())))
     top = model.arrangements[-1]
     assert [(n.fret, n.note_flags) for n in top.notes] == [(2, 1), (0, 0)]
+
+
+def _sn(time: float, sustain: float = 0.0, mask: int = NOTE_MASK_SINGLE) -> SngNote:
+    return SngNote(time=time, string=0, fret=3, sustain=sustain, bend=0.0, mask=mask)
+
+
+def test_a_hand_shape_ends_where_the_last_instants_longest_note_ends() -> None:
+    """The game's own charts take the last instant's notes together: an open
+    string written beside a bent, held note (sorted after it) does not cut the
+    shape's last note time to the attack."""
+    from rockforge.infrastructure.packaging.psarc.sng_model import hand_shape_last_note_time
+
+    notes = [_sn(1.0), _sn(2.0, 0.355), _sn(2.0)]
+    times = [n.time for n in notes]
+    assert hand_shape_last_note_time(notes, times, 1.0, 3.0) == pytest.approx(2.355, abs=1e-6)
+
+
+def test_a_hand_shape_whose_last_note_rings_past_it_ends_at_its_end() -> None:
+    """Where DLC Builder writes -1 the game's charts write the shape's end, or
+    the note's own time for a linked (Child) note; an empty shape is -1."""
+    from rockforge.infrastructure.packaging.psarc.sng_model import hand_shape_last_note_time
+
+    held = [_sn(1.0), _sn(2.0, 1.5)]
+    times = [n.time for n in held]
+    assert hand_shape_last_note_time(held, times, 1.0, 3.0) == pytest.approx(3.0)
+    child = [_sn(1.0), _sn(2.0, 1.5, NOTE_MASK_SINGLE | NOTE_MASK_CHILD)]
+    assert hand_shape_last_note_time(child, times, 1.0, 3.0) == pytest.approx(2.0)
+    assert hand_shape_last_note_time(held, times, 5.0, 6.0) == -1.0
+
+
+def test_an_anchor_ending_on_an_unpitched_slide_ends_at_its_attack() -> None:
+    """Like a pitched slide, unless the note is a linked Child (official charts)."""
+    from rockforge.infrastructure.packaging.psarc.sng_model import anchor_last_note_time
+
+    plain = _sn(2.0, 0.5, NOTE_MASK_SINGLE | NOTE_MASK_SUSTAIN)
+    unpitched = _sn(2.0, 0.5, NOTE_MASK_SINGLE | NOTE_MASK_SLIDEUNPITCHEDTO)
+    child = _sn(2.0, 0.5, NOTE_MASK_SINGLE | NOTE_MASK_SLIDEUNPITCHEDTO | NOTE_MASK_CHILD)
+    assert anchor_last_note_time(plain) == pytest.approx(2.5)
+    assert anchor_last_note_time(unpitched) == pytest.approx(2.0)
+    assert anchor_last_note_time(child) == pytest.approx(2.5)
