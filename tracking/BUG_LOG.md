@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 142 | 60 | 220 |
+| 141 | 61 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -430,5 +430,5 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0418](bugs/viewer.md#bug-0418) | With the A–B loop on, the notes just before B were never judged in "Tocar" | viewer | Low | P3 | Fixed | 0.12.0-beta.1 | 0.12.0-beta.15 |
 | [BUG-0419](bugs/import.md#bug-0419) | Songsterr's 429 "challenge_required" reached the user as a bare code | import | Low | P3 | Closed | 0.12.0-beta.15 | 0.12.0-beta.16 |
 | [BUG-0420](bugs/psarc.md#bug-0420) | read_sng lost its place on an SNG with PhraseExtraInfo entries (read as 12 bytes, they are 16) | psarc | Low | P3 | Fixed | 0.12.0-beta.16 | — |
-| [BUG-0421](bugs/psarc.md#bug-0421) | Chords of a PSARC built from Rocksmith XMLs were drawn as empty frames | psarc | High | P1 | Fixed | 0.12.0-beta.16 | — |
+| [BUG-0421](bugs/psarc.md#bug-0421) | Chords of a PSARC built from Rocksmith XMLs were drawn as empty frames | psarc | High | P1 | Verified | 0.12.0-beta.16 | — |
 | [BUG-0422](bugs/psarc.md#bug-0422) | Notes of a PSARC carried no fret numbers as the game numbers them | psarc | Low | P3 | Fixed | 0.12.0-beta.16 | — |

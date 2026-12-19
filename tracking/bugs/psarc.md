@@ -3010,7 +3010,7 @@ RockForge's SNG reader skipped each PhraseExtraInfo entry as 12 bytes. The entry
 | Build / commit | _pending_ |
 | Severity | High |
 | Priority | P1 |
-| Status | Fixed |
+| Status | Verified |
 
 XML chords without chord notes (most chords of an XML written by an older tool) were compiled without ChordPanel, which the game needs to draw the chord's notes inside its frame. In game most chords appeared as empty frames, so notes seemed to be missing even at the highest difficulty.
 
@@ -3027,14 +3027,19 @@ XML chords without chord notes (most chords of an XML written by an older tool) 
 
 **Fixes:** [FIX-0420](../FIX_LOG.md#fix-0420) (unreleased)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** user: the rebuilt Is This Love PSARC shows the notes inside the chords in Rocksmith 2014 (2026-12-19) (by the maintainer, in game)
 
 **Resolved:** 2026-12-19 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-19: maintainer's report in the session, "Já aparecem as notas nos acordes"
 
 **History:**
 
 - 2026-12-19 — Open: reported
 - 2026-12-19 — Fixed: fix with a passing test
+- 2026-12-19 — Verified: the maintainer, in game
 
 ## BUG-0422
 

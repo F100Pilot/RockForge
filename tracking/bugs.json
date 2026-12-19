@@ -21010,14 +21010,16 @@
       "observed": "Most chords were empty frames.",
       "severity": "High",
       "priority": "P1",
-      "status": "Fixed",
+      "status": "Verified",
       "root_cause": "xml_to_sng followed Rocksmith2014.NET, which sets ChordPanel only on a chord with chord notes; the game's own charts set it on every chord except a repeat of what the hand holds.",
       "fixes": [
         "FIX-0420"
       ],
-      "verified_by": "pending",
-      "verification": "pending",
-      "evidence": [],
+      "verified_by": "the maintainer, in game",
+      "verification": "user: the rebuilt Is This Love PSARC shows the notes inside the chords in Rocksmith 2014 (2026-12-19)",
+      "evidence": [
+        "2026-12-19: maintainer's report in the session, \"Já aparecem as notas nos acordes\""
+      ],
       "resolved": "2026-12-19",
       "closed": "pending",
       "history": [
@@ -21030,6 +21032,11 @@
           "date": "2026-12-19",
           "status": "Fixed",
           "note": "fix with a passing test"
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Verified",
+          "note": "the maintainer, in game"
         }
       ]
     },
