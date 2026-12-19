@@ -3053,7 +3053,7 @@ XML chords without chord notes (most chords of an XML written by an older tool) 
 | Build / commit | _pending_ |
 | Severity | Low |
 | Priority | P3 |
-| Status | Fixed |
+| Status | Verified |
 
 NoteFlags (the gem shows its fret number) was 0 on every note of a Guitar Pro build, and on an XML build it followed DLC Builder's number-on-anchor-change, which agrees with only about 77% of the game's own notes.
 
@@ -3070,11 +3070,16 @@ NoteFlags (the gem shows its fret number) was 0 on every note of a Guitar Pro bu
 
 **Fixes:** [FIX-0421](../FIX_LOG.md#fix-0421) (unreleased)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** user: the fret numbers of the rebuilt Is This Love PSARC look right in Rocksmith 2014 (2026-12-19); an XML build — the Guitar Pro path was not tried in game (by the maintainer, in game)
 
 **Resolved:** 2026-12-19 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-19: maintainer's report in the session, "Numbers look right"
 
 **History:**
 
 - 2026-12-19 — Open: reported
 - 2026-12-19 — Fixed: fix with a passing test
+- 2026-12-19 — Verified: the maintainer, in game (XML build)

@@ -6292,7 +6292,7 @@ user's song the rebuilt SNGs now carry the official note masks exactly and diffe
 8 894 numbers. Guarded by `test_a_chord_repeating_what_the_hand_holds_is_drawn_as_an_empty_frame`,
 `test_a_fret_is_numbered_when_it_is_new_on_screen` and
 `test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do` (each rule
-mutation-checked). **Confirmed in game by the user (2026-12-19): the chords show their notes**; the fret numbers were not commented on.
+mutation-checked). **Confirmed in game by the user (2026-12-19) on the XML build: the chords show their notes and the fret numbers look right**; a Guitar Pro build's numbers were not seen in game.
 
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST

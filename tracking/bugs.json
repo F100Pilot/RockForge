@@ -21057,14 +21057,16 @@
       "observed": "No note numbered (Guitar Pro path), about half too few (XML path).",
       "severity": "Low",
       "priority": "P3",
-      "status": "Fixed",
+      "status": "Verified",
       "root_cause": "sng_build never set NoteFlags; xml_to_sng used onAnchorChange. The game numbers a fret not numbered in the last 3 s since the anchor last changed.",
       "fixes": [
         "FIX-0421"
       ],
-      "verified_by": "pending",
-      "verification": "pending",
-      "evidence": [],
+      "verified_by": "the maintainer, in game",
+      "verification": "user: the fret numbers of the rebuilt Is This Love PSARC look right in Rocksmith 2014 (2026-12-19); an XML build — the Guitar Pro path was not tried in game",
+      "evidence": [
+        "2026-12-19: maintainer's report in the session, \"Numbers look right\""
+      ],
       "resolved": "2026-12-19",
       "closed": "pending",
       "history": [
@@ -21077,6 +21079,11 @@
           "date": "2026-12-19",
           "status": "Fixed",
           "note": "fix with a passing test"
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Verified",
+          "note": "the maintainer, in game (XML build)"
         }
       ]
     }
