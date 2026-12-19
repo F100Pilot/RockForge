@@ -10553,6 +10553,34 @@
       "test_result": "passed",
       "regression_risk": "Low: one more request when Songsterr answers a challenge; other answers unchanged.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0419",
+      "bugs": [
+        "BUG-0420"
+      ],
+      "date": "2026-12-19",
+      "author": "Claude (AI coding assistant), on the maintainer's request",
+      "root_cause": "_PHRASE_EXTRA_SIZE was 12, and the test that built the section by hand used the same wrong size.",
+      "solution": "The entry is 16 bytes and is now read and written (with NLD and DNA) by the SngModel.",
+      "components": [
+        "src/rockforge/infrastructure/packaging/psarc/sng_io.py",
+        "src/rockforge/infrastructure/packaging/psarc/sng_model.py"
+      ],
+      "commits": [
+        "b0e8812b84887fc5c8acad686ea128f03cac9e76"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_xml_import.py::test_what_rockforge_never_wrote_now_survives_the_bytes",
+        "tests/test_psarc_sng.py::test_read_sng_skips_populated_sections_a_real_file_carries"
+      ],
+      "manual_checks": [
+        "an official song's four instrument SNGs read whole and matched their XMLs (2026-12-19)"
+      ],
+      "test_result": "passed",
+      "regression_risk": "Low: only files carrying PhraseExtraInfo are read differently.",
+      "validation": "automated"
     }
   ]
 }

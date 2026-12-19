@@ -2960,3 +2960,40 @@ A chord where the Guitar Pro file marks one string as a dead note (X) came out i
 - 2026-11-10 — Fixed: FIX-0410 (f1cc921)
 - 2026-11-11 — Verified: the reporter confirmed in game on 0.12.0-beta.10 (issue #27)
 - 2026-11-12 — Closed: issue #27 closed
+
+## BUG-0420
+
+**read_sng lost its place on an SNG with PhraseExtraInfo entries (read as 12 bytes, they are 16)**
+
+| | |
+|---|---|
+| Detected | 2026-12-19 |
+| Reported by | found while comparing a rebuilt song with the game's own SNGs |
+| Found in | 0.12.0-beta.16 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+RockForge's SNG reader skipped each PhraseExtraInfo entry as 12 bytes. The entry is 16 (three int32, an int8, an int16 and a pad byte, Rocksmith2014.NET PhraseExtraInfo.fs), so an official SNG that carries them (nine in the tested chart) desynced the reader from that section on. RockForge's own SNGs write none, so only the diagnosis of other files was affected.
+
+**Steps to reproduce:** 
+
+1. Read an official SNG whose PhraseExtraInfo section is not empty with read_sng.
+
+**Expected:** An official SNG is read whole.
+
+**Observed:** Every section after PhraseExtraInfo was read from the wrong offset.
+
+**Root cause:** _PHRASE_EXTRA_SIZE was 12, and the test that built the section by hand used the same wrong size.
+
+**Fixes:** [FIX-0419](../FIX_LOG.md#fix-0419) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-19 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-19 — Open: reported
+- 2026-12-19 — Fixed: fix with a passing test

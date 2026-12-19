@@ -33,7 +33,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 
 - [BUG-0419](bugs/import.md#bug-0419) Songsterr's 429 "challenge_required" reached the user as a bare code
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0420](bugs/psarc.md#bug-0420) read_sng lost its place on an SNG with PhraseExtraInfo entries (read as 12 bytes, they are 16) (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

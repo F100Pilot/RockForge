@@ -20953,6 +20953,45 @@
           "note": "released in 0.12.0-beta.16"
         }
       ]
+    },
+    {
+      "id": "BUG-0420",
+      "title": "read_sng lost its place on an SNG with PhraseExtraInfo entries (read as 12 bytes, they are 16)",
+      "detected": "2026-12-19",
+      "reported_by": "found while comparing a rebuilt song with the game's own SNGs",
+      "found_in_version": "0.12.0-beta.16",
+      "found_in_build": "pending",
+      "module": "psarc",
+      "description": "RockForge's SNG reader skipped each PhraseExtraInfo entry as 12 bytes. The entry is 16 (three int32, an int8, an int16 and a pad byte, Rocksmith2014.NET PhraseExtraInfo.fs), so an official SNG that carries them (nine in the tested chart) desynced the reader from that section on. RockForge's own SNGs write none, so only the diagnosis of other files was affected.",
+      "steps": [
+        "Read an official SNG whose PhraseExtraInfo section is not empty with read_sng."
+      ],
+      "expected": "An official SNG is read whole.",
+      "observed": "Every section after PhraseExtraInfo was read from the wrong offset.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Fixed",
+      "root_cause": "_PHRASE_EXTRA_SIZE was 12, and the test that built the section by hand used the same wrong size.",
+      "fixes": [
+        "FIX-0419"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-19",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-19",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
     }
   ]
 }

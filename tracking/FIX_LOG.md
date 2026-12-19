@@ -424,6 +424,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0416](#fix-0416) | BUG-0417 | 0.12.0-beta.13 | passed | confirmed by user |
 | [FIX-0417](#fix-0417) | BUG-0418 | 0.12.0-beta.15 | pending | manual |
 | [FIX-0418](#fix-0418) | BUG-0419 | 0.12.0-beta.16 | passed | automated |
+| [FIX-0419](#fix-0419) | BUG-0420 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9202,3 +9203,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: one more request when Songsterr answers a challenge; other answers unchanged. |
+
+## FIX-0419
+
+**Bugs:** [BUG-0420](bugs/psarc.md#bug-0420)
+
+**Root cause:** _PHRASE_EXTRA_SIZE was 12, and the test that built the section by hand used the same wrong size.
+
+**Solution:** The entry is 16 bytes and is now read and written (with NLD and DNA) by the SngModel.
+
+| | |
+|---|---|
+| Date | 2026-12-19 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | b0e8812b84887fc5c8acad686ea128f03cac9e76 |
+| Components | src/rockforge/infrastructure/packaging/psarc/sng_io.py; src/rockforge/infrastructure/packaging/psarc/sng_model.py |
+| Tests | tests/test_xml_import.py::test_what_rockforge_never_wrote_now_survives_the_bytes; tests/test_psarc_sng.py::test_read_sng_skips_populated_sections_a_real_file_carries |
+| Manual checks | an official song's four instrument SNGs read whole and matched their XMLs (2026-12-19) |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: only files carrying PhraseExtraInfo are read differently. |
