@@ -424,9 +424,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0416](#fix-0416) | BUG-0417 | 0.12.0-beta.13 | passed | confirmed by user |
 | [FIX-0417](#fix-0417) | BUG-0418 | 0.12.0-beta.15 | pending | manual |
 | [FIX-0418](#fix-0418) | BUG-0419 | 0.12.0-beta.16 | passed | automated |
-| [FIX-0419](#fix-0419) | BUG-0420 | unreleased | passed | automated |
-| [FIX-0420](#fix-0420) | BUG-0421 | unreleased | passed | automated |
-| [FIX-0421](#fix-0421) | BUG-0422 | unreleased | passed | automated |
+| [FIX-0419](#fix-0419) | BUG-0420 | 0.12.0-beta.17 | passed | automated |
+| [FIX-0420](#fix-0420) | BUG-0421 | 0.12.0-beta.17 | passed | automated |
+| [FIX-0421](#fix-0421) | BUG-0422 | 0.12.0-beta.17 | passed | automated |
 
 ## FIX-0001
 
@@ -9218,7 +9218,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-19 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.17 |
 | Commits | b0e8812b84887fc5c8acad686ea128f03cac9e76 |
 | Components | src/rockforge/infrastructure/packaging/psarc/sng_io.py; src/rockforge/infrastructure/packaging/psarc/sng_model.py |
 | Tests | tests/test_xml_import.py::test_what_rockforge_never_wrote_now_survives_the_bytes; tests/test_psarc_sng.py::test_read_sng_skips_populated_sections_a_real_file_carries |
@@ -9239,7 +9239,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-19 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.17 |
 | Commits | f0af11e4a20b751a14bf5633b7a0241b91829edf |
 | Components | src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/infrastructure/packaging/psarc/sng_model.py; src/rockforge/infrastructure/packaging/psarc/sng_build.py |
 | Tests | tests/test_xml_import.py::test_a_chord_repeating_what_the_hand_holds_is_drawn_as_an_empty_frame |
@@ -9260,7 +9260,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-19 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.17 |
 | Commits | f0af11e4a20b751a14bf5633b7a0241b91829edf |
 | Components | src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/infrastructure/packaging/psarc/sng_model.py; src/rockforge/infrastructure/packaging/psarc/sng_build.py |
 | Tests | tests/test_xml_import.py::test_a_fret_is_numbered_when_it_is_new_on_screen; tests/test_psarc_sng.py::test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do |

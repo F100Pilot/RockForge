@@ -2987,7 +2987,7 @@ RockForge's SNG reader skipped each PhraseExtraInfo entry as 12 bytes. The entry
 
 **Root cause:** _PHRASE_EXTRA_SIZE was 12, and the test that built the section by hand used the same wrong size.
 
-**Fixes:** [FIX-0419](../FIX_LOG.md#fix-0419) (unreleased)
+**Fixes:** [FIX-0419](../FIX_LOG.md#fix-0419) (0.12.0-beta.17)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -3025,7 +3025,7 @@ XML chords without chord notes (most chords of an XML written by an older tool) 
 
 **Root cause:** xml_to_sng followed Rocksmith2014.NET, which sets ChordPanel only on a chord with chord notes; the game's own charts set it on every chord except a repeat of what the hand holds.
 
-**Fixes:** [FIX-0420](../FIX_LOG.md#fix-0420) (unreleased)
+**Fixes:** [FIX-0420](../FIX_LOG.md#fix-0420) (0.12.0-beta.17)
 
 **Verified:** user: the rebuilt Is This Love PSARC shows the notes inside the chords in Rocksmith 2014 (2026-12-19) (by the maintainer, in game)
 
@@ -3068,7 +3068,7 @@ NoteFlags (the gem shows its fret number) was 0 on every note of a Guitar Pro bu
 
 **Root cause:** sng_build never set NoteFlags; xml_to_sng used onAnchorChange. The game numbers a fret not numbered in the last 3 s since the anchor last changed.
 
-**Fixes:** [FIX-0421](../FIX_LOG.md#fix-0421) (unreleased)
+**Fixes:** [FIX-0421](../FIX_LOG.md#fix-0421) (0.12.0-beta.17)
 
 **Verified:** user: the fret numbers of the rebuilt Is This Love PSARC look right in Rocksmith 2014 (2026-12-19); an XML build — the Guitar Pro path was not tried in game (by the maintainer, in game)
 

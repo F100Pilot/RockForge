@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 17] — 2026-12-19
+
 ### Novidades
 
 - **PSARC a partir de XML do Rocksmith:** em **Mais ▾ → PSARC a partir de XML**, os ficheiros de uma música que já existe como XML do Rocksmith (os XML dos arranjos, da letra e das luzes, o `.wem` e, para os tons e a capa, o PSARC de onde vieram) juntam-se num PSARC novo. As notas, todos os níveis de dificuldade e as frases vão tal como estão nos XML. A página diz o que é cada ficheiro, avisa quando um é de outra música e deixa descarregar o PSARC ou instalá-lo no jogo. Cada acorde aparece com as notas dentro da moldura, e só as repetições do acorde que a mão já segura ficam como moldura vazia, como nas músicas do jogo.

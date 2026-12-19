@@ -6,6 +6,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.12.0 beta 17] — 2026-12-19
+
 ### New
 
 - **A PSARC from Rocksmith XML:** in **More ▾ → PSARC from XML**, the files of a song that already exists as Rocksmith XML (the arrangement, lyrics and lights XMLs, the `.wem` and, for the tones and the cover, the PSARC they came from) are put into a new PSARC. The notes, every difficulty level and the phrases go in as the XMLs have them. The page says what each file is, warns when one belongs to another song, and lets you download the PSARC or install it in the game. Each chord shows its notes inside its frame, and only a repeat of the chord the hand already holds is an empty frame, as in the game's own songs.
