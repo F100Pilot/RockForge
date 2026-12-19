@@ -176,6 +176,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     # to collect them (the file is stored before the job exists).
     _sweep_orphan_gp_uploads()
     _sweep_orphan_youtube_audio()
+    _sweep_xml_psarc_sessions()
     _rebase_moved_paths()
     _recover_interrupted_work()
     _backfill_gp_synced()
@@ -1181,6 +1182,18 @@ def _backfill_preset_tones() -> int:
     return changed
 
 
+def _sweep_xml_psarc_sessions() -> int:
+    """Upload sessions of "PSARC a partir de XML" left for a day: nothing else
+    collects them (no job owns them). Never raises."""
+    try:
+        from rockforge.infrastructure.packaging.psarc import xml_project
+
+        return xml_project.sweep_sessions(settings.work_dir / "xml_psarc")
+    except Exception:  # noqa: BLE001 — housekeeping must never block startup
+        logger.warning("XML PSARC session sweep failed", exc_info=True)
+        return 0
+
+
 def _sweep_orphan_youtube_audio() -> int:
     """Delete fetched YouTube audio (``uploads/yt-*``) no job uses, past the age
     limit — ``/youtube/audio`` runs in the wizard, before the job exists, so an
@@ -1516,6 +1529,7 @@ from rockforge.interfaces.api.routers import (  # noqa: E402
     sync,
     tones,
     web,
+    xml_psarc,
 )
 
 # Aliased: app.py's own `settings` is the configuration.
@@ -1523,6 +1537,6 @@ from rockforge.interfaces.api.routers import settings as settings_routes  # noqa
 
 for _group in (
     imports, jobs, sync, gp_export, analysis, lyrics, tones, assistant, stems,
-    settings_routes, charts, delivery, web,
+    settings_routes, charts, delivery, xml_psarc, web,
 ):
     app.include_router(_group.router)

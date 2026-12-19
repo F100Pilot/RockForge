@@ -285,6 +285,7 @@ class InstrumentalXml:
     events: list[XmlEvent] = field(default_factory=list)
     levels: list[XmlLevel] = field(default_factory=list)
     last_conversion: str = ""
+    album_art: str = ""
 
     @property
     def start_beat(self) -> int:
@@ -386,6 +387,7 @@ def read_instrumental(path: Path) -> InstrumentalXml:
         album_sort=_text(root, "albumNameSort"),
         year=_int(_text(root, "albumYear")),
         last_conversion=_text(root, "lastConversionDateTime"),
+        album_art=_text(root, "albumArt"),
     )
     tuning = root.find("tuning")
     if tuning is not None:

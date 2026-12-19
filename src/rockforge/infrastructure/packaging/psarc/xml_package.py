@@ -20,6 +20,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from rockforge import i18n
 from rockforge.domain.arrangement import ArrangementKind
 from rockforge.infrastructure.packaging.gear.default_tones import default_tone
 from rockforge.infrastructure.packaging.psarc import (
@@ -35,9 +36,12 @@ from rockforge.infrastructure.packaging.psarc.xml_to_sng import vocals_to_sng, x
 from rockforge.infrastructure.packaging.tone_dto import tone_dto
 from rockforge.infrastructure.rsxml.song2014 import InstrumentalXml, XmlVocal
 
-# ArrangementName → the manifest's ArrangementType (DLC Builder's numbering,
-# the one RockForge's own PSARCs are built with and have been played on).
-_ARR_TYPE = {"Lead": 0, "Combo": 1, "Rhythm": 2, "Bass": 3}
+# ArrangementName → the manifest's ArrangementType as the game's own songs
+# number it (Lead 0, Rhythm 1, Combo 2, Bass 3: 527 of the 545 Combo manifests
+# of two official packs carry 2, every Rhythm 1). RockForge's own builds use
+# DLC Builder's numbering (Combo 1, Rhythm 2), which the game also plays; a
+# chart read as the game authored it takes the game's.
+_ARR_TYPE = {"Lead": 0, "Rhythm": 1, "Combo": 2, "Bass": 3}
 _ARR_NAMES = {name.casefold(): name for name in _ARR_TYPE}
 
 
@@ -124,7 +128,10 @@ def _tone_fields(chart: InstrumentalXml, name: str, gear: dict[str, dict[str, ob
     named = [chart.tone_base, *chart.tone_names]
     missing = sorted({n for n in named if n and not key_of(n)})
     if missing:
-        warnings.append(f"{label}: no gear for the tone(s) {', '.join(missing)}")
+        warnings.append(i18n.tr(
+            "{chart}: sem o equipamento do(s) tom(ns) {tones}",
+            "{chart}: no gear for the tone(s) {tones}",
+        ).format(chart=label, tones=", ".join(missing)))
     slots = [key_of(n) for n in chart.tone_names]
     base = key_of(chart.tone_base) or next((n for n in slots if n), "")
     dtos: list[dict[str, object]] = []
@@ -133,7 +140,10 @@ def _tone_fields(chart: InstrumentalXml, name: str, gear: dict[str, dict[str, ob
             dtos.append(gear[key])
     if not base:
         default = default_tone(_kind_for(chart, name), chart.tone_base or None)
-        warnings.append(f"{label}: no tone of its own, the default {default.name} is used")
+        warnings.append(i18n.tr(
+            "{chart}: sem tom próprio, vai o tom por defeito {tone}",
+            "{chart}: no tone of its own, the default {tone} is used",
+        ).format(chart=label, tone=default.name))
         return {"Tone_A": "", "Tone_B": "", "Tone_C": "", "Tone_D": "",
                 "Tone_Base": default.key, "Tone_Multiplayer": "", "Tones": [tone_dto(default)]}
     return {"Tone_A": slots[0], "Tone_B": slots[1], "Tone_C": slots[2], "Tone_D": slots[3],

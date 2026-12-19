@@ -1227,3 +1227,20 @@ class SystemCheckOut(BaseModel):
     #: Keys of the required dependencies that are missing — the app cannot
     #: produce anything at all while this is non-empty.
     missing_required: list[str]
+
+
+_FileName = Annotated[str, Field(max_length=255)]
+
+
+class XmlPsarcBuildIn(BaseModel):
+    """What to pack out of an upload of Rocksmith XMLs (file names of it)."""
+
+    charts: list[_FileName] = Field(min_length=1, max_length=12)
+    audio: _FileName
+    vocals: _FileName | None = None
+    showlights: _FileName | None = None
+    cover: _FileName | None = None
+    title: str = Field("", max_length=200)
+    artist: str = Field("", max_length=200)
+    album: str = Field("", max_length=200)
+    year: int | None = Field(None, ge=0, le=MAX_YEAR)

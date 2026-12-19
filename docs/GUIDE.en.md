@@ -78,8 +78,8 @@ Nothing is made up silently: whatever the app does not know or cannot do shows u
   problem that keeps the game from reading it (e.g. "PSARC without sound").
 - Filters (**All / Ready / In progress / Failed**) and a search box.
 - The first card takes a dropped Guitar Pro file: it opens the wizard with it.
-- At the top: **New project**, **More ▾** (**Import project**, **Batch (album)**, **Example
-  project**, **Buy me a coffee** and **Give it a star on GitHub**), the language and ⚙️
+- At the top: **New project**, **More ▾** (**Import project**, **Batch (album)**, **PSARC from
+  XML**, **Example project**, **Buy me a coffee** and **Give it a star on GitHub**), the language and ⚙️
   **Settings**.
 - Above the projects, when it applies: **a new version** of RockForge is out (**Download** opens
   its Releases page; **Later** hides it until the next one), the **extra components** are missing
@@ -950,6 +950,19 @@ Each GP gets the recording with the same name (`track1.gp5` ↔ `track1.mp3`), o
 when the names do not match; a GP8 with audio inside needs no recording. Band, album and year
 are shared. Lead/Rhythm tracks are picked by name; check them afterwards in each project's
 **Edit info**.
+
+### PSARC from Rocksmith XML
+
+**More ▾ → PSARC from XML** puts the files of a song that already exists as Rocksmith XML (for
+example, taken out of a PSARC) into a new PSARC, without going through the score: the notes,
+difficulty levels and phrases go in as the XMLs have them. Pick at once the arrangement XMLs,
+the lyrics XML, the lights XML, the audio (`.wem`) and, for the tones and the cover, the PSARC
+they came from (a large pack with many songs works too). The page says what each file is,
+warns when an XML belongs to another song and shows, for each arrangement, where its tones come
+from. Choose the arrangements, lyrics and lights, check the title and band and press **Build
+PSARC**; then **Download** or **Install in the game**. A recording (`.ogg`, `.wav`, `.mp3`)
+instead of the `.wem` needs Wwise. The PSARC is a new song in the game, beside the original. No
+project is made.
 
 ## 13. Settings
 

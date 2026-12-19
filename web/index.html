@@ -576,6 +576,16 @@
   .wz-nav { display:flex; gap:.5rem; }
   details.pv-card > summary { list-style:none; }
   details.pv-card > summary::-webkit-details-marker { display:none; }
+  .xp-rows { display:flex; flex-direction:column; gap:.5rem; }
+  .xp-row { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:.75rem; align-items:center;
+    padding:.6rem .75rem; border:1px solid var(--line); border-radius:10px; }
+  .xp-row .xp-name { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .xp-row .xp-meta { color:var(--muted); font-size:.85rem; }
+  .xp-row .xp-tones { grid-column:2 / -1; font-size:.85rem; color:var(--muted); }
+  .xp-row .xp-tones .bad { color:var(--warn); }
+  .xp-row .xp-err { grid-column:2 / -1; color:var(--err); font-size:.85rem; }
+  .xp-warn { margin:.5rem 0 0; padding-left:1.2rem; color:var(--warn); }
+  .xp-actions { display:flex; gap:.5rem; flex-wrap:wrap; }
   .batch-rows { display:flex; flex-direction:column; gap:.5rem; }
   .batch-row { display:grid; grid-template-columns:auto minmax(0, 1fr) auto minmax(0, 1fr); gap:.75rem; align-items:center;
     padding:.6rem .8rem; border:1px solid #262831; border-radius:12px; background:#121318; font-size:.9rem; }
@@ -1194,6 +1204,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
       <div class="dd-menu right" id="homeMoreMenu" role="menu" aria-label="Mais" hidden>
         <button type="button" id="importProjectBtn" class="dd-item" role="menuitem" title="Abre um projeto exportado do RockForge (.rfproj) — de outro computador ou de uma cópia"><svg class="ic dd-ico" aria-hidden="true"><use href="#i-upload"/></svg><span class="dd-txt"><span class="dd-name">Importar projeto</span><span class="dd-desc">Um .rfproj de outro computador ou de uma cópia</span></span></button>
         <button type="button" id="openBatchModal" class="dd-item" role="menuitem" title="Vários ficheiros Guitar Pro + gravações de uma vez — um álbum inteiro"><svg class="ic dd-ico" aria-hidden="true"><use href="#i-package"/></svg><span class="dd-txt"><span class="dd-name">Lote (álbum)</span><span class="dd-desc">Vários ficheiros Guitar Pro de uma vez</span></span></button>
+        <button type="button" id="openXmlPsarc" class="dd-item" role="menuitem" title="Junta os XML de uma música do Rocksmith, o áudio e os tons num PSARC, sem mudar as notas"><svg class="ic dd-ico" aria-hidden="true"><use href="#i-package"/></svg><span class="dd-txt"><span class="dd-name">PSARC a partir de XML</span><span class="dd-desc">Os XML do Rocksmith de uma música, tal como estão</span></span></button>
         <button type="button" id="exampleProjectBtn" class="dd-item" role="menuitem" title="Cria um projeto com uma música inventada para aprender a sincronizar — o tutorial do Guia segue-o passo a passo"><svg class="ic dd-ico" aria-hidden="true"><use href="#i-music"/></svg><span class="dd-txt"><span class="dd-name">Projeto de exemplo</span><span class="dd-desc">Uma música inventada para aprender a sincronizar</span></span></button>
         <div class="dd-cap">Apoiar o projeto</div>
         <a id="coffeeBtn" class="dd-item dd-coffee" role="menuitem" href="https://paypal.me/F100Pilot" target="_blank" rel="noopener" title="O RockForge é gratuito. Se te é útil, podes pagar-me um café (PayPal)."><svg class="ic dd-ico" aria-hidden="true"><use href="#i-coffee"/></svg><span class="dd-txt"><span class="dd-name">Paga-me um café</span></span></a>
@@ -2713,6 +2724,72 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
       <div class="pv-card pv-card-lg">
         <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Projetos</div>
         <div id="batchPairsList" class="batch-rows"></div>
+      </div>
+    </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PSARC a partir de XML do Rocksmith ══════════ -->
+<div class="project-view settings-view" id="xmlPsarcOverlay" hidden>
+  <header class="pv-top">
+    <button type="button" class="pv-btn pv-icon-btn" id="xmlPsarcClose" title="Voltar" aria-label="Voltar"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <div class="pv-head">
+      <div class="pv-title">PSARC a partir de XML <button type="button" class="info-btn" data-info="xml-psarc">ⓘ</button></div>
+      <div class="pv-sub"><span id="xmlPsarcSummary"></span></div>
+    </div>
+    <span class="pv-spacer"></span>
+    <button type="button" id="xmlPsarcBuild" class="pv-btn pv-primary" disabled><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>Construir PSARC</button>
+  </header>
+  <div class="pv-body">
+    <div class="pv-scroll">
+    <div class="pv-page set-page">
+      <div>
+        <h1 class="pv-page-title">PSARC a partir de XML do Rocksmith</h1>
+        <p class="set-desc">Junta os ficheiros de uma música do Rocksmith — os XML dos arranjos, o da letra, o das luzes e o áudio (.wem) — num PSARC novo. As notas, os níveis de dificuldade e as frases vão exatamente como estão nos XML. Os tons e a capa vêm do PSARC original, se o juntares aos ficheiros.</p>
+      </div>
+      <div class="pv-card pv-card-lg">
+        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Ficheiros</div>
+        <div class="field"><label>Os ficheiros da música (vários de uma vez)</label>
+          <div class="file-drop"><div class="file-drop-icon"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></div><span class="file-drop-text">Arrasta ou clica para escolher (vários)</span><span class="file-drop-btn">Procurar</span>
+          <input type="file" id="xmlPsarcFiles" accept=".xml,.wem,.ogg,.wav,.mp3,.flac,.m4a,.psarc,.png,.jpg,.jpeg" multiple></div></div>
+        <p class="set-desc">Os XML, o .wem e, para os tons e a capa, o PSARC de onde vieram. Pode ser um pacote grande com várias músicas: só se lê o que é desta.</p>
+        <div id="xmlPsarcStatus" class="set-desc" hidden></div>
+        <ul id="xmlPsarcWarnings" class="xp-warn" hidden></ul>
+      </div>
+      <div class="pv-card pv-card-lg" id="xmlPsarcChartsCard" hidden>
+        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Arranjos</div>
+        <div id="xmlPsarcCharts" class="xp-rows"></div>
+      </div>
+      <div class="pv-card pv-card-lg" id="xmlPsarcPartsCard" hidden>
+        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-headphones"/></svg>Áudio, letra e luzes</div>
+        <div class="wz-grid">
+          <div class="field"><label for="xmlPsarcAudio">Áudio</label><select id="xmlPsarcAudio"></select></div>
+          <div class="field"><label for="xmlPsarcVocals">Letra</label><select id="xmlPsarcVocals"></select></div>
+          <div class="field"><label for="xmlPsarcLights">Luzes do palco</label><select id="xmlPsarcLights"></select></div>
+          <div class="field"><label for="xmlPsarcCover">Capa</label><select id="xmlPsarcCover"></select></div>
+        </div>
+        <p id="xmlPsarcAudioNote" class="set-desc" hidden></p>
+      </div>
+      <div class="pv-card pv-card-lg" id="xmlPsarcSongCard" hidden>
+        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>Música</div>
+        <div class="wz-grid">
+          <div class="field"><label for="xmlPsarcTitle">Título</label><input type="text" id="xmlPsarcTitle" maxlength="200"></div>
+          <div class="field"><label for="xmlPsarcArtist">Banda</label><input type="text" id="xmlPsarcArtist" maxlength="200"></div>
+          <div class="field"><label for="xmlPsarcAlbum">Álbum</label><input type="text" id="xmlPsarcAlbum" maxlength="200"></div>
+          <div class="field"><label for="xmlPsarcYear">Ano</label><input type="number" id="xmlPsarcYear" min="0" max="9999"></div>
+        </div>
+        <p class="set-desc">O PSARC é uma música nova no jogo, ao lado da original: a chave vem da banda e do título.</p>
+      </div>
+      <div class="pv-card pv-card-lg" id="xmlPsarcResult" hidden>
+        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>PSARC construído</div>
+        <p id="xmlPsarcResultText"></p>
+        <ul id="xmlPsarcResultWarnings" class="xp-warn" hidden></ul>
+        <div class="xp-actions">
+          <a id="xmlPsarcDownload" class="pv-btn pv-primary" href="#" download><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Descarregar</a>
+          <button type="button" id="xmlPsarcInstall" class="pv-btn"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Instalar no jogo</button>
+        </div>
+        <p id="xmlPsarcInstallText" class="set-desc" hidden></p>
       </div>
     </div>
     </div>

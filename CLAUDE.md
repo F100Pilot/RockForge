@@ -6247,7 +6247,9 @@ pitch and the empty metadata the game's vocals SNGs carry. `xml_package.build_xm
 packs them with RockForge's usual pieces: manifests built from the SNG
 (`manifest.stats_from_model`, split out of `arrangement_stats`) with the XML's own
 ArrangementProperties (less Metronome), ArrangementName as the XML says (Combo stays
-Combo, partitions counted per name: COMBO 1/2/3), Tone_Base/A-D as named, matched to their
+Combo, ArrangementType in the GAME's numbering — Lead 0, Rhythm 1, Combo 2, Bass 3, what 527 of
+545 official Combo manifests carry — not DLC Builder's Combo 1/Rhythm 2 that RockForge's own
+builds use, partitions counted per name: COMBO 1/2/3), Tone_Base/A-D as named, matched to their
 gear WHATEVER THE CASE (the game's own manifest spells one tone `IsThisLove_Bass` in the
 slot and `IsThisLove_bass` in Tones), a missing gear said and the path's default used; the
 `.wem` packed as it is (no Wwise) with a generated SoundBank, also as the preview; the
@@ -6268,8 +6270,29 @@ game's). **Found on the way: `read_sng` skipped PhraseExtraInfo entries as 12 by
 are 16** (Rocksmith2014.NET `PhraseExtraInfo.fs`; an official SNG with nine of them only
 reads at 16), and the SngModel now carries PhraseExtraInfo/NLD/DNA both ways. Guarded by
 `test_xml_import.py` (all invented XMLs; the string-mask carry, the 16-byte entry and the
-case-blind tone match mutation-checked). No UI yet; the song was not played in game from
-here. The Ubisoft files never enter the repo.
+case-blind tone match mutation-checked). The song was not played in game from here. The
+Ubisoft files never enter the repo.
+
+**The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
+(`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
+/xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under
+`work_dir/xml_psarc/<32 hex>/files/` (names through `safe_name`, each capped like any upload)
+and answers `xml_project.inspect`: every file classified by its BYTES (`classify`: song /
+vocals / showlights root tag, Wwise RIFF 0xFFFF = wem, other audio, PSAR, PNG/JPEG), each chart
+compiled once for its counts, where each tone's gear was found (the PSARCs' manifests, else the
+tone collection, else none → the path's default), a vocals/showlights file whose name prefix is
+not the song's flagged, the song's title/artist/album/year, and whether Wwise is usable. `GET
+/xml-psarc/{token}` answers it again; `POST /xml-psarc/{token}/build` (`XmlPsarcBuildIn`, names
+of that upload only — `_member` refuses anything else, 422) → `xml_project.build` (a `.wem` as
+it is, a recording through FfmpegNormalizer + Wwise, the cover image or else the PSARC's DDS)
+into `<session>/out/<key>_p.psarc`; `GET …/psarc` downloads it; `POST …/install` is
+`game_install.install` (no previous copy to replace). A token is 32 hex or a 404. Sessions are
+swept after a day at startup (`_sweep_xml_psarc_sessions` → `xml_project.sweep_sessions`).
+Guarded by `test_xml_psarc_api.py` (classification by bytes, upload → inspect → build →
+download, only the upload's files, too many files, install, the sweep) and the ArrangementType
+assert in `test_xml_import.py` (mutation-checked); with Playwright on the user's own files (PT
+1440 / EN 760 px): 4 charts with their tones, the other song's vocals warned, a 8.9 MB PSARC
+built and downloaded, no horizontal scroll, no page errors.
 
 ### Dual output: Bundle + PSARC always
 

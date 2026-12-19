@@ -77,8 +77,8 @@ aviso.
   jogar", ou o problema que impede o jogo de a ler (p. ex. "PSARC sem som").
 - Filtros (**Todos / Prontos / Em curso / Com erro**) e uma caixa de pesquisa.
 - O primeiro cartão aceita um ficheiro Guitar Pro arrastado: abre o assistente já com ele.
-- No topo: **Novo projeto**, **Mais ▾** (**Importar projeto**, **Lote (álbum)**, **Projeto de
-  exemplo**, **Paga-me um café** e **Dar uma estrela no GitHub**), o idioma e ⚙️ **Definições**.
+- No topo: **Novo projeto**, **Mais ▾** (**Importar projeto**, **Lote (álbum)**, **PSARC a partir de
+  XML**, **Projeto de exemplo**, **Paga-me um café** e **Dar uma estrela no GitHub**), o idioma e ⚙️ **Definições**.
 - Por cima dos projetos, quando se aplica: há **uma versão nova** do RockForge (**Descarregar**
   abre a página da Release; **Mais tarde** esconde o aviso até à seguinte), faltam os
   **componentes extra** (`.exe`; **Instalar agora** / **Agora não**), ou falta o **Wwise** e o
@@ -950,6 +950,19 @@ Cada GP fica com a gravação do mesmo nome (`faixa1.gp5` ↔ `faixa1.mp3`), ou 
 os nomes não batem; um GP8 com áudio dentro não precisa de gravação. Banda, álbum e ano são
 partilhados. As pistas Lead/Rhythm são escolhidas pelo nome; confere-as depois em **Editar
 info** de cada projeto.
+
+### PSARC a partir de XML do Rocksmith
+
+**Mais ▾ → PSARC a partir de XML** junta os ficheiros de uma música que já existe como XML do
+Rocksmith (por exemplo, tirados de um PSARC) num PSARC novo, sem passar pela partitura: as
+notas, os níveis de dificuldade e as frases vão tal como estão nos XML. Escolhe de uma vez os
+XML dos arranjos, o da letra, o das luzes, o áudio (`.wem`) e, para os tons e a capa, o PSARC de
+onde vieram (um pacote grande com várias músicas também serve). A página diz o que é cada
+ficheiro, avisa quando um XML é de outra música e mostra, para cada arranjo, de onde vêm os
+tons. Escolhe os arranjos, a letra e as luzes, confirma o título e a banda e carrega em
+**Construir PSARC**; depois **Descarregar** ou **Instalar no jogo**. Uma gravação (`.ogg`,
+`.wav`, `.mp3`) em vez do `.wem` precisa do Wwise. O PSARC é uma música nova no jogo, ao lado da
+original. Não fica nenhum projeto.
 
 ## 13. Definições
 

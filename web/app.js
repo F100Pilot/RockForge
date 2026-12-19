@@ -630,6 +630,218 @@ async function closeBatchModal() {
 }
 document.getElementById('openBatchModal').addEventListener('click', openBatchModal);
 document.getElementById('batchClose').addEventListener('click', closeBatchModal);
+// ── PSARC a partir de XML do Rocksmith ─────────────────────────────────────
+// The files go up once (/xml-psarc/inspect); the page then chooses among them
+// by name and asks for a build. Nothing here becomes a project.
+let xmlPsarc = null;      // the last /xml-psarc/inspect answer
+let xmlPsarcBusy = false;
+let xmlPsarcBuilt = null; // the last build answer
+function xmlPsarcEl(id) { return document.getElementById(id); }
+function xmlPsarcOptions(sel, items, { none = null, pick = null } = {}) {
+  sel.replaceChildren();
+  const opt = (label, value) => { const o = document.createElement('option'); o.value = value; o.textContent = label; return o; };
+  if (none !== null) sel.append(opt(none, ''));
+  for (const it of items) sel.append(opt(it.label, it.value));
+  if (pick !== null) sel.value = pick;
+}
+function xmlPsarcList(ul, lines) {
+  ul.replaceChildren(...lines.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  ul.hidden = !lines.length;
+}
+function renderXmlPsarc() {
+  const d = xmlPsarc;
+  for (const id of ['xmlPsarcChartsCard', 'xmlPsarcPartsCard', 'xmlPsarcSongCard']) xmlPsarcEl(id).hidden = !d;
+  xmlPsarcList(xmlPsarcEl('xmlPsarcWarnings'), d ? d.warnings : []);
+  if (!d) { refreshXmlPsarcSummary(); return; }
+  const box = xmlPsarcEl('xmlPsarcCharts');
+  box.replaceChildren();
+  if (!d.charts.length) {
+    const p = document.createElement('p');
+    p.className = 'set-desc';
+    p.textContent = T('Nenhum XML de arranjo entre os ficheiros.');
+    box.append(p);
+  }
+  for (const c of d.charts) {
+    const row = document.createElement('label');
+    row.className = 'xp-row';
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.dataset.xpChart = c.file;
+    chk.checked = !c.error && (!d.song.prefix || c.prefix === d.song.prefix);
+    chk.disabled = !!c.error;
+    chk.addEventListener('change', refreshXmlPsarcSummary);
+    const name = document.createElement('span');
+    name.className = 'xp-name';
+    name.textContent = c.error ? c.file : `${c.arrangement} · ${c.file}`;
+    const meta = document.createElement('span');
+    meta.className = 'xp-meta';
+    if (!c.error) meta.textContent = T('{notes} notas · {levels} níveis · {phrases} frases',
+      { notes: c.notes, levels: c.levels, phrases: c.phrases });
+    row.append(chk, name, meta);
+    if (c.error) {
+      const err = document.createElement('span');
+      err.className = 'xp-err';
+      err.textContent = T('Não se lê: {error}', { error: c.error });
+      row.append(err);
+    } else if (c.tones.length) {
+      const tones = document.createElement('span');
+      tones.className = 'xp-tones';
+      tones.append(T('Tons: '));
+      c.tones.forEach((t, i) => {
+        if (i) tones.append(', ');
+        const s = document.createElement('span');
+        s.textContent = t.from === 'psarc' ? t.name
+          : t.from === 'collection' ? T('{name} (da coleção de tons)', { name: t.name })
+            : T('{name} (sem equipamento — vai o tom por defeito)', { name: t.name });
+        if (!t.from) s.className = 'bad';
+        tones.append(s);
+      });
+      row.append(tones);
+    }
+    box.append(row);
+  }
+  const wem = d.audio.filter(a => a.kind === 'wem');
+  xmlPsarcOptions(xmlPsarcEl('xmlPsarcAudio'), d.audio.map(a => ({
+    value: a.file, label: a.kind === 'wem' ? a.file : T('{file} (gravação — precisa do Wwise)', { file: a.file }),
+  })), { none: d.audio.length ? null : T('Nenhum áudio entre os ficheiros'), pick: (wem[0] || d.audio[0])?.file ?? '' });
+  const vocals = d.vocals.filter(v => !v.error);
+  xmlPsarcOptions(xmlPsarcEl('xmlPsarcVocals'), vocals.map(v => ({
+    value: v.file, label: v.same_song ? v.file : T('{file} (de outra música)', { file: v.file }),
+  })), { none: T('Sem letra'), pick: vocals.find(v => v.same_song)?.file ?? '' });
+  xmlPsarcOptions(xmlPsarcEl('xmlPsarcLights'), d.showlights.map(v => ({
+    value: v.file, label: v.same_song ? v.file : T('{file} (de outra música)', { file: v.file }),
+  })), { none: T('Sem luzes'), pick: d.showlights.find(v => v.same_song)?.file ?? '' });
+  xmlPsarcOptions(xmlPsarcEl('xmlPsarcCover'), d.images.map(f => ({ value: f, label: f })), {
+    none: d.album_art_in_psarc ? T('A do PSARC original') : T('Sem capa'), pick: '',
+  });
+  xmlPsarcEl('xmlPsarcTitle').value = d.song.title || '';
+  xmlPsarcEl('xmlPsarcArtist').value = d.song.artist || '';
+  xmlPsarcEl('xmlPsarcAlbum').value = d.song.album || '';
+  xmlPsarcEl('xmlPsarcYear').value = d.song.year || '';
+  refreshXmlPsarcAudioNote();
+  refreshXmlPsarcSummary();
+}
+function refreshXmlPsarcAudioNote() {
+  const note = xmlPsarcEl('xmlPsarcAudioNote');
+  const file = xmlPsarcEl('xmlPsarcAudio').value;
+  const a = xmlPsarc?.audio.find(x => x.file === file);
+  note.hidden = !a || a.kind === 'wem';
+  if (a && a.kind !== 'wem') note.textContent = xmlPsarc.wwise
+    ? T('A gravação é convertida para .wem com o Wwise instalado.')
+    : T('Não há Wwise utilizável: para uma gravação é preciso o Wwise (Definições → Software). Com o .wem da música não é.');
+}
+xmlPsarcEl('xmlPsarcAudio').addEventListener('change', () => { refreshXmlPsarcAudioNote(); refreshXmlPsarcSummary(); });
+function xmlPsarcChosen() {
+  return [...document.querySelectorAll('[data-xp-chart]')].filter(c => c.checked).map(c => c.dataset.xpChart);
+}
+function refreshXmlPsarcSummary() {
+  const n = xmlPsarc ? xmlPsarcChosen().length : 0;
+  xmlPsarcEl('xmlPsarcSummary').textContent = xmlPsarcBusy ? T('a trabalhar…')
+    : !xmlPsarc ? T('Escolhe os ficheiros')
+      : n === 1 ? T('1 arranjo escolhido') : T('{n} arranjos escolhidos', { n });
+  xmlPsarcEl('xmlPsarcBuild').disabled = xmlPsarcBusy || !n || !xmlPsarcEl('xmlPsarcAudio').value;
+}
+function setXmlPsarcStatus(text) {
+  const el = xmlPsarcEl('xmlPsarcStatus');
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+async function inspectXmlPsarcFiles() {
+  const files = [...xmlPsarcEl('xmlPsarcFiles').files];
+  if (!files.length) return;
+  const fd = new FormData();
+  for (const f of files) fd.append('files', f, f.name);
+  xmlPsarc = null;
+  xmlPsarcBuilt = null;
+  xmlPsarcEl('xmlPsarcResult').hidden = true;
+  xmlPsarcBusy = true;
+  renderXmlPsarc();
+  setXmlPsarcStatus(T('A enviar e a ler {n} ficheiro(s)…', { n: files.length }));
+  try {
+    xmlPsarc = await getJSON('/xml-psarc/inspect', { method: 'POST', body: fd });
+    setXmlPsarcStatus('');
+  } catch (err) {
+    setXmlPsarcStatus(T('Não foi possível ler os ficheiros: {error}', { error: err.message }));
+  } finally {
+    xmlPsarcBusy = false;
+    renderXmlPsarc();
+  }
+}
+xmlPsarcEl('xmlPsarcFiles').addEventListener('change', inspectXmlPsarcFiles);
+async function buildXmlPsarc() {
+  if (!xmlPsarc || xmlPsarcBusy) return;
+  const year = parseInt(xmlPsarcEl('xmlPsarcYear').value, 10);
+  const body = {
+    charts: xmlPsarcChosen(),
+    audio: xmlPsarcEl('xmlPsarcAudio').value,
+    vocals: xmlPsarcEl('xmlPsarcVocals').value || null,
+    showlights: xmlPsarcEl('xmlPsarcLights').value || null,
+    cover: xmlPsarcEl('xmlPsarcCover').value || null,
+    title: xmlPsarcEl('xmlPsarcTitle').value,
+    artist: xmlPsarcEl('xmlPsarcArtist').value,
+    album: xmlPsarcEl('xmlPsarcAlbum').value,
+    year: Number.isFinite(year) ? year : null,
+  };
+  xmlPsarcBusy = true;
+  refreshXmlPsarcSummary();
+  setXmlPsarcStatus(T('A construir o PSARC…'));
+  try {
+    xmlPsarcBuilt = await getJSON(`/xml-psarc/${xmlPsarc.token}/build`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    setXmlPsarcStatus('');
+    const r = xmlPsarcBuilt;
+    xmlPsarcEl('xmlPsarcResultText').textContent = T('{name} ({size} MB) — {charts}', {
+      name: r.name, size: (r.size / 1048576).toFixed(1), charts: r.charts.join(', '),
+    });
+    xmlPsarcList(xmlPsarcEl('xmlPsarcResultWarnings'), r.warnings);
+    const a = xmlPsarcEl('xmlPsarcDownload');
+    a.href = r.download;
+    a.setAttribute('download', r.name);
+    xmlPsarcEl('xmlPsarcInstallText').hidden = true;
+    xmlPsarcEl('xmlPsarcResult').hidden = false;
+    xmlPsarcEl('xmlPsarcResult').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } catch (err) {
+    setXmlPsarcStatus('');
+    toast(T('Não foi possível construir o PSARC: {error}', { error: err.message }));
+  } finally {
+    xmlPsarcBusy = false;
+    refreshXmlPsarcSummary();
+  }
+}
+xmlPsarcEl('xmlPsarcBuild').addEventListener('click', buildXmlPsarc);
+xmlPsarcEl('xmlPsarcInstall').addEventListener('click', async () => {
+  if (!xmlPsarc || !xmlPsarcBuilt) return;
+  const btn = xmlPsarcEl('xmlPsarcInstall');
+  btn.disabled = true;
+  try {
+    const r = await getJSON(`/xml-psarc/${xmlPsarc.token}/install`, { method: 'POST' });
+    const out = xmlPsarcEl('xmlPsarcInstallText');
+    out.textContent = T('Copiado para {path}', { path: r.path }) + (r.duplicates.length
+      ? ' — ' + T('há outra cópia com o mesmo nome em {paths}: o jogo mostra a música duas vezes', { paths: r.duplicates.join(', ') })
+      : '');
+    out.hidden = false;
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+function openXmlPsarc() {
+  xmlPsarcEl('xmlPsarcFiles').value = '';
+  xmlPsarc = null;
+  xmlPsarcBuilt = null;
+  xmlPsarcEl('xmlPsarcResult').hidden = true;
+  setXmlPsarcStatus('');
+  renderXmlPsarc();
+  xmlPsarcEl('xmlPsarcOverlay').hidden = false;
+}
+async function closeXmlPsarc() {
+  if (xmlPsarcBusy && !await confirmModal(T('Sair? O que está a ser feito perde-se.'))) return;
+  xmlPsarcEl('xmlPsarcOverlay').hidden = true;
+}
+document.getElementById('openXmlPsarc').addEventListener('click', openXmlPsarc);
+xmlPsarcEl('xmlPsarcClose').addEventListener('click', closeXmlPsarc);
 function refreshBatchPairing() {
   const gpFiles = [...document.getElementById('batchGpFiles').files];
   const audioFiles = [...document.getElementById('batchAudioFiles').files];
@@ -2024,6 +2236,13 @@ const INFO = {
     title: T('Criar um novo projeto'),
     body: T(`<p><strong>A partir de Guitar Pro</strong>: notas, trastes, técnicas e secções vêm <b>exatas</b> do ficheiro GP3/GP4/GP5/GP7. Assistente de 4 passos: <b>Ficheiro</b> (escolhe o GP e inspeciona as pistas) → <b>Pistas</b> (atribui Lead/Rhythm/Combo) → <b>Gravação</b> (o áudio + o início aproximado) → <b>Detalhes</b> (título/banda, opcionais).</p>
 <p>Os <b>tons</b>, a <b>capa</b> e a <b>sincronização fina</b> fazem-se depois de criar. A lista <b>"Antes de usar"</b>, na página Exportar, mostra o que ainda falta.</p>`)
+  },
+  'xml-psarc': {
+    title: T('PSARC a partir de XML'),
+    body: T('<p>Para uma música que já existe como XML do Rocksmith (Song2014), por exemplo tirada de um PSARC: os arranjos são compilados <b>tal como estão</b> — todos os níveis de dificuldade, frases, âncoras, formas de mão e mudanças de tom — sem passar pela partitura do RockForge.</p>') +
+      T('<p><b>Áudio:</b> o .wem vai tal como está. Uma gravação (.ogg, .wav, .mp3…) é convertida com o Wwise instalado.</p>') +
+      T('<p><b>Tons e capa:</b> vêm do PSARC original, se o juntares aos ficheiros (um pacote grande com várias músicas também serve). Um tom que lá não esteja é procurado na coleção de tons; sem nenhum, vai o tom por defeito.</p>') +
+      T('<p><b>Limites:</b> o PSARC é uma música nova (outra chave), não substitui a original. Os XML não guardam tudo o que o jogo guarda: alguns pormenores dos acordes sem notas por corda e a numeração dos trastes podem sair diferentes dos ficheiros originais. Não fica nenhum projeto; os ficheiros enviados apagam-se ao fim de um dia.</p>')
   },
   'batch': {
     title: T('Processamento em lote'),

@@ -263,7 +263,7 @@ def test_a_psarc_is_packed_from_the_xmls_with_their_own_tones(tmp_path: Path) ->
     assert out.song_key == "NobodyInventedSong"
     assert out.charts == ["Combo 1", "Combo 2", "Bass"]
     # The bass names no tone with gear, so it takes the path's default; said.
-    assert any("Bass" in w and "default" in w for w in out.warnings)
+    assert len(out.warnings) == 2 and all(w.startswith("Bass") for w in out.warnings)
     entries = container.unpack(out.path.read_bytes())
     key = "nobodyinventedsong"
     for suffix in ("combo1", "combo2", "bass", "vocals"):
@@ -274,6 +274,9 @@ def test_a_psarc_is_packed_from_the_xmls_with_their_own_tones(tmp_path: Path) ->
     assert attrs["Tone_Base"] == "song_clean" and attrs["Tone_B"] == "Song_dist"
     assert [t["Key"] for t in attrs["Tones"]] == ["song_clean", "Song_dist"]
     assert attrs["ArrangementName"] == "Combo" and attrs["SongPartition"] == 1
+    # The game's own numbering (Lead 0, Rhythm 1, Combo 2, Bass 3), as the
+    # official manifests carry it.
+    assert attrs["ArrangementType"] == 2
     assert attrs["NotesHard"] == 4 and attrs["MaxPhraseDifficulty"] == 1
     assert "Metronome" not in attrs["ArrangementProperties"]
     combo2 = json.loads(entries[f"manifests/songs_dlc_{key}/{key}_combo2.json"])
