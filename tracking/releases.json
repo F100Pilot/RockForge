@@ -923,7 +923,7 @@
     },
     {
       "version": "0.12.0-beta.16",
-      "status": "Beta",
+      "status": "Superseded",
       "created": "2026-12-14",
       "published": "2026-12-14",
       "commit": "pending",
@@ -952,10 +952,12 @@
       "version": "0.12.0-beta.17",
       "status": "Beta",
       "created": "2026-12-19",
-      "published": "pending",
+      "published": "2026-12-19",
       "commit": "pending",
       "build": "GitHub Actions release workflow",
-      "artifacts": [],
+      "artifacts": [
+        "https://github.com/F100Pilot/RockForge/releases/tag/v0.12.0-beta.17"
+      ],
       "goal": "Rocksmith XML PSARCs with chords drawn whole, fret numbers as in the game, YouTube cover",
       "features": [
         "A PSARC from Rocksmith XML",
