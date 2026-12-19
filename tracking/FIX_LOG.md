@@ -425,6 +425,8 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0417](#fix-0417) | BUG-0418 | 0.12.0-beta.15 | pending | manual |
 | [FIX-0418](#fix-0418) | BUG-0419 | 0.12.0-beta.16 | passed | automated |
 | [FIX-0419](#fix-0419) | BUG-0420 | unreleased | passed | automated |
+| [FIX-0420](#fix-0420) | BUG-0421 | unreleased | passed | automated |
+| [FIX-0421](#fix-0421) | BUG-0422 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9224,3 +9226,45 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: only files carrying PhraseExtraInfo are read differently. |
+
+## FIX-0420
+
+**Bugs:** [BUG-0421](bugs/psarc.md#bug-0421)
+
+**Root cause:** xml_to_sng followed Rocksmith2014.NET, which sets ChordPanel only on a chord with chord notes; the game's own charts set it on every chord except a repeat of what the hand holds.
+
+**Solution:** _mark_chord_panels sets ChordPanel by the rule measured on 616 official charts (381,094 of 382,235 chords).
+
+| | |
+|---|---|
+| Date | 2026-12-19 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | f0af11e4a20b751a14bf5633b7a0241b91829edf |
+| Components | src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/infrastructure/packaging/psarc/sng_model.py; src/rockforge/infrastructure/packaging/psarc/sng_build.py |
+| Tests | tests/test_xml_import.py::test_a_chord_repeating_what_the_hand_holds_is_drawn_as_an_empty_frame |
+| Manual checks | the user's song rebuilt from its XMLs: every note mask equal to the game's own SNGs, NoteFlags different on 10 of 8894 notes (2026-12-19) |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: display flags only; not seen in game yet. |
+
+## FIX-0421
+
+**Bugs:** [BUG-0422](bugs/psarc.md#bug-0422)
+
+**Root cause:** sng_build never set NoteFlags; xml_to_sng used onAnchorChange. The game numbers a fret not numbered in the last 3 s since the anchor last changed.
+
+**Solution:** sng_model.note_numbers, used by both build paths (93.75% of 616 official charts agree).
+
+| | |
+|---|---|
+| Date | 2026-12-19 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | f0af11e4a20b751a14bf5633b7a0241b91829edf |
+| Components | src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/infrastructure/packaging/psarc/sng_model.py; src/rockforge/infrastructure/packaging/psarc/sng_build.py |
+| Tests | tests/test_xml_import.py::test_a_fret_is_numbered_when_it_is_new_on_screen; tests/test_psarc_sng.py::test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do |
+| Manual checks | the user's song rebuilt from its XMLs: every note mask equal to the game's own SNGs, NoteFlags different on 10 of 8894 notes (2026-12-19) |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: display flags only; not seen in game yet. |

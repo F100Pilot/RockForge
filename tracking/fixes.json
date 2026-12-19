@@ -10581,6 +10581,63 @@
       "test_result": "passed",
       "regression_risk": "Low: only files carrying PhraseExtraInfo are read differently.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0420",
+      "bugs": [
+        "BUG-0421"
+      ],
+      "date": "2026-12-19",
+      "author": "Claude (AI coding assistant), on the maintainer's request",
+      "root_cause": "xml_to_sng followed Rocksmith2014.NET, which sets ChordPanel only on a chord with chord notes; the game's own charts set it on every chord except a repeat of what the hand holds.",
+      "solution": "_mark_chord_panels sets ChordPanel by the rule measured on 616 official charts (381,094 of 382,235 chords).",
+      "components": [
+        "src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py",
+        "src/rockforge/infrastructure/packaging/psarc/sng_model.py",
+        "src/rockforge/infrastructure/packaging/psarc/sng_build.py"
+      ],
+      "commits": [
+        "f0af11e4a20b751a14bf5633b7a0241b91829edf"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_xml_import.py::test_a_chord_repeating_what_the_hand_holds_is_drawn_as_an_empty_frame"
+      ],
+      "manual_checks": [
+        "the user's song rebuilt from its XMLs: every note mask equal to the game's own SNGs, NoteFlags different on 10 of 8894 notes (2026-12-19)"
+      ],
+      "test_result": "passed",
+      "regression_risk": "Low: display flags only; not seen in game yet.",
+      "validation": "automated"
+    },
+    {
+      "id": "FIX-0421",
+      "bugs": [
+        "BUG-0422"
+      ],
+      "date": "2026-12-19",
+      "author": "Claude (AI coding assistant), on the maintainer's request",
+      "root_cause": "sng_build never set NoteFlags; xml_to_sng used onAnchorChange. The game numbers a fret not numbered in the last 3 s since the anchor last changed.",
+      "solution": "sng_model.note_numbers, used by both build paths (93.75% of 616 official charts agree).",
+      "components": [
+        "src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py",
+        "src/rockforge/infrastructure/packaging/psarc/sng_model.py",
+        "src/rockforge/infrastructure/packaging/psarc/sng_build.py"
+      ],
+      "commits": [
+        "f0af11e4a20b751a14bf5633b7a0241b91829edf"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_xml_import.py::test_a_fret_is_numbered_when_it_is_new_on_screen",
+        "tests/test_psarc_sng.py::test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do"
+      ],
+      "manual_checks": [
+        "the user's song rebuilt from its XMLs: every note mask equal to the game's own SNGs, NoteFlags different on 10 of 8894 notes (2026-12-19)"
+      ],
+      "test_result": "passed",
+      "regression_risk": "Low: display flags only; not seen in game yet.",
+      "validation": "automated"
     }
   ]
 }

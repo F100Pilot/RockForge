@@ -36,6 +36,8 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 **Known bugs it carried:** 
 
 - [BUG-0420](bugs/psarc.md#bug-0420) read_sng lost its place on an SNG with PhraseExtraInfo entries (read as 12 bytes, they are 16) (Low, now Fixed)
+- [BUG-0421](bugs/psarc.md#bug-0421) Chords of a PSARC built from Rocksmith XMLs were drawn as empty frames (High, now Fixed)
+- [BUG-0422](bugs/psarc.md#bug-0422) Notes of a PSARC carried no fret numbers as the game numbers them (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

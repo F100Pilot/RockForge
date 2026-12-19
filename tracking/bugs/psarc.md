@@ -2997,3 +2997,79 @@ RockForge's SNG reader skipped each PhraseExtraInfo entry as 12 bytes. The entry
 
 - 2026-12-19 — Open: reported
 - 2026-12-19 — Fixed: fix with a passing test
+
+## BUG-0421
+
+**Chords of a PSARC built from Rocksmith XMLs were drawn as empty frames**
+
+| | |
+|---|---|
+| Detected | 2026-12-19 |
+| Reported by | the maintainer, testing a PSARC in game |
+| Found in | 0.12.0-beta.16 |
+| Build / commit | _pending_ |
+| Severity | High |
+| Priority | P1 |
+| Status | Fixed |
+
+XML chords without chord notes (most chords of an XML written by an older tool) were compiled without ChordPanel, which the game needs to draw the chord's notes inside its frame. In game most chords appeared as empty frames, so notes seemed to be missing even at the highest difficulty.
+
+**Steps to reproduce:** 
+
+1. Build a PSARC from Rocksmith XMLs whose chords carry no chordNote elements.
+2. Play a chart with chords in Rocksmith 2014.
+
+**Expected:** Each chord shows its notes; only a repeat of the chord the hand holds is an empty frame.
+
+**Observed:** Most chords were empty frames.
+
+**Root cause:** xml_to_sng followed Rocksmith2014.NET, which sets ChordPanel only on a chord with chord notes; the game's own charts set it on every chord except a repeat of what the hand holds.
+
+**Fixes:** [FIX-0420](../FIX_LOG.md#fix-0420) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-19 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-19 — Open: reported
+- 2026-12-19 — Fixed: fix with a passing test
+
+## BUG-0422
+
+**Notes of a PSARC carried no fret numbers as the game numbers them**
+
+| | |
+|---|---|
+| Detected | 2026-12-19 |
+| Reported by | the maintainer, testing a PSARC in game |
+| Found in | 0.12.0-beta.16 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+NoteFlags (the gem shows its fret number) was 0 on every note of a Guitar Pro build, and on an XML build it followed DLC Builder's number-on-anchor-change, which agrees with only about 77% of the game's own notes.
+
+**Steps to reproduce:** 
+
+1. Build a PSARC from a Guitar Pro file.
+2. Read its SNG: every note has NoteFlags 0.
+
+**Expected:** Frets numbered as in the game's own songs.
+
+**Observed:** No note numbered (Guitar Pro path), about half too few (XML path).
+
+**Root cause:** sng_build never set NoteFlags; xml_to_sng used onAnchorChange. The game numbers a fret not numbered in the last 3 s since the anchor last changed.
+
+**Fixes:** [FIX-0421](../FIX_LOG.md#fix-0421) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-19 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-19 — Open: reported
+- 2026-12-19 — Fixed: fix with a passing test

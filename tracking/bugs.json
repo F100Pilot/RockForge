@@ -20992,6 +20992,86 @@
           "note": "fix with a passing test"
         }
       ]
+    },
+    {
+      "id": "BUG-0421",
+      "title": "Chords of a PSARC built from Rocksmith XMLs were drawn as empty frames",
+      "detected": "2026-12-19",
+      "reported_by": "the maintainer, testing a PSARC in game",
+      "found_in_version": "0.12.0-beta.16",
+      "found_in_build": "pending",
+      "module": "psarc",
+      "description": "XML chords without chord notes (most chords of an XML written by an older tool) were compiled without ChordPanel, which the game needs to draw the chord's notes inside its frame. In game most chords appeared as empty frames, so notes seemed to be missing even at the highest difficulty.",
+      "steps": [
+        "Build a PSARC from Rocksmith XMLs whose chords carry no chordNote elements.",
+        "Play a chart with chords in Rocksmith 2014."
+      ],
+      "expected": "Each chord shows its notes; only a repeat of the chord the hand holds is an empty frame.",
+      "observed": "Most chords were empty frames.",
+      "severity": "High",
+      "priority": "P1",
+      "status": "Fixed",
+      "root_cause": "xml_to_sng followed Rocksmith2014.NET, which sets ChordPanel only on a chord with chord notes; the game's own charts set it on every chord except a repeat of what the hand holds.",
+      "fixes": [
+        "FIX-0420"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-19",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-19",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0422",
+      "title": "Notes of a PSARC carried no fret numbers as the game numbers them",
+      "detected": "2026-12-19",
+      "reported_by": "the maintainer, testing a PSARC in game",
+      "found_in_version": "0.12.0-beta.16",
+      "found_in_build": "pending",
+      "module": "psarc",
+      "description": "NoteFlags (the gem shows its fret number) was 0 on every note of a Guitar Pro build, and on an XML build it followed DLC Builder's number-on-anchor-change, which agrees with only about 77% of the game's own notes.",
+      "steps": [
+        "Build a PSARC from a Guitar Pro file.",
+        "Read its SNG: every note has NoteFlags 0."
+      ],
+      "expected": "Frets numbered as in the game's own songs.",
+      "observed": "No note numbered (Guitar Pro path), about half too few (XML path).",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Fixed",
+      "root_cause": "sng_build never set NoteFlags; xml_to_sng used onAnchorChange. The game numbers a fret not numbered in the last 3 s since the anchor last changed.",
+      "fixes": [
+        "FIX-0421"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-19",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-19",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
     }
   ]
 }
