@@ -8,8 +8,12 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
-- **A PSARC from Rocksmith XML:** in **More ▾ → PSARC from XML**, the files of a song that already exists as Rocksmith XML (the arrangement, lyrics and lights XMLs, the `.wem` and, for the tones and the cover, the PSARC they came from) are put into a new PSARC. The notes, every difficulty level and the phrases go in as the XMLs have them. The page says what each file is, warns when one belongs to another song, and lets you download the PSARC or install it in the game.
+- **A PSARC from Rocksmith XML:** in **More ▾ → PSARC from XML**, the files of a song that already exists as Rocksmith XML (the arrangement, lyrics and lights XMLs, the `.wem` and, for the tones and the cover, the PSARC they came from) are put into a new PSARC. The notes, every difficulty level and the phrases go in as the XMLs have them. The page says what each file is, warns when one belongs to another song, and lets you download the PSARC or install it in the game. Each chord shows its notes inside its frame, and only a repeat of the chord the hand already holds is an empty frame, as in the game's own songs.
 - **A cover from the YouTube video:** when the project knows the song's YouTube video (Songsterr's, a GP8 file's YouTube audio, or a link of yours), that video's image is added to the list of covers, cut to a square at the centre without the black bars. The Cover page has a field for the video link, already filled in for projects created with one.
+
+### Fixes
+
+- **Fret numbers on the notes:** RockForge's PSARCs now number the fret on the notes the way the game's own songs do: when a fret comes back on screen (after 3 seconds, or when the hand moves). Until now no note of a PSARC built from Guitar Pro carried a number.
 
 ## [0.12.0 beta 16] — 2026-12-14
 

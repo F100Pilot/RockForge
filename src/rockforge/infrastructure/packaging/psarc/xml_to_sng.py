@@ -44,6 +44,7 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     SngSection,
     SngTone,
     SngVocal,
+    note_numbers,
 )
 from rockforge.infrastructure.rsxml.song2014 import (
     CHORD_ACCENT,
@@ -263,7 +264,6 @@ def _chord_mask(t: XmlChordTemplate, sustain: float, chord_notes_id: int,
     m = (
         M_CHORD
         | (M_DOUBLE_STOP if _is_double_stop(t) else 0)
-        | (M_CHORD_PANEL if c.chord_notes else 0)
         | (M_ARPEGGIO if t.is_arpeggio else 0)
         | (M_SUSTAIN if sustain > 0 else 0)
         | (M_CHORD_NOTES if chord_notes_id != -1 else 0)
@@ -350,7 +350,6 @@ def _convert_level(arr: InstrumentalXml, accu: _Accu, pi_times: Sequence[int],
     hand_shapes = [fp for fp in prints if not arr.chord_templates[fp.chord_id].is_arpeggio]
 
     pending: list[tuple[XmlNote | None, int]] = [(None, -1)] * 6
-    previous: SngNote | None = None
     notes: list[SngNote] = []
     masks = accu.string_masks
     for index, ent in enumerate(entities):
@@ -422,15 +421,6 @@ def _convert_level(arr: InstrumentalXml, accu: _Accu, pi_times: Sequence[int],
                 tap=-1, pick_direction=-1, slap=-1, pluck=-1, vibrato=0,
             )
 
-        # NoteFlagFunctions.onAnchorChange: numbered when the anchor moves.
-        if note.fret == 0:
-            flags = 0
-        elif previous is None:
-            flags = 1
-        else:
-            flags = 1 if previous.anchor_fret != note.anchor_fret else 0
-        note.note_flags = flags
-        previous = note
         ignored = bool(note.mask & M_IGNORE)
         accu.notes_all[difficulty][pi_id] += 1
         if not ignored:
@@ -449,6 +439,10 @@ def _convert_level(arr: InstrumentalXml, accu: _Accu, pi_times: Sequence[int],
         _anchor(arr, level.anchors, notes, note_times, i)
         for i in range(len(level.anchors))
     ]
+    _mark_chord_panels(notes, arr.chord_templates)
+    numbers = note_numbers(notes, [t.frets for t in arr.chord_templates])
+    for note, flag in zip(notes, numbers, strict=True):
+        note.note_flags = flag
     per_pi = accu.notes_all[difficulty]
     averages = []
     for phrase_id in range(len(arr.phrases)):
@@ -464,6 +458,30 @@ def _convert_level(arr: InstrumentalXml, accu: _Accu, pi_times: Sequence[int],
         notes_in_iteration1=list(accu.notes_excl_ignored[difficulty]),
         notes_in_iteration2=list(per_pi),
     )
+
+
+def _mark_chord_panels(notes: list[SngNote], templates: Sequence[XmlChordTemplate]) -> None:
+    """ChordPanel (the chord drawn whole, its notes inside the frame) on every
+    chord except one that repeats what the hand already holds: the note before
+    it, in the same hand shape, is that same chord or one of its notes. The
+    game's own files follow this on 381 094 of 382 235 chords (616 charts of
+    two official packs); Rocksmith2014.NET sets it only on chords with chord
+    notes, which left every other chord of an imported XML an empty frame."""
+    prev: SngNote | None = None
+    for note in notes:
+        if note.mask & M_CHORD:
+            shape = note.fingerprint_id[0]
+            repeat = False
+            if prev is not None and shape != -1 and prev.fingerprint_id[0] == shape:
+                if prev.mask & M_CHORD:
+                    repeat = prev.chord_id == note.chord_id
+                elif 0 <= prev.string < 6 and 0 <= note.chord_id < len(templates):
+                    repeat = templates[note.chord_id].frets[prev.string] == prev.fret
+            if repeat:
+                note.mask &= ~M_CHORD_PANEL
+            else:
+                note.mask |= M_CHORD_PANEL
+        prev = note
 
 
 def _chord_notes(accu: _Accu, pending: list[tuple[XmlNote | None, int]],

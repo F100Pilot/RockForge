@@ -8,8 +8,12 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Novidades
 
-- **PSARC a partir de XML do Rocksmith:** em **Mais ▾ → PSARC a partir de XML**, os ficheiros de uma música que já existe como XML do Rocksmith (os XML dos arranjos, da letra e das luzes, o `.wem` e, para os tons e a capa, o PSARC de onde vieram) juntam-se num PSARC novo. As notas, todos os níveis de dificuldade e as frases vão tal como estão nos XML. A página diz o que é cada ficheiro, avisa quando um é de outra música e deixa descarregar o PSARC ou instalá-lo no jogo.
+- **PSARC a partir de XML do Rocksmith:** em **Mais ▾ → PSARC a partir de XML**, os ficheiros de uma música que já existe como XML do Rocksmith (os XML dos arranjos, da letra e das luzes, o `.wem` e, para os tons e a capa, o PSARC de onde vieram) juntam-se num PSARC novo. As notas, todos os níveis de dificuldade e as frases vão tal como estão nos XML. A página diz o que é cada ficheiro, avisa quando um é de outra música e deixa descarregar o PSARC ou instalá-lo no jogo. Cada acorde aparece com as notas dentro da moldura, e só as repetições do acorde que a mão já segura ficam como moldura vazia, como nas músicas do jogo.
 - **Capa a partir do vídeo do YouTube:** quando o projeto sabe qual é o vídeo do YouTube da música (o do Songsterr, o áudio do YouTube de um ficheiro GP8, ou um link teu), a imagem desse vídeo entra na lista de capas, cortada ao centro em quadrado e sem as barras pretas. Na página Capa há um campo para o link do vídeo, já preenchido nos projetos criados com um.
+
+### Correções
+
+- **Números dos trastes nas notas:** os PSARC do RockForge passam a mostrar o número do traste nas notas como as músicas do próprio jogo: quando um traste aparece de novo no ecrã (ou ao fim de 3 segundos, ou quando a mão muda de posição). Até aqui, nos PSARC feitos a partir de Guitar Pro, nenhuma nota levava número.
 
 ## [0.12.0 beta 16] — 2026-12-14
 

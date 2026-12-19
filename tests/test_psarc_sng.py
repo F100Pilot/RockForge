@@ -2025,3 +2025,11 @@ def test_one_dead_string_mutes_that_string_not_the_whole_chord() -> None:
     assert chords[2.0].mask & NOTE_MASK_FRETHANDMUTE
     assert not chords[3.0].mask & NOTE_MASK_PALMMUTE
     assert chords[4.0].mask & NOTE_MASK_PALMMUTE
+
+
+def test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do() -> None:
+    """NoteFlags was 0 on every note RockForge built; the game numbers a fret
+    when it is new on screen (sng_model.note_numbers), an open string never."""
+    model = read_sng(write_sng(from_arrangement(_arrangement())))
+    top = model.arrangements[-1]
+    assert [(n.fret, n.note_flags) for n in top.notes] == [(2, 1), (0, 0)]

@@ -62,6 +62,7 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     SngSection,
     SngTone,
     SngVocal,
+    note_numbers,
 )
 from rockforge.infrastructure.rsxml.vocals import VOCAL_NOTE
 from rockforge.infrastructure.rsxml.writer import _safe_tone_time
@@ -716,6 +717,9 @@ def _build_level(
         linked[child] = replace(
             linked[child], mask=linked[child].mask | NOTE_MASK_CHILD, parent_prev_note=parent
         )
+
+    numbers = note_numbers(linked, [t.frets for t in chord_templates])
+    linked = [replace(n, note_flags=f) for n, f in zip(linked, numbers, strict=True)]
 
     return SngArrangementLevel(
         difficulty=difficulty,

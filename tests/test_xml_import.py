@@ -21,7 +21,9 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     SngDna,
     SngModel,
     SngNewLinkedDifficulty,
+    SngNote,
     SngPhraseExtraInfo,
+    note_numbers,
 )
 from rockforge.infrastructure.packaging.psarc.xml_package import (
     XmlChart,
@@ -31,17 +33,20 @@ from rockforge.infrastructure.packaging.psarc.xml_package import (
 )
 from rockforge.infrastructure.packaging.psarc.xml_to_sng import (
     M_CHILD,
+    M_CHORD,
     M_CHORD_NOTES,
     M_CHORD_PANEL,
     M_PARENT,
     M_SINGLE,
     M_SLIDE,
     M_SUSTAIN,
+    _mark_chord_panels,
     vocals_to_sng,
     xml_to_sng,
 )
 from rockforge.infrastructure.rsxml.song2014 import (
     Song2014Error,
+    XmlChordTemplate,
     read_instrumental,
     read_vocals,
     time_code,
@@ -182,8 +187,8 @@ def test_each_level_is_compiled_as_the_xml_has_it(tmp_path: Path) -> None:
     assert chord.mask & M_CHORD_PANEL and chord.mask & M_CHORD_NOTES
     assert chord.chord_notes_id == 0 and abs(chord.sustain - 1.0) < 1e-6
     assert chord.fingerprint_id == (0, -1) and chord.anchor_fret == 3
-    # Numbered on the first note and where the anchor moves, never an open string.
-    assert [n.note_flags for n in full.notes] == [1, 0, 0, 1]
+    # A fret is numbered when it is new on screen (the 7 too), an open string never.
+    assert [n.note_flags for n in full.notes] == [1, 1, 0, 1]
     # Notes linked inside their phrase iteration.
     assert (parent.prev_iter_note, parent.next_iter_note) == (-1, 1)
     assert child.next_iter_note == 2 and open_note.next_iter_note == -1
@@ -289,3 +294,47 @@ def test_a_psarc_is_packed_from_the_xmls_with_their_own_tones(tmp_path: Path) ->
     assert wem in entries.values()
     sng = read_sng(crypto.unpack_sng(entries[f"songs/bin/generic/{key}_combo1.sng"]))
     assert len(sng.arrangements) == 2
+
+
+def _note(time: float, *, string: int = 0, fret: int = 5, chord: int = -1, shape: int = -1,
+          anchor: int = 5) -> SngNote:
+    mask = (M_CHORD if chord != -1 else M_SINGLE)
+    return SngNote(time=time, string=-1 if chord != -1 else string, fret=-1 if chord != -1 else fret,
+                   sustain=0.0, bend=0.0, mask=mask, chord_id=chord, anchor_fret=anchor,
+                   fingerprint_id=(shape, -1))
+
+
+def test_a_chord_repeating_what_the_hand_holds_is_drawn_as_an_empty_frame() -> None:
+    """The game's own files (381 094 of 382 235 chords): the panel on every
+    chord except one whose note before, in the same hand shape, is that chord
+    or one of its notes."""
+    templates = [XmlChordTemplate(name="C5", display_name="C5", fingers=[-1] * 6,
+                                  frets=[8, 10, 10, -1, -1, -1])]
+    notes = [
+        _note(1.0, chord=0, shape=0),                 # first of the shape
+        _note(1.3, string=0, fret=8, shape=0),        # one of its notes
+        _note(1.6, chord=0, shape=0),                 # back to it: no panel
+        _note(1.9, chord=0, shape=0),                 # the same chord again: no panel
+        _note(2.2, string=3, fret=12, shape=0),       # a note that is not the chord's
+        _note(2.5, chord=0, shape=0),                 # a panel again
+        _note(2.8, chord=0, shape=1),                 # a new hand shape
+    ]
+    _mark_chord_panels(notes, templates)
+    panels = [bool(n.mask & M_CHORD_PANEL) for n in notes if n.mask & M_CHORD]
+    assert panels == [True, False, False, True, True]
+
+
+def test_a_fret_is_numbered_when_it_is_new_on_screen() -> None:
+    notes = [
+        _note(1.0, fret=5),
+        _note(1.5, fret=7),
+        _note(2.0, fret=5),               # numbered 1 s ago
+        _note(3.5, fret=7),               # numbered 2 s ago
+        _note(4.0, fret=5),               # 3 s after it was numbered
+        _note(4.2, fret=0),               # an open string, never
+        _note(4.5, fret=5, anchor=3),     # the hand moved: numbered again at once
+        _note(4.6, fret=5, anchor=3),
+        _note(4.7, chord=0, anchor=3),    # a chord with a fret not numbered yet
+        _note(4.8, chord=0, anchor=3),
+    ]
+    assert note_numbers(notes, [(7, 9, -1, 255, 255, 255)]) == [1, 1, 0, 0, 1, 0, 1, 0, 1, 0]

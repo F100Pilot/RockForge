@@ -6259,9 +6259,7 @@ collides with the official song's identity. `tones_from_game_manifests` takes ev
 
 **Checked against the game's own files, by hand** (an official song: its four XMLs against
 the four SNGs of the same archive, field by field after a write/read): identical except
-the note `Hash` (F# structural hash — 0, as always), the fret-numbering `NoteFlags` (the
-game's rule is not onAnchorChange, not reproducible), `ChordPanel` on chords the XML wrote
-without chord notes (the older tool that made the XMLs dropped them — unrecoverable), a
+the note `Hash` (F# structural hash — 0, as always), `unk5` bytes of bends, a
 handful of anchor/hand-shape first/last-note times (Rocksmith2014.NET documents the same),
 and sub-millisecond beat lengths; manifests: the same note counts per hero level, max
 difficulty, phrases and sections. `verify.check_sng` reports on the built charts exactly
@@ -6272,6 +6270,29 @@ reads at 16), and the SngModel now carries PhraseExtraInfo/NLD/DNA both ways. Gu
 `test_xml_import.py` (all invented XMLs; the string-mask carry, the 16-byte entry and the
 case-blind tone match mutation-checked). The song was not played in game from here. The
 Ubisoft files never enter the repo.
+
+**ChordPanel and the fret numbers, read off the game's own charts** (2026-12-19, "não aparecem
+todas as notas … eram principalmente molduras de notas vazias" on the user's XML-built PSARC;
+`Rocksmith2014.exe` itself could not be read — its code is packed in a `.UBX1` section and only
+unpacked at run time — so the rules were measured on the 616 charts of the user's two official
+packs, which never enter the repo). **`ChordPanel`** (0x80000000, `NOTE_MASK_STRUM` in
+`sng_model`) is what draws a chord WITH its notes inside the frame; without it the game draws an
+empty frame (a repeat). Rocksmith2014.NET sets it only on a chord with chord notes, so every chord
+of an older XML (none written) came out an empty frame. The game's rule
+(`xml_to_sng._mark_chord_panels`, 381 094 of 382 235 official chords): the panel on every chord
+except one whose previous note, in the same hand shape, is that same chord or one of its notes.
+The native (Guitar Pro) path keeps the panel on EVERY chord, as before — no empty frames there,
+and repeats show whole. **`NoteFlags`** (bit 0 = the gem shows its fret number):
+`sng_model.note_numbers`, used by BOTH paths — a fret is numbered when no note numbered it in the
+last `NUMBER_AGAIN_AFTER_S` (3 s) since the anchor last changed (a chord when any of its frets
+is), an open string never; 93.75 % of the official notes and chords agree, against ~77 % for
+DLC Builder's onAnchorChange (2.75/3.25 s, beat windows, per-(string, fret) keys and partial
+anchor resets were all measured worse). The native path wrote 0 on every note before. On the
+user's song the rebuilt SNGs now carry the official note masks exactly and differ on 10 of
+8 894 numbers. Guarded by `test_a_chord_repeating_what_the_hand_holds_is_drawn_as_an_empty_frame`,
+`test_a_fret_is_numbered_when_it_is_new_on_screen` and
+`test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do` (each rule
+mutation-checked). Not seen in game from here.
 
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
