@@ -328,8 +328,13 @@ def test_a_tone_is_rendered_by_the_players_wwise_and_kept(
     assert client.get("/tone-render").json()["available"] is True
     renders: list[dict] = []
 
-    def fake_render(t, samples, game, root, cache, cabinet_ir):
+    states: list[dict] = []
+
+    def fake_render(t, samples, game, root, cache, cabinet_ir, progress=None):
         renders.append(t)
+        if progress:
+            progress(1, 3)
+            states.append(client.get("/tone-render/progress").json())
         return [v * 2 for v in samples], ["Pedal_X: Wwise Meter"]
 
     monkeypatch.setattr(tone_render, "render_tone", fake_render)
@@ -340,6 +345,9 @@ def test_a_tone_is_rendered_by_the_players_wwise_and_kept(
     r = client.post("/tone-render", data={"tone": tone}, files=files)
     assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
     assert json.loads(r.headers["x-render-skipped"]) == ["Pedal_X: Wwise Meter"]
+    # while it ran the page could read its step; after it, nothing runs
+    assert states[0] == {"active": True, "done": 1, "total": 3, "waiting": 0}
+    assert client.get("/tone-render/progress").json()["active"] is False
     assert tone_render.read_f32(r.content)[0] == pytest.approx(2 * 4096 / 32768)
     other_noise = {"dry": ("dry.wav", dry[:-2] + b"\x00\x20", "audio/wav")}
     again = client.post("/tone-render", data={"tone": tone}, files=other_noise)

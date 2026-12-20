@@ -406,3 +406,22 @@ def test_float_and_16_bit_wavs_read_back() -> None:
 def test_float_wav_round_trip(tmp_path: Path) -> None:
     tr.write_f32(tmp_path / "x.wav", [0.0, 1.5, -2.25])
     assert list(tr.read_f32((tmp_path / "x.wav").read_bytes())) == [0.0, 1.5, -2.25]
+
+
+def test_a_render_reports_each_of_its_steps(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Two effects per Wwise run, the cabinet one more step: what the page's
+    progress bar counts."""
+    p = _plugin()
+    chain = tr.Chain(before=[w.Effect(p)] * 3, cabinet="Cab_A", after=[w.Effect(p)])
+    monkeypatch.setattr(tr, "tone_chain", lambda *a: chain)
+    monkeypatch.setattr(w, "render_pass", lambda root, work, effects, samples: samples)
+    monkeypatch.setattr(tr, "convolve_cabinet", lambda samples, ir, level, work: samples)
+    seen: list[tuple[int, int]] = []
+    out, _ = tr.render_tone(
+        {}, [0.1, 0.2], tmp_path, tmp_path, tmp_path,
+        lambda key: ([1.0], 0.0), lambda done, total: seen.append((done, total)),
+    )
+    assert seen == [(0, 4), (1, 4), (2, 4), (3, 4), (4, 4)]
+    assert len(out) == 2

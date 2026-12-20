@@ -35,7 +35,7 @@ import subprocess
 import sys
 import tempfile
 import wave
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -313,24 +313,39 @@ def render_tone(
     root: Path,
     cache: Path,
     cabinet_ir: Any = None,
+    progress: Callable[[int, int], None] | None = None,
 ) -> tuple[Sequence[float], list[str]]:
     """``dry`` (the preview's notes, at its own level) through the tone as the
-    game plays it. ``cabinet_ir(key)`` → (ir samples, level dB) or None."""
+    game plays it. ``cabinet_ir(key)`` → (ir samples, level dB) or None.
+    ``progress(done, total)`` is called as each step ends: a Wwise run (two
+    effects) or the cabinet."""
     chain = tone_chain(tone, game_folder, root, cache)
+    total = w.passes_for(chain.before) + w.passes_for(chain.after) + (1 if chain.cabinet else 0)
+    done = 0
+
+    def step() -> None:
+        nonlocal done
+        done += 1
+        if progress:
+            progress(done, total)
+
+    if progress:
+        progress(0, total)
     trim = 10 ** (GUITAR_LEVEL_DB / 20)
     samples: Sequence[float] = array.array("f", (v * trim for v in dry))
     with tempfile.TemporaryDirectory(prefix="rf-render-") as tmp:
         work = Path(tmp)
         if chain.before:
-            samples = w.render_chain(root, work / "before", chain.before, samples)
+            samples = w.render_chain(root, work / "before", chain.before, samples, step)
         if chain.cabinet and cabinet_ir is not None:
             found = cabinet_ir(chain.cabinet)
             if found is not None:
                 samples = convolve_cabinet(samples, found[0], found[1], work / "cab")
             else:
                 chain.skipped.append(f"{chain.cabinet}: no impulse response in the game")
+            step()
         if chain.after:
-            samples = w.render_chain(root, work / "after", chain.after, samples)
+            samples = w.render_chain(root, work / "after", chain.after, samples, step)
     return samples, chain.skipped
 
 

@@ -7630,6 +7630,34 @@ const DI_MAX_S = 30;
 const DI_PEAK = 0.45;         // a DI is brought to the synthesized phrase's peak
 const wwiseRenders = new Map();  // request signature → Promise<{data, skipped}>
 
+// The render in progress: while a request is out, the server's own count of
+// its steps (a Wwise run of two effects, the cabinet) is read every 0.6 s and
+// shown as a bar; `renderPart` says which tone of the score it is when there
+// are several. Nothing shows for a render the server already has.
+let renderWatchers = 0, renderTimer = null, renderPart = null;
+function watchRender() {
+  renderWatchers++;
+  if (!renderTimer) renderTimer = setInterval(pollRender, 600);
+  return () => {
+    if (--renderWatchers > 0) return;
+    clearInterval(renderTimer); renderTimer = null;
+    document.getElementById('renderProgress').hidden = true;
+  };
+}
+async function pollRender() {
+  let st = null;
+  try { st = await (await fetch('/tone-render/progress')).json(); } catch { return; }
+  const box = document.getElementById('renderProgress');
+  if (!renderWatchers || !st || !st.active || !st.total) { box.hidden = true; return; }
+  const step = Math.min(st.total, st.done + 1);
+  document.getElementById('renderProgressText').textContent = renderPart && renderPart.parts > 1
+    ? T('A renderizar a partitura no Wwise — tom {part} de {parts}, passo {step} de {total}', { ...renderPart, step, total: st.total })
+    : T('A renderizar no Wwise — passo {step} de {total}', { step, total: st.total });
+  const bar = document.getElementById('renderProgressBar');
+  bar.max = st.total; bar.value = st.done;
+  box.hidden = false;
+}
+
 function wav16Bytes(samples, rate) {
   const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
   const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
@@ -7656,7 +7684,9 @@ function wwiseRender(tone, dry, phrase, sig) {
       form.append('phrase', phrase);
       if (phrase === 'custom') form.append('key', hashText(sig));
       form.append('dry', new Blob([wav16Bytes(dry, WWISE_SR)], { type: 'audio/wav' }), 'dry.wav');
-      const r = await fetch('/tone-render', { method: 'POST', body: form });
+      const unwatch = watchRender();
+      let r;
+      try { r = await fetch('/tone-render', { method: 'POST', body: form }); } finally { unwatch(); }
       if (!r.ok) {
         let msg = `HTTP ${r.status}`;
         try { msg = (await r.json()).detail || msg; } catch { /* not JSON */ }
@@ -7821,7 +7851,7 @@ async function previewToneWwise(tone, btn) {
   if (audioCtx.state === 'suspended') audioCtx.resume();
   stopTonePreview();
   if (btn) btn.disabled = true;
-  const slow = setTimeout(() => toast(T('A renderizar no Wwise…')), 600);
+  renderPart = null;
   try {
     const which = isBassToneDict(tone) ? 'bass' : 'guitar';
     const di = diRaw.get(which);
@@ -7841,7 +7871,6 @@ async function previewToneWwise(tone, btn) {
   } catch (err) {
     toast(T('O render no Wwise falhou: {msg}', { msg: err.message || String(err) }));
   } finally {
-    clearTimeout(slow);
     if (btn) btn.disabled = false;
   }
 }
@@ -13315,13 +13344,13 @@ function wwiseScoreBuffer(kind, events) {
   if (!wwiseTracks.has(sig)) {
     const job = (async () => {
       const toned = parts.filter(p => p.tone).length;
-      let done = 0, told = false;
-      const slow = setTimeout(() => { told = true; toast(T('A renderizar a partitura no Wwise…')); }, 800);
+      let done = 0;
       const placed = [];
       const skippedAll = new Set();
       try {
         for (const p of parts) {
           const dry = await renderPartDry(p);
+          renderPart = { part: done + 1, parts: toned };
           if (!p.tone) { placed.push({ at: p.start, data: dry, gain: 1 }); continue; }
           const level = await wwiseToneLevel(p.tone);
           const { data, skipped } = await wwiseRender(p.tone, dry, 'custom', `score:${p.sig}`);
@@ -13329,9 +13358,8 @@ function wwiseScoreBuffer(kind, events) {
           const wet = (await decodeWwise(data)).getChannelData(0);
           placed.push({ at: p.start, data: wet.subarray(renderLagSamples(dry, wet)), gain: wwiseGainFor(p.tone, level) });
           done++;
-          if (told && toned > 1) toast(T('A renderizar a partitura no Wwise: {done} de {n}', { done, n: toned }));
         }
-      } finally { clearTimeout(slow); }
+      } finally { renderPart = null; }
       const len = Math.max(...placed.map(x => Math.round(x.at * WWISE_SR) + x.data.length));
       const out = new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: WWISE_SR });
       const ch = out.getChannelData(0);

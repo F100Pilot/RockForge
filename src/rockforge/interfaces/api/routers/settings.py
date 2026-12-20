@@ -402,6 +402,10 @@ def gear_ir(key: str) -> Response:
 
 # One render at a time: they share Wwise's own work folders.
 _render_lock = threading.Lock()
+# What the render now running has done, for the page's progress bar
+# (GET /tone-render/progress): its own steps (a Wwise run, the cabinet), and how
+# many other requests wait for the lock.
+_render_state: dict[str, int | bool] = {"active": False, "done": 0, "total": 0, "waiting": 0}
 TONE_RENDER_MAX_BYTES = 48 * 1024 * 1024  # 16-bit mono at 48 kHz: a chart of ~8 minutes
 TONE_RENDER_KEEP_BYTES = 1536 * 1024 * 1024  # the renders kept, oldest used dropped past this
 _RENDER_KEY = re.compile(r"[A-Za-z0-9:_-]{1,128}")
@@ -429,6 +433,13 @@ def tone_render_available() -> dict[str, Any]:
     game = _game_with_gears()
     return {"available": bool(root and game), "wwise2013": root is not None,
             "game": game is not None}
+
+
+@router.get("/tone-render/progress")
+def tone_render_progress() -> dict[str, int | bool]:
+    """Where the render now running is: ``done`` of ``total`` steps (``active``
+    false: none running)."""
+    return dict(_render_state)
 
 
 @router.post("/tone-render")
@@ -494,11 +505,16 @@ def tone_render(
             found = gear_banks.cabinet_ir_for(game, key, work / "gear_ir")
             return (tr.read_wav16(found[0]), found[1]) if found else None
 
+        def report(done: int, total: int) -> None:
+            _render_state.update(active=True, done=done, total=total)
+
+        _render_state["waiting"] += 1
         with _render_lock:
+            _render_state["waiting"] -= 1
             if not (kept.is_file() and note.is_file()):  # the same render may have waited here
                 try:
                     out, skipped = tr.render_tone(tone_dict, samples, game, root,
-                                                  work / "wwise2013", cabinet_ir)
+                                                  work / "wwise2013", cabinet_ir, report)
                 except (WwiseRenderError, OSError, ValueError) as exc:
                     log.info("tone render failed: %s", exc)
                     raise HTTPException(
@@ -508,6 +524,8 @@ def tone_render(
                             "Wwise could not render it: {err}",
                         ).format(err=exc),
                     ) from exc
+                finally:
+                    _render_state.update(active=False, done=0, total=0)
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 tr.write_f32(kept, out)
                 note.write_text(json.dumps(skipped), encoding="utf-8")

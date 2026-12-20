@@ -45,7 +45,7 @@ import subprocess
 import sys
 import uuid
 import wave
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -571,10 +571,20 @@ def render_pass(
     raise WwiseRenderError("the effects' output stayed past full scale")
 
 
+def passes_for(effects: Sequence[Effect]) -> int:
+    """How many Wwise runs ``render_chain`` makes for these effects."""
+    return -(-len(effects) // EFFECTS_PER_PASS)
+
+
 def render_chain(
-    root: Path, workdir: Path, effects: list[Effect], samples: Samples
+    root: Path,
+    workdir: Path,
+    effects: list[Effect],
+    samples: Samples,
+    on_pass: Callable[[], None] | None = None,
 ) -> Sequence[float]:
-    """``samples`` through every effect in order, EFFECTS_PER_PASS at a time."""
+    """``samples`` through every effect in order, EFFECTS_PER_PASS at a time;
+    ``on_pass`` is called after each run (to report progress)."""
     for start in range(0, len(effects), EFFECTS_PER_PASS):
         samples = render_pass(
             root,
@@ -582,6 +592,8 @@ def render_chain(
             effects[start : start + EFFECTS_PER_PASS],
             samples,
         )
+        if on_pass:
+            on_pass()
     return samples
 
 
