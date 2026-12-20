@@ -11,10 +11,14 @@ engine id names. The effects are rendered by the player's Wwise 2013
 impulse response for that cabinet and microphone (ffmpeg's ``afir``, at unit
 energy times the microphone's level, as the preview plays it).
 
-Left out, and said in the answer: the Wwise Meter (it measures the level to move
-a wah's filter while the game runs; a render has no game running, so a wah
-stays where its knobs put it) and any effect whose layout is not known (the
-Matrix Reverb, whose block grows with its number of delays).
+A wah that moves with the picking (the game's Wwise Meter measures the level and
+an RTPC of the effect after it reads it, see ``wwise2013``) is rendered with the
+game's own wah at several levels and mixed by the level of the notes
+(``wwise2013.render_chain``). The Matrix Reverb's block grows with its number of
+delays (45 and 61 bytes, 4 and 8) and is read by ``wwise2013.counted_layout``.
+
+Left out, and said in the answer: a Meter whose game parameter no effect reads, and
+any effect whose layout is not known.
 
 The notes go in at ``GUITAR_LEVEL_DB`` under the preview's own level, as the
 preview's chain does: how hot a guitar through the game's cable is, is not known
@@ -29,6 +33,7 @@ import io
 import json
 import logging
 import math
+import re
 import shutil
 import struct
 import subprocess
@@ -36,7 +41,7 @@ import sys
 import tempfile
 import wave
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -87,23 +92,9 @@ def _bank(psarc: Path, name: str) -> bytes | None:
     return next(iter(found.values()), None)
 
 
-def eval_curve(points: list[list[float]], x: float) -> float:
-    """The same reading as the preview's ``evalCurve``: constant segments (9)
-    hold their value up to, not at, the next point; the others are linear."""
-    if not points:
-        return 0.0
-    if x <= points[0][0]:
-        return float(points[0][1])
-    for (x0, y0, interp), (x1, y1, _) in zip(points, points[1:], strict=False):
-        if x < x1:
-            if interp == 9 or x1 == x0:
-                return float(y0)
-            return float(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
-    return float(points[-1][1])
-
-
-def curve_value(scaling: int, y: float) -> float:
-    return 20 * y if scaling == 2 else 10**y if scaling == 3 else y
+# the curve readers live in wwise2013 (a Meter's effect is rendered there)
+eval_curve = w.eval_curve
+curve_value = w.curve_value
 
 
 def _knob_value(knobs: dict[str, Any], manifest: dict[str, Any], rtpc: str) -> float | None:
@@ -133,8 +124,12 @@ def gear_effects(
         for k in manifest.get("Knobs") or []
         if isinstance(k, dict) and k.get("RTPC") and k.get("Name")
     }
-    effects, skipped = [], []
+    meters = _meters(manifest, objects, rtpcs, knobs)
+    effects: list[w.Effect] = []
+    skipped: list[str] = []
     key = manifest.get("Key", "?")
+    used: set[int] = set()  # the Meters (by the parameter they write) an effect reads
+    meter_at: dict[int, int] = {}  # where in `effects` each Meter sits
     for e in manifest.get("Effects") or []:
         obj = objects.get(gb.fnv1(e.get("Name", "")))
         if obj is None:
@@ -142,7 +137,11 @@ def gear_effects(
             continue
         if obj["plugin"] in (METER, CONVOLUTION):
             if obj["plugin"] == METER:
-                skipped.append(f"{key}: Wwise Meter (moves a wah while the game runs)")
+                known = [r for r, (name, _) in meters.items() if name == e.get("Name")]
+                for rtpc in known:
+                    meter_at[rtpc] = len(effects)
+                if not known:  # a block this reader cannot take, or no parameter written
+                    skipped.append(f"{key}: Wwise Meter (moves a wah while the game runs)")
             continue
         plugin = plugins.get(obj["plugin"])
         layout = layouts.get(plugin) if plugin else None
@@ -154,20 +153,146 @@ def gear_effects(
             continue
         values = w.decode(plugin, obj["blob"], layout)
         by_id = plugin.by_engine_id()
+        driven: dict[int, list[w.MeterDrive]] = {}
         for r in obj["rtpcs"]:
-            knob = rtpcs.get(r["rtpc"])
             prop = by_id.get(r["param"])
+            if r["rtpc"] in meters and prop is not None:
+                points = tuple((float(a), float(b), int(c)) for a, b, c in r["points"])
+                driven.setdefault(r["rtpc"], []).append(
+                    w.MeterDrive(prop.name, int(r["scaling"]), points)
+                )
+                continue
+            knob = rtpcs.get(r["rtpc"])
             if knob is None or prop is None:
                 continue
             x = _knob_value(knobs, manifest, knob)
             if x is None:
                 continue
-            v = curve_value(r["scaling"], eval_curve(r["points"], x))
-            values[prop.name] = (
-                (v >= 0.5) if prop.type == "bool" else (round(v) if prop.type != "Real32" else v)
+            values[prop.name] = w.coerce_value(
+                prop, curve_value(r["scaling"], eval_curve(r["points"], x))
             )
-        effects.append(w.Effect(plugin, values))
+        by_name = {p.name: p for p in plugin.props}
+        for rtpc in driven:
+            low, high = meters[rtpc][1].min_db, meters[rtpc][1].max_db
+            for d in driven[rtpc]:  # until it is rendered level by level: the middle one
+                values[d.prop] = w.coerce_value(by_name[d.prop], d.value((low + high) / 2))
+            driven[rtpc] = _moving_drives(driven[rtpc], values, meters[rtpc][1])
+        meter = _effect_meter(key, meters, driven, meter_at, effects, skipped)
+        used.update(driven)
+        effects.append(w.Effect(plugin, values, meter))
+    reads = {r["rtpc"] for o in objects.values() for r in o["rtpcs"]}
+    for rtpc in meters:
+        if rtpc not in used and not (rtpc in reads and _read_by_a_skipped(skipped, key)):
+            skipped.append(f"{key}: Wwise Meter (moves a wah while the game runs)")
     return effects, skipped
+
+
+def _read_by_a_skipped(skipped: list[str], key: str) -> bool:
+    """Whether an effect of this gear was left out (a Meter's target may be it)."""
+    return any(s.startswith(f"{key}: ") and "Meter" not in s for s in skipped)
+
+
+# a Meter's own RTPCs (a wah's Speed knob): the property each engine id is
+_METER_PROPS = {0: "attack_s", 1: "release_s", 4: "min_db", 5: "max_db", 6: "hold_s"}
+
+
+def _meters(
+    manifest: dict[str, Any],
+    objects: dict[int, dict[str, Any]],
+    rtpcs: dict[int, str],
+    knobs: dict[str, Any],
+) -> dict[int, tuple[str, w.Meter]]:
+    """The gear's Wwise Meters by the game parameter each writes, in the
+    manifest's order: (the Effect's name, the Meter with its knobs applied but
+    not yet what it sets: ``_effect_meter`` adds that)."""
+    out: dict[int, tuple[str, w.Meter]] = {}
+    for e in manifest.get("Effects") or []:
+        obj = objects.get(gb.fnv1(e.get("Name", "")))
+        if obj is None or obj["plugin"] != METER:
+            continue
+        p = gb.decode_params(METER, obj["blob"])
+        if p is None or not p["output_rtpc"]:
+            continue
+        f = {
+            "attack_s": float(p["attack"]),
+            "release_s": float(p["release"]),
+            "min_db": float(p["min_db"]),
+            "max_db": float(p["max_db"]),
+            "hold_s": float(p["hold"]),
+        }
+        for r in obj["rtpcs"]:
+            field_name = _METER_PROPS.get(r["param"])
+            knob = rtpcs.get(r["rtpc"])
+            x = _knob_value(knobs, manifest, knob) if knob else None
+            if field_name and x is not None:
+                v = curve_value(r["scaling"], eval_curve(r["points"], x))
+                f[field_name] = max(0.0, v) if field_name.endswith("_s") else v
+        meter = w.Meter(
+            f["attack_s"], f["release_s"], f["min_db"], f["max_db"], f["hold_s"],
+            _rms_mode(obj["blob"]),
+        )
+        out[int(p["output_rtpc"])] = (str(e.get("Name")), meter)
+    return out
+
+
+def _rms_mode(blob: bytes) -> bool:
+    """The Meter block's mode byte (after its five floats): 0 peak, 1 RMS."""
+    return len(blob) > 20 and blob[20] == 1
+
+
+_BAND_ENABLE = re.compile(r"^((?:Pre|Post)EQBand\d)(?!Enable)")
+
+
+def _moving_drives(
+    drives: list[w.MeterDrive], values: dict[str, Any], meter: w.Meter
+) -> list[w.MeterDrive]:
+    """What the Meter sets that is heard: not a property of an EQ band the gear
+    has switched off (a wah's Auto knob turns its auto band off), and not an
+    output level that moves under 3 dB (then the render is once, not at every
+    level)."""
+    kept = []
+    for d in drives:
+        band = _BAND_ENABLE.match(d.prop)
+        if band and values.get(band.group(1) + "Enable") is False:
+            continue
+        if d.prop == "OutputLevel":
+            lo, hi = d.value(meter.min_db), d.value(meter.max_db)
+            if abs(hi - lo) < 3.0:
+                continue
+        kept.append(d)
+    return kept
+
+
+def _effect_meter(
+    key: str,
+    meters: dict[int, tuple[str, w.Meter]],
+    driven: dict[int, list[w.MeterDrive]],
+    meter_at: dict[int, int],
+    before: list[w.Effect],
+    skipped: list[str],
+) -> w.Meter | None:
+    """The one Meter an effect follows, with every property it sets and the gain
+    of the EQs between it and the effect. An effect read by two Meters
+    (Bass_Pedal_MBComp) follows the first; the other's properties join it when it
+    measures the same way, else are left out."""
+    live = [r for r in meters if driven.get(r)]
+    if not live:
+        return None
+    base = meters[live[0]][1]
+    drives = list(driven[live[0]])
+    for rtpc in live[1:]:
+        other = meters[rtpc][1]
+        if replace(other, drives=()) == replace(base, drives=()):
+            drives.extend(driven[rtpc])
+        else:
+            skipped.append(f"{key}: a second Wwise Meter measuring otherwise (left out)")
+    between = before[meter_at.get(live[0], len(before)) :]
+    gain = sum(
+        float(e.values.get("OutputLevel", 0.0))
+        for e in between
+        if e.plugin.name == "Wwise Parametric EQ"
+    )
+    return replace(base, drives=tuple(drives), offset_db=-gain)
 
 
 def tone_chain(tone: dict[str, Any], game_folder: Path, root: Path, cache: Path) -> Chain:
@@ -358,5 +483,5 @@ def tone_key(tone: dict[str, Any], phrase: str) -> str:
     gear = {k: tone.get(k) for k in ("amp", "cabinet", "pre", "post", "racks")}
     h = hashlib.sha1(json.dumps(gear, sort_keys=True).encode())
     h.update(phrase.encode())
-    h.update(b"v1")
+    h.update(b"v2")
     return h.hexdigest()

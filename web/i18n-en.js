@@ -1766,7 +1766,7 @@
   "Sem gravação tua: o \"Ouvir\" toca notas sintetizadas.": "No recording of yours: \"Listen\" plays synthesized notes.",
   "Gravação DI guardada: {name}": "DI recording saved: {name}",
   "A tua guitarra (gravação DI, opcional)": "Your guitar (DI recording, optional)",
-  "Os tons tocam pelos efeitos do próprio jogo, no teu Wwise 2013. Por defeito o \"Ouvir\" toca notas sintetizadas; se gravares a tua guitarra ligada diretamente à placa de som (DI: sem amplificador nem efeitos), o \"Ouvir\" passa a tocar essa gravação por cada tom. Usa-se até 30 segundos; fica só neste browser.": "Tones play through the game's own effects, in your Wwise 2013. By default \"Listen\" plays synthesized notes; if you record your guitar plugged straight into the sound card (DI: no amp, no effects), \"Listen\" plays that recording through each tone instead. Up to 30 seconds are used; it stays in this browser only.",
+  "Os tons tocam pelos efeitos do próprio jogo, no teu Wwise 2013. Por defeito o \"Ouvir\" toca notas sintetizadas; se gravares a tua guitarra ligada diretamente à placa de som (DI: sem amplificador nem efeitos), o \"Ouvir\" passa a tocar essa gravação por cada tom (até 30 segundos). A gravação pode ser a música toda: em \"Áudio ▾\", na partitura, \"A minha guitarra (DI) pelo tom\" toca-a por cima da gravação, com o tom de cada momento da partitura, a começar no segundo que indicares. Fica só neste browser.": "Tones play through the game's own effects, in your Wwise 2013. By default \"Listen\" plays synthesized notes; if you record your guitar plugged straight into the sound card (DI: no amp, no effects), \"Listen\" plays that recording through each tone instead (up to 30 seconds). The recording can be the whole song: in \"Audio ▾\", on the score, \"My guitar (DI) through the tone\" plays it over the recording, with the tone of each moment of the score, starting at the second you set. It stays in this browser only.",
   "Instrumento": "Instrument",
   "Ficou de fora do render: {list}": "Left out of the render: {list}",
   "O render no Wwise falhou: {msg}": "The Wwise render failed: {msg}",
@@ -2148,5 +2148,9 @@
  "A desmontar {name}…": "Taking {name} apart…",
  "Importado: {title}": "Imported: {title}",
  "O projeto está a ser construído. O que a importação teve de mudar:": "The project is being built. What the import had to change:",
- "Temporizada pelo PSARC — confirma": "Timed by the PSARC — confirm"
+ "Temporizada pelo PSARC — confirma": "Timed by the PSARC — confirm",
+  "A minha guitarra (DI) pelo tom": "My guitar (DI) through the tone",
+  "Começa em (s)": "Starts at (s)",
+  "A minha guitarra": "My guitar",
+  "Carrega uma gravação DI na página Tons.": "Upload a DI recording on the Tones page."
 };

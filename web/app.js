@@ -7627,6 +7627,7 @@ fetch('/tone-render').then(r => (r.ok ? r.json() : null)).then(a => setWwiseMode
 const WWISE_SR = 48000;
 const WWISE_TAIL_S = 2.5;     // room for a delay's or reverb's tail after the last note
 const DI_MAX_S = 30;
+const DI_TRACK_MAX_S = 900;  // the whole song, over the recording (the "Ouvir" keeps DI_MAX_S)
 const DI_PEAK = 0.45;         // a DI is brought to the synthesized phrase's peak
 const wwiseRenders = new Map();  // request signature → Promise<{data, skipped}>
 
@@ -7752,7 +7753,7 @@ function wwiseGainFor(tone, levelDb) {
 
 // ── The player's own DI recording (kept in this browser only) ──
 const diRaw = new Map();  // 'guitar' | 'bass' → {name, data: ArrayBuffer}
-const _diSamples = new Map();  // same keys → Promise<Float32Array>
+const _diSamples = new Map();  // `which|maxS` → Promise<Float32Array>
 function diDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('rockforge-di', 1);
@@ -7784,16 +7785,18 @@ async function loadDis() {
   } catch { /* no IndexedDB here: the synthesized phrase */ }
   renderDiCard();
 }
-// The DI as the render takes it: mono, WWISE_SR, at most DI_MAX_S, its peak
+// The DI as the render takes it: mono, WWISE_SR, at most `maxS` (DI_MAX_S for
+// the "Ouvir", DI_TRACK_MAX_S for the layer over the recording), its peak
 // at DI_PEAK (how hot the player's interface recorded it says nothing about the
 // guitar), and room for the tone's tail.
-function diSamples(which) {
+function diSamples(which, maxS = DI_MAX_S) {
   const entry = diRaw.get(which);
   if (!entry) return null;
-  if (!_diSamples.has(which)) {
-    _diSamples.set(which, (async () => {
+  const ck = `${which}|${maxS}`;
+  if (!_diSamples.has(ck)) {
+    _diSamples.set(ck, (async () => {
       const buf = await new OfflineAudioContext(1, 1, WWISE_SR).decodeAudioData(entry.data.slice(0));
-      const n = Math.min(buf.length, Math.round(DI_MAX_S * WWISE_SR));
+      const n = Math.min(buf.length, Math.round(maxS * WWISE_SR));
       const out = new Float32Array(n + Math.round(WWISE_TAIL_S * WWISE_SR));
       let peak = 0;
       for (let i = 0; i < n; i++) {
@@ -7806,7 +7809,10 @@ function diSamples(which) {
       return out;
     })());
   }
-  return _diSamples.get(which);
+  return _diSamples.get(ck);
+}
+function forgetDiSamples(which) {
+  for (const k of [..._diSamples.keys()]) if (k.startsWith(`${which}|`)) _diSamples.delete(k);
 }
 function renderDiCard() {
   const list = document.getElementById('diList');
@@ -7816,6 +7822,8 @@ function renderDiCard() {
     ? [...diRaw].map(([w, v]) => `${name(w)}: ${v.name}`).join(' · ')
     : T('Sem gravação tua: o "Ouvir" toca notas sintetizadas.');
   document.getElementById('diClear').disabled = !diRaw.has(document.getElementById('diTarget').value);
+  syncDiControls();
+  refreshDiTrack();  // a recording added or removed starts or stops the layer
 }
 document.getElementById('diTarget').addEventListener('change', renderDiCard);
 document.getElementById('diFile').addEventListener('change', async e => {
@@ -7829,7 +7837,7 @@ document.getElementById('diFile').addEventListener('change', async e => {
     const entry = { name: file.name, data };
     await diStore('readwrite', st => st.put(entry, which));
     diRaw.set(which, entry);
-    _diSamples.delete(which);
+    forgetDiSamples(which);
     renderDiCard();
     toast(T('Gravação DI guardada: {name}', { name: file.name }));
   } catch {
@@ -7840,7 +7848,7 @@ document.getElementById('diClear').addEventListener('click', async () => {
   const which = document.getElementById('diTarget').value === 'bass' ? 'bass' : 'guitar';
   try { await diStore('readwrite', st => st.delete(which)); } catch { /* nothing kept */ }
   diRaw.delete(which);
-  _diSamples.delete(which);
+  forgetDiSamples(which);
   renderDiCard();
 });
 loadDis();
@@ -8019,13 +8027,14 @@ function populatePreviewTones() {
   }
   const changed = previewToneKey !== sel.value;
   previewToneKey = sel.value;
-  if (changed) refreshTickTrack();
+  if (changed) { refreshTickTrack(); refreshDiTrack(); }
 }
 
 document.getElementById('previewTone').addEventListener('change', async e => {
   previewToneKey = e.target.value;
   previewToneTouched = true;
   refreshTickTrack();
+  refreshDiTrack();
   // The synthesized audio source bakes the voice in, so re-render it if active.
   if (selectedJob && audioSourceName.startsWith('synth:')) {
     const at = currentPlayheadT, wasPlaying = audioIsPlaying();
@@ -12496,7 +12505,7 @@ function midiToHz(midi) {
 let tickGain = 1.0;
 document.getElementById('tickVolume')?.addEventListener('input', e => {
   tickGain = parseFloat(e.target.value);
-  if (tickTrackGain) tickTrackGain.gain.value = tickGain;
+  tickLayer.setGain();
 });
 document.getElementById('syncTick')?.addEventListener('change', () => refreshTickTrack());
 document.getElementById('musicVolume')?.addEventListener('input', e => {
@@ -13377,14 +13386,78 @@ function wwiseScoreBuffer(kind, events) {
   return wwiseTracks.get(sig);
 }
 
+// A layer rendered through the game's tones over the recording: one buffer,
+// in the recording's clock, played as a second source beside the music from
+// the same instant. `wanted()` says whether it should sound at all;
+// `signature()` gives null (nothing to render) or {sig, input}; `build(input)`
+// renders the buffer; `gainOf()` its volume; `offsetOf()` the recording second
+// where the buffer starts (0 = with the recording); `onStart` runs when it
+// begins to sound. While it is not ready — or with a slowed playback that keeps
+// the pitch, which a second source cannot follow — nothing of it is heard.
+//   refresh()          render if needed, start when playing
+//   scheduleRefresh()  refresh() after 1.2 s of quiet
+//   start() / stop()   the source alone
+//   setGain()          the live volume; src is the playing source (or null)
+function makeRenderedLayer({ wanted, signature, build, gainOf, offsetOf = () => 0, onStart = null }) {
+  let cur = null;   // {sig, buffer}
+  let busy = null;  // the signature being rendered
+  let src = null, gain = null, timer = null;
+  const layer = {
+    get src() { return src; },
+    setGain() { if (gain) gain.gain.value = gainOf(); },
+    async refresh() {
+      if (!wanted()) { layer.stop(); return; }
+      const s = signature();
+      if (!s) { layer.stop(); cur = null; return; }
+      if (cur && cur.sig === s.sig) { if (playing && !src) layer.start(); return; }
+      layer.stop();
+      cur = null;
+      if (busy === s.sig) return;
+      busy = s.sig;
+      try {
+        const buffer = await build(s.input, s.sig);
+        if (busy !== s.sig) return;
+        cur = { sig: s.sig, buffer };
+        if (playing) layer.start();
+      } catch (err) {
+        toast(T('O render no Wwise falhou: {msg}', { msg: err.message || String(err) }));
+      } finally {
+        if (busy === s.sig) busy = null;
+      }
+    },
+    scheduleRefresh() {
+      clearTimeout(timer);
+      timer = setTimeout(layer.refresh, 1200);
+    },
+    start() {
+      layer.stop();
+      if (!cur || !playing || !playBuffer || (playSource && playSource.stretched)) return;
+      const pos = audioTime(), off = Math.max(0, offsetOf());
+      if (pos >= off + cur.buffer.duration) return;
+      const s = audioCtx.createBufferSource();
+      s.buffer = cur.buffer;
+      s.playbackRate.value = playbackRate;
+      const g = audioCtx.createGain();
+      g.gain.value = gainOf();
+      s.connect(g); g.connect(audioCtx.destination);
+      if (pos < off) s.start(audioCtx.currentTime + (off - pos) / playbackRate, 0);
+      else s.start(audioCtx.currentTime, pos - off);
+      src = s; gain = g;
+      if (onStart) onStart();
+    },
+    stop() {
+      if (!src) return;
+      try { src.stop(); } catch { /* already stopped */ }
+      try { gain.disconnect(); } catch { /* gone */ }
+      src = null; gain = null;
+    },
+  };
+  return layer;
+}
+
 // The ticks over the recording, rendered: one track of the chart on screen,
-// in the recording's clock (where syncFrame would sound each tick), played
-// beside the music from the same instant. Until it is ready — or with a slowed
-// playback that keeps the pitch, which a second source cannot follow — the
-// ticks are the plain voice, never our approximation of the tone.
-let tickTrack = null;      // {sig, buffer}
-let tickTrackBusy = null;  // the signature being rendered
-let tickTrackSrc = null, tickTrackGain = null, tickTrackTimer = null;
+// in the recording's clock (where syncFrame would sound each tick). Until it
+// is ready the ticks are the plain voice, never our approximation of the tone.
 function tickTrackWanted() {
   return wwiseScoreOn() && !!document.getElementById('syncTick')?.checked
     && !audioSourceName.startsWith('synth:') && !!arrangements[currentArr] && !!playBuffer;
@@ -13394,53 +13467,152 @@ function tickTrackEvents() {
   const warp = buildTimeWarp(syncAnchors), origin = playheadDisplay(0);
   return chartNoteEvents(a, t => warp(previewScale(t)) - origin);
 }
-async function refreshTickTrack() {
-  if (!tickTrackWanted()) { stopTickTrack(); return; }
-  const kind = arrangements[currentArr].kind;
-  const events = tickTrackEvents();
-  if (!events.length) { stopTickTrack(); tickTrack = null; return; }
-  const sig = `${kind}|${scoreTrackSig(scoreToneParts(kind, events))}`;
-  if (tickTrack && tickTrack.sig === sig) { if (playing && !tickTrackSrc) startTickTrack(); return; }
-  stopTickTrack();
-  tickTrack = null;
-  if (tickTrackBusy === sig) return;
-  tickTrackBusy = sig;
-  try {
-    const buffer = await wwiseScoreBuffer(kind, events);
-    if (tickTrackBusy !== sig) return;
-    tickTrack = { sig, buffer };
-    if (playing) startTickTrack();
-  } catch (err) {
-    toast(T('O render no Wwise falhou: {msg}', { msg: err.message || String(err) }));
-  } finally {
-    if (tickTrackBusy === sig) tickTrackBusy = null;
+const tickLayer = makeRenderedLayer({
+  wanted: tickTrackWanted,
+  signature() {
+    const kind = arrangements[currentArr].kind;
+    const events = tickTrackEvents();
+    if (!events.length) return null;
+    return { sig: `${kind}|${scoreTrackSig(scoreToneParts(kind, events))}`, input: { kind, events } };
+  },
+  build: ({ kind, events }) => wwiseScoreBuffer(kind, events),
+  gainOf: () => tickGain,
+  onStart: () => cancelScheduledTicks(),  // the plain ticks already scheduled would double it
+});
+const refreshTickTrack = () => tickLayer.refresh();
+const scheduleTickTrackRefresh = () => tickLayer.scheduleRefresh();
+const stopTickTrack = () => tickLayer.stop();
+
+// "A minha guitarra (DI) pelo tom": the player's own DI recording of the whole
+// song (the chart's instrument), rendered through the tone(s) of the score and
+// played over the recording from `diOffset` seconds. The DI is cut where the
+// score changes tone, each piece rendered through its own tone.
+let diTrackVol = 1, diOffset = 0, diOffsetJob = null;
+const diBuffers = new Map();  // layer signature → Promise<AudioBuffer>
+function diKind() { return arrangements[currentArr]?.kind === 'Bass' ? 'bass' : 'guitar'; }
+function diTrackWanted() {
+  return wwiseRenderAvailable && !!document.getElementById('diTrackOn')?.checked
+    && !audioSourceName.startsWith('synth:') && !!arrangements[currentArr] && !!playBuffer
+    && diRaw.has(diKind());
+}
+// The score's tone parts (at least one, even for a chart with no note).
+function diToneParts(kind) {
+  const parts = scoreToneParts(kind, tickTrackEvents());
+  if (parts.length) return parts;
+  const key = (previewToneKey === '__follow__' ? activeToneKeyAt(0, kind) : previewToneKey) || null;
+  return [{ key, tone: key ? jobTones.find(t => t.key === key) || null : null, start: 0 }];
+}
+// The pieces of the DI: {from, to (samples), tone}.
+function diPieces(parts, n) {
+  const pieces = [{ from: 0, tone: parts[0].tone }];
+  for (const p of parts.slice(1)) {
+    const b = Math.round((p.start - diOffset) * WWISE_SR), last = pieces[pieces.length - 1];
+    if (b >= n) break;
+    if (b <= last.from + 0.05 * WWISE_SR) { last.tone = p.tone; continue; }
+    pieces.push({ from: b, tone: p.tone });
+  }
+  pieces.forEach((x, i) => { x.to = i + 1 < pieces.length ? pieces[i + 1].from : n; });
+  return pieces;
+}
+function diTrackBuffer(inp, sig) {
+  if (!diBuffers.has(sig)) {
+    const job = (async () => {
+      const { which, entry, parts } = inp;
+      const dry = await diSamples(which, DI_TRACK_MAX_S);
+      const tail = Math.round(WWISE_TAIL_S * WWISE_SR), n = dry.length - tail;
+      const pieces = diPieces(parts, n);
+      const toned = pieces.filter(x => x.tone).length;
+      let done = 0;
+      const placed = [], skippedAll = new Set();
+      try {
+        for (const x of pieces) {
+          const piece = new Float32Array(x.to - x.from + tail);
+          piece.set(dry.subarray(x.from, x.to));
+          if (!x.tone) { placed.push({ at: x.from, data: piece, gain: 1 }); continue; }
+          renderPart = { part: done + 1, parts: toned };
+          const ms = v => Math.round(v / WWISE_SR * 1000);
+          const level = `di:${which}:${entry.name}:${entry.data.byteLength}:${ms(x.from)}:${ms(x.to)}`;
+          const { data, skipped } = await wwiseRender(x.tone, piece, 'custom', level);
+          skipped.forEach(k => skippedAll.add(k));
+          const wet = (await decodeWwise(data)).getChannelData(0);
+          placed.push({ at: x.from, data: wet.subarray(renderLagSamples(piece, wet)), gain: wwiseGainFor(x.tone, rmsDbOf(wet)) });
+          done++;
+        }
+      } finally { renderPart = null; }
+      const len = Math.max(...placed.map(x => x.at + x.data.length));
+      const out = new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: WWISE_SR });
+      const ch = out.getChannelData(0);
+      for (const x of placed) for (let i = 0; i < x.data.length; i++) ch[x.at + i] += x.data[i] * x.gain;
+      if (skippedAll.size) toast(T('Ficou de fora do render: {list}', { list: [...skippedAll].join('; ') }));
+      return out;
+    })();
+    job.catch(() => diBuffers.delete(sig));
+    diBuffers.set(sig, job);
+    while (diBuffers.size > 2) diBuffers.delete(diBuffers.keys().next().value);
+  }
+  return diBuffers.get(sig);
+}
+const diLayer = makeRenderedLayer({
+  wanted: diTrackWanted,
+  signature() {
+    const which = diKind(), entry = diRaw.get(which), kind = arrangements[currentArr].kind;
+    const parts = diToneParts(kind);
+    const cuts = parts.slice(1).map(p => Math.round((p.start - diOffset) * 1000));
+    const sig = hashText(JSON.stringify([which, entry.name, entry.data.byteLength, cuts,
+      parts.map(p => [p.tone ? wwiseToneJson(p.tone) : '', p.tone ? p.tone.volume : 0])]));
+    return { sig, input: { which, entry, parts } };
+  },
+  build: diTrackBuffer,
+  gainOf: () => diTrackVol,
+  offsetOf: () => diOffset,
+});
+const refreshDiTrack = () => diLayer.refresh();
+const scheduleDiTrackRefresh = () => diLayer.scheduleRefresh();
+const stopDiTrack = () => diLayer.stop();
+
+// The controls in Áudio ▾: on/off and volume are the player's (kept for all
+// projects), where the DI starts is the project's.
+function saveLocal(key, value) { try { localStorage.setItem(key, value); } catch { /* storage blocked */ } }
+function syncDiControls() {
+  const on = document.getElementById('diTrackOn'), off = document.getElementById('diOffset');
+  if (!on || !off) return;
+  const has = diRaw.has(diKind());
+  on.disabled = !has;
+  const tip = has ? '' : T('Carrega uma gravação DI na página Tons.');
+  on.title = tip; on.parentElement.title = tip;
+  const id = selectedJob ? selectedJob.id : null;
+  if (id !== diOffsetJob) {
+    diOffsetJob = id;
+    let v = 0;
+    try { v = parseFloat(localStorage.getItem(`rf-di-offset:${id}`)) || 0; } catch { /* storage blocked */ }
+    diOffset = Math.max(0, v);
+    off.value = String(diOffset);
   }
 }
-function scheduleTickTrackRefresh() {
-  clearTimeout(tickTrackTimer);
-  tickTrackTimer = setTimeout(refreshTickTrack, 1200);
+function setDiOffset(v) {
+  diOffset = Math.max(0, isFinite(v) ? v : 0);
+  document.getElementById('diOffset').value = String(Math.round(diOffset * 1000) / 1000);
+  if (diOffsetJob) saveLocal(`rf-di-offset:${diOffsetJob}`, String(diOffset));
+  diLayer.stop();  // it may be sounding from the old second
+  refreshDiTrack();
 }
-function startTickTrack() {
-  stopTickTrack();
-  if (!tickTrack || !playing || !playBuffer || (playSource && playSource.stretched)) return;
-  const pos = audioTime();
-  if (pos >= tickTrack.buffer.duration) return;
-  const src = audioCtx.createBufferSource();
-  src.buffer = tickTrack.buffer;
-  src.playbackRate.value = playbackRate;
-  const g = audioCtx.createGain();
-  g.gain.value = tickGain;
-  src.connect(g); g.connect(audioCtx.destination);
-  src.start(audioCtx.currentTime, pos);
-  tickTrackSrc = src; tickTrackGain = g;
-  cancelScheduledTicks();  // the plain ticks already scheduled would double it
-}
-function stopTickTrack() {
-  if (!tickTrackSrc) return;
-  try { tickTrackSrc.stop(); } catch { /* already stopped */ }
-  try { tickTrackGain.disconnect(); } catch { /* gone */ }
-  tickTrackSrc = null; tickTrackGain = null;
-}
+(function initDiControls() {
+  const on = document.getElementById('diTrackOn'), vol = document.getElementById('diVolume');
+  if (!on || !vol) return;
+  try {
+    on.checked = localStorage.getItem('rf-di-track') === '1';
+    const v = parseFloat(localStorage.getItem('rf-di-volume'));
+    if (isFinite(v)) { diTrackVol = Math.min(2, Math.max(0, v)); vol.value = String(diTrackVol); }
+  } catch { /* storage blocked */ }
+  on.addEventListener('change', () => { saveLocal('rf-di-track', on.checked ? '1' : '0'); refreshDiTrack(); });
+  vol.addEventListener('input', () => {
+    diTrackVol = parseFloat(vol.value);
+    saveLocal('rf-di-volume', String(diTrackVol));
+    diLayer.setGain();
+  });
+  document.getElementById('diOffset').addEventListener('change', e => setDiOffset(parseFloat(e.target.value)));
+  document.getElementById('diOffsetCursor').addEventListener('click', () => setDiOffset(heardTime()));
+})();
 
 // ---- Fretboard (guitar neck) that lights up each note's (string, fret) as it
 // plays, like Guitar Pro's fretboard view. Static neck is drawn once per
@@ -14797,6 +14969,7 @@ function onSourceEnded() {
   // Natural end only — manual stop()s clear onended first, so this never fires
   // for pause/seek. Park the transport at the end.
   stopTickTrack();
+  stopDiTrack();
   playing = false;
   playSource = null;
   playFade = null;
@@ -14828,6 +15001,7 @@ function stopMusicSource() {
   playSource = null;
   playFade = null;
   stopTickTrack();
+  stopDiTrack();
 }
 
 function audioPlay() {
@@ -14873,6 +15047,7 @@ function audioPlay() {
     playSource.start(0, playStartOffset);
     playing = true;
     if (tickTrackWanted()) refreshTickTrack();  // starts the rendered ticks with it, or renders them
+    if (diTrackWanted()) refreshDiTrack();      // the same for the player's DI
   } else {
     const au = document.getElementById('syncAudio');
     if (au && au.src) { au.playbackRate = playbackRate; au.play(); }
@@ -15255,7 +15430,9 @@ function soundingNotes(a) {
 // Called by showArr with the notes it draws: the tick follows them at once,
 // and a synthesized source of this chart is rendered again when they change.
 function noteSoundChanged(a, notes, ov) {
+  syncDiControls();
   if (wwiseScoreOn()) scheduleTickTrackRefresh();  // anything drawn anew may move a tick
+  if (diTrackWanted()) scheduleDiTrackRefresh();   // ...or a change of tone
   const changed = a !== shownNotesArr || notes !== shownNotes;
   shownNotes = notes; shownNotesArr = a;
   if (changed && audioIsPlaying()) syncResetPointer();
@@ -15341,7 +15518,7 @@ function syncFrame() {
     const at = warp(previewScale(note.time));
     const overdue = at <= vtAudio;
     const inGroup = groupAt != null && Math.abs(note.time - groupAt) <= CHORD_TICK_S;
-    if (tickOn && !tickTrackSrc && (!overdue || inGroup || sounded < MAX_TICKS_PER_FRAME)) {
+    if (tickOn && !tickLayer.src && (!overdue || inGroup || sounded < MAX_TICKS_PER_FRAME)) {
       const snd = tickSound(arrNow, note, warp);
       if (snd) {
         const when = overdue ? null : ctxNow + (at - vtAudio) / playbackRate;

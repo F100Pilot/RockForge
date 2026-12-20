@@ -27,6 +27,31 @@ Levels: Wwise writes 16-bit PCM, so a value past full scale would clip. Each pas
 holds at most ``EFFECTS_PER_PASS`` effects between two Wwise Gain stages — the
 level the previous pass took down given back first, then taken down again so
 the output peaks under full scale — and the next pass starts from there.
+
+A wah that moves with picking strength (the auto wahs: US Wah, UK Wah with Auto
+on, the auto filters). In the game's gear banks a Wwise Meter (plug-in 0x00810003,
+object type 18 like any effect) does not change the sound: it measures the level
+of what reaches it and writes it, in dB, to a game parameter. Its 25-byte block
+is attack s, release s, min dB, max dB, hold s (five float32), a mode byte (the
+description's ``MeterMode``: 0 peak, 1 RMS) and the parameter's id (uint32) — the
+same id an RTPC of the effect that follows it (a Parametric EQ, a Guitar
+Distortion, a Flanger, a Tremolo) names as its source. Such an RTPC's curve takes
+that level in dB on its x axis (the points sit on the meter's min and max, usually
+-36 and -12 dB, a few on 0..-36), unlike a knob's, whose x is 0-100 (or the
+knob's own range): the game reads the curve at the measured level, writes the
+property it names (``param`` is the property's engine id) and the effect plays
+with it. Only the gears whose manifest lists a Meter have one (Bass_Pedal_*
+AutoFilter/BassWah/MBComp, Pedal_AutoFilter/AutoVibe/BobFilter/ModernWah/RingMod/
+TremOle/UKWah/USWah, Rack_StudioWahFilter/SynthFilter); Bass_Pedal_MBComp has two
+meters with one effect between them. A render has no game running, so
+``render_chain`` measures the level itself (``meter_envelope``) and plays the
+effect at ``METER_LEVELS`` values, mixing them by how near the level is to each
+(``level_weights``). Assumptions, not read from Wwise: attack and release are time
+constants of a one-pole follower (0 = at once) on the peak or the RMS level, hold
+keeps a peak that long before the release starts, the level is measured at the
+input of the effect itself (the Meter's own place in the chain is not kept), the
+curves' non-constant segments are read as lines (all of the game's curves are
+read that way, here and in the preview).
 """
 
 from __future__ import annotations
@@ -326,12 +351,77 @@ FOLDERS = {
 }
 
 
+# ── curves (a game parameter's RTPC) ────────────────────────────────────────────
+def eval_curve(points: list[list[float]], x: float) -> float:
+    """The same reading as the preview's ``evalCurve``: constant segments (9)
+    hold their value up to, not at, the next point; the others are linear."""
+    if not points:
+        return 0.0
+    if x <= points[0][0]:
+        return float(points[0][1])
+    for (x0, y0, interp), (x1, y1, _) in zip(points, points[1:], strict=False):
+        if x < x1:
+            if interp == 9 or x1 == x0:
+                return float(y0)
+            return float(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+    return float(points[-1][1])
+
+
+def curve_value(scaling: int, y: float) -> float:
+    return 20 * y if scaling == 2 else 10**y if scaling == 3 else y
+
+
+def coerce_value(prop: Prop, v: float) -> Any:
+    """A curve's value as the property holds it (a flag, a whole number, a float)."""
+    if prop.type == "bool":
+        return v >= 0.5
+    return v if prop.type == "Real32" else round(v)
+
+
+# ── a Wwise Meter and the property it drives ────────────────────────────────────
+METER_LEVELS = 6  # values an effect driven by a Meter is rendered at
+METER_MIN_SPAN_DB = 0.5  # a level moving less than this is one value, rendered once
+
+
+@dataclass(frozen=True)
+class MeterDrive:
+    """One property an effect's RTPC sets from the Meter's level: the curve's
+    points (level in dB, value, segment kind) and its scaling."""
+
+    prop: str
+    scaling: int
+    points: tuple[tuple[float, float, int], ...]
+
+    def value(self, db: float) -> float:
+        return curve_value(self.scaling, eval_curve([list(p) for p in self.points], db))
+
+
+@dataclass(frozen=True)
+class Meter:
+    """The Wwise Meter that moves an effect while the game runs (see the module
+    docstring): how it follows the level, and what that level sets."""
+
+    attack_s: float
+    release_s: float
+    min_db: float
+    max_db: float
+    hold_s: float = 0.0
+    rms: bool = False
+    drives: tuple[MeterDrive, ...] = ()
+    # the Meter hears the level that reaches the effect plus this: what sits between
+    # it and the effect in the gear (a wah's two EQs, one boosting for the Meter,
+    # one taking it back) changes the level by the opposite of its gain
+    offset_db: float = 0.0
+
+
 @dataclass
 class Effect:
-    """One effect of a render: a plug-in and its property values."""
+    """One effect of a render: a plug-in and its property values. ``meter``: the
+    values in ``drives`` follow the level that reaches the effect."""
 
     plugin: Plugin
     values: dict[str, Any] = field(default_factory=dict)
+    meter: Meter | None = None
 
 
 def _gid() -> str:
@@ -571,9 +661,147 @@ def render_pass(
     raise WwiseRenderError("the effects' output stayed past full scale")
 
 
+def meter_envelope(samples: Samples, meter: Meter, rate: int = SAMPLE_RATE) -> list[float]:
+    """The level a Meter would measure, in dB, once per millisecond: the peak (or
+    RMS) of each millisecond through a one-pole follower with the Meter's attack
+    and release (time constants; 0 follows at once) and hold, held within its
+    min and max."""
+    block = max(1, rate // 1000)
+    frames = rate / block
+    up = math.exp(-1 / (meter.attack_s * frames)) if meter.attack_s > 0 else 0.0
+    down = math.exp(-1 / (meter.release_s * frames)) if meter.release_s > 0 else 0.0
+    hold_blocks = round(meter.hold_s * frames)
+    held, level, out = 0, 0.0, []
+    low, high = meter.min_db, max(meter.min_db, meter.max_db)
+    for start in range(0, len(samples), block):
+        seg = samples[start : start + block]
+        x = max(max(seg), -min(seg))
+        if meter.rms:
+            x = math.sqrt(sum(v * v for v in seg) / len(seg))
+        if x >= level:  # a peak that holds (or tops) the level starts the hold again
+            level = x + (level - x) * up
+            held = hold_blocks
+        elif held > 0:
+            held -= 1
+        else:
+            level = x + (level - x) * down
+        db = 20 * math.log10(level) + meter.offset_db if level > 1e-9 else -200.0
+        out.append(min(high, max(low, db)))
+    return out
+
+
+def meter_levels(envelope: Sequence[float], meter: Meter) -> list[float]:
+    """The METER_LEVELS values (dB) an effect is rendered at: evenly between the
+    lowest and the highest level the envelope reaches. One value (the middle)
+    when the level barely moves or nothing the Meter sets changes across it."""
+    if not envelope:
+        return [meter.min_db]
+    low, high = min(envelope), max(envelope)
+    mid = (low + high) / 2
+    if high - low < METER_MIN_SPAN_DB:
+        return [mid]
+    levels = [low + (high - low) * k / (METER_LEVELS - 1) for k in range(METER_LEVELS)]
+    for d in meter.drives:
+        vals = [d.value(x) for x in levels]
+        if max(vals) - min(vals) > 1e-6 * (1 + max(abs(v) for v in vals)):
+            return levels
+    return [mid]
+
+
+def level_weights(envelope: Sequence[float], levels: Sequence[float]) -> list[array.array[float]]:
+    """Per level, how much of its render each millisecond takes: the two levels
+    either side of the envelope share it (triangular), so the weights of one
+    millisecond add up to 1."""
+    count = len(envelope)
+    weights = [array.array("f", [0.0]) * count for _ in levels]
+    if len(levels) == 1:
+        weights[0] = array.array("f", [1.0]) * count
+        return weights
+    span = levels[-1] - levels[0]
+    for b, db in enumerate(envelope):
+        t = min(len(levels) - 1.0, max(0.0, (db - levels[0]) / span * (len(levels) - 1)))
+        i = min(int(t), len(levels) - 2)
+        weights[i][b] = 1.0 - (t - i)
+        weights[i + 1][b] = t - i
+    return weights
+
+
+def _mix(
+    out: array.array[float] | None, got: Samples, weight: Sequence[float], block: int
+) -> array.array[float]:
+    """``out`` plus ``got`` times the weight of each block (the last block's
+    weight carries on past the envelope's end)."""
+    n = len(got)
+    if out is None:
+        out = array.array("f", [0.0]) * n
+    elif len(out) < n:
+        out.extend(array.array("f", [0.0]) * (n - len(out)))
+    for b, wt in enumerate(weight):
+        a = b * block
+        if a >= n:
+            break
+        if wt == 0.0:
+            continue
+        z = min(a + block, n) if b + 1 < len(weight) else n
+        out[a:z] = array.array("f", [o + wt * x for o, x in zip(out[a:z], got[a:z], strict=True)])
+    return out
+
+
+def _render_metered(
+    root: Path,
+    workdir: Path,
+    effect: Effect,
+    samples: Samples,
+    first_pass: int,
+    on_pass: Callable[[], None] | None,
+) -> Sequence[float]:
+    """One effect driven by a Meter: its own passes, one per level, mixed."""
+    meter = effect.meter
+    assert meter is not None
+    envelope = meter_envelope(samples, meter)
+    levels = meter_levels(envelope, meter)
+    weights = level_weights(envelope, levels)
+    props = {p.name: p for p in effect.plugin.props}
+    out: array.array[float] | None = None
+    block = max(1, SAMPLE_RATE // 1000)
+    for k, level in enumerate(levels):
+        if any(weights[k]):
+            values = dict(effect.values)
+            for d in meter.drives:
+                if d.prop in props:
+                    values[d.prop] = coerce_value(props[d.prop], d.value(level))
+            got = render_pass(
+                root, workdir / f"pass{first_pass + k}", [Effect(effect.plugin, values)], samples
+            )
+            out = _mix(out, got, weights[k], block)
+            del got
+        if on_pass:
+            on_pass()
+    for _ in range(METER_LEVELS - len(levels)):
+        if on_pass:
+            on_pass()
+    return out if out is not None else array.array("f", samples_array(samples))
+
+
+def _runs(effects: Sequence[Effect]) -> list[list[Effect]]:
+    """The effects as render_chain takes them: each one driven by a Meter alone,
+    the others in runs of the same kind, in order."""
+    runs: list[list[Effect]] = []
+    for e in effects:
+        if e.meter is not None or not runs or runs[-1][0].meter is not None:
+            runs.append([e])
+        else:
+            runs[-1].append(e)
+    return runs
+
+
 def passes_for(effects: Sequence[Effect]) -> int:
-    """How many Wwise runs ``render_chain`` makes for these effects."""
-    return -(-len(effects) // EFFECTS_PER_PASS)
+    """How many Wwise runs ``render_chain`` makes for these effects: a Meter's
+    effect METER_LEVELS, the others EFFECTS_PER_PASS to a run."""
+    return sum(
+        METER_LEVELS if run[0].meter is not None else -(-len(run) // EFFECTS_PER_PASS)
+        for run in _runs(effects)
+    )
 
 
 def render_chain(
@@ -583,17 +811,22 @@ def render_chain(
     samples: Samples,
     on_pass: Callable[[], None] | None = None,
 ) -> Sequence[float]:
-    """``samples`` through every effect in order, EFFECTS_PER_PASS at a time;
-    ``on_pass`` is called after each run (to report progress)."""
-    for start in range(0, len(effects), EFFECTS_PER_PASS):
-        samples = render_pass(
-            root,
-            workdir / f"pass{start // EFFECTS_PER_PASS}",
-            effects[start : start + EFFECTS_PER_PASS],
-            samples,
-        )
-        if on_pass:
-            on_pass()
+    """``samples`` through every effect in order, EFFECTS_PER_PASS at a time (an
+    effect driven by a Meter alone, rendered at METER_LEVELS levels and mixed by
+    the level); ``on_pass`` is called after each run (to report progress)."""
+    number = 0
+    for run in _runs(effects):
+        if run[0].meter is not None:
+            samples = _render_metered(root, workdir, run[0], samples, number, on_pass)
+            number += METER_LEVELS
+            continue
+        for start in range(0, len(run), EFFECTS_PER_PASS):
+            samples = render_pass(
+                root, workdir / f"pass{number}", run[start : start + EFFECTS_PER_PASS], samples
+            )
+            number += 1
+            if on_pass:
+                on_pass()
     return samples
 
 

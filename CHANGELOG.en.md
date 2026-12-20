@@ -8,6 +8,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **With Wwise: your DI recording plays the whole song, and the auto wahs move:** Áudio ▾ has "My guitar (DI) through the tone" — record your clean guitar playing the song from start to finish (the Tones page keeps it) and RockForge runs it through the game's tone and plays it over the recording, from the instant you set in "Starts at (s)". The auto wahs (US Wah, UK Wah, Auto-Wah and the like) open wider on strong notes, as in the game; the first render of a tone with a wah takes longer (about a minute and a half per 3 minutes of music) and is kept.
+
 - **3D highway: the guitar neck stands upright behind the strings**, see-through and facing the camera as in Rocksmith, with the frets upright and the numbers under the strings. The notes stay in sight all the way to the strings.
 
 - **The `.exe` installs vgmstream too**: it comes with the extra components, and Settings → Software → Extra components has "Install only vgmstream" (a few MB) for anyone who does not want the rest. The Software page says whether it is installed.

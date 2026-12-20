@@ -5,6 +5,7 @@ project's own Gain stages)."""
 
 from __future__ import annotations
 
+import math
 import re
 import struct
 import wave
@@ -425,3 +426,335 @@ def test_a_render_reports_each_of_its_steps(
     )
     assert seen == [(0, 4), (1, 4), (2, 4), (3, 4), (4, 4)]
     assert len(out) == 2
+
+
+# ── an effect a Wwise Meter moves (an auto wah) ─────────────────────────────────
+def _tone(seconds: float, amp: float, hz: float = 2000.0) -> list[float]:
+    n = round(seconds * w.SAMPLE_RATE)
+    return [amp * math.sin(2 * math.pi * hz * i / w.SAMPLE_RATE) for i in range(n)]
+
+
+def _meter(**kw) -> w.Meter:
+    base = {"attack_s": 0.0, "release_s": 0.0, "min_db": -60.0, "max_db": 0.0}
+    return w.Meter(**{**base, **kw})
+
+
+def _db_at(env: list[float], seconds: float) -> float:
+    return env[round(seconds * 1000)]
+
+
+def test_the_meters_level_rises_with_its_attack_and_falls_with_its_release() -> None:
+    burst = _tone(0.2, 0.5) + [0.0] * 24000  # 0.2 s of a note, then 0.5 s of nothing
+    quick = w.meter_envelope(burst, _meter())
+    slow_up = w.meter_envelope(burst, _meter(attack_s=0.05))
+    assert _db_at(quick, 0.1) == pytest.approx(-6.0, abs=0.2)  # the peak, 0.5
+    assert _db_at(slow_up, 0.01) < _db_at(quick, 0.01) - 6  # still on its way up
+    assert _db_at(slow_up, 0.19) > _db_at(slow_up, 0.01)  # and it gets there
+    assert _db_at(slow_up, 0.19) == pytest.approx(_db_at(quick, 0.19), abs=1.0)
+    long_down = w.meter_envelope(burst, _meter(release_s=0.2))
+    assert _db_at(quick, 0.25) < -50  # no release: gone with the note
+    assert _db_at(long_down, 0.25) > -20  # held up, then falling
+    assert _db_at(long_down, 0.6) < _db_at(long_down, 0.25)
+    # hold keeps the peak that long before the release starts
+    held = w.meter_envelope(burst, _meter(release_s=0.05, hold_s=0.1))
+    unheld = w.meter_envelope(burst, _meter(release_s=0.05))
+    assert _db_at(held, 0.28) == pytest.approx(_db_at(held, 0.2), abs=0.5)
+    assert _db_at(unheld, 0.28) < _db_at(held, 0.28) - 6
+
+
+def test_the_meters_level_stays_between_its_min_and_max_and_follows_the_mode() -> None:
+    tone = _tone(0.3, 0.5)
+    env = w.meter_envelope(tone, _meter(min_db=-36.0, max_db=-12.0))
+    assert min(env) >= -36.0 and max(env) == -12.0  # -6 dB clamped to -12
+    peak = w.meter_envelope(tone, _meter())[200]
+    rms = w.meter_envelope(tone, _meter(rms=True))[200]
+    assert peak - rms == pytest.approx(3.0, abs=0.3)  # a sine's RMS is 3 dB under its peak
+    # what sits between the Meter and the effect (a wah's boost and its undoing)
+    shifted = w.meter_envelope(tone, _meter(offset_db=-10.0))[200]
+    assert shifted == pytest.approx(peak - 10, abs=0.01)
+
+
+def test_each_millisecond_is_shared_by_the_two_levels_either_side_of_it() -> None:
+    levels = [-36.0 + 4.8 * k for k in range(6)]
+    env = [-36.0, -30.0, -24.0, -12.0, -40.0, 10.0]
+    weights = w.level_weights(env, levels)
+    for b in range(len(env)):
+        assert sum(wt[b] for wt in weights) == pytest.approx(1.0, abs=1e-6)
+        assert sum(1 for wt in weights if wt[b] > 0) <= 2
+    assert [round(wt[0], 3) for wt in weights] == [1, 0, 0, 0, 0, 0]
+    assert weights[5][3] == pytest.approx(1.0)  # -12 is the last level
+    assert weights[1][1] == pytest.approx(0.75, abs=1e-6)  # -30 is 5/4.8 of the way
+    assert weights[1][1] + weights[2][1] == pytest.approx(1.0, abs=1e-6)
+    assert [wt[0] for wt in w.level_weights([1.0, 2.0], [1.5])] == [1.0]
+
+
+def test_a_level_that_does_not_move_or_moves_nothing_is_one_value() -> None:
+    drive = w.MeterDrive("OutputLevel", 0, ((-36.0, 0.0, 4), (-12.0, -20.0, 4)))
+    flat = w.MeterDrive("OutputLevel", 0, ((-36.0, 3.0, 4), (-12.0, 3.0, 4)))
+    still = w.meter_levels([-20.0] * 50, _meter(drives=(drive,)))
+    assert still == [-20.0]
+    assert w.meter_levels([-20.2, -20.0], _meter(drives=(drive,))) == [pytest.approx(-20.1)]
+    wide = w.meter_levels([-30.0, -12.0], _meter(drives=(drive,)))
+    assert len(wide) == w.METER_LEVELS == 6
+    assert wide[0] == -30.0 and wide[-1] == -12.0
+    assert wide[1] - wide[0] == pytest.approx(wide[2] - wide[1])
+    assert w.meter_levels([-30.0, -12.0], _meter(drives=(flat,))) == [-21.0]
+
+
+def _level_wwise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """A fake Wwise whose effect is the plug-in's OutputLevel, in dB (and the
+    project's Gain stages): records the OutputLevel of each run."""
+    root = tmp_path / "wwise"
+    (root / w.PLUGINS_RELATIVE).mkdir(parents=True)
+    (root / w.PLUGINS_RELATIVE / "AkGain.xml").write_text(GAIN_XML, encoding="utf-8")
+    (root / w.PLUGINS_RELATIVE / "Test.xml").write_text(XML, encoding="utf-8")
+    w.load_plugins.cache_clear()
+    seen: list[float] = []
+
+    def run(_root: Path, wproj: Path) -> str:
+        amh = (wproj.parent / "Actor-Mixer Hierarchy" / "Default Work Unit.wwu").read_text(
+            encoding="utf-8"
+        )
+        gains = [
+            float(g) for g in re.findall(r'Name="FullBandGain" Type="Real32" Value="([^"]+)"', amh)
+        ]
+        levels = [
+            float(g) for g in re.findall(r'Name="OutputLevel" Type="Real32" Value="([^"]+)"', amh)
+        ]
+        level = sum(levels)
+        seen.append(level)
+        with wave.open(str(wproj.parent / "Originals" / "SFX" / "Input.wav")) as f:
+            x = [
+                v / 32767
+                for v in struct.unpack(f"<{f.getnframes()}h", f.readframes(f.getnframes()))
+            ]
+        total = 10 ** ((gains[0] + level + gains[1]) / 20)
+        out = wproj.parent / ".cache" / "Windows" / "SFX"
+        out.mkdir(parents=True)
+        (out / "Input_1234.wem").write_bytes(_pcm_wem([v * total for v in x]))
+        return "ok"
+
+    monkeypatch.setattr(w, "_run_cli", run)
+    return root, seen
+
+
+def _wah(plugin: w.Plugin, **kw) -> w.Effect:
+    drive = w.MeterDrive("OutputLevel", 0, ((-36.0, 0.0, 4), (-12.0, -20.0, 4)))
+    meter = _meter(min_db=-36.0, max_db=-12.0, drives=(drive,), **kw)
+    return w.Effect(plugin, {"WetDryMix": 100.0}, meter)
+
+
+def _soft_then_loud() -> list[float]:
+    # 0.01 (-40 dB, under the Meter's min) for 0.1 s, then 0.2 (-14 dB), then a gap
+    return _tone(0.1, 0.01) + _tone(0.1, 0.2) + [0.0] * 4800
+
+
+def test_an_effect_a_meter_moves_is_played_at_six_levels_and_mixed_by_the_notes_strength(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, seen = _level_wwise(tmp_path, monkeypatch)
+    p = w.load_plugins(root)[0x007D0003]
+    dry = _soft_then_loud()
+    calls: list[int] = []
+    got = w.render_chain(
+        root, tmp_path / "chain", [_wah(p, release_s=0.02)], dry, lambda: calls.append(1)
+    )
+    assert len(calls) == w.METER_LEVELS == 6 == w.passes_for([_wah(p)])
+    assert len(seen) == 6  # six renders, each at its own value of the property
+    assert seen == sorted(seen, reverse=True) and len(set(seen)) == 6
+    assert seen[0] == pytest.approx(0.0) and seen[-1] == pytest.approx(-18.33, abs=0.1)
+    assert len(got) == len(dry)
+    # the soft notes play at the value of the Meter's minimum, the loud ones at the top
+    soft = [g / d for g, d in zip(got[2000:3000], dry[2000:3000], strict=True) if abs(d) > 0.005]
+    loud = [g / d for g, d in zip(got[7000:8000], dry[7000:8000], strict=True) if abs(d) > 0.1]
+    assert sum(soft) / len(soft) == pytest.approx(1.0, abs=0.02)
+    assert sum(loud) / len(loud) == pytest.approx(10 ** (seen[-1] / 20), abs=0.01)
+    # in between (the release): never outside what the two ends played at
+    for g, d in zip(got[9600:14000], dry[9600:14000], strict=True):
+        if abs(d) > 0.05:
+            assert 10 ** (seen[-1] / 20) - 0.01 <= g / d <= 1.01
+
+
+def test_a_fading_note_plays_the_mix_of_the_two_levels_its_strength_lies_between(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, seen = _level_wwise(tmp_path, monkeypatch)
+    p = w.load_plugins(root)[0x007D0003]
+    n = 24000
+    dry = [  # a note fading from -14 dB to -40 dB over half a second
+        10 ** ((-14 - 26 * i / n) / 20) * math.sin(2 * math.pi * 2000 * i / w.SAMPLE_RATE)
+        for i in range(n)
+    ]
+    wah = _wah(p)
+    got = w.render_chain(root, tmp_path / "chain", [wah], dry)
+    assert wah.meter is not None
+    env = w.meter_envelope(dry, wah.meter)
+    levels = w.meter_levels(env, wah.meter)
+    weights = w.level_weights(env, levels)
+    gains = [10 ** (wah.meter.drives[0].value(x) / 20) for x in levels]
+    checked = 0
+    for i in range(0, n, 97):
+        if abs(dry[i]) < 0.05:
+            continue
+        b = i // 48
+        want = sum(wt[b] * g for wt, g in zip(weights, gains, strict=True))
+        assert got[i] / dry[i] == pytest.approx(want, abs=0.01)
+        checked += 1
+    assert checked > 20
+    assert len(seen) == 6  # the fade passes by every level
+
+
+def test_the_chain_counts_a_metered_effect_as_six_passes_and_the_others_by_twos(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, seen = _level_wwise(tmp_path, monkeypatch)
+    p = w.load_plugins(root)[0x007D0003]
+    plain = w.Effect(p, {"OutputLevel": -3.0})
+    chain = [plain, plain, plain, _wah(p), plain, plain]
+    assert w.passes_for(chain) == 2 + 6 + 1
+    assert w.passes_for([plain] * 3) == 2 and w.passes_for([_wah(p)] * 2) == 12
+    calls: list[int] = []
+    w.render_chain(root, tmp_path / "c", chain, _soft_then_loud(), lambda: calls.append(1))
+    assert len(calls) == w.passes_for(chain) == 9
+    # a level the notes never came near is not rendered: the wah plays at the two the
+    # notes reached (soft and loud), the plain effects in their three runs
+    assert len(seen) == 3 + 2
+
+
+def test_a_metered_effect_whose_level_never_moves_is_rendered_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, seen = _level_wwise(tmp_path, monkeypatch)
+    p = w.load_plugins(root)[0x007D0003]
+    calls: list[int] = []
+    got = w.render_chain(root, tmp_path / "c", [_wah(p)], _tone(0.2, 0.1), lambda: calls.append(1))
+    assert len(seen) == 1 and len(calls) == w.METER_LEVELS  # the count the page expects
+    assert len(got) == 9600
+
+
+def _meter_bank(speed_rtpc: int, target_rtpc: int) -> bytes:
+    p = _plugin()
+    meter_blob = struct.pack("<fffffBI", 0.03, 0.1, -36.0, -12.0, 0.0, 1, target_rtpc)
+    return _bank(
+        [
+            _fx(
+                gb.fnv1("Wah_0"),
+                tr.METER,
+                meter_blob,
+                [(speed_rtpc, 1, 0, [(0.0, 1.0, 4), (100.0, 0.1, 4)])],
+            ),
+            _fx(
+                gb.fnv1("Wah_1"),
+                p.game_id,
+                struct.pack("<fBiff", 3.0, 1, 0, 0.0, 58.0),
+                [
+                    (target_rtpc, 0, 0, [(-36.0, 1.0, 4), (-12.0, 51.0, 4)]),
+                    (target_rtpc, 16, 0, [(-36.0, 0.0, 4), (-12.0, -12.0, 4)]),
+                ],
+            ),
+        ]
+    )
+
+
+def test_a_wah_follows_the_meter_the_game_wires_to_it() -> None:
+    p = _plugin()
+    manifest = {
+        "Key": "Wah",
+        "Effects": [{"Name": "Wah_0"}, {"Name": "Wah_1"}],
+        "Knobs": [{"RTPC": "Wah_Speed", "Name": "Speed", "DefaultValue": 50}],
+    }
+    bank = _meter_bank(gb.fnv1("Wah_Speed"), 0xABCD)
+    effects, skipped = tr.gear_effects(manifest, bank, {}, {p.game_id: p}, _XmlOrder())
+    (e,) = effects
+    assert not any("Meter" in s for s in skipped)  # the Meter is no longer left out
+    m = e.meter
+    assert m is not None
+    assert (m.min_db, m.max_db, m.hold_s, m.rms) == (-36.0, -12.0, 0.0, True)
+    assert m.attack_s == pytest.approx(0.03)
+    assert m.release_s == pytest.approx(0.55)  # its own Speed knob, at 50: 1.0 → 0.1
+    assert [(d.prop, d.value(-24.0)) for d in m.drives] == [
+        ("DelayTime", pytest.approx(26.0)),
+        ("OutputLevel", pytest.approx(-6.0)),
+    ]
+    assert e.values["DelayTime"] == pytest.approx(26.0)  # until it is played level by level
+    # the knob of another position, and the gear's other effects' gain around the Meter
+    lively, _ = tr.gear_effects(
+        manifest, bank, {"Wah_Speed": 100}, {p.game_id: p}, _XmlOrder()
+    )
+    assert lively[0].meter is not None and lively[0].meter.release_s == pytest.approx(0.1)
+
+
+def test_a_meter_that_writes_no_parameter_any_effect_reads_stays_in_skipped() -> None:
+    p = _plugin()
+    manifest = {"Key": "Wah", "Effects": [{"Name": "Wah_0"}, {"Name": "Wah_1"}], "Knobs": []}
+    bank = _meter_bank(1, 0xABCD)
+    # the effect's RTPCs read another parameter than the one the Meter writes
+    meter_blob = struct.pack("<fffffBI", 0.0, 0.1, -36.0, -12.0, 0.0, 1, 0x1234)
+    other = _bank(
+        [
+            _fx(gb.fnv1("Wah_0"), tr.METER, meter_blob, []),
+            _fx(gb.fnv1("Wah_1"), p.game_id, struct.pack("<fBiff", 3.0, 1, 0, 0.0, 58.0),
+                [(0xABCD, 0, 0, [(-36.0, 1.0, 4), (-12.0, 51.0, 4)])]),
+        ]
+    )
+    for b in (other, bank):
+        effects, skipped = tr.gear_effects(manifest, b, {}, {p.game_id: p}, _XmlOrder())
+        assert len(effects) == 1
+    effects, skipped = tr.gear_effects(manifest, other, {}, {p.game_id: p}, _XmlOrder())
+    assert effects[0].meter is None
+    assert skipped == ["Wah: Wwise Meter (moves a wah while the game runs)"]
+
+
+def test_the_gain_between_the_meter_and_the_effect_changes_what_the_meter_hears() -> None:
+    """A wah's Sens knob: an EQ boosts the signal for the Meter and a second one
+    right after it takes the boost back."""
+    eq = w.Plugin("Wwise Parametric EQ", 0, 31, (w.Prop("OutputLevel", "Real32", 15, -96.0, 24.0),))
+    flanger = _plugin()
+    bank = _bank(
+        [
+            _fx(gb.fnv1("W_0"), eq.game_id, struct.pack("<f", 6.0), []),
+            _fx(gb.fnv1("W_1"), tr.METER, struct.pack("<fffffBI", 0, 0.1, -36, -12, 0, 1, 77), []),
+            _fx(gb.fnv1("W_2"), eq.game_id, struct.pack("<f", -6.0), []),
+            _fx(gb.fnv1("W_3"), flanger.game_id, struct.pack("<fBiff", 3.0, 1, 0, 0.0, 58.0),
+                [(77, 0, 0, [(-36.0, 1.0, 4), (-12.0, 51.0, 4)])]),
+        ]
+    )
+    manifest = {"Key": "W", "Effects": [{"Name": f"W_{i}"} for i in range(4)], "Knobs": []}
+    plugins = {eq.game_id: eq, flanger.game_id: flanger}
+    effects, _ = tr.gear_effects(manifest, bank, {}, plugins, _XmlOrder())
+    assert len(effects) == 3
+    meter = effects[2].meter
+    assert meter is not None and meter.offset_db == pytest.approx(6.0)  # +6 dB at the Meter
+
+
+def test_what_the_gear_switched_off_or_barely_moves_is_not_played_level_by_level() -> None:
+    """A wah's Auto knob turns its auto EQ band off: its frequency, Q and the
+    like are not heard; an output level that moves under 3 dB is not worth six
+    renders."""
+
+    def drive(name: str, low: float, high: float) -> w.MeterDrive:
+        return w.MeterDrive(name, 0, ((-36.0, low, 4), (-12.0, high, 4)))
+
+    drives = [
+        drive("PreEQBand1Frequency", 300, 3000),  # band 1 is off
+        drive("PreEQBand2Frequency", 300, 3000),
+        drive("OutputLevel", 14.6, 16.9),  # 2.3 dB
+    ]
+    values = {"PreEQBand1Enable": False, "PreEQBand2Enable": True}
+    kept = tr._moving_drives(drives, values, _meter(min_db=-36.0, max_db=-12.0))
+    assert [d.prop for d in kept] == ["PreEQBand2Frequency"]
+    loud = [*drives[:1], drive("OutputLevel", 14.6, 24.9)]
+    kept = tr._moving_drives(loud, {"PreEQBand1Enable": True}, _meter(min_db=-36, max_db=-12))
+    assert [d.prop for d in kept] == ["PreEQBand1Frequency", "OutputLevel"]
+
+
+def test_a_render_made_before_the_meter_was_played_is_made_again() -> None:
+    import hashlib
+    import json
+
+    tone = {"amp": {"key": "Amp_A", "knobs": {}}, "cabinet": {"key": "Cab_A"}}
+    gear = {k: tone.get(k) for k in ("amp", "cabinet", "pre", "post", "racks")}
+    old = hashlib.sha1(json.dumps(gear, sort_keys=True).encode())
+    old.update(b"guitar")
+    old.update(b"v1")
+    assert tr.tone_key(tone, "guitar") != old.hexdigest()
