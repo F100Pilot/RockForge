@@ -6577,6 +6577,67 @@ game plays its Wwise plugins (Guitar Distortion, McDSP FutzBox, iZotope Trash), 
 not ours to read; only their numbers are, and the sound they make from them is rebuilt here; a
 side-by-side recording of the game with a real guitar is the reference still missing.
 
+**"Ouvir no Wwise do jogo" — the game's own effects, through the player's own Wwise 2013**
+("Avança com o protótipo", 2026-12-20, after "como é que simulas exatamente o som que o
+rocksmith consegue reproduzir?"). Rocksmith 2014 runs on Wwise 2013, whose authoring tool
+renders a sound through any plug-in with the `RenderEffect` flag; the player who installed
+Wwise 2013.2.10 (the version the RS Toolkit needs) has every plug-in the game's banks name,
+iZotope Trash and McDSP FutzBox included — they **render without a licence** (only putting
+them in a bank asks for one). So `infrastructure/packaging/gear/wwise2013.py` drives that
+install: `find_wwise2013` (`ROCKFORGE_WWISE2013_ROOT`, else Program Files `Audiokinetic/*2013*`
+with `WwiseCLI.exe`); `load_plugins` reads the plug-in descriptions (`plugins/*.xml`) **from
+the install at run time — never shipped**: name, company, id (the game's id is
+`(id << 16) | (company << 4) | 3`), every property's type, range, enum and
+`AudioEnginePropertyID`, which IS the parameter id the game's knob curves name (checked on GD
+band 2 = 10..14, drive 61, output 64, Flanger rate 9 / depth 10 / mix 1). **The byte layout of
+a bank block**: Audiokinetic's own plug-ins write it in their own order, so `learn_layout`
+builds two banks (render off — with it on the effect is baked into the media and no FX object
+is written) with distinct values (`sentinel`: a prime stride, so no two properties of one
+range share a value) and `solve_layout` places each property where its value sits in BOTH
+(floats first by value, then the rest widest first, then every value re-checked; None rather
+than a guess); kept in `layouts-<sha1 of the XMLs>.json`. Third-party plug-ins cannot be put
+in a bank, so theirs is the description's order — checked on the game's blocks (Trash
+Multiband 104 B, FutzBox 172, Trash Delay 18, Trash Filters 12: no value out of range), and
+the same check FAILS the Flanger in that order, so it tells a wrong order apart. The Matrix
+Reverb's block carries only `NumberOfDelays` delay times (`counted_layout`: 45 B = 4, 61 B =
+8). The **Wwise Meter** (`0x810003`, a level meter that moves a wah's RTPC while the game runs;
+what `gear_banks` calls "envelope") cannot work offline and is left out; so is the
+convolution (the cabinet is done apart). Names corrected on the way, not yet in `gear_banks`'s
+kinds: `0x760003` is the RoomVerb, `0x730003` the Matrix Reverb. `write_project` writes **our
+own** minimal schema-62 project (the bisection against a template found what the 2013 CLI
+needs: `EnvironmentalSettings` with 4 `ObsOccCurve`, `MotionDeviceList`, the 17 physical
+folders and their work units; it has no `-CreateNewProject`): one Sound "Input" with up to 4
+effects, PCM conversion, one bank; `-GenerateSoundBanks` writes the converted media as a plain
+16-bit WAVE `.wem` (`read_pcm_wem`). 16 bits cannot hold an amp's output, so `render_pass`
+writes the input under full scale and gives the level back with a Wwise Gain inside, takes it
+down with another at the end, retries 18 dB lower while the output clips (≤ 4 tries) and
+returns floats with the gains undone; `render_chain` runs 2 effects per pass (~1 s a pass).
+`tone_render.py` builds a tone's chain: each gear's manifest and bank from `gears.psarc` (the
+**Windows** effects, so the PC chain), each block decoded, and every knob of the tone (else
+the manifest's default) applied along the game's curve to the property its engine id names
+(`eval_curve`, as the preview's `evalCurve`; scaling 2 = ×20 dB, 3 = 10^y), in the game's
+order: pre pedals, amp, post pedals → the cabinet's IR by ffmpeg `afir` (unit energy × the
+mic's level, as the preview) → racks; the notes in at `GUITAR_LEVEL_DB` (−12) like the
+preview's chain. `GET /tone-render` (available?), `POST /tone-render` (form `tone` JSON, `dry`
+a 16-bit WAV ≤ 8 MB, `phrase` guitar|bass) → a float WAV + `X-Render-Skipped`; one render at
+a time (Wwise's folders are shared), kept in `work_dir/tone_render/` by tone and PHRASE (the
+pluck is noise, so the same phrase is never the same bytes). UI: `listenButtonHtml` adds
+"Ouvir no Wwise do jogo" (`.tn-listen-wwise`, hidden unless available): `dryTonePhrase`
+renders the "Ouvir" phrase with no tone (OfflineAudioContext, the Karplus voice), posts it,
+and plays the answer at the preview's loudness (−21 dB RMS + `volumeStepDb`), saying what was
+left out. Measured: the Lead (Plexi + Germanium + Mod Delay + Studio EQ + Studio Chamber) 8
+effects before the cabinet, 2 after, nothing skipped, 7.6 s to render, crest 15.7 dB; the
+first enum parse missed every `<Value DisplayName=…>` and the test caught it. Guarded by
+`test_wwise2013.py` (description parse, layout learned from synthetic banks and refused when a
+value is not where it should be, distinct probe values, the Matrix Reverb's count, the
+project's XML, the pass gains on a fake CLI, the curve reading, a gear's knobs on its bank's
+values, the render key — 8 mutations caught) and
+`test_a_tone_is_rendered_by_the_players_wwise_and_kept`; with the real Wwise 2013 and game
+here, from the button in the browser. **Honest limits**: the notes are still synthesized (a
+real DI guitar would be the next step); wahs stay where their knobs put them; Wwise 2013.2.10
+writes bank v88 and the game's are v91, so the DSP may differ a little; the score's playback
+stays on our own chain. **Never compared with the game by ear from here.**
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under
