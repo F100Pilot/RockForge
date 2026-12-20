@@ -68,6 +68,16 @@ NOTE_MASK_MUTE = 0x00020000
 NOTE_MASK_IGNORE = 0x00040000
 
 
+# A fretting finger is given (left_hand 0-4): every official note that carries
+# one carries this bit too (928 of 928 in 4 733 charts).
+NOTE_MASK_LEFTHAND = 0x00080000
+
+
+# The right hand frets the note: the game's charts set it on a tap (1 020 of
+# 1 162 taps; the rest are linked continuations of one).
+NOTE_MASK_RIGHTHAND = 0x00100000
+
+
 NOTE_MASK_HIGHDENSITY = 0x00200000
 
 
@@ -110,7 +120,7 @@ TECHNIQUE_TO_MASK: dict[Technique, int] = {
     Technique.HARMONIC: NOTE_MASK_HARMONIC,
     Technique.PALM_MUTE: NOTE_MASK_PALMMUTE,
     Technique.VIBRATO: NOTE_MASK_VIBRATO,
-    Technique.TAP: NOTE_MASK_TAP,
+    Technique.TAP: NOTE_MASK_TAP | NOTE_MASK_RIGHTHAND,
     Technique.SLAP: NOTE_MASK_SLAP,
     Technique.POP: NOTE_MASK_PLUCK,
     Technique.ACCENT: NOTE_MASK_ACCENT,
@@ -120,7 +130,9 @@ TECHNIQUE_TO_MASK: dict[Technique, int] = {
     Technique.FRET_MUTE: NOTE_MASK_MUTE,
     Technique.PINCH_HARMONIC: NOTE_MASK_PINCHHARMONIC,
     Technique.TREMOLO: NOTE_MASK_TREMOLO,
+    Technique.IGNORE: NOTE_MASK_IGNORE,
 }
+
 
 
 # Back-compat alias for existing test imports.
@@ -504,6 +516,34 @@ def note_numbers(notes: Sequence[SngNote], chord_frets: Sequence[Sequence[int]])
                 shown[f] = note.time
         flags.append(1 if new else 0)
     return flags
+
+
+def chord_panel_masks(notes: Sequence[SngNote],
+                      chord_frets: Sequence[Sequence[int]]) -> list[int]:
+    """Each note's mask with ChordPanel (``NOTE_MASK_STRUM``: the chord drawn
+    whole, its notes inside the frame) as the game's own charts set it: on
+    every chord except one that repeats what the hand already holds — the note
+    before it, in the same hand shape, is that same chord or one of its notes;
+    such a repeat is an empty frame. 381 094 of 382 235 official chords agree
+    (616 charts). It is also how the game draws a fast chug of one chord: the
+    native Rocksmith 2014 charts never use HIGHDENSITY for it (9 of 376 875
+    chords; only the songs ported from Rocksmith 1 do)."""
+    out: list[int] = []
+    prev: SngNote | None = None
+    for note in notes:
+        mask = note.mask
+        if mask & NOTE_MASK_CHORD:
+            shape = note.fingerprint_id[0]
+            repeat = False
+            if prev is not None and shape != -1 and prev.fingerprint_id[0] == shape:
+                if prev.mask & NOTE_MASK_CHORD:
+                    repeat = prev.chord_id == note.chord_id
+                elif 0 <= prev.string < 6 and 0 <= note.chord_id < len(chord_frets):
+                    repeat = chord_frets[note.chord_id][prev.string] == prev.fret
+            mask = mask & ~NOTE_MASK_STRUM if repeat else mask | NOTE_MASK_STRUM
+        out.append(mask)
+        prev = note
+    return out
 
 
 def _f32(x: float) -> float:

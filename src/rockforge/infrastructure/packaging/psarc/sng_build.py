@@ -13,10 +13,10 @@ from rockforge.domain.arrangement import Arrangement, Section, number_sections
 from rockforge.domain.chords import arpeggio_spans, chord_display, group_chords, hand_shape_spans
 from rockforge.domain.hand import HandPosition, auto_windows, fixed_windows, position_pin
 from rockforge.domain.music import (
-    HIGH_DENSITY_MAX_GAP_S,
     TabNote,
     Technique,
     is_plain_rise,
+    vibrato_depth,
 )
 from rockforge.infrastructure.packaging.psarc.sng_model import (
     _DD_LEVEL_CAP,
@@ -35,7 +35,8 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     NOTE_MASK_CHORDNOTES,
     NOTE_MASK_DOUBLESTOP,
     NOTE_MASK_FRETHANDMUTE,
-    NOTE_MASK_HIGHDENSITY,
+    NOTE_MASK_IGNORE,
+    NOTE_MASK_LEFTHAND,
     NOTE_MASK_OPEN,
     NOTE_MASK_PALMMUTE,
     NOTE_MASK_PARENT,
@@ -63,6 +64,7 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     SngTone,
     SngVocal,
     anchor_last_note_time,
+    chord_panel_masks,
     hand_shape_last_note_time,
     note_numbers,
 )
@@ -594,28 +596,6 @@ def _link_pairs(
     return pairs
 
 
-def _level_high_density(notes: list[SngNote]) -> list[SngNote]:
-    """HIGH DENSITY, from THIS level's own chords: a repeated identical chord
-    within ``HIGH_DENSITY_MAX_GAP_S`` of the one before renders condensed — the
-    full boxes of a fast chug stack into a corrupt highway sprite — and the
-    first of a run keeps its box so its shape is shown (``high_density_flags``,
-    the XML's rule). Worked out once on the full chart, a thinned level whose
-    run-opening chord was dropped showed only condensed markers, never the
-    chord (BUG-0380). Same template = same frets on the same strings."""
-    out = list(notes)
-    prev: SngNote | None = None
-    for i, n in enumerate(out):
-        if not n.mask & NOTE_MASK_CHORD:
-            continue
-        hd = (prev is not None and n.chord_id == prev.chord_id
-              and n.time - prev.time <= HIGH_DENSITY_MAX_GAP_S)
-        mask = (n.mask | NOTE_MASK_HIGHDENSITY) if hd else (n.mask & ~NOTE_MASK_HIGHDENSITY)
-        if mask != n.mask:
-            out[i] = replace(n, mask=mask)
-        prev = n
-    return out
-
-
 def _build_level(
     difficulty: int,
     notes: list[SngNote],
@@ -639,7 +619,7 @@ def _build_level(
     draws the chord's fingers from. Their first/last note times follow DLC
     Builder's ``convertHandshape`` (XmlToSng.fs).
     """
-    linked = _level_high_density(list(notes))
+    linked = list(notes)
     # `linked` is time-sorted (guaranteed by the sng_notes.sort() upstream in
     # from_arrangement), so each phrase iteration's note range is a contiguous
     # slice locatable by binary search — O(phrases * log notes) — instead of
@@ -650,6 +630,9 @@ def _build_level(
     # notes_in_iter is just len(idxs).
     times = [n.time for n in linked]
     notes_in_iter: list[int] = []
+    # NotesInIteration1 leaves the ignored (ghost) notes out, the second count
+    # holds them all (XmlToSng's AccuData: NotesInPhraseIterationsExclIgnored).
+    scored_in_iter: list[int] = []
     for pi in phrase_iterations:
         lo = bisect.bisect_left(times, pi.start_time)
         hi = bisect.bisect_left(times, pi.end_time)
@@ -661,6 +644,7 @@ def _build_level(
                 next_iter_note=idxs[j + 1] if j < len(idxs) - 1 else -1,
             )
         notes_in_iter.append(len(idxs))
+        scored_in_iter.append(sum(1 for gi in idxs if not linked[gi].mask & NOTE_MASK_IGNORE))
     avg_per_iter = []
     for p_idx in range(phrase_count):
         counts = [
@@ -708,6 +692,13 @@ def _build_level(
     fingerprints = _build_fingerprints(linked)
     arpeggio_prints = _build_arpeggio_prints(linked, arpeggios)
 
+    # A chord repeating what the hand holds is an empty frame, as in the game's
+    # own charts; it needs the hand shapes above. (This replaced HIGH DENSITY,
+    # which the native Rocksmith 2014 charts never use.)
+    panels = chord_panel_masks(linked, [t.frets for t in chord_templates])
+    linked = [n if n.mask == m else replace(n, mask=m)
+              for n, m in zip(linked, panels, strict=True)]
+
     # Linked notes: the note a linked note runs into is its Child and points
     # back at it by its index in THIS level (XmlToSngNote's ParentPrevNote).
     for parent, child in _link_pairs(linked, chord_notes_list, link_children):
@@ -727,7 +718,7 @@ def _build_level(
         notes=linked,
         phrase_count=phrase_count,
         avg_notes_per_iteration=avg_per_iter,
-        notes_in_iteration1=notes_in_iter,
+        notes_in_iteration1=scored_in_iter,
         notes_in_iteration2=notes_in_iter,
     )
 
@@ -1105,7 +1096,7 @@ def _build_chord_data(
             if n.slide_unpitch_to is not None:
                 cn.slide_unpitch_to[n.string] = n.slide_unpitch_to
             if Technique.VIBRATO in n.techniques:
-                cn.vibrato[n.string] = 80
+                cn.vibrato[n.string] = vibrato_depth(n.techniques)
         if not any(cn.note_mask):
             continue
         cn_key = _cn_key(cn)
@@ -1155,6 +1146,8 @@ def _build_sng_notes(
     for g in single_groups:
         sn = g[0]
         mask = _note_mask(sn, is_chord=False)
+        if sn.left_hand >= 0:  # a fretting finger given: the game's charts mark it
+            mask |= NOTE_MASK_LEFTHAND
         a_fret, a_width = _find_anchor(sn.time)
         pi_id = _find_phrase_iteration(phrase_iterations, sn.time, pi_starts)
         sng_notes.append(SngNote(
@@ -1177,11 +1170,11 @@ def _build_sng_notes(
             slap=1 if Technique.SLAP in sn.techniques else -1,
             pluck=1 if Technique.POP in sn.techniques else -1,
             tap=1 if Technique.TAP in sn.techniques else -1,
-            vibrato=80 if Technique.VIBRATO in sn.techniques else 0,
+            vibrato=vibrato_depth(sn.techniques),
             bend_data=_bend_points(sn),
         ))
 
-    # Chord notes (HIGH DENSITY is set per level, in _build_level)
+    # Chord notes (ChordPanel is settled per level, in _build_level)
     for gi, g in enumerate(chord_groups):
         key = _chord_template_key(g)
         chord_id = template_ids[key]
@@ -1199,7 +1192,8 @@ def _build_sng_notes(
         # chord in game (a 10 + X shape played as two X).
         for tech, bit in ((Technique.FRET_MUTE, NOTE_MASK_FRETHANDMUTE),
                           (Technique.PALM_MUTE, NOTE_MASK_PALMMUTE),
-                          (Technique.ACCENT, NOTE_MASK_ACCENT)):
+                          (Technique.ACCENT, NOTE_MASK_ACCENT),
+                          (Technique.IGNORE, NOTE_MASK_IGNORE)):
             if all(tech in n.techniques for n in g):
                 mask |= bit
         if any(n.sustain > 0 for n in g):

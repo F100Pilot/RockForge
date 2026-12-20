@@ -8,6 +8,9 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **Ghost notes are not scored:** a Guitar Pro ghost note (the "(5)") is now a note the game shows but does not score, as in the game's own songs. Until now it was played and counted like any other.
+- **Repeated chords as in the game's songs:** in a fast run of one chord, the first is shown whole and the repeats as an empty frame, which is how the game draws them. Before, PSARCs built from Guitar Pro marked the repeats "high density", which Rocksmith 2014's own songs do not use (only those ported from Rocksmith 1).
+- **Taps, fingers and vibrato:** a tap carries the right-hand mark and a note with a given finger the left-hand mark, as in the game's songs. Guitar Pro's wide vibrato is wider than a plain one, and the XML no longer writes a vibrato of depth 1 (which DLC Builder turned into an almost flat vibrato).
 - **Hand-shape and anchor ends as in the game's own songs:** a hand shape's end now takes every note of its last instant together (an open string beside a bent note no longer cuts it short), and a note ringing past the shape ends it at the shape's end, as the game's own files do, instead of -1. An anchor ending on an unpitched slide ends at that slide's attack. Measured on 4,733 official charts: 99.2% of hand shapes and 97.9% of anchors with notes equal the game's (were 96.3% and 97.5%). Applies to PSARCs built from Guitar Pro and from XML.
 
 ## [0.12.0 beta 17] — 2026-12-19

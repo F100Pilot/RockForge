@@ -528,3 +528,26 @@ def test_a_sung_grace_note_on_a_bar_line_starts_in_the_bar_before(tmp_path: Path
     assert grace_note.time < bar_two and grace_note.end == pytest.approx(bar_two)
     charted = [n for n in parsed.notes if n.fret == 3]
     assert charted and charted[0].time == pytest.approx(grace_note.time)
+
+
+def test_a_ghost_note_and_a_wide_vibrato_are_read_from_gp5(tmp_path: Path) -> None:
+    """A ghost note "(5)" is a note the game shows but does not score (IGNORE);
+    GP3-5 keep a WIDE vibrato on the beat (0x02), a plain one on the note."""
+    from rockforge.domain.music import Technique
+
+    song = gp.Song()
+    song.title, song.artist, song.tempo = "Ghost", "B", 120
+    v = song.tracks[0].measures[0].voices[0]
+    _add_beat(v, 4, [(6, 5)], ghostNote=True)
+    _add_beat(v, 4, [(6, 7)], vibrato=True)
+    wide = _add_beat(v, 4, [(6, 9)])
+    wide.effect.vibrato = True
+    _add_beat(v, 4, [(6, 10)])
+    path = tmp_path / "ghost.gp5"
+    gp.write(song, str(path))
+
+    techs = [n.techniques for n in sorted(parse_gp_track(path, 0).notes, key=lambda n: n.time)]
+    assert Technique.IGNORE in techs[0] and Technique.IGNORE not in techs[1]
+    assert Technique.VIBRATO in techs[1] and Technique.WIDE_VIBRATO not in techs[1]
+    assert {Technique.VIBRATO, Technique.WIDE_VIBRATO} <= techs[2]
+    assert not techs[3] & {Technique.IGNORE, Technique.VIBRATO, Technique.WIDE_VIBRATO}

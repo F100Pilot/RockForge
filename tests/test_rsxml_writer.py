@@ -255,9 +255,9 @@ def test_chord_element_mirrors_palm_mute_of_its_notes(tmp_path: Path) -> None:
     assert all(cn.get("palmMute") is None for cn in plain_chord.findall("chordNote"))
 
 
-def test_repeated_chords_get_high_density(tmp_path: Path) -> None:
-    # A fast repeated chord run condenses via highDensity="1" (first hit keeps a
-    # full box); emitting them all as full boxes stacks into a corrupt sprite.
+def test_repeated_chords_are_never_high_density(tmp_path: Path) -> None:
+    """The game's own Rocksmith 2014 charts never set highDensity (9 of 376 875
+    chords); a repeat is an empty frame, which the SNG compilers derive."""
     arr = make_arrangement()
     arr.notes = [
         TabNote(string=s, fret=3, time=t, sustain=0.1)
@@ -267,9 +267,32 @@ def test_repeated_chords_get_high_density(tmp_path: Path) -> None:
     out = write_arrangement_xml(arr, tmp_path / "hd.xml")
     chords = ET.parse(out).getroot().findall("levels/level/chords/chord")
     assert len(chords) == 4
-    # The first is low density (attribute omitted, default 0); the repeats set 1.
-    assert chords[0].get("highDensity") is None
-    assert all(c.get("highDensity") == "1" for c in chords[1:])
+    assert all(c.get("highDensity") is None for c in chords)
+
+
+def test_ghost_notes_taps_and_vibrato_are_written_as_the_game_reads_them(
+        tmp_path: Path) -> None:
+    """A ghost note is ignore="1" (a chord when all its notes are), a tap says
+    the right hand frets it, and vibrato is a depth: 80, a wide one 120."""
+    arr = make_arrangement()
+    ghost, tap = frozenset({Technique.IGNORE}), frozenset({Technique.TAP})
+    arr.notes = [
+        TabNote(string=0, fret=5, time=1.0, sustain=0.0, techniques=ghost),
+        TabNote(string=1, fret=7, time=1.5, sustain=0.0, techniques=tap),
+        TabNote(string=2, fret=7, time=2.0, sustain=0.5,
+                techniques=frozenset({Technique.VIBRATO})),
+        TabNote(string=2, fret=9, time=3.0, sustain=0.5,
+                techniques=frozenset({Technique.VIBRATO, Technique.WIDE_VIBRATO})),
+        *(TabNote(string=s, fret=3, time=4.0, sustain=0.0, techniques=ghost) for s in (0, 1)),
+    ]
+    root = ET.parse(write_arrangement_xml(arr, tmp_path / "t.xml")).getroot()
+    notes = {float(n.get("time")): n for n in root.findall("levels/level/notes/note")}
+    assert notes[1.0].get("ignore") == "1" and notes[1.5].get("ignore") is None
+    assert notes[1.5].get("tap") == "1" and notes[1.5].get("rightHand") == "1"
+    assert notes[1.0].get("rightHand") is None
+    assert (notes[2.0].get("vibrato"), notes[3.0].get("vibrato")) == ("80", "120")
+    (chord,) = root.findall("levels/level/chords/chord")
+    assert chord.get("ignore") == "1"
 
 
 def test_chord_counts_are_consistent(tmp_path: Path) -> None:

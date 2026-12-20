@@ -45,6 +45,7 @@ from rockforge.infrastructure.packaging.psarc.sng_model import (
     SngTone,
     SngVocal,
     anchor_last_note_time,
+    chord_panel_masks,
     hand_shape_last_note_time,
     note_numbers,
 )
@@ -476,27 +477,12 @@ def _convert_level(arr: InstrumentalXml, accu: _Accu, pi_times: Sequence[int],
 
 
 def _mark_chord_panels(notes: list[SngNote], templates: Sequence[XmlChordTemplate]) -> None:
-    """ChordPanel (the chord drawn whole, its notes inside the frame) on every
-    chord except one that repeats what the hand already holds: the note before
-    it, in the same hand shape, is that same chord or one of its notes. The
-    game's own files follow this on 381 094 of 382 235 chords (616 charts of
-    two official packs); Rocksmith2014.NET sets it only on chords with chord
-    notes, which left every other chord of an imported XML an empty frame."""
-    prev: SngNote | None = None
-    for note in notes:
-        if note.mask & M_CHORD:
-            shape = note.fingerprint_id[0]
-            repeat = False
-            if prev is not None and shape != -1 and prev.fingerprint_id[0] == shape:
-                if prev.mask & M_CHORD:
-                    repeat = prev.chord_id == note.chord_id
-                elif 0 <= prev.string < 6 and 0 <= note.chord_id < len(templates):
-                    repeat = templates[note.chord_id].frets[prev.string] == prev.fret
-            if repeat:
-                note.mask &= ~M_CHORD_PANEL
-            else:
-                note.mask |= M_CHORD_PANEL
-        prev = note
+    """ChordPanel as the game's own charts set it (``sng_model.chord_panel_masks``);
+    Rocksmith2014.NET sets it only on chords with chord notes, which left every
+    other chord of an imported XML an empty frame."""
+    for note, mask in zip(notes, chord_panel_masks(notes, [t.frets for t in templates]),
+                          strict=True):
+        note.mask = mask
 
 
 def _chord_notes(accu: _Accu, pending: list[tuple[XmlNote | None, int]],

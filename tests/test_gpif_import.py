@@ -1047,3 +1047,23 @@ def test_gp7_a_muted_string_in_a_chord_sits_on_the_chords_lowest_fret(tmp_path: 
     parsed = parse_gp_track(path, 0)
     assert sorted((n.string, n.fret) for n in parsed.notes) == [(0, 10), (1, 10), (2, 12)]
     assert [n.fret for n in parsed.notes if Technique.FRET_MUTE in n.techniques] == [10]
+
+
+def test_a_ghost_note_and_a_wide_vibrato_are_read_from_gp7(tmp_path: Path) -> None:
+    """GPIF: a ghost note is <AntiAccent>Normal</AntiAccent> (alphaTab's
+    reading) and <Vibrato> says Slight or Wide."""
+    gpif = GPIF.replace(
+        '<Note id="0"><Properties>', '<Note id="0"><AntiAccent>Normal</AntiAccent><Properties>'
+    ).replace(
+        '<Note id="1"><Properties>', '<Note id="1"><Vibrato>Slight</Vibrato><Properties>'
+    ).replace(
+        '<Note id="3"><Properties>', '<Note id="3"><Vibrato>Wide</Vibrato><Properties>'
+    )
+    path = tmp_path / "ghost.gp"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("VERSION", "7.0")
+        z.writestr("Content/score.gpif", gpif)
+    notes = {n.fret: n.techniques for n in parse_gp_track(path, 0).notes}
+    assert Technique.IGNORE in notes[3] and Technique.IGNORE not in notes[5]
+    assert Technique.VIBRATO in notes[5] and Technique.WIDE_VIBRATO not in notes[5]
+    assert {Technique.VIBRATO, Technique.WIDE_VIBRATO} <= notes[9]

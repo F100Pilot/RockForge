@@ -21,6 +21,7 @@ from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, 
 from rockforge.domain.music import (
     BASS_STANDARD_MIDI,
     STANDARD_E_MIDI,
+    WIDE_VIBRATO_DEPTH,
     Beat,
     BendPoint,
     TabNote,
@@ -44,6 +45,7 @@ TECHNIQUE_ATTRS: dict[str, Technique] = {
     "slap": Technique.SLAP,
     "pluck": Technique.POP,
     "accent": Technique.ACCENT,
+    "ignore": Technique.IGNORE,
     "mute": Technique.FRET_MUTE,
 }
 
@@ -59,6 +61,11 @@ def section_elements(root: ET.Element) -> list[ET.Element]:
         rows = rows[:-1]
     return rows
 
+# Techniques read from a value rather than an attribute of their own: a wide
+# vibrato is the vibrato depth the writer gives it (vibrato_depth).
+DERIVED_TECHNIQUES = frozenset({Technique.WIDE_VIBRATO})
+
+
 def _flag(el: ET.Element, name: str) -> bool:
     return el.get(name, "0") not in ("0", "", "false")
 
@@ -67,7 +74,10 @@ def note_flags(el: ET.Element) -> list[Technique]:
     """The technique flags a built note (or chord note) carries, in the
     writer's order — every one of them, so a reader that forwards a note
     (``/arrangements``) cannot leave one out and have an edit drop it."""
-    return [t for attr, t in TECHNIQUE_ATTRS.items() if _flag(el, attr)]
+    flags = [t for attr, t in TECHNIQUE_ATTRS.items() if _flag(el, attr)]
+    if _int(el, "vibrato") >= WIDE_VIBRATO_DEPTH:  # the depth the writer gives a wide one
+        flags.append(Technique.WIDE_VIBRATO)
+    return flags
 
 
 def _int(el: ET.Element, name: str, default: int = 0) -> int:

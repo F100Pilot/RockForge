@@ -22,7 +22,7 @@ from rockforge.domain.chords import (
     technique_flags,
 )
 from rockforge.domain.hand import HandPosition, auto_windows, position_pin
-from rockforge.domain.music import TabNote, Technique, high_density_flags, is_plain_rise
+from rockforge.domain.music import TabNote, Technique, is_plain_rise, vibrato_depth
 
 
 def _fmt(x: float) -> str:
@@ -113,9 +113,15 @@ def _note_attrs(n: TabNote) -> dict[str, str]:
         "harmonic": "1" if has(Technique.HARMONIC) else "0",
         "harmonicPinch": "1" if has(Technique.PINCH_HARMONIC) else "0",
         "palmMute": "1" if has(Technique.PALM_MUTE) else "0",
-        "vibrato": "1" if has(Technique.VIBRATO) else "0",
+        # the depth, as the game's charts and DLC Builder's SNG take it (80, a
+        # wide one 120); "1" made a vibrato of depth 1 through DLC Builder
+        "vibrato": str(vibrato_depth(n.techniques)),
         "tremolo": "1" if has(Technique.TREMOLO) else "0",
         "tap": "1" if has(Technique.TAP) else "0",
+        # a tap is fretted by the right hand (RightHand mask bit, as the game's
+        # own charts carry on their taps)
+        "rightHand": "1" if has(Technique.TAP) else "-1",
+        "ignore": "1" if has(Technique.IGNORE) else "0",
         "slap": "1" if has(Technique.SLAP) else "0",
         "pluck": "1" if has(Technique.POP) else "0",
         "linkNext": "1" if n.link_next else "0",
@@ -381,8 +387,7 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
     for n in single_notes:
         _append_note_el(notes_el, "note", n)
     chords_el = ET.SubElement(level, "chords", count=str(len(chord_groups)))
-    hd_flags = high_density_flags(chord_groups)
-    for gi, g in enumerate(chord_groups):
+    for g in chord_groups:
         chord_id = template_ids[_chord_template_key(g)]
         # The game reads palm mute / accent / HOPO from the <chord> element, not
         # from its chordNote children; an inconsistency between the two renders
@@ -402,10 +407,10 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
             "linkNext": "1" if any(n.link_next for n in g) else "0",
             "accent": "1" if chord_accent else "0",
             "fretHandMute": "1" if chord_muted else "0",
-            # Repeated identical chords in a fast run render condensed; emitting
-            # them all as full boxes stacks the sprites into a corrupt blur.
-            "highDensity": "1" if hd_flags[gi] else "0",
-            "ignore": "0",
+            # No highDensity: the game's own Rocksmith 2014 charts never set it
+            # (9 of 376 875 chords); a repeat is an empty frame instead, which
+            # xml_to_sng / DLC Builder derive (sng_model.chord_panel_masks).
+            "ignore": "1" if all(Technique.IGNORE in n.techniques for n in g) else "0",
             "palmMute": "1" if chord_pm else "0",
             "hopo": "1" if chord_hopo else "0",
             "strum": "down",

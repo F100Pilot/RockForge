@@ -5679,23 +5679,21 @@ one whose slide would leave the neck keeps its fret. Guarded by
 `test_gp7_a_muted_string_in_a_chord_sits_on_the_chords_lowest_fret` (the rule and
 both parsers' wiring mutation-checked). Not seen in game from here.
 
-**Repeated chords are marked HIGH DENSITY (condensed rendering).** A fast
-repeated identical chord — an 8th-note power-chord chug, say — must carry
-`NOTE_MASK_HIGHDENSITY` on every hit AFTER the first, so the game draws it
-condensed (a small strum marker) instead of a full chord box. Emitting them all
-as full boxes (the old behaviour: the constant was defined but never applied)
-stacks the sprites into a **corrupt lateral highway blur** on a dense chug — a
-graphical glitch, NOT a sustain trail (which is longitudinal). The DLC Builder
-path never showed it because its DDC pass recomputes high density; only the
-native SNG (no DDC) was affected. `high_density_flags` (pure, in
-`domain/music.py`) marks a chord high-density when it repeats the previous
-chord's exact shape within `HIGH_DENSITY_MAX_GAP_S` (0.35 s) — the first hit of a
-run stays low density so its shape is still shown, and a shape change or a wider
-gap starts a fresh run. Applied in BOTH the native SNG (`sng.from_arrangement`)
-and the XML writer (`writer.py`, `highDensity="1"`; DDC overrides it there but
-the two paths stay consistent). Guarded by
-`test_repeated_chords_marked_high_density_but_not_the_first` (SNG) /
-`test_repeated_chords_get_high_density` (XML).
+**Repeated chords: an empty frame, never HIGH DENSITY** (changed 2026-12-20). A
+fast repeated chord (an 8th-note chug) drew a full box on every hit and stacked them into a
+**corrupt lateral highway blur** (BUG-0112); RockForge then set `NOTE_MASK_HIGHDENSITY` on every
+hit after the first within 0.35 s. Measured on the 4 733 charts of the user's 1 279 official
+archives: the native Rocksmith 2014 charts set HIGH DENSITY on **9 of 376 875 chords** — it lives
+only in the songs ported from Rocksmith 1 (`rs1compatibility*`) — and draw a repeat of what the
+hand holds as an EMPTY FRAME (no ChordPanel, 70 % of their chords). So both paths now follow
+`sng_model.chord_panel_masks` (the rule `xml_to_sng` already used, 381 094 of 382 235 official
+chords): the panel on every chord except one whose previous note, in the same hand shape, is that
+chord or one of its notes; HIGH DENSITY is never written (the XML writer drops `highDensity`;
+`music.high_density_flags` is gone). Per DD level, after the level's hand shapes
+(`_build_level`), so a thinned level still shows each shape's first chord whole (BUG-0380).
+Guarded by `test_a_fast_chug_is_drawn_as_the_games_own_charts_draw_it`,
+`test_every_level_shows_the_first_chord_of_a_run_in_full` and
+`test_repeated_chords_are_never_high_density`. **Not yet seen in game** on a fast chug.
 
 **Every SUSTAINED chord gets a ChordNotes entry, not just technique chords.**
 A chord's per-string SUSTAIN lives in its ChordNotes entry, NOT in the chord
@@ -6281,8 +6279,8 @@ empty frame (a repeat). Rocksmith2014.NET sets it only on a chord with chord not
 of an older XML (none written) came out an empty frame. The game's rule
 (`xml_to_sng._mark_chord_panels`, 381 094 of 382 235 official chords): the panel on every chord
 except one whose previous note, in the same hand shape, is that same chord or one of its notes.
-The native (Guitar Pro) path keeps the panel on EVERY chord, as before — no empty frames there,
-and repeats show whole. **`NoteFlags`** (bit 0 = the gem shows its fret number):
+The native (Guitar Pro) path follows the same rule since 2026-12-20 (it had the panel on every
+chord plus HIGH DENSITY on fast repeats — see "Repeated chords"). **`NoteFlags`** (bit 0 = the gem shows its fret number):
 `sng_model.note_numbers`, used by BOTH paths — a fret is numbered when no note numbered it in the
 last `NUMBER_AGAIN_AFTER_S` (3 s) since the anchor last changed (a chord when any of its frets
 is), an open string never; 93.75 % of the official notes and chords agree, against ~77 % for
@@ -6314,6 +6312,30 @@ there a crossing shape always takes its end. Guarded by
 `test_a_hand_shape_ends_where_the_last_instants_longest_note_ends`,
 `test_a_hand_shape_whose_last_note_rings_past_it_ends_at_its_end` and
 `test_an_anchor_ending_on_an_unpitched_slide_ends_at_its_attack` (five mutations caught). Not
+seen in game.
+
+**Ghost notes, taps, fingers and vibrato depth, read off the same official charts** (2026-12-20,
+"Correções das notas"). Over the hardest level of the 4 733 charts (1 053 638 notes):
+- **IGNORE** (2.5 % of notes, mostly chords): shown, not scored. Guitar Pro's ghost note ("(5)")
+  is now `Technique.IGNORE` — GP3-5 `NoteEffect.ghostNote`, GPIF `<AntiAccent>Normal</AntiAccent>`
+  (alphaTab's reading); Songsterr's `ghost` already reached the GP5. The SNG sets IGNORE on the
+  note (a chord when all its notes are) and leaves it out of `NotesInIteration1` (all notes stay
+  in `NotesInIteration2`, as XmlToSng's AccuData); the XML writes `ignore="1"`.
+- **RIGHT_HAND** (0x100000, `NOTE_MASK_RIGHTHAND`) rides `Technique.TAP` (1 020 of 1 162 official
+  taps; the rest are linked continuations); the XML writes `rightHand="1"` on a tap. The tap
+  index stays 1 (2-4 exist officially, Guitar Pro has no mark for them).
+- **LEFT_HAND** (0x80000, `NOTE_MASK_LEFTHAND`) on a single note whose finger is given — every
+  official note with a `left_hand` carries it (928 of 928). The XML path already set it.
+- **Vibrato depth** (`music.vibrato_depth`): 80 plain, 120 for Guitar Pro's WIDE vibrato
+  (`Technique.WIDE_VIBRATO`: GP3-5 beat effect 0x02, GPIF `<Vibrato>Wide</Vibrato>`) — official
+  values 80 (2 013), 40 (550, no GP mark), 120 (150). The XML wrote `vibrato="1"`, which
+  xml_to_sng / DLC Builder compile as a depth of 1; it now writes the depth, and the reader turns
+  ≥120 back into WIDE_VIBRATO (`reader.DERIVED_TECHNIQUES`, held by
+  `test_every_technique_reaches_the_note_editor_or_is_kept_by_the_build`).
+Checked and NOT a gap: a chord's `pick_direction` (-1 officially too). Guarded by
+`test_a_ghost_note_and_a_wide_vibrato_are_read_from_gp5`/`_gp7`,
+`test_ghost_notes_taps_fingers_and_vibrato_reach_the_sng_as_in_the_games_charts` and
+`test_ghost_notes_taps_and_vibrato_are_written_as_the_game_reads_them` (14 mutations caught). Not
 seen in game.
 
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
@@ -7551,9 +7573,9 @@ code). The rules the first lot leaves:
 - **Each chart takes only its own instrument's tones** when it has no set of its
   own (`_tone_setup`, both directions of issue #9); with its own set and no base,
   its own instrument's tones come first (the manifest takes the first).
-- **HIGH DENSITY is per DD level** (`sng_build._level_high_density`, from the
-  level's own chords): computed once on the full chart, a thinned level lost
-  the box of every run's first chord.
+- **ChordPanel is per DD level** (`chord_panel_masks` in `_build_level`, after the
+  level's hand shapes): HIGH DENSITY, computed once on the full chart, had lost
+  the box of every run's first chord at a thinned level (BUG-0380).
 - **The preview `.wem` is best-effort** like the main one (`packer`).
 - **The Wwise version is the nearest folder naming a year**, never a parent's.
 - **The tone collection never ends on one archive**: a knob with no finite value

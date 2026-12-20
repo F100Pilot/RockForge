@@ -51,6 +51,25 @@ class Technique(Enum):
     PINCH_HARMONIC = "pinchHarmonic"  # artificial/pinch harmonic (distinct glyph)
     TREMOLO = "tremolo"  # tremolo picking (rapid repick)
     LET_RING = "letRing"  # note is left to ring into the following notes
+    # A ghost note (Guitar Pro's "(5)"): Rocksmith shows it but does not score
+    # it (its Ignore bit — 2.5 % of the notes of the game's own charts).
+    IGNORE = "ignore"
+    # Guitar Pro's wide vibrato: deeper than a plain one (always with VIBRATO).
+    # The game's charts write vibrato depth 120 for it, 80 for a plain one.
+    WIDE_VIBRATO = "wideVibrato"
+
+
+# Vibrato depth, as the game's own charts write it: 80 for a plain vibrato
+# (2 013 notes), 120 for a wide one (150); 40 (550) has no Guitar Pro mark.
+VIBRATO_DEPTH = 80
+WIDE_VIBRATO_DEPTH = 120
+
+
+def vibrato_depth(techniques: frozenset[Technique]) -> int:
+    """The SNG/XML vibrato value of a note with these techniques (0 = none)."""
+    if Technique.VIBRATO not in techniques:
+        return 0
+    return WIDE_VIBRATO_DEPTH if Technique.WIDE_VIBRATO in techniques else VIBRATO_DEPTH
 
 
 @dataclass(frozen=True)
@@ -373,40 +392,6 @@ class TabNote:
 
 
 SUSTAIN_GAP_S = 0.05  # small silence between a sustain's end and the next attack
-
-# A chord repeated within this gap of an identical chord is "high density": the
-# game draws it condensed (a small strum marker) instead of a full chord box.
-HIGH_DENSITY_MAX_GAP_S = 0.35
-
-
-def _chord_shape(group: Sequence[TabNote]) -> frozenset[tuple[int, int]]:
-    return frozenset((n.string, n.fret) for n in group)
-
-
-def high_density_flags(
-    chord_groups: Sequence[Sequence[TabNote]], max_gap: float = HIGH_DENSITY_MAX_GAP_S
-) -> list[bool]:
-    """Mark repeated identical chords (every one after the first in a fast run) as
-    high density, so Rocksmith renders them condensed.
-
-    A fast repeated strum — e.g. an 8th-note power-chord chug — otherwise emits a
-    full chord box per hit; stacked back-to-back on the highway those sprites
-    overlap into a corrupt lateral blur (NOT a sustain trail). Real charts (and
-    DLC Builder's DDC) condense the repeats via the ``highDensity`` flag; the
-    first hit of a run stays low density so its shape is still shown.
-
-    ``chord_groups`` must be in time order (as produced by ``_group_chords``).
-    A run is broken by a different chord shape or a gap wider than ``max_gap``.
-    """
-    flags = [False] * len(chord_groups)
-    for i in range(1, len(chord_groups)):
-        prev, cur = chord_groups[i - 1], chord_groups[i]
-        if not prev or not cur:
-            continue
-        if cur[0].time - prev[0].time <= max_gap and _chord_shape(prev) == _chord_shape(cur):
-            flags[i] = True
-    return flags
-
 
 # A note shorter than this many beats is charted with no sustain. Measured on
 # hand-made CDLC (two community songs, seven charts, ~3500 notes at full

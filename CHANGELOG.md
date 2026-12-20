@@ -8,6 +8,9 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **Ghost notes não contam para a pontuação:** uma ghost note do Guitar Pro (o "(5)") passa a ser uma nota que o jogo mostra mas não pontua, como nas músicas do próprio jogo. Até aqui era tocada e contada como qualquer outra.
+- **Acordes repetidos como nas músicas do jogo:** num riff rápido do mesmo acorde, o primeiro aparece inteiro e as repetições aparecem como moldura vazia, a forma que o jogo usa. Antes, nos PSARC feitos de Guitar Pro, as repetições iam marcadas como "alta densidade", algo que as músicas do Rocksmith 2014 não usam (só as que vieram do Rocksmith 1).
+- **Taps, dedos e vibrato:** um tap leva a marca de mão direita e uma nota com dedo indicado leva a marca de mão esquerda, como nas músicas do jogo. O vibrato largo do Guitar Pro fica mais largo do que o normal, e o XML deixou de escrever um vibrato de profundidade 1 (que o DLC Builder transformava num vibrato quase nulo).
 - **Fim das hand shapes e das âncoras como nas músicas do jogo:** o fim de cada forma da mão passa a contar com todas as notas do último instante (uma corda solta ao lado de uma nota esticada já não a encurta), e uma nota que soa para lá da forma termina-a no seu fim, como nos ficheiros do próprio jogo, em vez de -1. Uma âncora que acaba num slide sem altura termina no ataque desse slide. Medido em 4 733 pistas oficiais: 99,2 % das formas da mão e 97,9 % das âncoras com notas iguais às do jogo (eram 96,3 % e 97,5 %). Vale para os PSARC feitos de Guitar Pro e de XML.
 
 ## [0.12.0 beta 17] — 2026-12-19
