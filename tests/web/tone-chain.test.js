@@ -105,7 +105,11 @@ function fakeCtx() {
     createConvolver: () => node('convolver', { buffer: null, normalize: true }),
     createDynamicsCompressor: () => node('compressor', { threshold: param(), ratio: param(), attack: param(), release: param() }),
     createOscillator: () => node('osc', { frequency: param(), start() {}, stop() {} }),
-    createBuffer: (ch, len, sr) => ({ numberOfChannels: ch, length: len, sampleRate: sr, getChannelData: () => new Float32Array(len) }),
+    createBufferSource: () => node('source', { buffer: null, loop: false, started: false, start() { this.started = true; }, stop() {} }),
+    createBuffer: (ch, len, sr) => {
+      const data = Array.from({ length: ch }, () => new Float32Array(len));
+      return { numberOfChannels: ch, length: len, sampleRate: sr, getChannelData: c => data[c] };
+    },
   };
 }
 
@@ -178,6 +182,11 @@ test('a gear the game describes is built from its own effects, each knob moving 
 
 test('a constant curve point holds its value up to the next point', () => {
   assert.equal(C.evalCurve([[0, 1, 9], [0.5, 0, 9], [2, 0, 9]], 0.3), 1);
+  // a switch or a waveform knob ON a point takes that point's value (Auto = 1
+  // turned a wah's sweeping band on; Waveform = 1 picked the triangle)
+  assert.equal(C.evalCurve([[0, 0, 9], [1, 1, 9]], 1), 1);
+  assert.equal(C.evalCurve([[0, 0, 9], [1, 1, 9], [2, 2, 9]], 1), 1);
+  assert.equal(C.evalCurve([[0, 1, 9], [1, 0, 9]], 0.999), 1);
   assert.equal(C.evalCurve([[0, 0, 4], [10, 5, 4]], 4), 2);
   assert.equal(C.evalCurve([[0, 0, 4], [10, 5, 4]], 20), 5);
 });
@@ -283,5 +292,82 @@ test('the game\'s time and level effects connect from input to output, with the 
   // the tape delay's feedback never runs away, whatever the game's % says
   const fb = ctx.edges.find(([x, y]) => x.type === 'lowpass' && x.frequency.value === 10000 && y.type === 'gain');
   assert.ok(fb && fb[1].gain.value === 0.95);  // 161 % → held at 0.95
+  chain.stop();
+});
+
+// ── what follows the level (a wah), the noise gate and the octave pedals ──
+const wahKey = k => CAT.pedals.find(g => g.key === 'Pedal_USWah').knobs.find(x => x.key.endsWith(k)).key;
+const LEVEL = {
+  Pedal_USWah: { effects: [
+    { kind: 'mcdsp_futzbox', params: null, curves: [] },
+    { kind: 'envelope', params: { attack: 0, release: 0.1, min_db: -36, max_db: -12, hold: 0, output_rtpc: 1 }, curves: [] },
+    { kind: 'guitar_distortion', params: { bands: [
+        { type: 5, gain: 0, freq: 1000, q: 7, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false },
+        { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }],
+      distortion: 0, drive: 0, tone: 50, rectification: 0, output: 0, mix: 100 },
+      curves: [
+        { follow: 1, param: 2, scaling: 3, points: [[-36, 2.633, 1], [-12, 3.352, 4]] },
+        { knob: wahKey('_Auto'), param: 4, scaling: 0, points: [[0, 0, 9], [1, 1, 9]] },
+      ] },
+  ] },
+  Pedal_Octavius: { effects: [{ kind: 'harmonizer', params: {
+    voices: [{ on: true, pitch: -1200, gain: 0, filter_type: 4, filter_gain: 0, filter_freq: 1000, filter_q: 1 },
+      { on: false, pitch: 1200, gain: 0, filter_type: 0, filter_gain: 0, filter_freq: 1000, filter_q: 1 }],
+    dry: -96, wet: 0, window: 2560 },
+    curves: [
+      { knob: 'Pedal_Octavius_Mix', param: 3, scaling: 2, points: [[0, -0.159, 7], [100, -1, 4]] },
+      { knob: 'Pedal_Octavius_Tone', param: 11, scaling: 3, points: [[0, 2.398, 6], [100, 4.301, 4]] },
+      { knob: 'Pedal_Octavius_Tone', param: 8, scaling: 2, points: [[0, 0.292, 2], [100, 0, 4]] },
+    ] }] },
+  Pedal_NoiseGate: { effects: [{ kind: 'expander', params: { threshold: -40, ratio: 9, attack: 0, release: 0.25, output: 0 },
+    curves: [{ knob: 'Pedal_NoiseGate_Thresh', param: 0, scaling: 0, points: [[-90, -90, 4], [-40, -10, 4]] }] }] },
+};
+
+test('a wah\'s band follows the level the gear\'s envelope measures, along the game\'s curve', () => {
+  const plan = C.planTone(tone({ post: [{ key: 'Pedal_USWah', knobs: { [wahKey('_Auto')]: 1 } }] }), CAT, LEVEL);
+  const st = plan.stages[1];
+  assert.deepEqual(st.effects.map(e => e.kind), ['envelope', 'guitar_distortion']);
+  const gd = st.effects[1];
+  assert.equal(gd.params.bands[0].on, true);  // Auto = 1, on the curve's point: the sweeping band on
+  assert.deepEqual(gd.follow.map(f => [f.env, f.param]), [[0, 2]]);  // its place among what is kept
+  const ctx = fakeCtx();
+  const chain = C.buildToneChain(ctx, plan, null);
+  assert.ok(reach(ctx, chain.input).has(chain.output));
+  // the band's frequency is written by a level → Hz shaper (its own value 0)
+  const freq = ctx.edges.find(([x, y]) => x.type === 'shaper' && y.value === 0 && ctx.edges.some(([u, v]) => v === y));
+  assert.ok(freq);
+  const band = ctx.edges.map(e => e[1]).find(n => n.type === 'bandpass');
+  assert.equal(freq[1], band.frequency);
+  const hz = freq[0].curve;
+  assert.ok(Math.abs(hz[hz.length - 1] - Math.pow(10, 3.352)) < 1);  // full level → the curve's top
+  assert.ok(Math.abs(hz[Math.floor(hz.length / 2) + 5] - Math.pow(10, 2.633)) < 1);  // silence → its bottom
+  chain.stop();
+});
+
+test('the octave pedals take their voice from the game and the noise gate its threshold from the knob', () => {
+  const plan = C.planTone(tone({ pre: [{ key: 'Pedal_NoiseGate', knobs: { Pedal_NoiseGate_Thresh: -65 } }],
+    post: [{ key: 'Pedal_Octavius', knobs: { Pedal_Octavius_Mix: 100, Pedal_Octavius_Tone: 0 } }] }), CAT, LEVEL);
+  const gate = plan.stages[0].effects[0].params, oct = plan.stages[2].effects[0].params;
+  assert.equal(gate.threshold, -50);
+  assert.ok(Math.abs(oct.dry - (-20)) < 1e-9);
+  assert.ok(Math.abs(oct.voices[0].filter_freq - Math.pow(10, 2.398)) < 1e-6);
+  assert.ok(Math.abs(oct.voices[0].gain - 0.292 * 20) < 1e-9);
+  assert.equal(oct.voices[0].pitch, -1200);
+  const ctx = fakeCtx();
+  const chain = C.buildToneChain(ctx, plan, null);
+  assert.ok(reach(ctx, chain.input).has(chain.output));
+  // the pitch shifter: two delay lines, each swept by a looped ramp and faded by a looped window
+  const sources = [...new Set(ctx.edges.map(e => e[0]).filter(n => n.type === 'source'))];
+  assert.equal(sources.length, 4);
+  assert.ok(sources.every(x => x.loop && x.started));
+  const ramps = sources.filter(x => ctx.edges.some(([a, b]) => a === x && b.value === 0 && ctx.edges.some(([, d]) => d.type === 'delay' && d.delayTime === b)));
+  assert.equal(ramps.length, 2);  // (the second voice is off: no lines for it)
+  // the second line runs half a period behind the first, and the two windows
+  // always add up to one
+  const [r1, r2] = ramps.map(x => x.buffer.getChannelData(0));
+  const n = r1.length;
+  assert.ok(Math.abs(r1[0] - r2[n / 2]) < 1e-6 && Math.abs(r1[0] - r2[0]) > 1e-3);
+  const wins = sources.filter(x => !ramps.includes(x)).map(x => x.buffer.getChannelData(0));
+  for (let i = 0; i < n; i += 97) assert.ok(Math.abs(wins[0][i] + wins[1][i] - 1) < 1e-6);
   chain.stop();
 });

@@ -38,7 +38,17 @@ What is decoded, from the files themselves (Wwise bank version 91):
   its Q, time ms, feedback %), and the two reverbs only as far as the preview
   needs them — Matrix Reverb (``0x00760003``: decay s and HF ratio; its levels
   come from the knob curves) and RoomVerb (``0x00730003``: decay s, HF damping,
-  reverb level dB).
+  reverb level dB);
+* what makes the wahs, auto-filters, the noise gate and the octave pedals: the
+  Wwise Envelope (``0x00810003``, 25 bytes: attack s, release s, the level range
+  −36…−12 dB, a hold time, a flag, and the id of the game parameter it writes —
+  the curves of the gear's other effects on that id, which are no knob of the
+  gear, say how the level moves them: a wah's filter frequency and Q), the
+  Expander (``0x006D0003``, the noise gate: the compressor's 22-byte layout),
+  the Harmonizer (``0x008A0003``, 68 bytes: two voices of on, pitch in cents,
+  gain dB and a filter type/gain/frequency/Q, then input, dry dB, wet dB and
+  window in samples) and the Pitch Shifter (``0x00880003``, 38 bytes: input, dry
+  dB, wet dB, delay ms, pitch in cents, two flags, filter type/gain/freq/Q).
 
 A cabinet is one Wwise Convolution Reverb (``0x007F0003``) whose single media
 item, in the bank's DIDX/DATA, is the cabinet's impulse response stored for the
@@ -63,6 +73,7 @@ import cmath
 import json
 import logging
 import math
+import re
 import struct
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -72,7 +83,7 @@ log = logging.getLogger(__name__)
 
 BANK_VERSION = 91
 # Bumped whenever what is decoded changes, so a kept answer is read again.
-CACHE_VERSION = 3
+CACHE_VERSION = 4
 GUITAR_DISTORTION = 0x007E0003
 PARAMETRIC_EQ = 0x00690003
 
@@ -124,7 +135,18 @@ _LAYOUTS: dict[int, tuple[int, str, tuple[str, ...]]] = {
     TRASH_DELAY: (40, "<fffffffffI", (
         "dry", "wet", "low_cut", "low_q", "high_cut", "high_q", "time", "feedback", "_", "_")),
 }
-DECODED = {GUITAR_DISTORTION, PARAMETRIC_EQ, *_LAYOUTS, MATRIX_REVERB, ROOMVERB}
+ENVELOPE = 0x00810003
+EXPANDER = 0x006D0003
+HARMONIZER = 0x008A0003
+PITCH_SHIFTER = 0x00880003
+_LAYOUTS[EXPANDER] = _LAYOUTS[COMPRESSOR]
+_LAYOUTS[ENVELOPE] = (25, "<fffffBI", (
+    "attack", "release", "min_db", "max_db", "hold", "_", "output_rtpc"))
+_LAYOUTS[PITCH_SHIFTER] = (38, "<IffffBBIfff", (
+    "_", "dry", "wet", "delay", "pitch", "_", "_",
+    "filter_type", "filter_gain", "filter_freq", "filter_q"))
+_VOICE = struct.Struct("<BffIfff")  # on, pitch, gain, filter type/gain/freq/Q
+DECODED = {GUITAR_DISTORTION, PARAMETRIC_EQ, *_LAYOUTS, MATRIX_REVERB, ROOMVERB, HARMONIZER}
 
 _BAND = struct.Struct("<IfffB")  # type, gain dB, frequency Hz, Q, on
 
@@ -162,6 +184,14 @@ def decode_params(plugin: int, blob: bytes) -> dict[str, Any] | None:
     if layout is not None and len(blob) == layout[0]:
         values = struct.unpack_from(layout[1], blob, 0)
         return {k: v for k, v in zip(layout[2], values, strict=True) if k != "_"}
+    if plugin == HARMONIZER and len(blob) == 68:
+        voices = []
+        for k in range(2):
+            on, pitch, gain, ftype, fgain, freq, q = _VOICE.unpack_from(blob, k * _VOICE.size)
+            voices.append({"on": bool(on), "pitch": pitch, "gain": gain, "filter_type": ftype,
+                           "filter_gain": fgain, "filter_freq": freq, "filter_q": q})
+        _input, dry, wet, window = struct.unpack_from("<IffI", blob, 2 * _VOICE.size)
+        return {"voices": voices, "dry": dry, "wet": wet, "window": window}
     if plugin == MATRIX_REVERB and len(blob) >= 8:
         decay, hf_ratio = struct.unpack_from("<ff", blob, 0)
         return {"decay": decay, "hf_ratio": hf_ratio}
@@ -321,7 +351,7 @@ def cabinet_ir_wav(read: Reader, key: str) -> bytes | None:
     attrs = None
     for raw in manifests.values():
         try:
-            entry = next(iter(json.loads(raw)["Entries"].values()))["Attributes"]
+            entry = _attributes(raw)
         except (ValueError, KeyError, StopIteration, TypeError):
             continue
         if entry.get("Key") == key and entry.get("Type") == "Cabinets":
@@ -368,11 +398,13 @@ def cabinet_ir_for(game_folder: Path, key: str, cache: Path) -> bytes | None:
 def gear_model(manifest: dict[str, Any], bank: bytes) -> dict[str, Any]:
     """One gear's chain: its effects in the manifest's order, each with its
     plugin, its decoded parameters (or None) and the curves of its own knobs
-    (keyed by the knob's RTPC name, which is the catalogue's knob key)."""
+    (keyed by the knob's RTPC name, which is the catalogue's knob key). A curve
+    on the game parameter one of the gear's envelopes writes is kept too, as
+    ``{"follow": <that envelope's place in the chain>, …}`` (a wah's sweep)."""
     objects = {o["id"]: o for o in fx_objects(bank)}
     knobs = {fnv1(k["RTPC"]): k["RTPC"] for k in manifest.get("Knobs") or []
              if isinstance(k, dict) and k.get("RTPC") and k.get("Name")}
-    effects: list[dict[str, Any]] = []
+    chosen: list[tuple[dict[str, Any] | None, str | None]] = []
     for e in manifest.get("Effects") or []:
         obj = objects.get(fnv1(e.get("Name", "")))
         via = None
@@ -381,21 +413,49 @@ def gear_model(manifest: dict[str, Any], bank: bytes) -> dict[str, Any]:
             alt = objects.get(fnv1(alt_name))
             if alt is not None and alt["plugin"] in DECODED:
                 obj, via = alt, "macos"
+        chosen.append((obj, via))
+    params = [decode_params(o["plugin"], o["blob"]) if o else None for o, _ in chosen]
+    followed = {
+        int(pr["output_rtpc"]): i
+        for i, ((o, _), pr) in enumerate(zip(chosen, params, strict=True))
+        if o and o["plugin"] == ENVELOPE and pr and pr.get("output_rtpc")
+    }
+    effects: list[dict[str, Any]] = []
+    for (obj, via), decoded in zip(chosen, params, strict=True):
         if obj is None:
             effects.append({"plugin": None, "kind": "missing", "params": None, "curves": []})
             continue
+        curves: list[dict[str, Any]] = []
+        for r in obj["rtpcs"]:
+            if r["rtpc"] in knobs:
+                source: dict[str, Any] = {"knob": knobs[r["rtpc"]]}
+            elif r["rtpc"] in followed:
+                source = {"follow": followed[r["rtpc"]]}
+            else:
+                continue
+            curves.append({**source, "param": r["param"], "scaling": r["scaling"],
+                           "points": r["points"]})
         effects.append({
             "plugin": obj["plugin"],
             "kind": PLUGIN_NAMES.get(obj["plugin"], f"0x{obj['plugin']:08x}"),
             "via": via,
-            "params": decode_params(obj["plugin"], obj["blob"]),
-            "curves": [
-                {"knob": knobs[r["rtpc"]], "param": r["param"], "scaling": r["scaling"],
-                 "points": r["points"]}
-                for r in obj["rtpcs"] if r["rtpc"] in knobs
-            ],
+            "params": decoded,
+            "curves": curves,
         })
     return {"effects": effects}
+
+
+def _attributes(raw: bytes) -> dict[str, Any]:
+    """A gear manifest's attributes. One of the game's manifests has a comma
+    before a closing bracket, which strict JSON refuses: read it without."""
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        doc = json.loads(re.sub(rb",(\s*[}\]])", rb"\1", raw))
+    attrs = next(iter(doc["Entries"].values()))["Attributes"]
+    if not isinstance(attrs, dict):
+        raise TypeError("attributes are not an object")
+    return attrs
 
 
 def read_gear_models(read: Callable[[Callable[[str], bool]], dict[str, bytes]]) -> dict[str, Any]:
@@ -407,8 +467,7 @@ def read_gear_models(read: Callable[[Callable[[str], bool]], dict[str, bytes]]) 
     gears: dict[str, Any] = {}
     for name, raw in manifests.items():
         try:
-            entries = json.loads(raw)["Entries"]
-            attrs = next(iter(entries.values()))["Attributes"]
+            attrs = _attributes(raw)
             key, bank_name = attrs["Key"], attrs.get("SoundBank")
         except (ValueError, KeyError, StopIteration, TypeError):
             log.info("gear manifest %s does not read; skipped", name)

@@ -457,3 +457,92 @@ def test_the_impulse_responses_are_kept_per_copy_of_the_game(
     (game / "gears.psarc").write_bytes(b"y" * 11)  # the game changed
     gb.cabinet_ir_for(game, "Cab_A", cache)
     assert calls == ["Cab_A", "Cab_A"]
+
+
+def test_a_wah_s_envelope_drives_its_filter_and_the_octave_pedals_read_their_voices() -> None:
+    env_out = 0x648C01B0
+    envelope = struct.pack("<fffffBI", 0.0, 0.1, -36.0, -12.0, 0.0, 1, env_out)
+    sens, auto = gb.fnv1("Pedal_Wah_Sens"), gb.fnv1("Pedal_Wah_Auto")
+    voice = struct.pack("<BffIfff", 1, -1200.0, 0.0, 4, 0.0, 1000.0, 1.0)
+    off = struct.pack("<BffIfff", 0, 0.0, 0.0, 0, 0.0, 1000.0, 1.0)
+    harmonizer = voice + off + struct.pack("<IffIBB", 0, -96.0, 0.0, 2560, 0, 0)
+    bank = _bank(
+        [
+            _fx(
+                gb.fnv1("Pedal_Wah_0"),
+                gb.ENVELOPE,
+                envelope,
+                [(sens, 0, 0, [(0.0, 0.5, 4), (100.0, 0.01, 4)])],
+            ),
+            _fx(
+                gb.fnv1("Pedal_Wah_1"),
+                gb.GUITAR_DISTORTION,
+                _gd_blob(distortion=0),
+                [
+                    (env_out, 2, 3, [(-36.0, 2.63, 1), (-12.0, 3.35, 4)]),
+                    (auto, 4, 0, [(0.0, 0.0, 9), (1.0, 1.0, 9)]),
+                    (0x0BADBEEF, 3, 0, [(0.0, 1.0, 4)]),
+                ],
+            ),
+            _fx(gb.fnv1("Pedal_Wah_2"), gb.HARMONIZER, harmonizer, []),
+        ]
+    )
+    manifest = {
+        "Effects": [{"Name": "Pedal_Wah_0"}, {"Name": "Pedal_Wah_1"}, {"Name": "Pedal_Wah_2"}],
+        "Knobs": [
+            {"RTPC": "Pedal_Wah_Sens", "Name": "Sens"},
+            {"RTPC": "Pedal_Wah_Auto", "Name": "Auto"},
+        ],
+    }
+    env, gd, harm = gb.gear_model(manifest, bank)["effects"]
+    assert env["kind"] == "envelope"
+    assert env["params"] == {
+        "attack": 0.0,
+        "release": pytest.approx(0.1),
+        "min_db": -36.0,
+        "max_db": -12.0,
+        "hold": 0.0,
+        "output_rtpc": env_out,
+    }
+    # the curve on the envelope's game parameter is kept, pointing at the envelope;
+    # one on a parameter nothing of this gear writes is not
+    assert [(c.get("knob"), c.get("follow"), c["param"]) for c in gd["curves"]] == [
+        (None, 0, 2),
+        ("Pedal_Wah_Auto", None, 4),
+    ]
+    assert harm["params"]["voices"][0] == {
+        "on": True,
+        "pitch": -1200.0,
+        "gain": 0.0,
+        "filter_type": 4,
+        "filter_gain": 0.0,
+        "filter_freq": 1000.0,
+        "filter_q": 1.0,
+    }
+    assert harm["params"]["voices"][1]["on"] is False
+    assert (harm["params"]["dry"], harm["params"]["wet"], harm["params"]["window"]) == (
+        -96.0,
+        0.0,
+        2560,
+    )
+    shifter = struct.pack("<IffffBBIfff", 0, -96.0, 0.0, 50.0, 700.0, 0, 0, 2, 3.0, 18000.0, 0.2)
+    assert gb.decode_params(gb.PITCH_SHIFTER, shifter) == {
+        "dry": -96.0,
+        "wet": 0.0,
+        "delay": 50.0,
+        "pitch": 700.0,
+        "filter_type": 2,
+        "filter_gain": 3.0,
+        "filter_freq": 18000.0,
+        "filter_q": pytest.approx(0.2),
+    }
+    gate = struct.pack("<fffff", -40.0, 9.0, 0.001, 0.25, 0.0) + b"\x00\x00"
+    assert gb.decode_params(gb.EXPANDER, gate)["threshold"] == -40.0
+
+
+def test_a_manifest_with_a_comma_before_a_bracket_is_still_read() -> None:
+    raw = (
+        b'{"Entries": {"x": {"Attributes":'
+        b' {"Key": "Pedal_OctaveUp", "Effects": [{"Name": "a"},],}}}}'
+    )
+    assert gb._attributes(raw)["Key"] == "Pedal_OctaveUp"

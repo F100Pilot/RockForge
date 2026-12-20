@@ -219,12 +219,14 @@
   // values, each knob moving parameters along the game's own curves. Decoded:
   // Guitar Distortion, Parametric EQ, Flanger (flangers, choruses, vibes),
   // Tremolo, Compressor, Peak Limiter, Stereo Delay, iZotope Trash Delay,
-  // Matrix Reverb and RoomVerb. A speaker/lo-fi box (McDSP FutzBox), an
-  // envelope follower or a missing effect is left out; a gear with any other
-  // effect (pitch shifters, the noise gate) keeps the approximation above.
-  const GEAR_IGNORED = new Set(['mcdsp_futzbox', 'envelope', 'missing']);
+  // Matrix Reverb, RoomVerb, the Envelope that sweeps the wahs and
+  // auto-filters, the Expander (noise gate), Harmonizer and Pitch Shifter. A
+  // speaker/lo-fi box (McDSP FutzBox) or a missing effect is left out; a gear
+  // with any other effect keeps the approximation above.
+  const GEAR_IGNORED = new Set(['mcdsp_futzbox', 'missing']);
   const GEAR_DECODED = new Set(['guitar_distortion', 'parametric_eq', 'flanger', 'tremolo',
-    'compressor', 'peak_limiter', 'stereo_delay', 'izotope_trash_delay', 'matrix_reverb', 'roomverb']);
+    'compressor', 'peak_limiter', 'stereo_delay', 'izotope_trash_delay', 'matrix_reverb', 'roomverb',
+    'envelope', 'expander', 'harmonizer', 'pitch_shifter']);
   // The plugin parameter number each knob curve moves, per effect: read off
   // which knob drives which number in the game's banks (a Delay knob moving
   // number 0 from 5 to 35 ms, a Rate knob number 9 in Hz, …).
@@ -238,15 +240,22 @@
     izotope_trash_delay: { 0: 'dry', 1: 'wet', 2: 'low_cut', 3: 'low_q', 4: 'high_cut', 5: 'high_q', 6: 'time', 7: 'feedback' },
     matrix_reverb: { 10: 'decay', 11: 'hf_ratio', 15: 'diffusion', 60: 'dry', 61: 'early', 62: 'late' },
     roomverb: { 0: 'decay', 1: 'hf_damping', 3: 'dry', 4: 'level' },
+    expander: { 0: 'threshold', 1: 'ratio', 2: 'attack', 3: 'release', 4: 'output' },
+    envelope: { 0: 'attack', 1: 'release', 6: 'hold' },
+    pitch_shifter: { 3: 'dry', 4: 'wet', 5: 'delay', 6: 'pitch', 7: 'filter_type', 8: 'filter_gain', 9: 'filter_freq', 10: 'filter_q' },
   };
+  // The Harmonizer's numbers for its first voice (the knobs only ever move
+  // that one): gain, filter gain, frequency and Q read off the Tone/Body
+  // knobs; pitch and type by their place between them.
+  const HARMONIZER_VOICE = { 7: 'pitch', 8: 'gain', 9: 'filter_type', 10: 'filter_gain', 11: 'filter_freq', 12: 'filter_q' };
   const ENUM_PARAMS = new Set(['waveform', 'filter_type']);
   function evalCurve(points, x) {
     if (!points || !points.length) return 0;
     if (x <= points[0][0]) return points[0][1];
     for (let i = 0; i < points.length - 1; i++) {
       const [x0, y0, interp] = points[i], [x1, y1] = points[i + 1];
-      if (x <= x1) {
-        if (interp === 9 || x1 === x0) return y0;  // constant
+      if (x < x1) {
+        if (interp === 9 || x1 === x0) return y0;  // constant up to (not at) the next point
         return y0 + (y1 - y0) * (x - x0) / (x1 - x0);  // linear (the other shapes approximated)
       }
     }
@@ -278,6 +287,13 @@
         const b = p.bands[Math.floor(id / 5)], f = BAND_FIELDS[id % 5];
         if (b && f) b[f] = f === 'on' ? v >= 0.5 : f === 'type' ? Math.round(v) : v;
       } else if (id === 15) p.output = v;
+    } else if (kind === 'harmonizer') {
+      if (id === 3) p.dry = v;
+      else if (id === 4) p.wet = v;
+      else if (HARMONIZER_VOICE[id] && p.voices && p.voices[0]) {
+        const f = HARMONIZER_VOICE[id];
+        p.voices[0][f] = ENUM_PARAMS.has(f) ? Math.round(v) : v;
+      }
     } else if (PARAM_IDS[kind]) {
       const f = PARAM_IDS[kind][id];
       if (f) p[f] = ENUM_PARAMS.has(f) ? Math.round(v) : v;
@@ -290,8 +306,16 @@
       kind: 'wwise',
       effects: used.map(e => {
         const p = JSON.parse(JSON.stringify(e.params));
-        for (const c of e.curves || []) setParam(e.kind, p, c.param, curveValue(c, knobValueOf(entry, values, c.knob)));
-        return { kind: e.kind, params: p };
+        const follow = [];
+        for (const c of e.curves || []) {
+          if (c.follow != null) {
+            // driven by an envelope of this gear: its place among the effects kept
+            const env = model.effects[c.follow];
+            const at = used.indexOf(env);
+            if (at >= 0) follow.push({ env: at, param: c.param, scaling: c.scaling, points: c.points });
+          } else setParam(e.kind, p, c.param, curveValue(c, knobValueOf(entry, values, c.knob)));
+        }
+        return follow.length ? { kind: e.kind, params: p, follow } : { kind: e.kind, params: p };
       }),
     };
   }
@@ -410,11 +434,13 @@
   // values in the game's banks: frequencies and gains each type is used with).
   const GD_FILTERS = ['lowshelf', 'peaking', 'highshelf', 'lowpass', 'highpass', 'bandpass'];
   const PEQ_FILTERS = ['lowpass', 'highpass', 'bandpass', 'notch', 'lowshelf', 'highshelf', 'peaking'];
-  function bandNodes(ctx, node, bands, types) {
-    for (const b of bands || []) {
-      if (!b || !b.on) continue;
+  // `targets` (optional) learns which AudioParam each band's gain/frequency/Q
+  // is, under the effect's parameter number: base + band·stride + 1/2/3.
+  function bandNodes(ctx, node, bands, types, targets, base = 0, stride = 0) {
+    (bands || []).forEach((b, i) => {
+      if (!b || !b.on) return;
       const type = types[b.type];
-      if (!type) continue;
+      if (!type) return;
       const f = ctx.createBiquadFilter();
       f.type = type;
       f.frequency.value = clamp(b.freq, 20, 20000);
@@ -422,7 +448,13 @@
       f.Q.value = clamp(b.q || 0.7, 0.05, 30);
       node.connect(f);
       node = f;
-    }
+      if (targets) {
+        const id = base + i * stride;
+        targets.set(id + 1, [f.gain, v => clamp(v, -30, 30)]);
+        targets.set(id + 2, [f.frequency, v => clamp(v, 20, 20000)]);
+        targets.set(id + 3, [f.Q, v => clamp(v, 0.05, 30)]);
+      }
+    });
     return node;
   }
   const dbToGain = db => Math.pow(10, (db || 0) / 20);
@@ -443,8 +475,8 @@
     }
     return (_gdCurves[key] = c);
   }
-  function guitarDistortionNodes(ctx, input, p) {
-    let node = bandNodes(ctx, input, p.bands.slice(0, 3), GD_FILTERS);
+  function guitarDistortionNodes(ctx, input, p, targets) {
+    let node = bandNodes(ctx, input, p.bands.slice(0, 3), GD_FILTERS, targets, 0, 10);
     if (p.distortion > 0) {
       const ws = ctx.createWaveShaper(); ws.curve = gdCurve(p.distortion, p.drive); ws.oversample = '4x';
       node.connect(ws);
@@ -466,9 +498,10 @@
       tone.connect(lvl);
       node = lvl;
     }
-    node = bandNodes(ctx, node, p.bands.slice(3, 6), GD_FILTERS);
+    node = bandNodes(ctx, node, p.bands.slice(3, 6), GD_FILTERS, targets, 30, 10);
     const out = ctx.createGain(); out.gain.value = dbToGain(clamp(p.output, -40, 30));
     node.connect(out);
+    if (targets) targets.set(64, [out.gain, v => dbToGain(clamp(v, -40, 30))]);
     const mix = clamp(p.mix == null ? 100 : p.mix, 0, 100) / 100;
     if (mix >= 0.999) return out;
     const sum = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain();
@@ -476,10 +509,11 @@
     input.connect(dry); out.connect(wet); dry.connect(sum); wet.connect(sum);
     return sum;
   }
-  function parametricEqNodes(ctx, input, p) {
-    const node = bandNodes(ctx, input, p.bands, PEQ_FILTERS);
+  function parametricEqNodes(ctx, input, p, targets) {
+    const node = bandNodes(ctx, input, p.bands, PEQ_FILTERS, targets, 0, 5);
     const out = ctx.createGain(); out.gain.value = dbToGain(clamp(p.output, -40, 30));
     node.connect(out);
+    if (targets) targets.set(15, [out.gain, v => dbToGain(clamp(v, -40, 30))]);
     return out;
   }
 
@@ -494,6 +528,7 @@
     const g = ctx.createGain(); g.gain.value = waveform === 4 ? -amount : amount;
     o.connect(g); g.connect(target); o.start();
     lfos.push(o);
+    return o;
   }
   function mixNodes(ctx, input, wet, dryGain, wetGain) {
     const out = ctx.createGain();
@@ -504,12 +539,13 @@
   }
   // Flanger/chorus/vibe: a modulated delay line with feedback; the "wet" path
   // is dry·x + feed-forward·delayed, blended with the input by the wet/dry mix.
-  function flangerNodes(ctx, input, p, lfos) {
+  function flangerNodes(ctx, input, p, lfos, targets) {
     const delay = clamp(num(p.delay, 5), 0.1, 100) / 1000;
     const depth = clamp(num(p.depth, 50), 0, 100) / 100;
     const swing = Math.min(delay * depth, delay - 0.00005);
     const d = ctx.createDelay(0.25); d.delayTime.value = delay;
-    wwiseLfo(ctx, p.freq, p.waveform, Math.max(0, swing), d.delayTime, lfos);
+    const osc = wwiseLfo(ctx, p.freq, p.waveform, Math.max(0, swing), d.delayTime, lfos);
+    if (targets) targets.set(9, [osc.frequency, v => clamp(v, 0.01, 40)]);
     input.connect(d);
     const fb = ctx.createGain(); fb.gain.value = clamp(num(p.fback, 0), -0.95, 0.95);
     d.connect(fb); fb.connect(d);
@@ -523,10 +559,11 @@
     out.connect(lvl);
     return lvl;
   }
-  function tremoloNodes(ctx, input, p, lfos) {
+  function tremoloNodes(ctx, input, p, lfos, targets) {
     const depth = clamp(num(p.depth, 100), 0, 100) / 100;
     const g = ctx.createGain(); g.gain.value = 1 - depth / 2;
-    wwiseLfo(ctx, p.freq, p.waveform, depth / 2, g.gain, lfos);
+    const osc = wwiseLfo(ctx, p.freq, p.waveform, depth / 2, g.gain, lfos);
+    if (targets) targets.set(2, [osc.frequency, v => clamp(v, 0.01, 40)]);
     input.connect(g);
     const lvl = ctx.createGain(); lvl.gain.value = dbToGain(clamp(num(p.output, 0), -40, 24));
     g.connect(lvl);
@@ -592,9 +629,109 @@
   function roomverbNodes(ctx, input, p) {
     return reverbNodes(ctx, input, p.decay, p.hf_damping, num(p.dry, 0), num(p.level, -18));
   }
+  // ── following the level (the game's Envelope), and what it drives ───────────
+  // The input's level: rectified, then smoothed over the release time.
+  let _absCurve = null;
+  function follower(ctx, input, p) {
+    if (!_absCurve) {
+      _absCurve = new Float32Array(1025);
+      for (let i = 0; i < 1025; i++) _absCurve[i] = Math.abs(i / 512 - 1);
+    }
+    const rect = ctx.createWaveShaper(); rect.curve = _absCurve;
+    const tau = Math.max(0.005, num(p && p.release, 0.1));
+    const lp1 = ctx.createBiquadFilter(); lp1.type = 'lowpass'; lp1.Q.value = 0.5;
+    lp1.frequency.value = clamp(1 / (2 * Math.PI * tau), 0.5, 200);
+    const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.Q.value = 0.5;
+    lp2.frequency.value = lp1.frequency.value;
+    input.connect(rect); rect.connect(lp1); lp1.connect(lp2);
+    return lp2;
+  }
+  // A level (0…1, from `follower`) turned into a parameter's value by
+  // `valueAt(dB)`, written into `param` (whose own value is then 0).
+  function levelMap(ctx, level, param, valueAt) {
+    const n = 2049, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = Math.abs(i / ((n - 1) / 2) - 1);
+      c[i] = valueAt(20 * Math.log10(Math.max(a, 1e-5)));
+    }
+    const ws = ctx.createWaveShaper(); ws.curve = c;
+    param.value = 0;
+    level.connect(ws); ws.connect(param);
+    return ws;
+  }
+  // The noise gate (Wwise Expander): below the threshold the level is pushed
+  // down `ratio` times further, as the game's knob curves set it.
+  function expanderNodes(ctx, input, p) {
+    const th = clamp(num(p.threshold, -40), -96, 0), ratio = clamp(num(p.ratio, 4), 1, 100);
+    const g = ctx.createGain();
+    levelMap(ctx, follower(ctx, input, p), g.gain, db => (db >= th ? 1 : dbToGain(Math.max(-96, (db - th) * (ratio - 1)))));
+    input.connect(g);
+    const lvl = ctx.createGain(); lvl.gain.value = dbToGain(clamp(num(p.output, 0), -40, 24));
+    g.connect(lvl);
+    return lvl;
+  }
+  // A pitch shifter of our own: two delay lines swept by a ramp (a delay that
+  // grows or shrinks at a steady rate plays the sound lower or higher), each
+  // faded in and out by a window so the jump back is never heard. The ramps
+  // and windows are looped buffers written sample by sample — a ramp built
+  // from harmonics wobbles in slope, and the slope IS the pitch (an octave up
+  // came out at 455 Hz instead of 440) — one period long, the window `window`
+  // seconds adjusted so a period is a whole number of samples; every source
+  // starts at the same instant, so they stay in step.
+  function pitchShift(ctx, input, cents, window, lfos) {
+    const r = Math.pow(2, clamp(num(cents, 0), -2400, 2400) / 1200);
+    if (Math.abs(r - 1) < 1e-3) return input;
+    const sr = ctx.sampleRate;
+    const n = Math.max(16, Math.round(sr * clamp(num(window, 0.05), 0.02, 0.2) / Math.abs(r - 1)));
+    const W = Math.abs(r - 1) * n / sr;   // the delay's whole sweep, in seconds
+    const out = ctx.createGain();
+    const t0 = ctx.currentTime;
+    for (let k = 0; k < 2; k++) {
+      const ramp = ctx.createBuffer(1, n, sr), win = ctx.createBuffer(1, n, sr);
+      const rd = ramp.getChannelData(0), wd = win.getChannelData(0);
+      for (let i = 0; i < n; i++) {
+        const ph = (i / n + k / 2) % 1;           // the second line half a period on
+        rd[i] = W * (r > 1 ? 1 - ph : ph);        // shrinking: higher; growing: lower
+        wd[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * ph);  // zero where the ramp jumps back
+      }
+      const d = ctx.createDelay(0.25); d.delayTime.value = 0;
+      const g = ctx.createGain(); g.gain.value = 0;
+      for (const [buf, param] of [[ramp, d.delayTime], [win, g.gain]]) {
+        const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        src.connect(param); src.start(t0);
+        lfos.push(src);
+      }
+      input.connect(d); d.connect(g); g.connect(out);
+    }
+    return out;
+  }
+  // The filter of a pitch voice, with the types read off the game's values
+  // (0 none, 1 low shelf, 2 peaking, 3 high shelf, 4 low-pass, 5 high-pass,
+  // 6 band-pass — the Stereo Delay's list).
+  function voiceFilter(ctx, node, v) {
+    const type = SD_FILTERS[v.filter_type];
+    if (!type) return node;
+    return bandNodes(ctx, node, [{ on: true, type: 0, gain: num(v.filter_gain, 0), freq: num(v.filter_freq, 1000), q: num(v.filter_q, 0.7) }], [type]);
+  }
+  function harmonizerNodes(ctx, input, p, lfos) {
+    const wet = ctx.createGain();
+    const window = num(p.window, 2048) / 48000;
+    for (const v of p.voices || []) {
+      if (!v || !v.on) continue;
+      const g = ctx.createGain(); g.gain.value = dbToGain(clamp(num(v.gain, 0), -96, 24));
+      voiceFilter(ctx, pitchShift(ctx, input, v.pitch, window, lfos), v).connect(g);
+      g.connect(wet);
+    }
+    return mixNodes(ctx, input, wet, dbToGain(clamp(num(p.dry, 0), -96, 12)), dbToGain(clamp(num(p.wet, 0), -96, 12)));
+  }
+  function pitchShifterNodes(ctx, input, p, lfos) {
+    const voice = voiceFilter(ctx, pitchShift(ctx, input, p.pitch, num(p.delay, 50) / 1000, lfos), p);
+    return mixNodes(ctx, input, voice, dbToGain(clamp(num(p.dry, 0), -96, 12)), dbToGain(clamp(num(p.wet, 0), -96, 12)));
+  }
+
   const WWISE_NODES = {
-    guitar_distortion: (ctx, n, p) => guitarDistortionNodes(ctx, n, p),
-    parametric_eq: (ctx, n, p) => parametricEqNodes(ctx, n, p),
+    guitar_distortion: (ctx, n, p, lfos, targets) => guitarDistortionNodes(ctx, n, p, targets),
+    parametric_eq: (ctx, n, p, lfos, targets) => parametricEqNodes(ctx, n, p, targets),
     flanger: flangerNodes,
     tremolo: tremoloNodes,
     compressor: compressorNodes,
@@ -603,16 +740,28 @@
     izotope_trash_delay: trashDelayNodes,
     matrix_reverb: matrixReverbNodes,
     roomverb: roomverbNodes,
+    expander: expanderNodes,
+    harmonizer: harmonizerNodes,
+    pitch_shifter: pitchShifterNodes,
   };
 
   function stageNodes(ctx, input, st, lfos) {
     switch (st.kind) {
       case 'wwise': {
         let node = input;
-        for (const e of st.effects) {
+        const levels = [];
+        st.effects.forEach((e, i) => {
+          // an envelope only listens: the sound goes on unchanged
+          if (e.kind === 'envelope') { levels[i] = { level: follower(ctx, node, e.params), p: e.params }; return; }
           const make = WWISE_NODES[e.kind];
-          if (make) node = make(ctx, node, e.params, lfos);
-        }
+          if (!make) return;
+          const targets = new Map();
+          node = make(ctx, node, e.params, lfos, targets);
+          for (const f of e.follow || []) {
+            const target = targets.get(f.param), env = levels[f.env];
+            if (target && env) levelMap(ctx, env.level, target[0], db => target[1](curveValue(f, db)));
+          }
+        });
         return node;
       }
       case 'amp':

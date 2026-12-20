@@ -6457,6 +6457,41 @@ block in the test), `test_a_cabinet_is_found_by_its_key_and_its_impulse_response
 `test_a_cabinets_impulse_response_comes_from_the_players_game_only` (11 mutations caught). Not
 compared by ear.
 
+**Wahs, auto-filters, the noise gate and the octave pedals, from the game** (2026-12-20). The
+wahs are automatic: a **Wwise Envelope** (`0x00810003`, 25 bytes `<fffffBI`: attack s, release
+s, the level range −36…−12 dB, a hold time, a flag, the id of the game parameter it writes)
+measures the level, and the gear's other effects carry curves on that id — no knob of the gear —
+moving a Guitar Distortion band's frequency/Q/output (USWah: 430 → 2250 Hz, Q 7.6 → 4.2);
+Auto-Mode switches between that band and the manual one the Pedal knob moves.
+`gear_model` keeps such a curve as `{"follow": <the envelope's place>, …}`. **Expander** (the
+noise gate, the compressor's 22-byte layout), **Harmonizer** (`0x008A0003`, 68 bytes: two voices
+`<BffIfff>` on/pitch cents/gain dB/filter type-gain-freq-Q, then `<IffI>` input, dry dB, wet dB,
+window samples; knob params 3 dry, 4 wet, voice 1: 8 gain, 10 filter gain, 11 filter freq, the
+rest by their place) and **Pitch Shifter** (`0x00880003`, 38 bytes `<IffffBBIfff>`: input, dry,
+wet, delay ms, pitch cents, 2 flags, filter type/gain/freq/Q; params 3, 4, 6 pitch, 8 filter
+gain). The pitch filters' types are the Stereo Delay's list (0 none … 4 low-pass, 6 band-pass),
+consistent with every use (Octavius' Tone a low-pass 250 Hz-20 kHz, the Bass Emulator's Body a
++10 dB peak at 132 Hz). `Pedal_OctaveUp`'s manifest has a comma before a bracket; `_attributes`
+reads it without (613 gears). Oddity left as the game has it: Rack_StudioPitch's curves are on
+Pedal_MultiPitch's knobs, so its own knobs (the Pitch one included) move nothing in its bank.
+`tone-chain.js`: `follower` (rectifier + two low-passes at the release time) → `levelMap` (a
+WaveShaper from level to the parameter's value along the curve, into the AudioParam set to 0);
+builders register their AudioParams by parameter number (`targets`: bands' gain/freq/Q, outputs,
+LFO rates); the gate is a follower mapped to a gain (below the threshold, (level − threshold) ×
+(ratio − 1) dB); `pitchShift` is two delay lines swept by looped **sample-exact** ramp and
+raised-cosine window buffers, half a period apart (a ramp made of harmonics wobbled in slope and
+put an octave up at 455 Hz). **Found on the way: `evalCurve` held a constant segment's value AT
+the next point**, so Auto = 1, Waveform = 1/2 and every switch-like knob on a point read the
+previous value (the wahs never swept); `x < x1` now. Measured with the user's game: 97 of 100
+pedals/racks from the game (90 before; left: Bit Cruncher, Lo-Fi Filter, Swole); wahs quiet ≈
+520 Hz, loud 1.3-2.4 kHz, manual Pedal 1 → 534 Hz, 100 → 2298 Hz; gate: noise at −60 dBFS cut by
+>90 dB, at −10 dBFS passes; the delay lines read at exactly 2× / 0.5× (checked with a time-ramp
+input), but a pure sine through the two crossfading lines splits into lines at the window rate
+(the usual grain of a delay-line shifter: an octave up's zero crossings read 454 Hz). Guarded by
+`test_a_wah_s_envelope_drives_its_filter_and_the_octave_pedals_read_their_voices`,
+`test_a_manifest_with_a_comma_before_a_bracket_is_still_read` and the two new tests in
+`tone-chain.test.js` (13 mutations caught). Not compared by ear.
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under
