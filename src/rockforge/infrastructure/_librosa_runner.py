@@ -366,6 +366,52 @@ def align_beats(
     }
 
 
+# The onset envelope is computed in blocks of this much audio: the whole-file
+# spectrogram of a 4-minute recording needs ~250 MB at once (complex STFT plus
+# power), which a PC with its Windows commit limit nearly spent cannot give
+# ("Unable to allocate 80.3 MiB"). A block's peak is ~30 MB, and the result is
+# the same, frame for frame.
+ENVELOPE_BLOCK_S = 20.0
+ENVELOPE_N_FFT = 2048
+
+
+def _blocked_mel(y: Any, sr: int, hop_len: int) -> Any:
+    """``librosa.feature.melspectrogram(y=y, sr=sr, hop_length=hop_len)`` (its
+    default ``center=True`` framing), computed ``ENVELOPE_BLOCK_S`` at a time.
+
+    Frame ``k`` is centred on sample ``k * hop_len``, so it reads the samples
+    ``[k * hop_len - n_fft / 2, k * hop_len + n_fft / 2)``, padded at the ends
+    of the file the way librosa pads (its own ``pad_mode`` default, read from
+    the installed version). A block takes the samples of its frames, padded
+    only where they fall outside the file, and runs ``center=False``."""
+    import inspect
+
+    import librosa
+    import numpy as np
+
+    n_fft = ENVELOPE_N_FFT
+    half = n_fft // 2
+    n = len(y)
+    n_frames = 1 + n // hop_len
+    per_block = max(1, int(ENVELOPE_BLOCK_S * sr / hop_len))
+    pad_mode = inspect.signature(librosa.feature.melspectrogram).parameters["pad_mode"].default
+    blocks = []
+    for f0 in range(0, n_frames, per_block):
+        f1 = min(n_frames, f0 + per_block)
+        lo = f0 * hop_len - half
+        hi = (f1 - 1) * hop_len + half  # the last frame's end
+        piece = y[max(0, lo):min(n, hi)]
+        left, right = max(0, -lo), max(0, hi - n)
+        if left or right:
+            piece = np.pad(piece, (left, right), mode=pad_mode)
+        mel = librosa.feature.melspectrogram(
+            y=piece, sr=sr, n_fft=n_fft, hop_length=hop_len, center=False
+        )
+        blocks.append(mel[:, : f1 - f0])
+        del piece, mel
+    return np.concatenate(blocks, axis=1)
+
+
 def onset_envelope(
     audio: str, hop: float = ALIGN_HOP_S, floor_db: float | None = None
 ) -> tuple[list[float], float]:
@@ -380,12 +426,14 @@ def onset_envelope(
         raise ValueError("empty audio file")
     sr = int(rate)
     hop_len = max(1, int(round(hop * sr)))
+    mel = _blocked_mel(y, sr, hop_len)
+    del y
     if floor_db:
-        mel = librosa.feature.melspectrogram(y=y, sr=sr, hop_length=hop_len)
         db = librosa.power_to_db(mel, ref=np.max, top_db=floor_db)
-        env = librosa.onset.onset_strength(S=db, sr=sr, hop_length=hop_len)
     else:
-        env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop_len)
+        db = librosa.power_to_db(mel)  # what onset_strength(y=...) does itself
+    del mel
+    env = librosa.onset.onset_strength(S=db, sr=sr, hop_length=hop_len)
     return [float(v) for v in np.asarray(env)], hop_len / sr
 
 

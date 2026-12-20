@@ -16020,14 +16020,21 @@ async function loadLevelsOnset(key, name) {
       toast(T('Os ataques precisam da análise de áudio (componentes extra) — as barras mostram o volume.'), 'err');
       populateLevelsSources();
     } else if (!r.ok) {
-      throw new Error(String(r.status));
+      const err = new Error(String(r.status));
+      if (r.status === 507) {  // out of memory: the server's own (translated) words
+        try { err.detail = (await r.json()).detail; } catch { /* not JSON: the generic text */ }
+      }
+      throw err;
     } else {
       const d = await r.json();
       if (levelsOnsetLoading === key) levelsOnset = { key, values: d.values || [], hop: d.hop || 0.01 };
     }
-  } catch {
+  } catch (err) {
     levelsOnsetFailed[key] = true;
-    if (levelsOnsetLoading === key) toast(T('Não foi possível medir os ataques desse áudio — as barras mostram o volume.'), 'err');
+    if (levelsOnsetLoading === key) {
+      const why = typeof err.detail === 'string' && err.detail ? err.detail : '';
+      toast(why || T('Não foi possível medir os ataques desse áudio — as barras mostram o volume.'), 'err');
+    }
     if (name !== 'mix' && !availableStems.includes(name)) {  // no volume to fall back to
       levelsSource = '';
       populateLevelsSources();

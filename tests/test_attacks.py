@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import random
 
+import pytest
+
 from rockforge.infrastructure._librosa_runner import level_values, pick_attacks
 
 HOP = 0.01
@@ -110,3 +112,112 @@ def test_the_bars_keep_every_frame_scaled_to_the_99th_percentile() -> None:
     assert len(values) == len(env)
     assert values[3] == 0 and values[10] == 10 and values[990] == 100 and values[-1] == 100
     assert level_values([], HOP) == [] and level_values([0.0] * 20, HOP) == [0] * 20
+
+
+def test_the_envelope_in_blocks_equals_the_whole_file_computed_at_once(
+    tmp_path, monkeypatch
+) -> None:
+    """Out of memory on a 4-minute recording (one 170 MB STFT): the mel
+    spectrogram is now made ``ENVELOPE_BLOCK_S`` at a time. Each frame must be
+    the one the whole-file computation gives — at the file's ends too, where
+    librosa pads — with and without the stem floor, for more than three blocks
+    and for a file shorter than one."""
+    import wave
+
+    np = pytest.importorskip("numpy")
+    librosa = pytest.importorskip("librosa")
+    import rockforge.infrastructure._librosa_runner as runner
+
+    sr = 22050
+
+    def write(seconds: float, name: str) -> str:
+        rng = np.random.default_rng(3)
+        t = np.arange(int(seconds * sr)) / sr
+        y = 0.4 * np.sin(2 * np.pi * 196 * t) * (np.sin(2 * np.pi * 1.7 * t) > 0)
+        y = y + 0.05 * rng.standard_normal(len(t))  # loud at both ends: padding matters
+        path = tmp_path / name
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(sr)
+            w.writeframes((np.clip(y, -1, 1) * 30000).astype("<i2").tobytes())
+        return str(path)
+
+    def whole(path: str, floor_db: float | None) -> list[float]:
+        y, _ = librosa.load(path, sr=sr, mono=True)
+        hop_len = int(round(runner.ALIGN_HOP_S * sr))
+        if floor_db:
+            mel = librosa.feature.melspectrogram(y=y, sr=sr, hop_length=hop_len)
+            db = librosa.power_to_db(mel, ref=np.max, top_db=floor_db)
+            env = librosa.onset.onset_strength(S=db, sr=sr, hop_length=hop_len)
+        else:
+            env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=hop_len)
+        return [float(v) for v in env]
+
+    cases = [(runner.ENVELOPE_BLOCK_S, 65.37), (3.0, 11.21), (runner.ENVELOPE_BLOCK_S, 1.3)]
+    for block_s, seconds in cases:
+        monkeypatch.setattr(runner, "ENVELOPE_BLOCK_S", block_s)
+        path = write(seconds, f"s{seconds}.wav")
+        assert seconds > 3 * block_s or block_s == 3.0 or seconds < block_s
+        for floor_db in (None, runner.ATTACK_STEM_FLOOR_DB):
+            got, hop = runner.onset_envelope(path, floor_db=floor_db)
+            want = whole(path, floor_db)
+            assert hop == pytest.approx(runner.ALIGN_HOP_S, abs=1e-3)
+            assert len(got) == len(want)
+            assert np.allclose(got, want, rtol=1e-4, atol=1e-4), (seconds, floor_db)
+
+
+def test_the_attack_routes_say_out_of_memory_as_507_not_as_a_bad_recording(
+    tmp_path, monkeypatch
+) -> None:
+    """A MemoryError while measuring (Windows' commit limit spent), or an error
+    text carrying numpy's "Unable to allocate", is "close programs", a 507 —
+    not the 422 that blames the recording. Other failures stay 422."""
+    pytest.importorskip("fastapi")
+    import importlib
+
+    from fastapi.testclient import TestClient
+
+    from test_api import _gp_job  # noqa: PLC0415
+
+    monkeypatch.setenv("ROCKFORGE_DATABASE_URL", f"sqlite:///{tmp_path}/test.db")
+    monkeypatch.setenv("ROCKFORGE_WORK_DIR", str(tmp_path / "work"))
+    import rockforge.config as config
+    importlib.reload(config)
+    import rockforge.infrastructure.rhythm.librosa_adapter as rhythm
+    import rockforge.interfaces.api.app as app_module
+    importlib.reload(app_module)
+    monkeypatch.setattr(app_module, "_enqueue", lambda job: None)
+    monkeypatch.setattr(app_module, "_enqueue_detect", lambda job: None)
+    monkeypatch.setattr(app_module, "_enqueue_detect_tones", lambda job: None)
+    monkeypatch.setattr(app_module, "_enqueue_separate_stems", lambda job: None)
+
+    with TestClient(app_module.app) as client:
+        job = _gp_job(client, tmp_path)
+        base = f"/jobs/{job['id']}"
+        calls = (
+            ("post", f"{base}/detect-attacks", "detect_attacks", {}),
+            ("get", f"{base}/onset-levels", "onset_levels", {}),
+            (
+                "post", f"{base}/detect-beat-sync", "align_to_recording",
+                {"json": {"beats": [0.0, 0.5, 1.0], "notes": [0.0]}},
+            ),
+        )
+        for method, url, name, kwargs in calls:
+            for exc in (
+                MemoryError(),
+                RuntimeError("Unable to allocate 80.3 MiB for an array with shape (1025, 20526)"),
+            ):
+                def _boom(*_a, _exc=exc, **_k):
+                    raise _exc
+
+                monkeypatch.setattr(rhythm, name, _boom)
+                r = getattr(client, method)(url, **kwargs)
+                assert r.status_code == 507, (name, r.text)
+                assert "paging file" in r.json()["detail"] or "paginação" in r.json()["detail"]
+
+            def _bad(*_a, **_k):
+                raise ValueError("empty audio file")
+
+            monkeypatch.setattr(rhythm, name, _bad)
+            assert getattr(client, method)(url, **kwargs).status_code == 422
