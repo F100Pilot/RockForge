@@ -12439,8 +12439,28 @@ async function loadCabIrs() {
     });
   } catch { /* no IndexedDB here: the cabinets keep their filter */ }
 }
+// Without one of the user's, a cabinet uses the impulse response of the
+// player's own game (GET /gear-ir/<key>: read from gears.psarc on this
+// machine, kept in the work folder), when the game has it.
+const GAME_IR = 'game:';
+const gameIrRaw = new Map();  // cabinet key → Promise({name, data} | null)
+function gameHasCabIr(cabKey) {
+  const g = cabKey && gearModel && gearModel.available && gearModel.gears && gearModel.gears[cabKey];
+  return !!(g && (g.effects || []).some(e => e.kind === 'convolution_reverb'));
+}
+function gameCabIr(cabKey) {
+  if (!gameIrRaw.has(cabKey)) {
+    gameIrRaw.set(cabKey, fetch('/gear-ir/' + encodeURIComponent(cabKey))
+      .then(r => (r.ok ? r.arrayBuffer() : null))
+      .then(data => (data ? { name: 'game', data } : null))
+      .catch(() => null));
+  }
+  return gameIrRaw.get(cabKey);
+}
 function cabIrId(cabKey) {
-  return cabIrRaw.has(cabKey) ? cabKey : cabIrRaw.has(CAB_IR_ALL) ? CAB_IR_ALL : null;
+  if (cabIrRaw.has(cabKey)) return cabKey;
+  if (cabIrRaw.has(CAB_IR_ALL)) return CAB_IR_ALL;
+  return gameHasCabIr(cabKey) ? GAME_IR + cabKey : null;
 }
 // The decoded impulse response for a cabinet, or null (not given, failed, or
 // still decoding — decoding starts here, the next chain built uses it).
@@ -12463,11 +12483,14 @@ function ensureCabIr(ctx, cabKey) {
   if (have && typeof have === 'object') return Promise.resolve(have);
   if (have === 'failed') return Promise.resolve(null);
   m.set(id, 'pending');
-  const entry = cabIrRaw.get(id);
-  return ctx.decodeAudioData(entry.data.slice(0)).then(buf => {
-    buf.rfId = `${id}:${entry.name}`;
-    m.set(id, buf);
-    return buf;
+  const raw = id.startsWith(GAME_IR) ? gameCabIr(id.slice(GAME_IR.length)) : Promise.resolve(cabIrRaw.get(id));
+  return raw.then(entry => {
+    if (!entry) throw new Error('missing');
+    return ctx.decodeAudioData(entry.data.slice(0)).then(buf => {
+      buf.rfId = `${id}:${entry.name}`;
+      m.set(id, buf);
+      return buf;
+    });
   }).catch(() => { m.set(id, 'failed'); return null; });
 }
 function forgetDecodedIrs() {
@@ -12486,7 +12509,9 @@ function renderCabIrCard() {
   const list = document.getElementById('cabIrList');
   list.textContent = cabIrRaw.size
     ? [...cabIrRaw].map(([id, v]) => `${id === CAB_IR_ALL ? T('Todas as colunas') : cabName(id)}: ${v.name}`).join(' · ')
-    : T('Sem resposta a impulso: as colunas usam um filtro aproximado.');
+    : gearModel && gearModel.available && Object.values(gearModel.gears || {}).some(g => (g.effects || []).some(e => e.kind === 'convolution_reverb'))
+      ? T('Sem ficheiro teu: as colunas usam a resposta a impulso do teu Rocksmith.')
+      : T('Sem resposta a impulso: as colunas usam um filtro aproximado.');
   document.getElementById('cabIrClear').disabled = !cabIrRaw.has(sel.value);
 }
 document.getElementById('cabIrTarget').addEventListener('change', renderCabIrCard);
@@ -12518,6 +12543,7 @@ document.getElementById('cabIrClear').addEventListener('click', async () => {
   renderCabIrCard();
 });
 loadCabIrs().then(renderCabIrCard);
+loadGearModel().then(renderCabIrCard);
 
 // Build one plucked note into `ctx`, at the note's real pitch, through the shared
 // cabinet — so it sounds like a guitar playing that note. Without a tone it's a

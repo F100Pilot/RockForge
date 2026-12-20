@@ -318,3 +318,142 @@ def test_an_undecoded_phaser_is_read_from_its_macos_flanger() -> None:
     (effect,) = gb.gear_model(manifest, bank)["effects"]
     assert (effect["kind"], effect["via"]) == ("flanger", "macos")
     assert effect["params"]["delay"] == 5.0
+
+
+def _dft(x: list[float]) -> list[complex]:
+    import cmath
+
+    n = len(x)
+    return [
+        sum(v * cmath.exp(-2j * cmath.pi * k * t / n) for t, v in enumerate(x))
+        for k in range(n // 2 + 1)
+    ]
+
+
+def _ir_media(ir: list[float], keep: list[int] | None = None) -> bytes:
+    """An impulse response in the layout the game's cabinets use: blocks of the
+    spectrum of 256 samples, each starting 128 samples after the last."""
+    count = -(-len(ir) // 128)
+    padded = [0.0] * 128 + ir + [0.0] * (count * 128 - len(ir))
+    keep = keep or [128] * count
+    head = struct.pack("<IIIIIff", 128, 256, 48000, 1, count, 0.1, -14.0)
+    head += struct.pack("<IIIII", count, count * 128, 128, 0, 0)
+    head += struct.pack(f"<{count}H", *keep)
+    head += b"\x00" * (-len(head) % 16)
+    body = b""
+    for k in range(count):
+        spec = _dft(padded[k * 128 : k * 128 + 256])
+        vals = [spec[0].real, spec[128].real if keep[k] == 128 else 0.0]
+        for b in range(1, keep[k]):
+            vals += [spec[b].real, spec[b].imag]
+        body += struct.pack(f"<{2 * keep[k]}f", *vals[: 2 * keep[k]])
+    return head + body
+
+
+IR = [0.0] * 20 + [0.9, -0.5, 0.3] + [0.2 * (-0.97) ** i * (1 - i / 300) for i in range(277)]
+
+
+def test_a_cabinets_impulse_response_is_rebuilt_from_its_blocks() -> None:
+    got = gb.cabinet_ir(_ir_media(IR))
+    assert got["sample_rate"] == 48000 and got["gain_db"] == -14.0
+    assert len(got["samples"]) == 384  # three blocks of 128
+    assert max(abs(a - b) for a, b in zip(got["samples"], IR + [0.0] * 84, strict=True)) < 1e-5
+    # a late block keeping only its low bins still reads (the highs are dropped)
+    short = gb.cabinet_ir(_ir_media(IR, keep=[128, 128, 16]))
+    assert len(short["samples"]) == 384
+    assert max(abs(a - b) for a, b in zip(short["samples"][:256], IR[:256], strict=True)) < 1e-5
+    # another layout or a size that does not add up is refused, not guessed at
+    other = bytearray(_ir_media(IR))
+    struct.pack_into("<I", other, 4, 512)
+    with pytest.raises(gb.BankError):
+        gb.cabinet_ir(bytes(other))
+    with pytest.raises(gb.BankError):
+        gb.cabinet_ir(_ir_media(IR)[:-4])
+    with pytest.raises(gb.BankError):
+        gb.cabinet_ir(_ir_media(IR) + b"\x00" * 8)
+
+
+def _cab_bank(media: bytes) -> bytes:
+    conv = struct.pack("<III", gb.fnv1("Cab_Test_57_Cone"), gb.CONVOLUTION, 48) + b"\x00" * 48
+    conv += bytes([1, 0]) + struct.pack("<I", 0x12345777)  # media: u8 count, u8 index + u32 id
+    conv += struct.pack("<H", 1) + struct.pack("<IBBIBH", gb.fnv1("Cab_Test_Level"), 0, 3, 7, 2, 1)
+    conv += struct.pack("<ffI", 0.0, -0.5, 4) + b"\x00"
+    obj = bytes([18]) + struct.pack("<I", len(conv)) + conv
+    bkhd = struct.pack("<II", 91, 0x1234) + b"\x00" * 16
+    hirc = struct.pack("<I", 1) + obj
+    didx = struct.pack("<III", 555, 0, 4) + struct.pack("<III", 0x12345777, 16, len(media))
+    data = b"\x01\x02\x03\x04" + b"\x00" * 12 + media
+    return b"".join(
+        tag + struct.pack("<I", len(body)) + body
+        for tag, body in ((b"BKHD", bkhd), (b"DIDX", didx), (b"DATA", data), (b"HIRC", hirc))
+    )
+
+
+def test_a_cabinet_is_found_by_its_key_and_its_impulse_response_comes_out_as_a_wav() -> None:
+    import io
+    import wave
+
+    bank = _cab_bank(_ir_media(IR))
+    (obj,) = gb.fx_objects(bank)  # the media list: u8 count, then u8 index + u32 id each
+    assert (obj["plugin"], obj["media"]) == (gb.CONVOLUTION, [0x12345777])
+    assert [(r["param"], r["points"]) for r in obj["rtpcs"]] == [(3, [[0.0, -0.5, 4]])]
+    assert set(gb.bank_media(bank)) == {555, 0x12345777}
+    manifest = {
+        "Entries": {
+            "x": {
+                "Attributes": {
+                    "Key": "Cab_Test_57_Cone",
+                    "Type": "Cabinets",
+                    "SoundBank": "cab_test.bnk",
+                    "Effects": [{"Name": "Cab_Test_57_Cone"}],
+                }
+            }
+        }
+    }
+    amp = json.loads(json.dumps(manifest))
+    amp["Entries"]["x"]["Attributes"].update({"Key": "Amp_Test", "Type": "Amps"})
+    files = {
+        "manifests/gears/gear_amp_test.json": json.dumps(amp).encode(),
+        "manifests/gears/gear_cab_test_5c.json": json.dumps(manifest).encode(),
+        "audio/windows/cab_test.bnk": bank,
+    }
+
+    def read(wanted):  # noqa: ANN001, ANN202
+        return {n: b for n, b in files.items() if wanted(n)}
+
+    wav = gb.cabinet_ir_wav(read, "Cab_Test_57_Cone")
+    assert wav is not None
+    with wave.open(io.BytesIO(wav)) as w:
+        assert (w.getframerate(), w.getnchannels(), w.getsampwidth(), w.getnframes()) == (
+            48000,
+            1,
+            2,
+            384,
+        )
+        pcm = struct.unpack("<384h", w.readframes(384))
+    assert pcm.index(max(pcm, key=abs)) == 20  # the IR's peak, where it was
+    assert abs(max(pcm, key=abs)) == round(0.9 * 32767)
+    assert gb.cabinet_ir_wav(read, "Cab_Other") is None
+    assert gb.cabinet_ir_wav(read, "Amp_Test") is None  # only a cabinet's IR
+
+
+def test_the_impulse_responses_are_kept_per_copy_of_the_game(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    game = tmp_path / "game"
+    game.mkdir()
+    (game / "gears.psarc").write_bytes(b"x" * 10)
+    calls: list[str] = []
+
+    def fake_wav(read, key):  # noqa: ANN001, ANN202
+        calls.append(key)
+        return b"RIFF" + key.encode()
+
+    monkeypatch.setattr(gb, "cabinet_ir_wav", fake_wav)
+    cache = tmp_path / "work" / "gear_ir"
+    assert gb.cabinet_ir_for(game, "Cab_A", cache) == b"RIFFCab_A"
+    assert gb.cabinet_ir_for(game, "Cab_A", cache) == b"RIFFCab_A"
+    assert calls == ["Cab_A"]  # the second came from the work folder
+    (game / "gears.psarc").write_bytes(b"y" * 11)  # the game changed
+    gb.cabinet_ir_for(game, "Cab_A", cache)
+    assert calls == ["Cab_A", "Cab_A"]

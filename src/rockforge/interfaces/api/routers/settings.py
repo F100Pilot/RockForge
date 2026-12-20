@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from rockforge import i18n
 from rockforge.infrastructure.packaging.psarc.manifest import APP_ID, valid_app_id
@@ -324,12 +324,9 @@ def gear_model() -> dict[str, Any]:
     install (``gears.psarc``: its Wwise effects, parameters and knob curves —
     ``gear_banks``) for the tone preview. Derived on this machine only and kept
     in the work folder; ``available`` is false with no game found."""
-    from rockforge.infrastructure import tone_collection
     from rockforge.infrastructure.packaging.gear.gear_banks import gear_models_for
 
-    folders = [f for f in [tone_collection.configured_game_folder(),
-                           *tone_collection.rocksmith_game_folders()] if f]
-    game = next((f for f in folders if (f / "gears.psarc").is_file()), None)
+    game = _game_with_gears()
     if game is None:
         return {"available": False, "gears": {}}
     try:
@@ -338,6 +335,38 @@ def gear_model() -> dict[str, Any]:
         log.info("gear model unreadable: %s", exc)
         return {"available": False, "gears": {}}
     return {"available": True, "gears": gears}
+
+
+def _game_with_gears() -> Path | None:
+    from rockforge.infrastructure import tone_collection
+
+    folders = [f for f in [tone_collection.configured_game_folder(),
+                           *tone_collection.rocksmith_game_folders()] if f]
+    return next((f for f in folders if (f / "gears.psarc").is_file()), None)
+
+
+@router.get("/gear-ir/{key}")
+def gear_ir(key: str) -> Response:
+    """A cabinet's impulse response as a WAV, read from the player's own
+    Rocksmith install (``gear_banks.cabinet_ir_for``) for the tone preview.
+    Derived on this machine only and kept in the work folder; 404 with no game
+    or no such cabinet. The key is a bare slug, matched against the game's
+    cabinets, never used as a path before that."""
+    from rockforge.infrastructure.packaging.gear.gear_banks import BankError, cabinet_ir_for
+
+    if not key or not all(c.isalnum() or c == "_" for c in key) or len(key) > 100:
+        raise HTTPException(404, "no such cabinet")
+    game = _game_with_gears()
+    if game is None:
+        raise HTTPException(404, "no game found")
+    try:
+        wav = cabinet_ir_for(game, key, Path(api.settings.work_dir) / "gear_ir")
+    except (OSError, ValueError, BankError) as exc:
+        log.info("impulse response of %s unreadable: %s", key, exc)
+        wav = None
+    if wav is None:
+        raise HTTPException(404, "no impulse response for this cabinet")
+    return Response(wav, media_type="audio/wav")
 
 
 @router.get("/gear-image/{key}")

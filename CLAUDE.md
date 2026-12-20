@@ -6367,7 +6367,9 @@ ear yet**; the Tons page card was not seen inside a project here (no worker runn
 2026-12-20, "path B"). Each gear manifest (`gears.psarc` → `manifests/gears/*.json`) names its
 effects (`Effects[].Name`, `Name_MacOS`) and knobs (`Knobs[].RTPC`); its bank
 (`audio/windows/<SoundBank>`, Wwise version 91) holds HIRC FX objects (type 18) whose id is the
-FNV-1 hash of the effect name: `[id][plugin][size][params][u8 media count + ids][u16 RTPCs]`,
+FNV-1 hash of the effect name: `[id][plugin][size][params][u8 media count + (u8 index, u32 id)
+each][u16 RTPCs]` (5 bytes a media item: the first version skipped 4, so every cabinet read as
+missing),
 each RTPC `[FNV-1 of the knob RTPC][u8][u8 param][u32 curve][u8 scaling][u16 n][n × (x f32,
 y f32, interp u32)]`; scaling 0 raw, 2 = bels (×20 dB), 3 = log10 Hz; interp 9 constant (others
 read as linear). Decoded parameter blocks: **Wwise Guitar Distortion** (`0x007E0003`, 126 bytes:
@@ -6423,6 +6425,37 @@ a +24 dB makeup) — the output limiter holds the peaks. Guarded by
 `test_a_decoded_windows_effect_is_used_rather_than_its_macos_twin`,
 `test_an_undecoded_phaser_is_read_from_its_macos_flanger` and the two new tests in
 `tone-chain.test.js` (12 mutations caught). Not compared by ear.
+
+**The cabinets' impulse responses, from the game too** ("Avançar para o C", 2026-12-20). A
+cabinet manifest names one Wwise Convolution Reverb (`0x007F0003`, no RTPCs) whose single media
+item lives in the cabinet's bank (`DIDX` id/offset/size + `DATA`). The item is the IR prepared for
+the game's uniform partitioned convolution, read off the bytes: a 48-byte header (`<IIIII`
+block 128, FFT 256, 48000, channels 1, block count; f32 at 20 ~0.11-0.15, f32 at 24 a gain in dB
+−14…−30; then the count again, count×128, 128), one u16 per block = complex bins it keeps (128,
+or fewer for a few late blocks), padding to 16 bytes, then each block's bins as interleaved
+float32 (bin 0 real, then the Nyquist in its imaginary slot, then re/im). Block k is the FFT of
+IR[(k−1)·128 … (k+1)·128): the first half of every block equals the previous block's second half
+(checked on all 263 IRs of the user's game: agree to 0.2 % of the peak), so the IR is the second
+halves of the inverse FFTs. `cabinet_ir` does it with our own radix-2 inverse FFT (no numpy in the
+base install; equal to numpy's to 3e-15 on all 263, 4 s for all, ms for one); `cabinet_ir_wav`
+finds the cabinet by key (Type `Cabinets` only) → 16-bit WAV peaking at 0.9; `cabinet_ir_for`
+keeps it in `work_dir/gear_ir/<size>-<mtime of gears.psarc>/<key>.wav`. `GET /gear-ir/{key}`
+(settings router; a bare `[A-Za-z0-9_]` slug matched against the game's cabinets, 404 otherwise
+or with no game; `_game_with_gears` shared with `/gear-model`). `web/app.js`: `cabIrId` falls
+back to `game:<key>` when the model lists a convolution for that cabinet and the user gave no
+IR of their own (theirs win, per cabinet then for all); `gameCabIr` fetches it once per page,
+`ensureCabIr` decodes it like the user's — nothing of it goes to IndexedDB. The "Som das colunas"
+card says the game's IR is in use. The IR is played normalised to unit energy like the user's,
+so the game's per-microphone gain (header f32 at 24, and the convolution's own level) is not
+applied: mics differ in colour, not level. Measured with the user's game: 443 of 450 cabinets
+with an IR, ~60 ms each; white noise through a JCM800 + Marshall 1960A: 57 on the cone
++5.5/+6.7 dB at 2/4 kHz, ribbon off axis −17.8 dB at 8 kHz (the filter gave both the same
+curve), +2.5 dB over the filter, no NaN. Guarded by
+`test_a_cabinets_impulse_response_is_rebuilt_from_its_blocks` (an IR of our own encoded block by
+block in the test), `test_a_cabinet_is_found_by_its_key_and_its_impulse_response_comes_out_as_a_wav`,
+`test_the_impulse_responses_are_kept_per_copy_of_the_game` and
+`test_a_cabinets_impulse_response_comes_from_the_players_game_only` (11 mutations caught). Not
+compared by ear.
 
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST

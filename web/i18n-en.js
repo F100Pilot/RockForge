@@ -1740,6 +1740,7 @@
   "Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo.": "Plays a phrase through this tone — pedals, amp, cabinet and racks built by RockForge from each piece's knobs. An approximation: the exact sound only exists in the game.",
  "Todas as colunas": "Every cabinet",
  "Sem resposta a impulso: as colunas usam um filtro aproximado.": "No impulse response: the cabinets use an approximate filter.",
+ "Sem ficheiro teu: as colunas usam a resposta a impulso do teu Rocksmith.": "With no file of yours: the cabinets use the impulse response from your Rocksmith.",
  "Resposta a impulso guardada: {name}": "Impulse response saved: {name}",
  "Esse ficheiro não se lê como áudio.": "That file does not read as audio.",
  "Som das colunas (opcional)": "Cabinet sound (optional)",

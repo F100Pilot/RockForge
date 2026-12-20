@@ -40,6 +40,18 @@ What is decoded, from the files themselves (Wwise bank version 91):
   come from the knob curves) and RoomVerb (``0x00730003``: decay s, HF damping,
   reverb level dB).
 
+A cabinet is one Wwise Convolution Reverb (``0x007F0003``) whose single media
+item, in the bank's DIDX/DATA, is the cabinet's impulse response stored for the
+game's partitioned convolution, read here off the bytes and checked on every
+cabinet of the game (consecutive blocks agree on the half they share): a
+48-byte header (``<IIIIIff…``: block 128 samples, FFT 256, sample rate,
+channels, block count, …, gain dB), one u16 per block with how many frequency
+bins it keeps (the late blocks drop the highs), padding to 16 bytes, then per
+block its bins as interleaved float32 (re, im; bin 0's real first, the Nyquist
+in its imaginary slot). Each block is the spectrum of 256 samples of the IR
+whose first half is the previous block's second half, so the IR is the second
+halves of the blocks' inverse FFTs, in order (``cabinet_ir``).
+
 An effect the manifest also names for macOS (``Name_MacOS``) is read from that
 object when the Windows one is a plugin RockForge cannot decode (iZotope Trash
 on most amps has a Wwise Guitar Distortion there): the game's own equivalent.
@@ -47,8 +59,10 @@ on most amps has a Wwise Guitar Distortion there): the game's own equivalent.
 
 from __future__ import annotations
 
+import cmath
 import json
 import logging
+import math
 import struct
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -58,7 +72,7 @@ log = logging.getLogger(__name__)
 
 BANK_VERSION = 91
 # Bumped whenever what is decoded changes, so a kept answer is read again.
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 GUITAR_DISTORTION = 0x007E0003
 PARAMETRIC_EQ = 0x00690003
 
@@ -92,6 +106,7 @@ STEREO_DELAY = 0x00870003
 TRASH_DELAY = 0x00041033
 MATRIX_REVERB = 0x00760003
 ROOMVERB = 0x00730003
+CONVOLUTION = 0x007F0003
 
 # Fixed layouts: plugin -> (size, struct format, field names; "_" = not used).
 _LAYOUTS: dict[int, tuple[int, str, tuple[str, ...]]] = {
@@ -189,7 +204,10 @@ def _fx(b: bytes) -> dict[str, Any] | None:
         oid, plugin, psize = struct.unpack_from("<III", b, 0)
         blob = b[12:12 + psize]
         q = 12 + psize
-        q += 1 + 4 * b[q]  # media this effect uses (a convolution's impulse responses)
+        # media this effect uses (a convolution's IRs): u8 count, then per item
+        # u8 index + u32 id
+        media = [struct.unpack_from("<I", b, q + 2 + 5 * k)[0] for k in range(b[q])]
+        q += 1 + 5 * b[q]
         (nr,) = struct.unpack_from("<H", b, q)
         q += 2
         rtpcs = []
@@ -200,8 +218,151 @@ def _fx(b: bytes) -> dict[str, Any] | None:
             q += 12 * npts
             rtpcs.append({"rtpc": rid, "param": param, "scaling": scaling, "points": pts})
     except struct.error:
-        return None  # a layout this reader does not know (a convolution's media list)
-    return {"id": oid, "plugin": plugin, "blob": blob, "rtpcs": rtpcs}
+        return None  # a layout this reader does not know
+    return {"id": oid, "plugin": plugin, "blob": blob, "rtpcs": rtpcs, "media": media}
+
+
+def bank_media(bank: bytes) -> dict[int, bytes]:
+    """The media items a bank carries in itself (DIDX index + DATA), by id."""
+    index: list[tuple[int, int, int]] = []
+    data = b""
+    pos = 0
+    while pos + 8 <= len(bank):
+        tag = bank[pos : pos + 4]
+        (size,) = struct.unpack_from("<I", bank, pos + 4)
+        if tag == b"DIDX":
+            index = [struct.unpack_from("<III", bank, pos + 8 + i) for i in range(0, size - 11, 12)]
+        elif tag == b"DATA":
+            data = bank[pos + 8 : pos + 8 + size]
+        pos += 8 + size
+    return {mid: data[off : off + n] for mid, off, n in index if off + n <= len(data)}
+
+
+def _ifft(a: list[complex]) -> list[complex]:
+    """Inverse FFT of a power-of-two list (iterative radix-2, unscaled)."""
+    n = len(a)
+    a = list(a)
+    j = 0
+    for i in range(1, n):
+        bit = n >> 1
+        while j & bit:
+            j ^= bit
+            bit >>= 1
+        j |= bit
+        if i < j:
+            a[i], a[j] = a[j], a[i]
+    size = 2
+    while size <= n:
+        w = cmath.exp(2j * math.pi / size)
+        half = size // 2
+        for start in range(0, n, size):
+            wk = 1 + 0j
+            for k in range(start, start + half):
+                t = a[k + half] * wk
+                a[k + half] = a[k] - t
+                a[k] = a[k] + t
+                wk *= w
+        size *= 2
+    return a
+
+
+def cabinet_ir(media: bytes) -> dict[str, Any]:
+    """A cabinet's impulse response from its media item (see the module notes):
+    ``{"sample_rate", "samples", "gain_db"}``. BankError for another layout."""
+    try:
+        block, fft, rate, channels, count = struct.unpack_from("<IIIII", media, 0)
+        (gain_db,) = struct.unpack_from("<f", media, 24)
+        if (block, fft, channels) != (128, 256, 1) or not 0 < count <= 4096:
+            raise BankError(f"impulse response layout {block}/{fft}/{channels}")
+        bins = struct.unpack_from(f"<{count}H", media, 48)
+        q = (48 + 2 * count + 15) // 16 * 16
+        if q + 8 * sum(bins) != len(media) or max(bins) > block:
+            raise BankError("impulse response sizes do not add up")
+        samples: list[float] = []
+        for kept in bins:
+            vals = struct.unpack_from(f"<{2 * kept}f", media, q)
+            q += 8 * kept
+            spec = [0j] * (fft // 2 + 1)
+            if kept:
+                spec[0] = complex(vals[0])
+                for k in range(1, kept):
+                    spec[k] = complex(vals[2 * k], vals[2 * k + 1])
+                if kept == block:
+                    spec[block] = complex(vals[1])
+            full = spec + [c.conjugate() for c in reversed(spec[1:block])]
+            x = _ifft(full)
+            samples.extend(v.real / fft for v in x[block:])
+    except struct.error as exc:
+        raise BankError(f"impulse response truncated ({exc})") from exc
+    return {"sample_rate": rate, "samples": samples, "gain_db": gain_db}
+
+
+def wav_bytes(samples: list[float], rate: int) -> bytes:
+    """16-bit mono WAV, peak at 0.9 (the preview sets its own level)."""
+    peak = max((abs(v) for v in samples), default=0.0) or 1.0
+    scale = 0.9 * 32767 / peak
+    pcm = struct.pack(f"<{len(samples)}h", *(round(v * scale) for v in samples))
+    head = struct.pack(
+        "<4sI4s4sIHHIIHH4sI",
+        b"RIFF", 36 + len(pcm), b"WAVE", b"fmt ", 16, 1, 1, rate, rate * 2, 2, 16,
+        b"data", len(pcm),
+    )
+    return head + pcm
+
+
+Reader = Callable[[Callable[[str], bool]], dict[str, bytes]]
+
+
+def cabinet_ir_wav(read: Reader, key: str) -> bytes | None:
+    """The impulse response of the cabinet ``key`` as a WAV, from ``read`` (a
+    ``read_entries`` bound to the game's ``gears.psarc``); None when the game
+    has no such cabinet or it carries no impulse response."""
+    manifests = read(lambda n: n.startswith("manifests/gears/") and n.endswith(".json"))
+    attrs = None
+    for raw in manifests.values():
+        try:
+            entry = next(iter(json.loads(raw)["Entries"].values()))["Attributes"]
+        except (ValueError, KeyError, StopIteration, TypeError):
+            continue
+        if entry.get("Key") == key and entry.get("Type") == "Cabinets":
+            attrs = entry
+            break
+    if attrs is None or not attrs.get("SoundBank"):
+        return None
+    wanted = "audio/windows/" + str(attrs["SoundBank"]).lower()
+    banks = read(lambda n: n.lower() == wanted)
+    if not banks:
+        return None
+    bank = next(iter(banks.values()))
+    objects = {o["id"]: o for o in fx_objects(bank)}
+    media = bank_media(bank)
+    for e in attrs.get("Effects") or []:
+        obj = objects.get(fnv1(e.get("Name", "")))
+        if obj and obj["plugin"] == CONVOLUTION and obj["media"] and obj["media"][0] in media:
+            ir = cabinet_ir(media[obj["media"][0]])
+            return wav_bytes(ir["samples"], ir["sample_rate"])
+    return None
+
+
+def cabinet_ir_for(game_folder: Path, key: str, cache: Path) -> bytes | None:
+    """``cabinet_ir_wav`` from the installed game, kept in ``cache`` (a folder
+    of the player's work folder, per copy of ``gears.psarc``)."""
+    from rockforge.infrastructure.packaging.psarc.container import read_entries
+
+    psarc = game_folder / "gears.psarc"
+    stat = psarc.stat()
+    folder = cache / f"{stat.st_size}-{int(stat.st_mtime)}"
+    kept = folder / f"{key}.wav"
+    if kept.is_file():
+        return kept.read_bytes()
+    wav = cabinet_ir_wav(lambda wanted: read_entries(psarc, wanted), key)
+    if wav is not None:
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            kept.write_bytes(wav)
+        except OSError:
+            log.info("could not keep the impulse response of %s", key)
+    return wav
 
 
 def gear_model(manifest: dict[str, Any], bank: bytes) -> dict[str, Any]:
