@@ -8,6 +8,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Novidades
 
+- **As barras de áudio já não falham por falta de memória:** a gravação é analisada aos bocados (o pico baixou de 413 para 153 MB numa música de 4 min), e quando o PC fica mesmo sem memória a página diz-te isso — fecha programas ou aumenta o ficheiro de paginação do Windows — em vez de «Não foi possível medir os ataques».
+
 - **Com o Wwise: a tua gravação DI toca a música toda, e os wahs automáticos mexem:** em Áudio ▾ há «A minha guitarra (DI) pelo tom» — gravas a guitarra limpa a tocar a música de ponta a ponta (a página Tons guarda-a) e o RockForge passa-a pelo tom do jogo e toca-a por cima da gravação, a partir do instante que escolheres em «Começa em». Os wahs automáticos (US Wah, UK Wah, Auto-Wah e semelhantes) abrem mais nas notas fortes, como no jogo; o primeiro render de um tom com wah demora mais (cerca de minuto e meio por cada 3 min de música) e fica guardado.
 
 - **Pista 3D: o braço da guitarra fica de pé, atrás das cordas**, transparente e virado para a câmara como no Rocksmith, com os trastes na vertical e os números por baixo das cordas. As notas continuam sempre à vista até baterem nas cordas.
