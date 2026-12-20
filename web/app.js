@@ -2045,9 +2045,16 @@ async function importPsarc(file, audio = null) {
     const r = await fetch('/psarc/import', { method: 'POST', body: fd });
     const body = await r.json().catch(() => ({}));
     if (r.status === 409 && body.detail && body.detail.code === 'needs_recording') {
-      psarcPending = file;
-      toast(body.detail.message, 'ok');
-      document.getElementById('importPsarcAudio').click();
+      // A file picker opened after a network wait is blocked by the browser
+      // (no click left to open it), so the question is a dialog whose own
+      // button opens it.
+      const ask = T('O som que vem dentro do PSARC só se aproveita com o programa vgmstream instalado, e não o encontrei. Escolhe um ficheiro de áudio da mesma música (MP3, WAV…) e a importação continua com ele.');
+      if (await confirmModal(ask, T('Escolher a gravação'))) {
+        psarcPending = file;
+        document.getElementById('importPsarcAudio').click();
+      } else {
+        toast(T('Importação cancelada.'), 'ok');
+      }
       return;
     }
     if (!r.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `HTTP ${r.status}`);
@@ -3266,8 +3273,17 @@ function renderJobCards() {
       const ok = await confirmModal(msg);
       if (!ok) return;
       const url = running ? `/jobs/${j.id}?force=true` : `/jobs/${j.id}`;
-      const r = await fetch(url, { method: 'DELETE' });
-      if (!r.ok && r.status !== 204) { toast((await r.json()).detail || T('erro')); return; }
+      let r = await fetch(url, { method: 'DELETE' });
+      if (r.status === 409 && !running) {
+        // A detection the server still thinks is running: often one a closed
+        // session left behind, which nothing will ever finish. Say so and let
+        // the user remove it anyway.
+        const detail = (await r.json().catch(() => ({}))).detail || '';
+        const force = await confirmModal(T('{detail}. Se nada estiver a correr (por exemplo, ficou presa de uma sessão anterior), podes apagar o projeto mesmo assim.', { detail: String(detail).replace(/\.$/, '') }), T('Apagar mesmo assim'));
+        if (!force) return;
+        r = await fetch(`/jobs/${j.id}?force=true`, { method: 'DELETE' });
+      }
+      if (!r.ok && r.status !== 204) { toast((await r.json().catch(() => ({}))).detail || T('erro'), 'err'); return; }
       if (selectedJob && selectedJob.id === j.id) closeDetail();
       refreshJobs();
     };

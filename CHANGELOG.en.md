@@ -19,6 +19,9 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **Importing a PSARC without vgmstream** now asks for the recording in a dialog with a "Choose the recording" button: before, only a message showed and the file picker never opened.
+- **A project with a detection left stuck by an earlier session can be deleted**: RockForge says why and offers "Delete anyway".
+
 - **"Buy me a coffee" and "Give it a star" are back in the home page's top bar**, in sight, instead of inside the More menu.
 
 - **Guitar Pro with the edited notes:** a note a little before a bar line was written a sixteenth early (up to 170 ms on a slow song) instead of on the next bar's first beat; and a bend with a single point at the note's end (the usual shape of a rise) made the export fail.

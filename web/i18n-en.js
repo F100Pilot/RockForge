@@ -4,6 +4,11 @@
 // attribute with its whitespace collapsed. Strict JSON between the braces:
 // tests/test_i18n.py reads it, and fails if a text the UI uses has no entry.
 (self.I18N_DICTS = self.I18N_DICTS || {}).en = {
+  "{detail}. Se nada estiver a correr (por exemplo, ficou presa de uma sessão anterior), podes apagar o projeto mesmo assim.": "{detail}. If nothing is running (for example, it was left stuck by an earlier session), you can delete the project anyway.",
+  "Apagar mesmo assim": "Delete anyway",
+  "Importação cancelada.": "Import cancelled.",
+  "O som que vem dentro do PSARC só se aproveita com o programa vgmstream instalado, e não o encontrei. Escolhe um ficheiro de áudio da mesma música (MP3, WAV…) e a importação continua com ele.": "The sound inside the PSARC can only be used with the vgmstream program installed, and it was not found. Choose an audio file of the same song (MP3, WAV…) and the import carries on with it.",
+  "Escolher a gravação": "Choose the recording",
  "Imagem do vídeo do YouTube": "Image from the YouTube video",
  "cortada ao centro, em quadrado": "cut to a square at the centre",
  "Fica a imagem do vídeo do YouTube.": "The YouTube video's image is still there.",

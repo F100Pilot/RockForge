@@ -19,6 +19,9 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **Importar PSARC sem o vgmstream** já pede a gravação numa janela com o botão «Escolher a gravação»: antes só aparecia uma mensagem e a escolha do ficheiro não abria.
+- **Um projeto com uma deteção presa de uma sessão anterior já se apaga**: o RockForge diz porquê e oferece «Apagar mesmo assim».
+
 - **«Paga-me um café» e «Dar uma estrela» voltaram à barra de cima da página inicial**, à vista, em vez de dentro do menu Mais.
 
 - **Guitar Pro com as notas editadas:** uma nota um pouco antes de uma barra de compasso ficava uma semicolcheia mais cedo (até 170 ms numa música lenta) em vez de cair no início do compasso seguinte; e uma dobra com um só ponto no fim da nota (a forma normal de uma subida) fazia a exportação falhar.
