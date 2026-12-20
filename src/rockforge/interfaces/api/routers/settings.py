@@ -10,6 +10,7 @@ import logging
 import os
 import re
 import threading
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -489,7 +490,7 @@ def tone_render(
     kept = work / "tone_render" / f"{tr.tone_key(tone_dict, played)}.wav"
     note = kept.with_suffix(".json")
     if not (kept.is_file() and note.is_file()):
-        def cabinet_ir(key: str) -> tuple[list[float], float] | None:
+        def cabinet_ir(key: str) -> tuple[Sequence[float], float] | None:
             found = gear_banks.cabinet_ir_for(game, key, work / "gear_ir")
             return (tr.read_wav16(found[0]), found[1]) if found else None
 

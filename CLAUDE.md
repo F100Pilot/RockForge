@@ -6672,7 +6672,9 @@ hit and drops the renders used longest ago past 1.5 GB (`_prune_tone_renders`); 
 errors are `i18n.tr`. Measured here with the real Wwise on the example project (112 notes, 44 s):
 the ticks' track 19.6 s the first time (the tone's level included), at once after; −20.3 dB RMS; two
 tones (Clean → Lead at note 57) rendered as two parts; the DI resampled to its peak and played; no
-page errors. A 3-minute song through a 10-effect chain takes ~45 s (¼ real time). Guarded by
+page errors. A 3½-minute song through a 10-effect chain takes ~73 s (⅓ of real time).
+**Samples are float32 `array`s, never lists** (`wwise2013.Samples`, `samples_array`, `little_endian_bytes`): the first run on the user's 3 min 25 s song died with a `MemoryError` in `write_wav16` — 10 million Python floats, each also an argument to `struct.pack` (peak now ~200 MB for the whole render; `test_samples_stay_32_bit_arrays_…`).
+**With no base tone marked**, `populatePreviewTones` now follows the score when Wwise is here (it left "Voz simples" — the plain dry voice — as the default for a project whose only tones were the defaults, so nothing went through Wwise). Guarded by
 `test_a_tone_is_rendered_by_the_players_wwise_and_kept` (the key, the bytes, a bad key) and
 `test_the_kept_renders_are_dropped_oldest_used_first` (both mutation-checked); the browser side
 verified as above, not by a test. **Not compared with the game by ear.**

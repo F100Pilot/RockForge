@@ -2284,7 +2284,7 @@ function renderCompleteness(j) {
 }
 
 // ── ⓘ info modal ─────────────────────────────────────────────────────────────
-const wwiseTonesHelp = () => T('<p><strong>Com o Wwise 2013 instalado</strong> (o que o RS Toolkit usa), os tons ouvem-se <strong>só pelos efeitos do próprio jogo</strong>: o "Ouvir" de cada tom e a partitura a tocar com um tom (o tique por nota e a fonte "sintetizada") são renderizados pelo teu Wwise, com os valores dos teus botões, e a coluna é a do teu jogo. A primeira vez demora (cerca de um quarto da duração da música); depois fica guardado. Enquanto renderiza, as notas tocam sem tom. As notas continuam sintetizadas (no "Ouvir" podes usar uma gravação DI tua) e os wahs ficam onde os botões os põem. Sem o Wwise, ouve-se a aproximação.</p>');
+const wwiseTonesHelp = () => T('<p><strong>Com o Wwise 2013 instalado</strong> (o que o RS Toolkit usa), os tons ouvem-se <strong>só pelos efeitos do próprio jogo</strong>: o "Ouvir" de cada tom e a partitura a tocar com um tom (o tique por nota e a fonte "sintetizada") são renderizados pelo teu Wwise, com os valores dos teus botões, e a coluna é a do teu jogo. A primeira vez demora (cerca de um terço da duração da música); depois fica guardado. Enquanto renderiza, as notas tocam sem tom. As notas continuam sintetizadas (no "Ouvir" podes usar uma gravação DI tua) e os wahs ficam onde os botões os põem. Sem o Wwise, ouve-se a aproximação.</p>');
 const INFO = {
   'stems': {
     title: T('Fonte de áudio (stems + sintetizada)'),
@@ -7613,6 +7613,7 @@ let wwiseRenderAvailable = false;
 function setWwiseMode(on) {
   wwiseRenderAvailable = !!on;
   document.body.classList.toggle('wwise-tones', wwiseRenderAvailable);
+  populatePreviewTones();  // the default choice depends on it
   document.querySelectorAll('.tn-listen, #teListen').forEach(b => { b.title = listenTitle(); });
   const lib = document.getElementById('toneLibListen');
   if (lib) {
@@ -7981,9 +7982,15 @@ function populatePreviewTones() {
   if (previewToneTouched && valid.includes(prev)) {
     sel.value = prev;  // respect the user's explicit choice across tone edits
   } else {
-    sel.value = hasTones && (toneBase || toneChanges.length || toneNames.length) ? '__follow__' : '';
+    // With the player's Wwise every tone is heard through it, so a project with
+    // tones follows them by default — even one with no base tone marked (the
+    // score then plays the first tone, as the game does); 'Voz simples' stays
+    // a choice the user makes.
+    sel.value = hasTones && (toneBase || toneChanges.length || toneNames.length || wwiseRenderAvailable) ? '__follow__' : '';
   }
+  const changed = previewToneKey !== sel.value;
   previewToneKey = sel.value;
+  if (changed) refreshTickTrack();
 }
 
 document.getElementById('previewTone').addEventListener('change', async e => {

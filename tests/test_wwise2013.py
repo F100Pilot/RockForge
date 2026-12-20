@@ -210,8 +210,34 @@ def _pcm_wem(samples: list[float]) -> bytes:
     return b"RIFF" + struct.pack("<I", len(body)) + body
 
 
+def test_samples_stay_32_bit_arrays_so_a_whole_song_fits_in_memory(tmp_path: Path) -> None:
+    """A 3½-minute song is 10 million samples: as Python floats (one argument
+    each to struct.pack) it ran a PC out of memory (MemoryError in write_wav16)."""
+    import array
+
+    got = w.read_pcm_wem(_pcm_wem([0.25] * 1000))
+    assert isinstance(got, array.array) and got.typecode == "f"
+    assert isinstance(tr.read_wav16(_wav16_bytes([0.5, -0.5])), array.array)
+    w.write_wav16(tmp_path / "x.wav", array.array("f", [0.5] * 100_000), 0.5)
+    with wave.open(str(tmp_path / "x.wav")) as f:
+        assert f.getnframes() == 100_000
+        assert struct.unpack("<h", f.readframes(1))[0] == round(0.25 * 32767)
+
+
+def _wav16_bytes(samples: list[float]) -> bytes:
+    import io
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(48000)
+        f.writeframes(struct.pack(f"<{len(samples)}h", *(round(v * 32767) for v in samples)))
+    return buf.getvalue()
+
+
 def test_a_pcm_wem_reads_back_as_its_samples() -> None:
-    got = w.read_pcm_wem(_pcm_wem([0.0, 0.5, -0.25]))
+    got = list(w.read_pcm_wem(_pcm_wem([0.0, 0.5, -0.25])))
     assert got == [0.0, 0.5, -0.25]
     with pytest.raises(w.WwiseRenderError):
         w.read_pcm_wem(b"OggS" + b"\x00" * 40)
@@ -374,9 +400,9 @@ def test_float_and_16_bit_wavs_read_back() -> None:
         f.setsampwidth(2)
         f.setframerate(48000)
         f.writeframes(struct.pack("<3h", 0, 16384, -32768))
-    assert tr.read_wav16(path_bytes.getvalue()) == [0.0, 0.5, -1.0]
+    assert list(tr.read_wav16(path_bytes.getvalue())) == [0.0, 0.5, -1.0]
 
 
 def test_float_wav_round_trip(tmp_path: Path) -> None:
     tr.write_f32(tmp_path / "x.wav", [0.0, 1.5, -2.25])
-    assert tr.read_f32((tmp_path / "x.wav").read_bytes()) == [0.0, 1.5, -2.25]
+    assert list(tr.read_f32((tmp_path / "x.wav").read_bytes())) == [0.0, 1.5, -2.25]

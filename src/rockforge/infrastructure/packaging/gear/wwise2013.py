@@ -31,6 +31,7 @@ the output peaks under full scale — and the next pass starts from there.
 
 from __future__ import annotations
 
+import array
 import functools
 import hashlib
 import json
@@ -41,8 +42,10 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import uuid
 import wave
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -475,9 +478,30 @@ def _run_cli(root: Path, wproj: Path) -> str:
 
 
 # ── audio in and out ────────────────────────────────────────────────────────────
-def write_wav16(path: Path, samples: list[float], scale: float = 1.0) -> None:
-    pcm = struct.pack(
-        f"<{len(samples)}h", *(max(-32767, min(32767, round(v * scale * 32767))) for v in samples)
+# Samples travel as 32-bit float arrays (4 bytes each): a song of 3½ minutes is
+# 10 million of them, and as Python floats (and one argument each to
+# ``struct.pack``) that ran a PC out of memory.
+Samples = Sequence[float]
+
+
+def samples_array(values: Samples) -> array.array[float]:
+    """``values`` as a float32 array (itself when it already is one)."""
+    if isinstance(values, array.array) and values.typecode == "f":
+        return values
+    return array.array("f", values)
+
+
+def little_endian_bytes(a: array.array[int] | array.array[float]) -> bytes:
+    if sys.byteorder == "big":
+        a = array.array(a.typecode, a)
+        a.byteswap()
+    return a.tobytes()
+
+
+def write_wav16(path: Path, samples: Samples, scale: float = 1.0) -> None:
+    k = scale * 32767
+    pcm = little_endian_bytes(
+        array.array("h", (max(-32767, min(32767, round(v * k))) for v in samples))
     )
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1)
@@ -486,7 +510,7 @@ def write_wav16(path: Path, samples: list[float], scale: float = 1.0) -> None:
         w.writeframes(pcm)
 
 
-def read_pcm_wem(data: bytes) -> list[float]:
+def read_pcm_wem(data: bytes) -> Sequence[float]:
     """The samples of a PCM .wem (a RIFF WAVE: 16-bit, mono taken from channel 1)."""
     if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         raise WwiseRenderError("the converted media is not a PCM WAVE")
@@ -501,8 +525,11 @@ def read_pcm_wem(data: bytes) -> list[float]:
         pos += 8 + size + (size & 1)
     if bits != 16 or not body:
         raise WwiseRenderError("the converted media is not 16-bit PCM")
-    values = struct.unpack(f"<{len(body) // 2}h", body[: len(body) // 2 * 2])
-    return [v / 32768 for v in values[::channels]]
+    ints = array.array("h")
+    ints.frombytes(body[: len(body) // 2 * 2])
+    if sys.byteorder == "big":
+        ints.byteswap()
+    return array.array("f", (v / 32768 for v in ints[::channels]))
 
 
 # ── rendering ───────────────────────────────────────────────────────────────────
@@ -514,8 +541,8 @@ def _gain_effect(root: Path, db: float) -> Effect:
 
 
 def render_pass(
-    root: Path, workdir: Path, effects: list[Effect], samples: list[float]
-) -> list[float]:
+    root: Path, workdir: Path, effects: list[Effect], samples: Samples
+) -> Sequence[float]:
     """``samples`` (values may pass ±1) through ``effects`` (at most
     EFFECTS_PER_PASS), as floats. The input goes in under full scale with a Gain
     giving the level back inside Wwise; the output is taken down by a Gain so it
@@ -539,14 +566,14 @@ def render_pass(
         peak = max((abs(v) for v in got), default=0.0)
         if peak < 0.99:
             gain = 10 ** (down_db / 20)
-            return [v * gain for v in got]
+            return array.array("f", (v * gain for v in got))
         down_db += 18
     raise WwiseRenderError("the effects' output stayed past full scale")
 
 
 def render_chain(
-    root: Path, workdir: Path, effects: list[Effect], samples: list[float]
-) -> list[float]:
+    root: Path, workdir: Path, effects: list[Effect], samples: Samples
+) -> Sequence[float]:
     """``samples`` through every effect in order, EFFECTS_PER_PASS at a time."""
     for start in range(0, len(effects), EFFECTS_PER_PASS):
         samples = render_pass(

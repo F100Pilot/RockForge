@@ -23,6 +23,7 @@ here, and it decides how hard every amp is driven.
 
 from __future__ import annotations
 
+import array
 import functools
 import io
 import json
@@ -31,8 +32,10 @@ import math
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import wave
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -201,8 +204,9 @@ def tone_chain(tone: dict[str, Any], game_folder: Path, root: Path, cache: Path)
 
 
 # ── float WAV, which Python's wave module does not write ────────────────────────
-def write_f32(path: Path, samples: list[float], rate: int = w.SAMPLE_RATE) -> None:
-    data = struct.pack(f"<{len(samples)}f", *samples)
+def write_f32(path: Path, samples: w.Samples, rate: int = w.SAMPLE_RATE) -> None:
+    arr = w.samples_array(samples)
+    data = w.little_endian_bytes(arr)
     head = struct.pack(
         "<4sI4s4sIHHIIHH4sI",
         b"RIFF",
@@ -219,10 +223,12 @@ def write_f32(path: Path, samples: list[float], rate: int = w.SAMPLE_RATE) -> No
         b"data",
         len(data),
     )
-    path.write_bytes(head + data)
+    with path.open("wb") as f:
+        f.write(head)
+        f.write(data)
 
 
-def read_f32(data: bytes) -> list[float]:
+def read_f32(data: bytes) -> Sequence[float]:
     pos, fmt, channels, bits, body = 12, 1, 1, 16, b""
     while pos + 8 <= len(data):
         tag = data[pos : pos + 4]
@@ -233,25 +239,34 @@ def read_f32(data: bytes) -> list[float]:
             body = data[pos + 8 : pos + 8 + size]
         pos += 8 + size + (size & 1)
     if fmt == 3 and bits == 32:
-        vals = struct.unpack(f"<{len(body) // 4}f", body[: len(body) // 4 * 4])
-        return list(vals[::channels])
+        vals = array.array("f")
+        vals.frombytes(body[: len(body) // 4 * 4])
+        if sys.byteorder == "big":
+            vals.byteswap()
+        return vals[::channels]
     if bits == 16:
-        ints = struct.unpack(f"<{len(body) // 2}h", body[: len(body) // 2 * 2])
-        return [v / 32768 for v in ints[::channels]]
+        ints = array.array("h")
+        ints.frombytes(body[: len(body) // 2 * 2])
+        if sys.byteorder == "big":
+            ints.byteswap()
+        return array.array("f", (v / 32768 for v in ints[::channels]))
     raise w.WwiseRenderError("a WAV this reader does not know")
 
 
-def read_wav16(data: bytes) -> list[float]:
+def read_wav16(data: bytes) -> Sequence[float]:
     with wave.open(io.BytesIO(data)) as f:
         frames = f.readframes(f.getnframes())
         ch = f.getnchannels()
-    ints = struct.unpack(f"<{len(frames) // 2}h", frames)
-    return [v / 32768 for v in ints[::ch]]
+    ints = array.array("h")
+    ints.frombytes(frames[: len(frames) // 2 * 2])
+    if sys.byteorder == "big":
+        ints.byteswap()
+    return array.array("f", (v / 32768 for v in ints[::ch]))
 
 
 def convolve_cabinet(
-    samples: list[float], ir: list[float], level_db: float, workdir: Path
-) -> list[float]:
+    samples: w.Samples, ir: w.Samples, level_db: float, workdir: Path
+) -> Sequence[float]:
     """``samples`` through the cabinet's impulse response (unit energy times the
     microphone's level), by ffmpeg."""
     energy = sum(v * v for v in ir)
@@ -293,17 +308,17 @@ def convolve_cabinet(
 
 def render_tone(
     tone: dict[str, Any],
-    dry: list[float],
+    dry: w.Samples,
     game_folder: Path,
     root: Path,
     cache: Path,
     cabinet_ir: Any = None,
-) -> tuple[list[float], list[str]]:
+) -> tuple[Sequence[float], list[str]]:
     """``dry`` (the preview's notes, at its own level) through the tone as the
     game plays it. ``cabinet_ir(key)`` → (ir samples, level dB) or None."""
     chain = tone_chain(tone, game_folder, root, cache)
     trim = 10 ** (GUITAR_LEVEL_DB / 20)
-    samples = [v * trim for v in dry]
+    samples: Sequence[float] = array.array("f", (v * trim for v in dry))
     with tempfile.TemporaryDirectory(prefix="rf-render-") as tmp:
         work = Path(tmp)
         if chain.before:
