@@ -10740,6 +10740,32 @@
       "test_result": "passed",
       "regression_risk": "Medium: the work folder is renamed on the first start after updating; a failed rename keeps the old one.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0425",
+      "bugs": [
+        "BUG-0429",
+        "BUG-0430"
+      ],
+      "date": "2026-12-20",
+      "author": "Claude (AI coding assistant), on the maintainer's request",
+      "root_cause": "Bar-end ticks clamped back; bend curves assumed to start at the attack.",
+      "solution": "Onsets are placed by bar first and a tick at the bar's end moves to the next bar's tick 0; a curve whose first point is past the attack starts unbent at 0.",
+      "components": [
+        "src/rockforge/infrastructure/gpexport/arrangement_writer.py"
+      ],
+      "commits": [
+        "efaef158dbedf576566e1eba254ebe3c5b83b6c6"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_psarc_import.py::test_a_note_a_hair_before_a_bar_line_is_written_on_it_not_a_step_early",
+        "tests/test_psarc_import.py::test_the_guitar_pro_file_puts_every_note_back_where_the_psarc_played_it"
+      ],
+      "manual_checks": [],
+      "test_result": "passed",
+      "regression_risk": "Low: export placement only.",
+      "validation": "automated"
     }
   ]
 }

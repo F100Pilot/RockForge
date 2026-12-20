@@ -302,3 +302,87 @@ The corrected file kept a tempo change authored on another track (or on bar 1's 
 - 2026-10-18 — Open: reported
 - 2026-10-18 — Fixed: commit 9fff3a3837
 - 2026-10-18 — Verified: its test passes and fails on the old code
+
+## BUG-0429
+
+**A note just before a bar line was exported to Guitar Pro a subdivision early**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found while building the PSARC import |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+A note written a hair before a bar line (float rounding) came out a sixteenth early: up to 170 ms on a slow song.
+
+**Steps to reproduce:** 
+
+1. Export 'Guitar Pro com as notas editadas' of a chart with a note 0.5 ms before a bar line.
+2. Read the GP5 back: the note sits a sixteenth before the bar line.
+
+**Expected:** The note on the next bar's first beat; the bend written.
+
+**Observed:** A note written a hair before a bar line (float rounding) came out a sixteenth early: up to 170 ms on a slow song.
+
+**Root cause:** arrangement_writer clamped a tick that rounded to the bar's end to the bar's last subdivision instead of moving it to the next bar's first tick.
+
+**Fixes:** [FIX-0425](../FIX_LOG.md#fix-0425) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-20: found while building the PSARC import; reproduced by tests/test_psarc_import.py
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fix with a passing test
+
+## BUG-0430
+
+**A bend with a single point at the note's end made the Guitar Pro export fail**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found while building the PSARC import |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+The Guitar Pro export failed on a chart with such a bend.
+
+**Steps to reproduce:** 
+
+1. Export a chart whose bend is the single point at the note's end, longer than its written figure.
+2. The export fails with StopIteration.
+
+**Expected:** The note on the next bar's first beat; the bend written.
+
+**Observed:** The Guitar Pro export failed on a chart with such a bend.
+
+**Root cause:** _bend_shape assumed a curve starting at the attack; a single point at the note's end (how a plain rise is written) found no pair to cut at the figure's end and raised StopIteration.
+
+**Fixes:** [FIX-0425](../FIX_LOG.md#fix-0425) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-20: found while building the PSARC import; reproduced by tests/test_psarc_import.py
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fix with a passing test

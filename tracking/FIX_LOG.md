@@ -430,6 +430,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0422](#fix-0422) | BUG-0423 | unreleased | passed | automated |
 | [FIX-0423](#fix-0423) | BUG-0424, BUG-0425, BUG-0426, BUG-0427 | unreleased | passed | automated |
 | [FIX-0424](#fix-0424) | BUG-0428 | unreleased | passed | automated |
+| [FIX-0425](#fix-0425) | BUG-0429, BUG-0430 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9334,3 +9335,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Medium: the work folder is renamed on the first start after updating; a failed rename keeps the old one. |
+
+## FIX-0425
+
+**Bugs:** [BUG-0429](bugs/export.md#bug-0429), [BUG-0430](bugs/export.md#bug-0430)
+
+**Root cause:** Bar-end ticks clamped back; bend curves assumed to start at the attack.
+
+**Solution:** Onsets are placed by bar first and a tick at the bar's end moves to the next bar's tick 0; a curve whose first point is past the attack starts unbent at 0.
+
+| | |
+|---|---|
+| Date | 2026-12-20 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | efaef158dbedf576566e1eba254ebe3c5b83b6c6 |
+| Components | src/rockforge/infrastructure/gpexport/arrangement_writer.py |
+| Tests | tests/test_psarc_import.py::test_a_note_a_hair_before_a_bar_line_is_written_on_it_not_a_step_early; tests/test_psarc_import.py::test_the_guitar_pro_file_puts_every_note_back_where_the_psarc_played_it |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: export placement only. |
