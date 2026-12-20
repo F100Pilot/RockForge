@@ -22,7 +22,23 @@ What is decoded, from the files themselves (Wwise bank version 91):
   output level, wet/dry mix; parameter numbers band×10 + {0 type, 1 gain,
   2 frequency, 3 Q, 4 on}, 60-65 the rest) and Wwise Parametric EQ
   (``0x00690003``: 3 such bands, then the output gain; numbers band×5 + the
-  same, 15 the output).
+  same, 15 the output);
+* the parameter blocks of the time and level effects of the pedals and racks,
+  read the same way (values such as delay times in ms and levels in dB, and
+  the knob curves that move them): Wwise Flanger (``0x007D0003``, 59 bytes —
+  the game's flangers, choruses and vibes: delay ms, dry/feed-forward/feedback
+  levels, modulation depth % and rate Hz, LFO waveform, smoothing, pulse width,
+  phase spread, output dB, wet/dry %), Wwise Tremolo (``0x00830003``, 38 bytes:
+  depth %, rate Hz, waveform, smoothing, pulse width, output dB), Wwise
+  Compressor and Peak Limiter (``0x006C0003``/``0x006E0003``, 22 bytes:
+  threshold dB, ratio, attack s, release s, output dB), Wwise Stereo Delay
+  (``0x00870003``, 62 bytes: per side delay s, feedback dB, crossfeed dB; a
+  filter type/gain/frequency/Q; dry and wet dB), iZotope Trash Delay
+  (``0x00041033``, 40 bytes: dry %, wet %, low cut Hz and its Q, high cut Hz and
+  its Q, time ms, feedback %), and the two reverbs only as far as the preview
+  needs them — Matrix Reverb (``0x00760003``: decay s and HF ratio; its levels
+  come from the knob curves) and RoomVerb (``0x00730003``: decay s, HF damping,
+  reverb level dB).
 
 An effect the manifest also names for macOS (``Name_MacOS``) is read from that
 object when the Windows one is a plugin RockForge cannot decode (iZotope Trash
@@ -41,6 +57,8 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 BANK_VERSION = 91
+# Bumped whenever what is decoded changes, so a kept answer is read again.
+CACHE_VERSION = 2
 GUITAR_DISTORTION = 0x007E0003
 PARAMETRIC_EQ = 0x00690003
 
@@ -66,7 +84,32 @@ PLUGIN_NAMES = {
     0x00091033: "izotope_trash_distortion",
     0x006E1003: "mcdsp_futzbox",
 }
-DECODED = {GUITAR_DISTORTION, PARAMETRIC_EQ}
+FLANGER = 0x007D0003
+TREMOLO = 0x00830003
+COMPRESSOR = 0x006C0003
+PEAK_LIMITER = 0x006E0003
+STEREO_DELAY = 0x00870003
+TRASH_DELAY = 0x00041033
+MATRIX_REVERB = 0x00760003
+ROOMVERB = 0x00730003
+
+# Fixed layouts: plugin -> (size, struct format, field names; "_" = not used).
+_LAYOUTS: dict[int, tuple[int, str, tuple[str, ...]]] = {
+    FLANGER: (59, "<ffffffIffIffff", (
+        "delay", "dry", "ffwd", "fback", "depth", "freq", "waveform", "smooth", "pwm",
+        "_", "_", "phase_spread", "output", "mix")),
+    TREMOLO: (38, "<ffIffffff", (
+        "depth", "freq", "waveform", "smooth", "pwm", "_", "_", "_", "output")),
+    COMPRESSOR: (22, "<fffff", ("threshold", "ratio", "attack", "release", "output")),
+    PEAK_LIMITER: (22, "<fffff", ("threshold", "ratio", "attack", "release", "output")),
+    STEREO_DELAY: (62, "<IfffIfffIffffff", (
+        "_", "left_time", "left_feedback", "left_crossfeed",
+        "_", "right_time", "right_feedback", "right_crossfeed",
+        "filter_type", "filter_gain", "filter_freq", "filter_q", "dry", "wet", "_")),
+    TRASH_DELAY: (40, "<fffffffffI", (
+        "dry", "wet", "low_cut", "low_q", "high_cut", "high_q", "time", "feedback", "_", "_")),
+}
+DECODED = {GUITAR_DISTORTION, PARAMETRIC_EQ, *_LAYOUTS, MATRIX_REVERB, ROOMVERB}
 
 _BAND = struct.Struct("<IfffB")  # type, gain dB, frequency Hz, Q, on
 
@@ -100,6 +143,17 @@ def decode_params(plugin: int, blob: bytes) -> dict[str, Any] | None:
     if plugin == PARAMETRIC_EQ and len(blob) == 56:
         (out,) = struct.unpack_from("<f", blob, 51)
         return {"bands": _bands(blob, 3), "output": out}
+    layout = _LAYOUTS.get(plugin)
+    if layout is not None and len(blob) == layout[0]:
+        values = struct.unpack_from(layout[1], blob, 0)
+        return {k: v for k, v in zip(layout[2], values, strict=True) if k != "_"}
+    if plugin == MATRIX_REVERB and len(blob) >= 8:
+        decay, hf_ratio = struct.unpack_from("<ff", blob, 0)
+        return {"decay": decay, "hf_ratio": hf_ratio}
+    if plugin == ROOMVERB and len(blob) >= 20:
+        decay, hf_damping = struct.unpack_from("<ff", blob, 0)
+        (level,) = struct.unpack_from("<f", blob, 16)
+        return {"decay": decay, "hf_damping": hf_damping, "level": level}
     return None
 
 
@@ -218,14 +272,14 @@ def gear_models_for(game_folder: Path, cache: Path) -> dict[str, Any]:
     stamp = {"size": stat.st_size, "mtime": int(stat.st_mtime)}
     try:
         kept = json.loads(cache.read_text(encoding="utf-8"))
-        if kept.get("source") == stamp and kept.get("version") == 1:
+        if kept.get("source") == stamp and kept.get("version") == CACHE_VERSION:
             return dict(kept["gears"])
     except (OSError, ValueError, KeyError, TypeError):
         pass
     gears = read_gear_models(lambda wanted: read_entries(psarc, wanted))
     try:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        kept_now = {"version": 1, "source": stamp, "gears": gears}
+        kept_now = {"version": CACHE_VERSION, "source": stamp, "gears": gears}
         cache.write_text(json.dumps(kept_now), encoding="utf-8")
     except OSError:
         log.info("could not keep the gear chains in %s", cache)

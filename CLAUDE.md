@@ -6388,6 +6388,42 @@ rectification blend, tone low-pass) — the values are the game's, the sound is 
 approximation. Guarded by `tests/test_gear_banks.py` (banks built byte by byte in the test) and
 the gear tests in `tests/web/tone-chain.test.js` (8 mutations caught). Not compared by ear yet.
 
+**The pedals' and racks' time and level effects, from the game too** ("Continua com os efeitos",
+2026-12-20). Read the same way, off the values and the knob that drives each number:
+**Wwise Flanger** (`0x007D0003`, 59 bytes — every flanger, chorus, vibe and the macOS twin of the
+phasers: delay ms, dry/feed-forward/feedback levels −1..1, depth %, rate Hz, waveform u32, smooth,
+PWM, phase mode/offset/spread, output dB, wet/dry %, 3 flags; params 0 delay, 1 mix, 7 feedback,
+8 waveform, 9 rate, 10 depth, 16 output, 18 smooth, 19 PWM, 22 spread), **Tremolo** (`0x00830003`,
+38 bytes: depth, rate, waveform, smooth, PWM, …, output; param = field + 1, output 9),
+**Compressor**/**Peak Limiter** (`0x006C0003`/`0x006E0003`, 22 bytes: threshold dB, ratio,
+attack/lookahead s, release s, output dB; params 0-4), **Stereo Delay** (`0x00870003`, 62 bytes:
+per side `<Ifff>` ?, time s, feedback dB, crossfeed dB — params 10-12 left, 14-16 right — then
+filter type/gain/freq/Q, dry dB (2), wet dB (3), filter freq 7), **iZotope Trash Delay**
+(`0x00041033`, 40 bytes: dry %, wet %, low cut Hz + Q, high cut Hz + Q, time ms, feedback %; param
+= field), and of the reverbs only what the preview uses: **Matrix Reverb** (`0x00760003`: decay s,
+HF ratio; levels 60 dry / 61-62 wet from the knob curves) and **RoomVerb** (`0x00730003`: decay s,
+HF damping, level dB at byte 16; params 0, 1, 3 dry, 4 level). The Windows Trash Delay is now
+used instead of its macOS Stereo Delay twin (it is what the PC game plays); the phasers' iZotope
+Trash Filters still go to their Flanger twin. `CACHE_VERSION` 2 re-reads a kept `gear_model.json`.
+DSP, ours (`WWISE_NODES`): a modulated delay line with feedback (flanger), an LFO on a gain
+(tremolo; waveforms 0 sine, 1 triangle, 2 square, 3/4 saw), a DynamicsCompressor with no knee, two
+delay lines with feedback and crossfeed summed to mono (the stereo spread is lost), a tape loop
+through a high-pass and a low-pass with the feedback held ≤ 0.95 (the game goes to 161 %), and a
+noise-tail convolver darkened by the HF ratio/damping. Assumptions, said: the Stereo Delay's
+filter types are read as Guitar Distortion's with 0 = none (only 0 and 2 occur), and dB curves
+stay ×20 (as in path B; no public description of the storage was found). Left out: pitch
+shifter, harmonizer and the noise gate (no pitch shifting in Web Audio here; the gear keeps the
+approximation), the envelope follower that drives the wahs (they stay a fixed EQ), FutzBox,
+the cabinets' convolution. Measured with the user's game: 90 of 100 pedals/racks and 59 of 63
+amps from the game; Analogue Delay at 375 ms → echoes 370-380 ms apart, Studio Delay 500 → 545 ms
+(its curve), Tremolo at 50 → 8.1 swings/s (curve: 8 Hz), no NaN; levels against the amp alone
+from −13.6 dB (Plane Phase) and −9 dB (reverbs, whose Mix curve cuts the dry) to +19 dB (Limiter,
+a +24 dB makeup) — the output limiter holds the peaks. Guarded by
+`test_the_time_and_level_effects_read_their_values_in_their_units`,
+`test_a_decoded_windows_effect_is_used_rather_than_its_macos_twin`,
+`test_an_undecoded_phaser_is_read_from_its_macos_flanger` and the two new tests in
+`tone-chain.test.js` (12 mutations caught). Not compared by ear.
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under

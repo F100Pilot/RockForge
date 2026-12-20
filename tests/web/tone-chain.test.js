@@ -194,3 +194,94 @@ test('the game\'s stage connects from input to output', () => {
   assert.ok(seen.has(chain.output));
   assert.ok(ctx.edges.some(e => e[1].type === 'shaper'));
 });
+
+// ── the time and level effects the game describes ──
+const reach = (ctx, from) => {
+  const seen = new Set([from]), queue = [from];
+  while (queue.length) {
+    const a = queue.shift();
+    for (const [x, y] of ctx.edges) if (x === a && !seen.has(y)) { seen.add(y); queue.push(y); }
+  }
+  return seen;
+};
+const FX = {
+  Pedal_Chorus: { effects: [{ kind: 'flanger',
+    params: { delay: 12, dry: 0, ffwd: -1, fback: 0, depth: 4.5, freq: 1, waveform: 0, smooth: 0, pwm: 0, phase_spread: 0, output: 0, mix: 100 },
+    curves: [
+      { knob: 'Pedal_Chorus_Rate', param: 9, scaling: 0, points: [[0.1, 0.1, 8], [10, 10, 4]] },
+      { knob: 'Pedal_Chorus_Mix', param: 1, scaling: 0, points: [[0, 1, 7], [100, 55, 4]] },
+      { knob: 'Pedal_Chorus_Mix', param: 16, scaling: 2, points: [[0, 0, 1], [100, 0.17, 4]] },
+    ] }] },
+  Pedal_Tremolo: { effects: [{ kind: 'tremolo',
+    params: { depth: 100, freq: 12.44, waveform: 2, smooth: 0, pwm: 0, output: 0 },
+    curves: [{ knob: 'Pedal_Tremolo_Speed', param: 2, scaling: 0, points: [[0, 1, 7], [100, 15, 4]] }] }] },
+  Pedal_AnalogueDelay: { effects: [{ kind: 'izotope_trash_delay',
+    params: { dry: 100, wet: 0, low_cut: 120, low_q: 0.2, high_cut: 10000, high_q: 0.2, time: 200, feedback: 20 },
+    curves: [
+      { knob: 'Pedal_AnalogueDelay_Time', param: 6, scaling: 0, points: [[10, 10, 4], [1000, 1000, 4]] },
+      { knob: 'Pedal_AnalogueDelay_Feedback', param: 7, scaling: 0, points: [[0, 0, 4], [100, 161, 4]] },
+      { knob: 'Pedal_AnalogueDelay_Mix', param: 1, scaling: 0, points: [[0, 0, 1], [100, 100, 4]] },
+    ] }] },
+  Rack_StudioDelay: { effects: [{ kind: 'stereo_delay',
+    params: { left_time: 0.1, left_feedback: -12, left_crossfeed: -12, right_time: 0.1, right_feedback: -12, right_crossfeed: -12,
+      filter_type: 2, filter_gain: -15, filter_freq: 1000, filter_q: 0.4, dry: 0, wet: 0 },
+    curves: [{ knob: 'Rack_StudioDelay_TimeL', param: 10, scaling: 0, points: [[10, 0.1, 4], [1000, 1, 4]] }] }] },
+  Rack_StudioVerb: { effects: [{ kind: 'matrix_reverb', params: { decay: 5.2, hf_ratio: 3.05 },
+    curves: [{ knob: 'Rack_StudioVerb_Time', param: 10, scaling: 0, points: [[0, 0.573, 7], [100, 10, 4]] },
+      { knob: 'Rack_StudioVerb_Mix', param: 60, scaling: 2, points: [[0, -0.206, 7], [100, -0.747, 4]] }] }] },
+  Pedal_Compression: { effects: [{ kind: 'compressor', params: { threshold: -35, ratio: 16.5, attack: 0.075, release: 0.3, output: 0 },
+    curves: [{ knob: 'Pedal_Compression_Attack', param: 2, scaling: 0, points: [[1, 0.001, 4], [100, 0.1, 4]] }] }] },
+  Pedal_SpringReverb: { effects: [{ kind: 'roomverb', params: { decay: 2.8, hf_damping: 3.3, level: -17 }, curves: [] }] },
+};
+const knobKey = (gear, re) => CAT[gear.startsWith('Rack_') ? 'racks' : 'pedals'].find(g => g.key === gear).knobs.find(k => re.test(k.key)).key;
+
+test('the game\'s flangers, tremolos, delays, reverbs and compressors are built from their own values and knob curves', () => {
+  const one = (key, knobs) => C.planTone(tone({ post: [{ key, knobs }] }), CAT, FX).stages[1];
+  const ch = one('Pedal_Chorus', { [knobKey('Pedal_Chorus', /Rate/)]: 2.5, [knobKey('Pedal_Chorus', /Mix/)]: 100 });
+  assert.equal(ch.kind, 'wwise');
+  const cp = ch.effects[0].params;
+  assert.equal(cp.freq, 2.5);  // Rate → parameter 9, in Hz
+  assert.equal(cp.mix, 55);  // Mix → parameter 1, the wet/dry %
+  assert.ok(Math.abs(cp.output - 3.4) < 1e-9);  // … and parameter 16, bels → dB
+  assert.equal(cp.delay, 12);  // no knob: the game's value
+  const tr = one('Pedal_Tremolo', { [knobKey('Pedal_Tremolo', /Speed|Rate/)]: 50 }).effects[0].params;
+  assert.equal(tr.freq, 8);
+  assert.equal(tr.waveform, 2);
+  const dl = one('Pedal_AnalogueDelay', { [knobKey('Pedal_AnalogueDelay', /Time/)]: 375, [knobKey('Pedal_AnalogueDelay', /Feedback/)]: 50 }).effects[0].params;
+  assert.equal(dl.time, 375);
+  assert.equal(dl.feedback, 80.5);
+  assert.equal(dl.low_cut, 120);
+  const sd = C.planTone(tone({ racks: [{ key: 'Rack_StudioDelay', knobs: { [knobKey('Rack_StudioDelay', /TimeL$/)]: 505 } }] }), CAT, FX).racks[0].effects[0].params;
+  assert.ok(Math.abs(sd.left_time - 0.55) < 1e-9);
+  assert.equal(sd.right_time, 0.1);
+  const mv = C.planTone(tone({ racks: [{ key: 'Rack_StudioVerb', knobs: { [knobKey('Rack_StudioVerb', /_Time$/)]: 100 } }] }), CAT, FX).racks[0].effects[0].params;
+  assert.equal(mv.decay, 10);
+  assert.equal(mv.hf_ratio, 3.05);
+  assert.equal(one('Pedal_Compression', { [knobKey('Pedal_Compression', /Attack/)]: 100 }).effects[0].params.attack, 0.1);
+});
+
+test('the game\'s time and level effects connect from input to output, with the nodes they need', () => {
+  const plan = C.planTone(tone({
+    pre: [{ key: 'Pedal_Compression', knobs: {} }],
+    post: [{ key: 'Pedal_Chorus', knobs: {} }, { key: 'Pedal_Tremolo', knobs: {} }, { key: 'Pedal_AnalogueDelay', knobs: { Pedal_AnalogueDelay_Feedback: 100 } }, { key: 'Pedal_SpringReverb', knobs: {} }],
+    racks: [{ key: 'Rack_StudioDelay', knobs: {} }, { key: 'Rack_StudioVerb', knobs: {} }],
+  }), CAT, FX);
+  assert.ok([...plan.stages, ...plan.racks].filter(s => s.slot !== 'amp').every(s => s.kind === 'wwise'));
+  const ctx = fakeCtx();
+  const chain = C.buildToneChain(ctx, plan, null);
+  assert.ok(reach(ctx, chain.input).has(chain.output));
+  const to = t => ctx.edges.filter(e => e[1].type === t).map(e => e[1]);
+  // every delay line has a loop back into itself (feedback) and the chorus's is modulated
+  const delays = [...new Set(to('delay'))];
+  assert.equal(delays.length, 1 + 1 + 2);  // chorus, tape delay, the stereo delay's two sides
+  const feeds = (a, b) => ctx.edges.some(([x, y]) => x === a && y.type === 'gain' && ctx.edges.some(([u, v]) => u === y && v === b));
+  const chorus = delays[0], [left, right] = delays.slice(2);
+  assert.ok(feeds(chorus, chorus));  // the flanger's feedback
+  assert.ok(feeds(left, left) && feeds(right, right) && feeds(left, right) && feeds(right, left));  // feedback and crossfeed
+  assert.equal(to('convolver').length, 2);  // two reverbs
+  assert.equal(new Set(to('compressor')).size, 2);  // the pedal and the output limiter
+  // the tape delay's feedback never runs away, whatever the game's % says
+  const fb = ctx.edges.find(([x, y]) => x.type === 'lowpass' && x.frequency.value === 10000 && y.type === 'gain');
+  assert.ok(fb && fb[1].gain.value === 0.95);  // 161 % → held at 0.95
+  chain.stop();
+});

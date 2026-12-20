@@ -216,12 +216,30 @@
 
   // ── the game's own chain of a gear (GET /gear-model, read from the player's
   // installed game by gear_banks.py): its Wwise effects with their parameter
-  // values, each knob moving parameters along the game's own curves. Only
-  // Guitar Distortion and Parametric EQ are decoded; a speaker/lo-fi box
-  // (McDSP FutzBox), an envelope follower or a missing effect is left out; a
-  // gear with any other effect keeps the approximation above.
+  // values, each knob moving parameters along the game's own curves. Decoded:
+  // Guitar Distortion, Parametric EQ, Flanger (flangers, choruses, vibes),
+  // Tremolo, Compressor, Peak Limiter, Stereo Delay, iZotope Trash Delay,
+  // Matrix Reverb and RoomVerb. A speaker/lo-fi box (McDSP FutzBox), an
+  // envelope follower or a missing effect is left out; a gear with any other
+  // effect (pitch shifters, the noise gate) keeps the approximation above.
   const GEAR_IGNORED = new Set(['mcdsp_futzbox', 'envelope', 'missing']);
-  const GEAR_DECODED = new Set(['guitar_distortion', 'parametric_eq']);
+  const GEAR_DECODED = new Set(['guitar_distortion', 'parametric_eq', 'flanger', 'tremolo',
+    'compressor', 'peak_limiter', 'stereo_delay', 'izotope_trash_delay', 'matrix_reverb', 'roomverb']);
+  // The plugin parameter number each knob curve moves, per effect: read off
+  // which knob drives which number in the game's banks (a Delay knob moving
+  // number 0 from 5 to 35 ms, a Rate knob number 9 in Hz, …).
+  const PARAM_IDS = {
+    flanger: { 0: 'delay', 1: 'mix', 7: 'fback', 8: 'waveform', 9: 'freq', 10: 'depth', 16: 'output', 18: 'smooth', 19: 'pwm', 22: 'phase_spread' },
+    tremolo: { 1: 'depth', 2: 'freq', 3: 'waveform', 4: 'smooth', 5: 'pwm', 9: 'output' },
+    compressor: { 0: 'threshold', 1: 'ratio', 2: 'attack', 3: 'release', 4: 'output' },
+    peak_limiter: { 0: 'threshold', 1: 'ratio', 2: 'attack', 3: 'release', 4: 'output' },
+    stereo_delay: { 2: 'dry', 3: 'wet', 7: 'filter_freq', 10: 'left_time', 11: 'left_feedback', 12: 'left_crossfeed',
+      14: 'right_time', 15: 'right_feedback', 16: 'right_crossfeed' },
+    izotope_trash_delay: { 0: 'dry', 1: 'wet', 2: 'low_cut', 3: 'low_q', 4: 'high_cut', 5: 'high_q', 6: 'time', 7: 'feedback' },
+    matrix_reverb: { 10: 'decay', 11: 'hf_ratio', 15: 'diffusion', 60: 'dry', 61: 'early', 62: 'late' },
+    roomverb: { 0: 'decay', 1: 'hf_damping', 3: 'dry', 4: 'level' },
+  };
+  const ENUM_PARAMS = new Set(['waveform', 'filter_type']);
   function evalCurve(points, x) {
     if (!points || !points.length) return 0;
     if (x <= points[0][0]) return points[0][1];
@@ -260,6 +278,9 @@
         const b = p.bands[Math.floor(id / 5)], f = BAND_FIELDS[id % 5];
         if (b && f) b[f] = f === 'on' ? v >= 0.5 : f === 'type' ? Math.round(v) : v;
       } else if (id === 15) p.output = v;
+    } else if (PARAM_IDS[kind]) {
+      const f = PARAM_IDS[kind][id];
+      if (f) p[f] = ENUM_PARAMS.has(f) ? Math.round(v) : v;
     }
   }
   function gearStage(model, entry, values) {
@@ -462,13 +483,135 @@
     return out;
   }
 
+  // ── the time and level effects, built from the game's values (our own DSP) ─
+  const num = (v, d) => (v == null || !isFinite(+v) ? d : +v);
+  // An LFO of the game's waveforms (0 sine, 1 triangle, 2 square, 3 saw up,
+  // 4 saw down) into `target`, swinging ±amount.
+  function wwiseLfo(ctx, rate, waveform, amount, target, lfos) {
+    const o = ctx.createOscillator();
+    o.type = ['sine', 'triangle', 'square', 'sawtooth', 'sawtooth'][waveform] || 'sine';
+    o.frequency.value = clamp(num(rate, 1), 0.01, 40);
+    const g = ctx.createGain(); g.gain.value = waveform === 4 ? -amount : amount;
+    o.connect(g); g.connect(target); o.start();
+    lfos.push(o);
+  }
+  function mixNodes(ctx, input, wet, dryGain, wetGain) {
+    const out = ctx.createGain();
+    const d = ctx.createGain(); d.gain.value = dryGain;
+    const w = ctx.createGain(); w.gain.value = wetGain;
+    input.connect(d); d.connect(out); wet.connect(w); w.connect(out);
+    return out;
+  }
+  // Flanger/chorus/vibe: a modulated delay line with feedback; the "wet" path
+  // is dry·x + feed-forward·delayed, blended with the input by the wet/dry mix.
+  function flangerNodes(ctx, input, p, lfos) {
+    const delay = clamp(num(p.delay, 5), 0.1, 100) / 1000;
+    const depth = clamp(num(p.depth, 50), 0, 100) / 100;
+    const swing = Math.min(delay * depth, delay - 0.00005);
+    const d = ctx.createDelay(0.25); d.delayTime.value = delay;
+    wwiseLfo(ctx, p.freq, p.waveform, Math.max(0, swing), d.delayTime, lfos);
+    input.connect(d);
+    const fb = ctx.createGain(); fb.gain.value = clamp(num(p.fback, 0), -0.95, 0.95);
+    d.connect(fb); fb.connect(d);
+    const wet = ctx.createGain();
+    const dry = ctx.createGain(); dry.gain.value = clamp(num(p.dry, 0), -1, 1);
+    const ff = ctx.createGain(); ff.gain.value = clamp(num(p.ffwd, 1), -1, 1);
+    input.connect(dry); dry.connect(wet); d.connect(ff); ff.connect(wet);
+    const mix = clamp(num(p.mix, 100), 0, 100) / 100;
+    const out = mixNodes(ctx, input, wet, 1 - mix, mix);
+    const lvl = ctx.createGain(); lvl.gain.value = dbToGain(clamp(num(p.output, 0), -40, 24));
+    out.connect(lvl);
+    return lvl;
+  }
+  function tremoloNodes(ctx, input, p, lfos) {
+    const depth = clamp(num(p.depth, 100), 0, 100) / 100;
+    const g = ctx.createGain(); g.gain.value = 1 - depth / 2;
+    wwiseLfo(ctx, p.freq, p.waveform, depth / 2, g.gain, lfos);
+    input.connect(g);
+    const lvl = ctx.createGain(); lvl.gain.value = dbToGain(clamp(num(p.output, 0), -40, 24));
+    g.connect(lvl);
+    return lvl;
+  }
+  function compressorNodes(ctx, input, p) {
+    const c = ctx.createDynamicsCompressor();
+    c.threshold.value = clamp(num(p.threshold, -20), -100, 0);
+    c.ratio.value = clamp(num(p.ratio, 4), 1, 20);
+    c.attack.value = clamp(num(p.attack, 0.01), 0, 1);
+    c.release.value = clamp(num(p.release, 0.2), 0, 1);
+    if (c.knee) c.knee.value = 0;  // Wwise's compressor and limiter have no soft knee
+    input.connect(c);
+    const lvl = ctx.createGain(); lvl.gain.value = dbToGain(clamp(num(p.output, 0), -40, 30));
+    c.connect(lvl);
+    return lvl;
+  }
+  // Two delay lines (left, right) fed by the same signal, each feeding back
+  // into itself and across into the other; heard summed, since the preview
+  // is mono. The filter's types are read as Guitar Distortion's with 0 =
+  // none (an assumption: only 0 and 2 occur, 2 with a cut in dB).
+  const SD_FILTERS = [null, 'lowshelf', 'peaking', 'highshelf', 'lowpass', 'highpass', 'bandpass'];
+  function stereoDelayNodes(ctx, input, p) {
+    const side = (t) => { const d = ctx.createDelay(2.1); d.delayTime.value = clamp(num(t, 0.25), 0.001, 2); return d; };
+    const L = side(p.left_time), R = side(p.right_time);
+    input.connect(L); input.connect(R);
+    const loop = (from, to, dbv) => { const g = ctx.createGain(); g.gain.value = Math.min(0.95, dbToGain(num(dbv, -96))); from.connect(g); g.connect(to); };
+    loop(L, L, p.left_feedback); loop(R, R, p.right_feedback);
+    loop(L, R, p.left_crossfeed); loop(R, L, p.right_crossfeed);
+    const sum = ctx.createGain(); sum.gain.value = 0.5;
+    L.connect(sum); R.connect(sum);
+    let wet = sum;
+    const type = SD_FILTERS[p.filter_type];
+    if (type) wet = bandNodes(ctx, sum, [{ on: true, type: 0, gain: num(p.filter_gain, 0), freq: num(p.filter_freq, 1000), q: num(p.filter_q, 0.7) }], [type]);
+    return mixNodes(ctx, input, wet, dbToGain(clamp(num(p.dry, 0), -96, 12)), dbToGain(clamp(num(p.wet, 0), -96, 12)));
+  }
+  // A tape-style delay: the repeats pass a low cut and a high cut on every
+  // trip round the loop; dry and wet in %.
+  function trashDelayNodes(ctx, input, p) {
+    const d = ctx.createDelay(2.1); d.delayTime.value = clamp(num(p.time, 300), 1, 2000) / 1000;
+    const lo = ctx.createBiquadFilter(); lo.type = 'highpass';
+    lo.frequency.value = clamp(num(p.low_cut, 80), 20, 20000); lo.Q.value = clamp(num(p.low_q, 0.7), 0.1, 10);
+    const hi = ctx.createBiquadFilter(); hi.type = 'lowpass';
+    hi.frequency.value = clamp(num(p.high_cut, 8000), 20, 20000); hi.Q.value = clamp(num(p.high_q, 0.7), 0.1, 10);
+    const fb = ctx.createGain(); fb.gain.value = clamp(num(p.feedback, 30) / 100, 0, 0.95);
+    input.connect(d); d.connect(lo); lo.connect(hi); hi.connect(fb); fb.connect(d);
+    return mixNodes(ctx, input, hi, clamp(num(p.dry, 100), 0, 200) / 100, clamp(num(p.wet, 50), 0, 200) / 100);
+  }
+  // A reverb of our own (a decaying noise tail) at the game's decay time,
+  // darkened by its high-frequency ratio/damping, at the game's levels.
+  function reverbNodes(ctx, input, decay, darken, dryDb, wetDb) {
+    const c = ctx.createConvolver(); c.buffer = reverbIR(ctx, clamp(num(decay, 2), 0.1, 6));
+    input.connect(c);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.value = clamp(14000 / Math.max(0.5, num(darken, 1)), 800, 16000); lp.Q.value = 0.5;
+    c.connect(lp);
+    return mixNodes(ctx, input, lp, dbToGain(clamp(dryDb, -96, 12)), dbToGain(clamp(wetDb, -96, 12)));
+  }
+  const dbSum = (...dbs) => 10 * Math.log10(dbs.reduce((a, v) => a + Math.pow(10, v / 10), 0) || 1e-10);
+  function matrixReverbNodes(ctx, input, p) {
+    return reverbNodes(ctx, input, p.decay, p.hf_ratio, num(p.dry, 0), dbSum(num(p.early, -20), num(p.late, -20)));
+  }
+  function roomverbNodes(ctx, input, p) {
+    return reverbNodes(ctx, input, p.decay, p.hf_damping, num(p.dry, 0), num(p.level, -18));
+  }
+  const WWISE_NODES = {
+    guitar_distortion: (ctx, n, p) => guitarDistortionNodes(ctx, n, p),
+    parametric_eq: (ctx, n, p) => parametricEqNodes(ctx, n, p),
+    flanger: flangerNodes,
+    tremolo: tremoloNodes,
+    compressor: compressorNodes,
+    peak_limiter: compressorNodes,
+    stereo_delay: stereoDelayNodes,
+    izotope_trash_delay: trashDelayNodes,
+    matrix_reverb: matrixReverbNodes,
+    roomverb: roomverbNodes,
+  };
+
   function stageNodes(ctx, input, st, lfos) {
     switch (st.kind) {
       case 'wwise': {
         let node = input;
         for (const e of st.effects) {
-          node = e.kind === 'guitar_distortion' ? guitarDistortionNodes(ctx, node, e.params)
-            : e.kind === 'parametric_eq' ? parametricEqNodes(ctx, node, e.params) : node;
+          const make = WWISE_NODES[e.kind];
+          if (make) node = make(ctx, node, e.params, lfos);
         }
         return node;
       }
