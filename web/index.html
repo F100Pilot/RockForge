@@ -408,7 +408,6 @@
     background:transparent; color:var(--text); border:0; border-radius:8px; text-align:left; text-decoration:none; box-sizing:border-box; }
   button.dd-item:hover:not(:disabled), button.dd-item:focus-visible, a.dd-item:hover, a.dd-item:focus-visible { background:#262833; outline:none; }
   a.dd-item .dd-ico { width:1.6rem; height:1.6rem; margin:0 .2rem; }
-  a.dd-coffee .dd-ico, a.dd-star .dd-ico { color:#ffd27a; }
   button.dd-item:disabled { opacity:.45; cursor:default; }
   button.dd-item.active-mode { background:#2e2520; color:var(--accent); }
   button.dd-item .dd-ico { width:1.6rem; height:1.6rem; margin:0 .2rem; }
@@ -789,6 +788,7 @@ a.pv-btn { text-decoration:none; box-sizing:border-box; }
 a.pv-coffee { color:#ffd27a; border-color:#5a4a2a; }
 a.pv-star { color:#cfd8ea; }
 a.pv-star .ic { color:#ffd27a; }
+@media (max-width:900px) { .home-top .top-lbl { display:none; } }
 .project-export-row .check { display:flex; margin-top:.4rem; }
 button.pv-btn .ic, a.pv-btn .ic { width:1.3rem; height:1.3rem; margin:0; }
 select.lang-select { height:2.75rem; border-radius:10px; border:1px solid #33363f; background:#1f2129;
@@ -1200,6 +1200,8 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
       <span id="appVersion" style="font-size:.75rem;color:var(--muted)"></span>
     </div>
     <span class="pv-spacer"></span>
+    <a id="coffeeBtn" class="pv-btn pv-coffee" href="https://paypal.me/F100Pilot" target="_blank" rel="noopener" title="O RockForge é gratuito. Se te é útil, podes pagar-me um café (PayPal)."><svg class="ic" aria-hidden="true"><use href="#i-coffee"/></svg><span class="top-lbl">Paga-me um café</span></a>
+    <a id="starBtn" class="pv-btn pv-star" data-star-link href="https://github.com/F100Pilot/RockForge" target="_blank" rel="noopener" title="O RockForge é gratuito e de código aberto. Uma estrela no GitHub ajuda outras pessoas a encontrá-lo."><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span class="top-lbl">Dar uma estrela</span></a>
     <button type="button" class="pv-btn pv-primary" data-new="gp"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Novo projeto</button>
     <div class="dd">
       <button type="button" id="homeMoreBtn" class="pv-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="homeMoreMenu">Mais<svg class="ic dd-chev" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
@@ -1209,9 +1211,6 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
         <button type="button" id="openBatchModal" class="dd-item" role="menuitem" title="Vários ficheiros Guitar Pro + gravações de uma vez — um álbum inteiro"><svg class="ic dd-ico" aria-hidden="true"><use href="#i-package"/></svg><span class="dd-txt"><span class="dd-name">Lote (álbum)</span><span class="dd-desc">Vários ficheiros Guitar Pro de uma vez</span></span></button>
         <button type="button" id="openXmlPsarc" class="dd-item" role="menuitem" title="Junta os XML de uma música do Rocksmith, o áudio e os tons num PSARC, sem mudar as notas"><svg class="ic dd-ico" aria-hidden="true"><use href="#i-package"/></svg><span class="dd-txt"><span class="dd-name">PSARC a partir de XML</span><span class="dd-desc">Os XML do Rocksmith de uma música, tal como estão</span></span></button>
         <button type="button" id="exampleProjectBtn" class="dd-item" role="menuitem" title="Cria um projeto com uma música inventada para aprender a sincronizar — o tutorial do Guia segue-o passo a passo"><svg class="ic dd-ico" aria-hidden="true"><use href="#i-music"/></svg><span class="dd-txt"><span class="dd-name">Projeto de exemplo</span><span class="dd-desc">Uma música inventada para aprender a sincronizar</span></span></button>
-        <div class="dd-cap">Apoiar o projeto</div>
-        <a id="coffeeBtn" class="dd-item dd-coffee" role="menuitem" href="https://paypal.me/F100Pilot" target="_blank" rel="noopener" title="O RockForge é gratuito. Se te é útil, podes pagar-me um café (PayPal)."><svg class="ic dd-ico" aria-hidden="true"><use href="#i-coffee"/></svg><span class="dd-txt"><span class="dd-name">Paga-me um café</span></span></a>
-        <a id="starBtn" class="dd-item dd-star" role="menuitem" data-star-link href="https://github.com/F100Pilot/RockForge" target="_blank" rel="noopener" title="O RockForge é gratuito e de código aberto. Uma estrela no GitHub ajuda outras pessoas a encontrá-lo."><svg class="ic dd-ico" aria-hidden="true"><use href="#i-star"/></svg><span class="dd-txt"><span class="dd-name">Dar uma estrela no GitHub</span></span></a>
       </div>
     </div>
     <input type="file" id="importProjectFile" accept=".rfproj,.zip" hidden>

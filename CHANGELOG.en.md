@@ -19,6 +19,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **"Buy me a coffee" and "Give it a star" are back in the home page's top bar**, in sight, instead of inside the More menu.
+
 - **Guitar Pro with the edited notes:** a note a little before a bar line was written a sixteenth early (up to 170 ms on a slow song) instead of on the next bar's first beat; and a bend with a single point at the note's end (the usual shape of a rise) made the export fail.
 - **Projects live in Documents, not Downloads:** the folder where RockForge keeps the projects' files is now `Documents\RockForge`. It was `Downloads\RockForge`, a folder people and Windows itself (Storage Sense) empty, taking every project's files with it. A folder still in Downloads moves to Documents by itself on the first start.
 - **A project without its files:** a project whose folder was deleted or emptied no longer shows "Ready to play" or opens an empty score: its card says "Files missing" and its page says where they were and what to do.
