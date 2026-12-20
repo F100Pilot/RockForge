@@ -2284,6 +2284,7 @@ function renderCompleteness(j) {
 }
 
 // ── ⓘ info modal ─────────────────────────────────────────────────────────────
+const wwiseTonesHelp = () => T('<p><strong>Com o Wwise 2013 instalado</strong> (o que o RS Toolkit usa), os tons ouvem-se <strong>só pelos efeitos do próprio jogo</strong>: o "Ouvir" de cada tom e a partitura a tocar com um tom (o tique por nota e a fonte "sintetizada") são renderizados pelo teu Wwise, com os valores dos teus botões, e a coluna é a do teu jogo. A primeira vez demora (cerca de um quarto da duração da música); depois fica guardado. Enquanto renderiza, as notas tocam sem tom. As notas continuam sintetizadas (no "Ouvir" podes usar uma gravação DI tua) e os wahs ficam onde os botões os põem. Sem o Wwise, ouve-se a aproximação.</p>');
 const INFO = {
   'stems': {
     title: T('Fonte de áudio (stems + sintetizada)'),
@@ -2300,7 +2301,7 @@ const INFO = {
   },
   'tone-preview': {
     title: T('Testar tom na partitura'),
-    body: T('<p>Ouve os <strong>tons que criaste</strong> aplicados às notas (no tique por nota e na fonte "sintetizada"), para comparares o <em>carácter</em> — limpo, crunch, distorcido — sem teres de entrar no Rocksmith de cada vez que ajustas uma definição.</p>') +
+    body: wwiseTonesHelp() + T('<p>Ouve os <strong>tons que criaste</strong> aplicados às notas (no tique por nota e na fonte "sintetizada"), para comparares o <em>carácter</em> — limpo, crunch, distorcido — sem teres de entrar no Rocksmith de cada vez que ajustas uma definição.</p>') +
       T('<p><strong>Voz simples (sem tom)</strong> = só o tique seco da nota, sem coloração. Ao escolher um tom, as notas passam por uma <strong>simulação de guitarra</strong>: corda dedilhada (Karplus-Strong) + distorção (conforme o ganho do tom) + cabine (EQ de corpo e corte de agudos).</p>') +
       T('<p><strong>Seguir partitura</strong>: se marcaste mudanças de tom na música, esta opção troca automaticamente de tom em cada ponto, tal como o criaste — e o <strong>tom atual aparece na partitura</strong> (etiqueta âmbar 🎸 em cada mudança + junto ao BPM). Ou escolhe um tom específico para o ouvir sozinho em toda a música. O seletor fica desativado até criares o primeiro tom.</p>') +
       T('<p>Nota: dois tons só soam <em>diferentes</em> se o gear diferir (ganho, EQ do amp, pedais). Dois tons com as <strong>mesmas definições</strong> soam iguais — é esperado. Em "Seguir partitura", se não marcaste nenhuma mudança, toca sempre o tom base.</p>') +
@@ -2552,7 +2553,7 @@ const INFO = {
 <p><strong>Trocar a meio:</strong> com o modo "Mudança de tom" ativo, clica numa nota na partitura para colocar lá uma troca para um dos tons extra. Para mudar o tempo em que entra, arrasta a marca laranja na partitura, ou escreve o tempo (ou carrega em "= cursor") na lista "Tons de cada pista".</p>
 <p><strong>Por pista:</strong> no jogo os tons são <strong>por arranjo</strong>. Com "Mesmos tons em todas as pistas" marcado, todas usam o mesmo conjunto; desmarcado, cada pista (a que está aberta na partitura) tem o seu tom base, extras e trocas — o Lead pode ir para um tom de solo enquanto o Rhythm fica no crunch. Os tons criados são partilhados.</p>
 <p><strong>Ouvir (aproximação):</strong> o botão ▶ num tom toca uma frase curta pelo equipamento dele: o RockForge monta, com código próprio, os pedais, o amplificador, a coluna e os racks na ordem do jogo, a partir dos botões de cada peça (ganho, graves, médios, agudos, tempo do delay, velocidade do chorus…). A partitura, ao tocar com um tom, passa pela mesma cadeia. Em "Som das colunas" podes dar uma resposta a impulso (um WAV de uma coluna real, teu ou de licença livre) para as colunas soarem muito mais reais. <strong>Continua a ser uma aproximação</strong>: o som exato só existe no jogo, que tem os seus próprios modelos; os pedais de afinação (oitavas) e o noise gate ainda não são simulados.</p>
-<p>Só se aplicam a projetos de Guitar Pro. Sem tons definidos, o DLC Builder marca "tone missing" e resolves com a biblioteca dele.</p>`)
+<p>Só se aplicam a projetos de Guitar Pro. Sem tons definidos, o DLC Builder marca "tone missing" e resolves com a biblioteca dele.</p>`) + wwiseTonesHelp()
   },
   'tone-describe': {
     title: T('Descrever o som'),
@@ -7591,21 +7592,42 @@ let listenSeq = 0;
 function listenButtonHtml(tone) {
   const id = `l${++listenSeq}`;
   listenTones.set(id, tone);
-  return `<button type="button" class="secondary tn-listen" data-listen-id="${id}" title="${esc(T('Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo.'))}">${icon('play')}${T('Ouvir (aproximação)')}</button>`
-    + `<button type="button" class="secondary tn-listen-wwise" data-listen-id="${id}"${wwiseRenderAvailable ? '' : ' hidden'} title="${esc(T('Toca a mesma frase pelos efeitos do próprio jogo, no teu Wwise 2013 (o motor do Rocksmith 2014), com os valores dos teus botões. Demora alguns segundos da primeira vez.'))}">${icon('play')}${T('Ouvir no Wwise do jogo')}</button>`;
+  return `<button type="button" class="secondary tn-listen" data-listen-id="${id}" title="${esc(listenTitle())}">${icon('play')}`
+    + `<span class="no-wwise">${T('Ouvir (aproximação)')}</span><span class="only-wwise">${T('Ouvir (Wwise do jogo)')}</span></button>`;
+}
+function listenTitle() {
+  return wwiseRenderAvailable
+    ? T('Toca uma frase pelos efeitos do próprio jogo, no teu Wwise 2013 (o motor do Rocksmith 2014), com os valores dos teus botões. Demora alguns segundos da primeira vez.')
+    : T('Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo.');
 }
 
-// ── The same phrase through the game's own effects (POST /tone-render) ──
-// The player's Wwise 2013 renders it with the PC game's effects (iZotope Trash
-// and McDSP FutzBox included) and the tone's knobs along the game's curves;
-// only the notes are still ours. Played at the preview's one loudness plus the
-// tone's Volume step, like "Ouvir".
+// ── Tones through the game's own effects (the player's Wwise 2013) ──
+// With Wwise 2013 here (GET /tone-render), every tone is heard ONLY that way:
+// "Ouvir" and the score with a tone are rendered by the player's Wwise with the
+// PC game's effects and the tone's knobs (POST /tone-render); the approximation
+// (tone-chain.js) is what plays when there is no Wwise. The notes are the
+// preview's Karplus voice with no tone, or the player's own DI recording for
+// "Ouvir". Each render is played at the preview's one loudness plus the tone's
+// Volume step, measured on the "Ouvir" phrase of that tone.
 let wwiseRenderAvailable = false;
-const wwiseRenders = new Map();  // tone signature → Promise<{buffer, skipped}>
-fetch('/tone-render').then(r => (r.ok ? r.json() : null)).then(a => {
-  wwiseRenderAvailable = !!(a && a.available);
-  if (wwiseRenderAvailable) document.querySelectorAll('.tn-listen-wwise').forEach(b => { b.hidden = false; });
-}).catch(() => { /* no server answer: the button stays hidden */ });
+function setWwiseMode(on) {
+  wwiseRenderAvailable = !!on;
+  document.body.classList.toggle('wwise-tones', wwiseRenderAvailable);
+  document.querySelectorAll('.tn-listen, #teListen').forEach(b => { b.title = listenTitle(); });
+  const lib = document.getElementById('toneLibListen');
+  if (lib) {
+    const t = wwiseRenderAvailable ? T('Ouvir este tom no Wwise do jogo') : T('Ouvir uma aproximação deste tom — não é o som real do jogo');
+    lib.title = t; lib.setAttribute('aria-label', t);
+  }
+}
+fetch('/tone-render').then(r => (r.ok ? r.json() : null)).then(a => setWwiseMode(a && a.available))
+  .catch(() => { /* no server answer: the approximation */ });
+
+const WWISE_SR = 48000;
+const WWISE_TAIL_S = 2.5;     // room for a delay's or reverb's tail after the last note
+const DI_MAX_S = 30;
+const DI_PEAK = 0.45;         // a DI is brought to the synthesized phrase's peak
+const wwiseRenders = new Map();  // request signature → Promise<{data, skipped}>
 
 function wav16Bytes(samples, rate) {
   const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
@@ -7617,33 +7639,22 @@ function wav16Bytes(samples, rate) {
   for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(samples[i] * 32767))), true);
   return buf;
 }
-
-// The "Ouvir" phrase with no tone at all, as the preview's voice feeds a chain.
-async function dryTonePhrase(tone) {
-  const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
-  const sr = 48000;
-  const end = Math.max(...phrase.map(([at, notes, len]) => at + notes.length * STRUM_S + len)) + 2.5;
-  const octx = new OfflineAudioContext(1, Math.ceil(end * sr), sr);
-  for (const [at, notes, len] of phrase) {
-    notes.forEach((m, i) => {
-      const hz = midiToHz(m), src = octx.createBufferSource();
-      src.buffer = karplusBuffer(octx, hz, len, karplusDamping(hz, len));
-      const g = octx.createGain(); g.gain.value = (notes.length > 1 ? 0.32 : 0.5) * 0.9;
-      src.connect(g); g.connect(octx.destination);
-      src.start(0.05 + at + i * STRUM_S);
-    });
-  }
-  return wav16Bytes((await octx.startRendering()).getChannelData(0), sr);
+function wwiseToneJson(tone) {
+  return JSON.stringify({ amp: tone.amp, cabinet: tone.cabinet, pre: tone.pre || [], post: tone.post || [], racks: tone.racks || [] });
 }
 
-function wwiseRenderFor(tone) {
-  const key = JSON.stringify([tone.amp, tone.cabinet, tone.pre, tone.post, tone.racks]);
+// One render: `dry` (Float32Array at WWISE_SR) through `tone`. `phrase` names
+// the preview's phrase ('guitar'/'bass', kept by the server by tone alone — the
+// pluck is noise, never the same bytes) or 'custom' (kept by its bytes).
+function wwiseRender(tone, dry, phrase, sig) {
+  const key = `${phrase}|${sig}|${wwiseToneJson(tone)}`;
   if (!wwiseRenders.has(key)) {
     const job = (async () => {
       const form = new FormData();
-      form.append('tone', JSON.stringify({ amp: tone.amp, cabinet: tone.cabinet, pre: tone.pre || [], post: tone.post || [], racks: tone.racks || [] }));
-      form.append('dry', new Blob([await dryTonePhrase(tone)], { type: 'audio/wav' }), 'dry.wav');
-      form.append('phrase', isBassToneDict(tone) ? 'bass' : 'guitar');
+      form.append('tone', wwiseToneJson(tone));
+      form.append('phrase', phrase);
+      if (phrase === 'custom') form.append('key', hashText(sig));
+      form.append('dry', new Blob([wav16Bytes(dry, WWISE_SR)], { type: 'audio/wav' }), 'dry.wav');
       const r = await fetch('/tone-render', { method: 'POST', body: form });
       if (!r.ok) {
         let msg = `HTTP ${r.status}`;
@@ -7656,9 +7667,152 @@ function wwiseRenderFor(tone) {
     })();
     job.catch(() => wwiseRenders.delete(key));
     wwiseRenders.set(key, job);
+    while (wwiseRenders.size > 48) wwiseRenders.delete(wwiseRenders.keys().next().value);
   }
   return wwiseRenders.get(key);
 }
+async function decodeWwise(data) {
+  return new OfflineAudioContext(1, 1, WWISE_SR).decodeAudioData(data.slice(0));
+}
+function rmsDbOf(d) {
+  let e = 0;
+  for (let i = 0; i < d.length; i++) e += d[i] * d[i];
+  return 10 * Math.log10(e / Math.max(1, d.length) + 1e-20);
+}
+
+// The "Ouvir" phrase with no tone at all, as the preview's voice feeds a chain.
+async function synthPhrase(tone) {
+  const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
+  const end = Math.max(...phrase.map(([at, notes, len]) => at + notes.length * STRUM_S + len)) + WWISE_TAIL_S;
+  const octx = new OfflineAudioContext(1, Math.ceil(end * WWISE_SR), WWISE_SR);
+  for (const [at, notes, len] of phrase) {
+    notes.forEach((m, i) => {
+      const hz = midiToHz(m), src = octx.createBufferSource();
+      src.buffer = karplusBuffer(octx, hz, len, karplusDamping(hz, len));
+      const g = octx.createGain(); g.gain.value = (notes.length > 1 ? 0.32 : 0.5) * 0.9;
+      src.connect(g); g.connect(octx.destination);
+      src.start(0.05 + at + i * STRUM_S);
+    });
+  }
+  return (await octx.startRendering()).getChannelData(0);
+}
+
+// How loud the tone comes out of Wwise for the synthesized phrase (dB RMS):
+// what brings it, and every part of the score in that tone, to the preview's
+// loudness. Kept per tone.
+const wwiseToneLevels = new Map();
+function wwiseToneLevel(tone) {
+  const key = wwiseToneJson(tone);
+  if (!wwiseToneLevels.has(key)) {
+    const job = (async () => {
+      const kind = isBassToneDict(tone) ? 'bass' : 'guitar';
+      const { data } = await wwiseRender(tone, await synthPhrase(tone), kind, kind);
+      return rmsDbOf((await decodeWwise(data)).getChannelData(0));
+    })();
+    job.catch(() => wwiseToneLevels.delete(key));
+    wwiseToneLevels.set(key, job);
+  }
+  return wwiseToneLevels.get(key);
+}
+const PREVIEW_LOUDNESS_DB = -21;  // tone-chain.js's toneLevelDb: one loudness for every tone
+function wwiseGainFor(tone, levelDb) {
+  return Math.pow(10, (PREVIEW_LOUDNESS_DB + ToneChain.volumeStepDb(tone.volume) - levelDb) / 20);
+}
+
+// ── The player's own DI recording (kept in this browser only) ──
+const diRaw = new Map();  // 'guitar' | 'bass' → {name, data: ArrayBuffer}
+const _diSamples = new Map();  // same keys → Promise<Float32Array>
+function diDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('rockforge-di', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('di');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function diStore(mode, fn) {
+  const db = await diDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('di', mode);
+    fn(tx.objectStore('di'));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function loadDis() {
+  try {
+    const db = await diDb();
+    await new Promise(resolve => {
+      const req = db.transaction('di', 'readonly').objectStore('di').openCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (c) { diRaw.set(c.key, c.value); c.continue(); } else resolve();
+      };
+      req.onerror = () => resolve();
+    });
+  } catch { /* no IndexedDB here: the synthesized phrase */ }
+  renderDiCard();
+}
+// The DI as the render takes it: mono, WWISE_SR, at most DI_MAX_S, its peak
+// at DI_PEAK (how hot the player's interface recorded it says nothing about the
+// guitar), and room for the tone's tail.
+function diSamples(which) {
+  const entry = diRaw.get(which);
+  if (!entry) return null;
+  if (!_diSamples.has(which)) {
+    _diSamples.set(which, (async () => {
+      const buf = await new OfflineAudioContext(1, 1, WWISE_SR).decodeAudioData(entry.data.slice(0));
+      const n = Math.min(buf.length, Math.round(DI_MAX_S * WWISE_SR));
+      const out = new Float32Array(n + Math.round(WWISE_TAIL_S * WWISE_SR));
+      let peak = 0;
+      for (let i = 0; i < n; i++) {
+        let v = 0;
+        for (let c = 0; c < buf.numberOfChannels; c++) v += buf.getChannelData(c)[i];
+        out[i] = v / buf.numberOfChannels;
+        peak = Math.max(peak, Math.abs(out[i]));
+      }
+      if (peak > 0) for (let i = 0; i < n; i++) out[i] *= DI_PEAK / peak;
+      return out;
+    })());
+  }
+  return _diSamples.get(which);
+}
+function renderDiCard() {
+  const list = document.getElementById('diList');
+  if (!list) return;
+  const name = w => (w === 'bass' ? T('Baixo') : T('Guitarra'));
+  list.textContent = diRaw.size
+    ? [...diRaw].map(([w, v]) => `${name(w)}: ${v.name}`).join(' · ')
+    : T('Sem gravação tua: o "Ouvir" toca notas sintetizadas.');
+  document.getElementById('diClear').disabled = !diRaw.has(document.getElementById('diTarget').value);
+}
+document.getElementById('diTarget').addEventListener('change', renderDiCard);
+document.getElementById('diFile').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const which = document.getElementById('diTarget').value === 'bass' ? 'bass' : 'guitar';
+  try {
+    const data = await file.arrayBuffer();
+    await new OfflineAudioContext(1, 1, WWISE_SR).decodeAudioData(data.slice(0));  // it has to be audio
+    const entry = { name: file.name, data };
+    await diStore('readwrite', st => st.put(entry, which));
+    diRaw.set(which, entry);
+    _diSamples.delete(which);
+    renderDiCard();
+    toast(T('Gravação DI guardada: {name}', { name: file.name }));
+  } catch {
+    toast(T('Esse ficheiro não se lê como áudio.'));
+  }
+});
+document.getElementById('diClear').addEventListener('click', async () => {
+  const which = document.getElementById('diTarget').value === 'bass' ? 'bass' : 'guitar';
+  try { await diStore('readwrite', st => st.delete(which)); } catch { /* nothing kept */ }
+  diRaw.delete(which);
+  _diSamples.delete(which);
+  renderDiCard();
+});
+loadDis();
 
 async function previewToneWwise(tone, btn) {
   if (!tone) return;
@@ -7668,15 +7822,17 @@ async function previewToneWwise(tone, btn) {
   if (btn) btn.disabled = true;
   const slow = setTimeout(() => toast(T('A renderizar no Wwise…')), 600);
   try {
-    const { data, skipped } = await wwiseRenderFor(tone);
+    const which = isBassToneDict(tone) ? 'bass' : 'guitar';
+    const di = diRaw.get(which);
+    const level = await wwiseToneLevel(tone);
+    const { data, skipped } = di
+      ? await wwiseRender(tone, await diSamples(which), 'custom', `di:${which}:${di.name}:${di.data.byteLength}`)
+      : await wwiseRender(tone, await synthPhrase(tone), which, which);
     const buf = await audioCtx.decodeAudioData(data.slice(0));
-    const d = buf.getChannelData(0);
-    let e = 0;
-    for (let i = 0; i < d.length; i++) e += d[i] * d[i];
-    const rmsDb = 10 * Math.log10(e / Math.max(1, d.length) + 1e-20);
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     const g = audioCtx.createGain();
-    g.gain.value = Math.pow(10, (-21 + ToneChain.volumeStepDb(tone.volume) - rmsDb) / 20);
+    // a DI is played at its own render's loudness (it is not the phrase)
+    g.gain.value = wwiseGainFor(tone, di ? rmsDbOf(buf.getChannelData(0)) : level);
     src.connect(g); g.connect(audioCtx.destination);
     src.start();
     tonePreviewSrcs.push(src);
@@ -7698,7 +7854,13 @@ function stopTonePreview() {
   tonePreviewSrcs = [];
 }
 
-async function previewTone(tone) {
+// "Ouvir" of any tone: through the game's effects when the player has Wwise
+// 2013, else the approximation.
+async function previewTone(tone, btn) {
+  if (wwiseRenderAvailable) return previewToneWwise(tone, btn);
+  return previewToneApprox(tone);
+}
+async function previewToneApprox(tone) {
   if (!tone) return;
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -7720,11 +7882,9 @@ async function previewTone(tone) {
 }
 
 document.addEventListener('click', e => {
-  const wbtn = e.target.closest && e.target.closest('.tn-listen-wwise');
-  if (wbtn) { previewToneWwise(listenTones.get(wbtn.dataset.listenId), wbtn); return; }
   const btn = e.target.closest && e.target.closest('.tn-listen');
   if (!btn) return;
-  previewTone(listenTones.get(btn.dataset.listenId));
+  previewTone(listenTones.get(btn.dataset.listenId), btn);
 });
 
 // A bundle-clock time as the recording's m:ss.t, the clock the score shows.
@@ -7829,6 +7989,7 @@ function populatePreviewTones() {
 document.getElementById('previewTone').addEventListener('change', async e => {
   previewToneKey = e.target.value;
   previewToneTouched = true;
+  refreshTickTrack();
   // The synthesized audio source bakes the voice in, so re-render it if active.
   if (selectedJob && audioSourceName.startsWith('synth:')) {
     const at = currentPlayheadT, wasPlaying = audioIsPlaying();
@@ -12299,7 +12460,9 @@ function midiToHz(midi) {
 let tickGain = 1.0;
 document.getElementById('tickVolume')?.addEventListener('input', e => {
   tickGain = parseFloat(e.target.value);
+  if (tickTrackGain) tickTrackGain.gain.value = tickGain;
 });
+document.getElementById('syncTick')?.addEventListener('change', () => refreshTickTrack());
 document.getElementById('musicVolume')?.addEventListener('input', e => {
   if (playGain) playGain.gain.value = parseFloat(e.target.value);
 });
@@ -12414,7 +12577,7 @@ function activeToneKeyAt(chartTime, kind) {
 // tone, or — in "follow the score" mode ('__follow__') — the tone marked at that
 // point, so a chart with several tone changes mirrors each of them as it plays.
 function toneCharForNote(chartTime, kind) {
-  if (!previewToneKey) return null;
+  if (!previewToneKey || wwiseRenderAvailable) return null;  // with Wwise: the rendered track (wwiseScoreBuffer)
   const key = previewToneKey === '__follow__' ? activeToneKeyAt(chartTime, kind) : previewToneKey;
   return key ? toneCharacter(jobTones.find(t => t.key === key)) : null;
 }
@@ -13016,33 +13179,45 @@ async function synthesizeVoice() {
   return buf;
 }
 
+// The notes of chart `a` as they sound: [{t, chartT, midi, len, glide}], `t`
+// from `place(chartTime)` (seconds of the buffer they are played from).
+function chartNoteEvents(a, place) {
+  const events = [];
+  for (const n of soundingNotes(a)) {
+    if (n.string < 0 || n.string >= stringCount(a) || n.fret < 0) continue;
+    const tRec = place(n.time);
+    if (tRec < 0) continue;
+    const len = noteSoundLength(n.sustain > 0 ? place(n.time + n.sustain) - tRec : 0);
+    events.push({ t: tRec, chartT: n.time, midi: noteMidi(a, n.string, n.fret), len, glide: noteGlide(a, n) });
+  }
+  return events;
+}
+
 async function synthesizeArrangement(kind) {
   if (kind === VOICE_SOURCE) return synthesizeVoice();
   const a = arrangements.find(x => x.kind === kind);
   if (!a || !a.notes) return null;
   synthNotesSig[kind] = JSON.stringify(noteOverridesByKind[kind] || []);
-  const notesNow = soundingNotes(a);
-  if (!notesNow.length) return null;
   const sr = 44100;
   const gp = isGpJob();
   const ratio = tempoRatioOf(a);
   const warp = buildTimeWarp(syncAnchorsByKind[kind] || []);
   const pad = livePad();  // previewScale's own shift
-  const events = [];
-  let maxT = 0;
-  for (const n of notesNow) {
-    if (n.string < 0 || n.string >= stringCount(a) || n.fret < 0) continue;
-    // Same recording-clock position the note is drawn at (see previewScale /
-    // timeToX): GP applies tempo/offset/anchor sync; audio-ML notes are already
-    // at raw recording time.
-    const at = t => (gp ? warp((t - scoreShift) * ratio + pad) - viewOrigin : t);
-    const tRec = at(n.time);
-    if (tRec < 0) continue;
-    const len = noteSoundLength(n.sustain > 0 ? at(n.time + n.sustain) - tRec : 0);
-    events.push({ t: tRec, chartT: n.time, midi: noteMidi(a, n.string, n.fret), len, glide: noteGlide(a, n) });
-    if (tRec + len > maxT) maxT = tRec + len;
-  }
+  // Same recording-clock position the note is drawn at (see previewScale /
+  // timeToX): GP applies tempo/offset/anchor sync; audio-ML notes are already
+  // at raw recording time.
+  const events = chartNoteEvents(a, t => (gp ? warp((t - scoreShift) * ratio + pad) - viewOrigin : t));
   if (!events.length) return null;
+  // With the player's Wwise, the tone is the game's own (each part of the chart
+  // in the tone marked there); the notes go in with no tone of ours.
+  if (wwiseScoreOn()) {
+    try {
+      return await wwiseScoreBuffer(kind, events);
+    } catch (err) {
+      toast(T('O render no Wwise falhou: {msg}', { msg: err.message || String(err) }));
+    }
+  }
+  const maxT = Math.max(...events.map(ev => ev.t + ev.len));
   const dur = maxT + 0.5;
   const OACtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const octx = new OACtx(1, Math.ceil(dur * sr), sr);
@@ -13052,6 +13227,184 @@ async function synthesizeArrangement(kind) {
     voiceNote(octx, octx.destination, midiToHz(ev.midi), ev.t, ev.len, 0.5,
       toneCharForNote(ev.chartT, kind), ev.glide);
   return await octx.startRendering();
+}
+
+// ── The score through the game's own effects (the player's Wwise 2013) ──
+// The chart's notes are cut into parts by the tone they are played in (the
+// tone chosen in "Testar tom", or the one marked at each note when it follows
+// the score); each part's notes are rendered with no tone, sent through its
+// tone (POST /tone-render, kept by the server under `key`), brought to the
+// preview's loudness by that tone's "Ouvir" level and laid at its place —
+// a part's tail (a delay, a reverb) rings on over the next, as a mix.
+function wwiseScoreOn() { return wwiseRenderAvailable && !!previewToneKey; }
+function hashText(str) {  // FNV-1a, 52 bits: a render's key, never a secret
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
+  }
+  return h1.toString(16).padStart(8, '0') + (h2 & 0xfffff).toString(16).padStart(5, '0');
+}
+function scoreToneParts(kind, events) {
+  const keyOf = ev => (previewToneKey === '__follow__' ? activeToneKeyAt(ev.chartT, kind) : previewToneKey);
+  const parts = [];
+  for (const ev of events) {
+    const key = keyOf(ev) || null, last = parts[parts.length - 1];
+    if (last && last.key === key) last.events.push(ev);
+    else parts.push({ key, events: [ev] });
+  }
+  for (const p of parts) {
+    p.tone = p.key ? jobTones.find(t => t.key === p.key) || null : null;
+    p.start = Math.max(0, p.events[0].t - 0.02);
+    p.end = Math.max(...p.events.map(ev => ev.t + ev.len));
+    p.sig = hashText(JSON.stringify(p.events.map(ev => [
+      Math.round((ev.t - p.start) * 1000), ev.midi, Math.round(ev.len * 1000), ev.glide || 0])));
+  }
+  return parts;
+}
+function scoreTrackSig(parts) {
+  return hashText(JSON.stringify(parts.map(p => [p.start.toFixed(3), p.sig, p.tone ? wwiseToneJson(p.tone) : '', p.tone ? p.tone.volume : 0])));
+}
+// How late the render comes out of the effects (samples): the lag, 0-80 ms,
+// that best lines up the attacks (positive changes of a 1 ms peak envelope) of
+// `wet` with those of `dry`, over their first 30 s. The game's effects delay
+// the sound a little (18 ms measured on a Plexi chain); laid back by that, a
+// rendered note sounds where the score draws it.
+const WWISE_LAG_MAX_MS = 80;
+function attackEnvelope(x, bins, per) {
+  const out = new Float32Array(bins);
+  let prev = 0;
+  for (let k = 0; k < bins; k++) {
+    let m = 0;
+    for (let i = k * per, e = Math.min(x.length, i + per); i < e; i++) { const v = Math.abs(x[i]); if (v > m) m = v; }
+    out[k] = Math.max(0, m - prev); prev = m;
+  }
+  return out;
+}
+function renderLagSamples(dry, wet, sr = WWISE_SR) {
+  const per = Math.round(sr / 1000);
+  const bins = Math.floor(Math.min(dry.length, wet.length, 30 * sr) / per) - WWISE_LAG_MAX_MS;
+  if (bins < 100) return 0;
+  const ed = attackEnvelope(dry, bins + WWISE_LAG_MAX_MS, per), ew = attackEnvelope(wet, bins + WWISE_LAG_MAX_MS, per);
+  let best = 0, lag = 0;
+  for (let L = 0; L <= WWISE_LAG_MAX_MS; L++) {
+    let acc = 0;
+    for (let k = 0; k < bins; k++) acc += ed[k] * ew[k + L];
+    if (acc > best) { best = acc; lag = L; }
+  }
+  return lag * per;
+}
+async function renderPartDry(p) {
+  const octx = new OfflineAudioContext(1, Math.ceil((p.end - p.start + WWISE_TAIL_S) * WWISE_SR), WWISE_SR);
+  for (const ev of p.events)
+    voiceNote(octx, octx.destination, midiToHz(ev.midi), ev.t - p.start, ev.len, 0.5, null, ev.glide);
+  return (await octx.startRendering()).getChannelData(0);
+}
+const wwiseTracks = new Map();  // track signature → Promise<AudioBuffer>
+function wwiseScoreBuffer(kind, events) {
+  const parts = scoreToneParts(kind, events);
+  const sig = scoreTrackSig(parts);
+  if (!wwiseTracks.has(sig)) {
+    const job = (async () => {
+      const toned = parts.filter(p => p.tone).length;
+      let done = 0, told = false;
+      const slow = setTimeout(() => { told = true; toast(T('A renderizar a partitura no Wwise…')); }, 800);
+      const placed = [];
+      const skippedAll = new Set();
+      try {
+        for (const p of parts) {
+          const dry = await renderPartDry(p);
+          if (!p.tone) { placed.push({ at: p.start, data: dry, gain: 1 }); continue; }
+          const level = await wwiseToneLevel(p.tone);
+          const { data, skipped } = await wwiseRender(p.tone, dry, 'custom', `score:${p.sig}`);
+          skipped.forEach(x => skippedAll.add(x));
+          const wet = (await decodeWwise(data)).getChannelData(0);
+          placed.push({ at: p.start, data: wet.subarray(renderLagSamples(dry, wet)), gain: wwiseGainFor(p.tone, level) });
+          done++;
+          if (told && toned > 1) toast(T('A renderizar a partitura no Wwise: {done} de {n}', { done, n: toned }));
+        }
+      } finally { clearTimeout(slow); }
+      const len = Math.max(...placed.map(x => Math.round(x.at * WWISE_SR) + x.data.length));
+      const out = new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: WWISE_SR });
+      const ch = out.getChannelData(0);
+      for (const x of placed) {
+        const o = Math.round(x.at * WWISE_SR);
+        for (let i = 0; i < x.data.length; i++) ch[o + i] += x.data[i] * x.gain;
+      }
+      if (skippedAll.size) toast(T('Ficou de fora do render: {list}', { list: [...skippedAll].join('; ') }));
+      return out;
+    })();
+    job.catch(() => wwiseTracks.delete(sig));
+    wwiseTracks.set(sig, job);
+    while (wwiseTracks.size > 6) wwiseTracks.delete(wwiseTracks.keys().next().value);
+  }
+  return wwiseTracks.get(sig);
+}
+
+// The ticks over the recording, rendered: one track of the chart on screen,
+// in the recording's clock (where syncFrame would sound each tick), played
+// beside the music from the same instant. Until it is ready — or with a slowed
+// playback that keeps the pitch, which a second source cannot follow — the
+// ticks are the plain voice, never our approximation of the tone.
+let tickTrack = null;      // {sig, buffer}
+let tickTrackBusy = null;  // the signature being rendered
+let tickTrackSrc = null, tickTrackGain = null, tickTrackTimer = null;
+function tickTrackWanted() {
+  return wwiseScoreOn() && !!document.getElementById('syncTick')?.checked
+    && !audioSourceName.startsWith('synth:') && !!arrangements[currentArr] && !!playBuffer;
+}
+function tickTrackEvents() {
+  const a = arrangements[currentArr];
+  const warp = buildTimeWarp(syncAnchors), origin = playheadDisplay(0);
+  return chartNoteEvents(a, t => warp(previewScale(t)) - origin);
+}
+async function refreshTickTrack() {
+  if (!tickTrackWanted()) { stopTickTrack(); return; }
+  const kind = arrangements[currentArr].kind;
+  const events = tickTrackEvents();
+  if (!events.length) { stopTickTrack(); tickTrack = null; return; }
+  const sig = `${kind}|${scoreTrackSig(scoreToneParts(kind, events))}`;
+  if (tickTrack && tickTrack.sig === sig) { if (playing && !tickTrackSrc) startTickTrack(); return; }
+  stopTickTrack();
+  tickTrack = null;
+  if (tickTrackBusy === sig) return;
+  tickTrackBusy = sig;
+  try {
+    const buffer = await wwiseScoreBuffer(kind, events);
+    if (tickTrackBusy !== sig) return;
+    tickTrack = { sig, buffer };
+    if (playing) startTickTrack();
+  } catch (err) {
+    toast(T('O render no Wwise falhou: {msg}', { msg: err.message || String(err) }));
+  } finally {
+    if (tickTrackBusy === sig) tickTrackBusy = null;
+  }
+}
+function scheduleTickTrackRefresh() {
+  clearTimeout(tickTrackTimer);
+  tickTrackTimer = setTimeout(refreshTickTrack, 1200);
+}
+function startTickTrack() {
+  stopTickTrack();
+  if (!tickTrack || !playing || !playBuffer || (playSource && playSource.stretched)) return;
+  const pos = audioTime();
+  if (pos >= tickTrack.buffer.duration) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = tickTrack.buffer;
+  src.playbackRate.value = playbackRate;
+  const g = audioCtx.createGain();
+  g.gain.value = tickGain;
+  src.connect(g); g.connect(audioCtx.destination);
+  src.start(audioCtx.currentTime, pos);
+  tickTrackSrc = src; tickTrackGain = g;
+  cancelScheduledTicks();  // the plain ticks already scheduled would double it
+}
+function stopTickTrack() {
+  if (!tickTrackSrc) return;
+  try { tickTrackSrc.stop(); } catch { /* already stopped */ }
+  try { tickTrackGain.disconnect(); } catch { /* gone */ }
+  tickTrackSrc = null; tickTrackGain = null;
 }
 
 // ---- Fretboard (guitar neck) that lights up each note's (string, fret) as it
@@ -14408,6 +14761,7 @@ function startSyncLoop() {
 function onSourceEnded() {
   // Natural end only — manual stop()s clear onended first, so this never fires
   // for pause/seek. Park the transport at the end.
+  stopTickTrack();
   playing = false;
   playSource = null;
   playFade = null;
@@ -14438,6 +14792,7 @@ function stopMusicSource() {
   }
   playSource = null;
   playFade = null;
+  stopTickTrack();
 }
 
 function audioPlay() {
@@ -14482,6 +14837,7 @@ function audioPlay() {
     playSource.onended = onSourceEnded;
     playSource.start(0, playStartOffset);
     playing = true;
+    if (tickTrackWanted()) refreshTickTrack();  // starts the rendered ticks with it, or renders them
   } else {
     const au = document.getElementById('syncAudio');
     if (au && au.src) { au.playbackRate = playbackRate; au.play(); }
@@ -14864,6 +15220,7 @@ function soundingNotes(a) {
 // Called by showArr with the notes it draws: the tick follows them at once,
 // and a synthesized source of this chart is rendered again when they change.
 function noteSoundChanged(a, notes, ov) {
+  if (wwiseScoreOn()) scheduleTickTrackRefresh();  // anything drawn anew may move a tick
   const changed = a !== shownNotesArr || notes !== shownNotes;
   shownNotes = notes; shownNotesArr = a;
   if (changed && audioIsPlaying()) syncResetPointer();
@@ -14949,7 +15306,7 @@ function syncFrame() {
     const at = warp(previewScale(note.time));
     const overdue = at <= vtAudio;
     const inGroup = groupAt != null && Math.abs(note.time - groupAt) <= CHORD_TICK_S;
-    if (tickOn && (!overdue || inGroup || sounded < MAX_TICKS_PER_FRAME)) {
+    if (tickOn && !tickTrackSrc && (!overdue || inGroup || sounded < MAX_TICKS_PER_FRAME)) {
       const snd = tickSound(arrNow, note, warp);
       if (snd) {
         const when = overdue ? null : ctxNow + (at - vtAudio) / playbackRate;

@@ -350,6 +350,31 @@ def test_a_tone_is_rendered_by_the_players_wwise_and_kept(
         client.post("/tone-render", data={"tone": tone, "phrase": "../x"}, files=files).status_code
         == 422
     )
+    # a part of the score / a DI: kept by the caller's key for those notes, else the bytes
+    custom = {"tone": tone, "phrase": "custom", "key": "score-abc123"}
+    first = client.post("/tone-render", data=custom, files=files)
+    assert first.status_code == 200 and len(renders) == 3
+    client.post("/tone-render", data=custom, files=other_noise)
+    assert len(renders) == 3  # same key, same render
+    client.post("/tone-render", data={"tone": tone, "phrase": "custom"}, files=files)
+    client.post("/tone-render", data={"tone": tone, "phrase": "custom"}, files=files)
+    assert len(renders) == 4  # no key: the bytes, once
+    bad_key = {"tone": tone, "phrase": "custom", "key": "../../x"}
+    assert client.post("/tone-render", data=bad_key, files=files).status_code == 422
+
+
+def test_the_kept_renders_are_dropped_oldest_used_first(tmp_path: Path) -> None:
+    import os
+
+    from rockforge.interfaces.api.routers import settings as settings_router
+
+    for i, name in enumerate(["old", "mid", "new"]):
+        (tmp_path / f"{name}.wav").write_bytes(b"x" * 100)
+        (tmp_path / f"{name}.json").write_text("[]")
+        os.utime(tmp_path / f"{name}.wav", (1000 + i, 1000 + i))
+    settings_router._prune_tone_renders(tmp_path, keep_bytes=200)
+    kept = sorted(f.name for f in tmp_path.iterdir())
+    assert kept == ["mid.json", "mid.wav", "new.json", "new.wav"]
 
 
 def test_gear_image_falls_back_to_bundled_and_workdir_wins(client: TestClient) -> None:

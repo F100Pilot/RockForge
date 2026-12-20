@@ -6639,6 +6639,44 @@ real DI guitar would be the next step); wahs stay where their knobs put them; Ww
 writes bank v88 and the game's are v91, so the DSP may differ a little; the score's playback
 stays on our own chain. **Never compared with the game by ear from here.**
 
+**With Wwise 2013 here, tones are heard ONLY through it — "Ouvir", the score, a DI** ("sempre
+que existir wwise instalado, só aparece o botão de ouvir em wwise, ou a reprodução só acontece por
+wwise. Se não existir o wwise, então terá de ser o default", 2026-12-20). `setWwiseMode` (from `GET
+/tone-render`) puts `body.wwise-tones`; CSS hides `.no-wwise` there and `.only-wwise` elsewhere. One
+Listen button (`listenButtonHtml`, `#teListen`: both labels, one shown), and `previewTone` →
+`previewToneWwise` with Wwise, `previewToneApprox` without; the "Som das colunas" card (it only feeds
+the approximation) is `.no-wwise`. **The score**: `toneCharForNote` returns null with Wwise, so the
+approximation never plays; `wwiseScoreOn()` (Wwise + a "Testar tom" choice) makes the score's tone a
+render: `chartNoteEvents` (shared with `synthesizeArrangement`) → `scoreToneParts` (consecutive notes
+in the same tone — the chosen one, or the one marked at each note under "Seguir partitura") → each
+part rendered with no tone (`renderPartDry`), sent as `phrase=custom` with `key` = a hash of its
+notes (the server keeps it by that key, so a reload or the same part again costs nothing; the pluck
+is noise, so never by its bytes), brought to the preview's loudness by that tone's "Ouvir" level
+(`wwiseToneLevel`, the synthesized phrase's RMS) and its Volume step, laid at its start (a tail rings
+on over the next part, mixed). **The effects' latency is taken out**: `renderLagSamples` finds the
+lag (0-80 ms) that lines the render's attack envelope up with the dry part's (18 ms measured on the
+Plexi chain, 0 after) — for sync work a tick must sound where the note is drawn. The synthesized
+source returns that buffer (`wwiseScoreBuffer`); the **ticks over the recording** become a track of
+the chart on screen in the recording's clock (`tickTrackEvents`: `warp(previewScale(t)) -
+playheadDisplay(0)`, exactly where `syncFrame` fires a tick), started beside the music from the same
+offset (`startTickTrack` from `audioPlay`, stopped with the music source, at `playbackRate`, gain =
+the Notas slider) while `syncFrame` sounds no live tick; re-rendered 1.2 s after anything is drawn
+anew (`scheduleTickTrackRefresh` from `noteSoundChanged`) when its signature changed, the plain
+voice (no tone) playing until it is ready, and with a slowed playback that keeps the pitch (a second
+source cannot follow the stretch worklet). **The player's DI** (`#diFile`, guitar/bass, IndexedDB
+`rockforge-di`, never sent anywhere but our own server): "Ouvir" plays it instead of the phrase —
+mono, 48 kHz, ≤ 30 s, its peak at the phrase's (`DI_PEAK` — the interface's gain says nothing about
+the guitar) — at its own render's loudness. Server: `/tone-render` takes ≤ 48 MB (~8 min), keys
+`custom` renders by `key` (validated) or the bytes, re-checks the cache inside the lock, touches a
+hit and drops the renders used longest ago past 1.5 GB (`_prune_tone_renders`); its user-facing
+errors are `i18n.tr`. Measured here with the real Wwise on the example project (112 notes, 44 s):
+the ticks' track 19.6 s the first time (the tone's level included), at once after; −20.3 dB RMS; two
+tones (Clean → Lead at note 57) rendered as two parts; the DI resampled to its peak and played; no
+page errors. A 3-minute song through a 10-effect chain takes ~45 s (¼ real time). Guarded by
+`test_a_tone_is_rendered_by_the_players_wwise_and_kept` (the key, the bytes, a bad key) and
+`test_the_kept_renders_are_dropped_oldest_used_first` (both mutation-checked); the browser side
+verified as above, not by a test. **Not compared with the game by ear.**
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under

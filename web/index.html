@@ -881,6 +881,9 @@ button.next-step-more .ic { margin:0; }
 .pv-seg button.active { background:#2a2c35; color:var(--text); }
 /* "Simples": the sync tools only the usual order needs; the rest under "Avançado". */
 body.sync-simple [data-sync-adv], body.ui-simple [data-adv] { display:none !important; }
+/* With the player's Wwise 2013 every tone is heard through the game's own effects: the
+   approximation's controls go, the Wwise ones come (setWwiseMode). */
+body.wwise-tones .no-wwise, body:not(.wwise-tones) .only-wwise { display:none !important; }
 body:not(.ui-simple) [data-simple-only] { display:none !important; }
 body:not(.sync-simple) #syncGuide { display:none; }
 .sync-guide-steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.7rem; }
@@ -1912,7 +1915,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
             <h3 id="tnProjTitle" class="tn-card-title">Tons do projeto</h3>
             <div id="toneChips" class="tn-tones"></div>
           </section>
-          <section class="pv-card pv-card-lg tn-card" aria-labelledby="tnIrTitle" data-adv>
+          <section class="pv-card pv-card-lg tn-card no-wwise" aria-labelledby="tnIrTitle" data-adv>
             <h3 id="tnIrTitle" class="tn-card-title">Som das colunas (opcional)</h3>
             <p class="tn-hint">O "Ouvir" monta o amplificador, os pedais e a coluna de cada tom a partir dos botões dele, com código do RockForge. Uma resposta a impulso (um ficheiro WAV gravado de uma coluna real) deixa a coluna muito mais parecida. Usa um ficheiro teu ou de licença livre: fica só neste browser.</p>
             <div class="tn-ir-row">
@@ -1921,6 +1924,16 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
               <button type="button" id="cabIrClear" class="secondary">Remover</button>
             </div>
             <div id="cabIrList" class="tn-hint"></div>
+          </section>
+          <section class="pv-card pv-card-lg tn-card only-wwise" aria-labelledby="tnDiTitle">
+            <h3 id="tnDiTitle" class="tn-card-title">A tua guitarra (gravação DI, opcional)</h3>
+            <p class="tn-hint">Os tons tocam pelos efeitos do próprio jogo, no teu Wwise 2013. Por defeito o "Ouvir" toca notas sintetizadas; se gravares a tua guitarra ligada diretamente à placa de som (DI: sem amplificador nem efeitos), o "Ouvir" passa a tocar essa gravação por cada tom. Usa-se até 30 segundos; fica só neste browser.</p>
+            <div class="tn-ir-row">
+              <select id="diTarget" class="tn-select" aria-label="Instrumento"><option value="guitar">Guitarra</option><option value="bass">Baixo</option></select>
+              <input type="file" id="diFile" accept="audio/*,.wav">
+              <button type="button" id="diClear" class="secondary">Remover</button>
+            </div>
+            <div id="diList" class="tn-hint"></div>
           </section>
           <section class="pv-card pv-card-lg tn-card" aria-labelledby="tnTrackTitle">
             <div class="tn-card-head">
@@ -2930,7 +2943,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
           </div>
           <div class="modal-actions">
             <button type="button" id="teDelete" class="danger" style="margin-right:auto">Remover tom</button>
-            <button type="button" id="teListen" class="secondary" title="Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo."><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> Ouvir (aproximação)</button>
+            <button type="button" id="teListen" class="secondary" title="Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo."><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span class="no-wwise">Ouvir (aproximação)</span><span class="only-wwise">Ouvir (Wwise do jogo)</span></button>
             <button type="button" id="teSaveLibrary" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> Biblioteca</button>
             <button type="button" id="teSave">Guardar tom</button>
           </div>
