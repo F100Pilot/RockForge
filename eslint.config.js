@@ -42,6 +42,9 @@ module.exports = [
         // web/stretch-worklet.js, in the audio worklet
         StretchCore: "readonly",
         BarEdits: "readonly",
+        // web/tone-chain.js, loaded before app.js
+        ToneChain: "readonly",
+        indexedDB: "readonly",
         requestAnimationFrame: "readonly",
         cancelAnimationFrame: "readonly",
         setInterval: "readonly",
