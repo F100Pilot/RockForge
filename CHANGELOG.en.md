@@ -6,6 +6,11 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### Fixes
+
+- **Projects live in Documents, not Downloads:** the folder where RockForge keeps the projects' files is now `Documents\RockForge`. It was `Downloads\RockForge`, a folder people and Windows itself (Storage Sense) empty, taking every project's files with it. A folder still in Downloads moves to Documents by itself on the first start.
+- **A project without its files:** a project whose folder was deleted or emptied no longer shows "Ready to play" or opens an empty score: its card says "Files missing" and its page says where they were and what to do.
+
 ## [0.12.0 beta 17] — 2026-12-19
 
 ### New

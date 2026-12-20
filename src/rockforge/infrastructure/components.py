@@ -72,7 +72,7 @@ def supported() -> bool:
 
 def home() -> Path:
     """Where the components live: the user's local app data (not the work
-    folder, which is in Downloads and holds the user's projects)."""
+    folder, which is in Documents and holds the user's projects)."""
     base = os.environ.get("LOCALAPPDATA")
     if base:
         return Path(base) / "RockForge" / "components"

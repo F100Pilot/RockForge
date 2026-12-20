@@ -65,6 +65,11 @@ class JobOut(BaseModel):
     psarc_has_audio: bool | None = None
     wem_error: str | None = None
     bundle_available: bool
+    # A built project whose folder is gone from the disk (emptied by hand or by
+    # the system): the page says so instead of opening empty. files_dir = where
+    # they were.
+    files_missing: bool = False
+    files_dir: str | None = None
     source_type: str
     offset_s: float
     lead_in_s: float = 0.0

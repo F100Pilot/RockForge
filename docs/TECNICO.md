@@ -337,7 +337,7 @@ O `start.bat`:
 
 Notas:
 - O primeiro job descarrega os modelos ML (~2 GB extra, só uma vez)
-- Os bundles gerados vão para `C:\Users\<utilizador>\Downloads\RockForge`
+- Os bundles gerados vão para `C:\Users\<utilizador>\Documents\RockForge` (a pasta Documentos; uma pasta antiga em Transferências/Downloads passa para lá sozinha no primeiro arranque)
 - Na lista de **Jobs** cada linha tem um botão 🗑 para remover o job (apaga
   também o bundle gerado e o ficheiro carregado, se nenhum outro job o usar);
   jobs em execução têm de terminar primeiro
@@ -354,7 +354,7 @@ As principais:
 | `ROCKFORGE_DEMUCS_DEVICE` | `auto` | `auto` (GPU NVIDIA se disponível, senão CPU), `cuda` ou `cpu` — device para todo o ML |
 | `ROCKFORGE_WHISPERX_DEVICE` | (segue `demucs_device`) | sobrepõe o device só da deteção de letra |
 | `ROCKFORGE_WHISPER_MODEL` | `small` | modelo WhisperX da letra: `tiny`/`base`/`small`/`medium`/`large-v3` (maior = mais preciso e mais lento; em CPU baixa para `base`/`tiny`) |
-| `ROCKFORGE_WORK_DIR` | `~/Downloads/RockForge` | onde os bundles gerados são escritos; para a mudar, move a pasta inteira e aponta isto para o sítio novo — no arranque seguinte cada projeto encontra lá os seus ficheiros |
+| `ROCKFORGE_WORK_DIR` | `~/Documents/RockForge` | onde os bundles gerados são escritos; para a mudar, move a pasta inteira e aponta isto para o sítio novo — no arranque seguinte cada projeto encontra lá os seus ficheiros |
 | `WWISEROOT` | (do Audiokinetic Launcher) | localização do Wwise para gerar o `.wem` |
 
 ### Via executável standalone (sem instalar Python)
@@ -406,7 +406,7 @@ isso sem dar conta.
 Se não colocares o `ffmpeg.exe` dentro de `ffmpeg/`, o build avisa — a app
 continua a funcionar se o utilizador tiver o ffmpeg no PATH do sistema.
 
-**Onde ver os erros:** em `%USERPROFILE%\Downloads\RockForge\logs\`: o
+**Onde ver os erros:** em `%USERPROFILE%\Documents\RockForge\logs\`: o
 `rockforge.log` é o registo técnico (em rotação, ver
 [VERSIONING.md](VERSIONING.md#technical-log)), e o `console.log` o que o `.exe`
 sem consola teria escrito (as três execuções anteriores ficam como

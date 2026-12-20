@@ -5781,3 +5781,36 @@ def test_the_songs_youtube_video_offers_its_image_as_a_cover(
         assert cover.size == (270, 270)  # the picture's height, no black bars
         r_, g, b = cover.convert("RGB").getpixel((5, 5))
         assert r_ > 150 and g < 80
+
+
+def test_a_project_whose_folder_was_emptied_says_its_files_are_missing(
+    client: TestClient, tmp_path
+) -> None:
+    """A built project whose folder is gone (the user's Downloads emptied,
+    2026-12-20) said "Pronto a jogar" and opened an empty score. It now reports
+    its files missing, where they were, and offers no bundle or PSARC."""
+    import shutil
+
+    import rockforge.interfaces.api.app as app_module
+    from rockforge.infrastructure.db.models import JobStatus
+
+    job = _gp_job(client, tmp_path)
+    folder = tmp_path / "work" / job["id"]
+    bundle = folder / "bundle"
+    bundle.mkdir(parents=True)
+    with app_module._session_factory() as session:
+        db_job = session.get(app_module.Job, job["id"])
+        db_job.status = JobStatus.COMPLETED
+        db_job.bundle_dir = str(bundle)
+        db_job.psarc_path = str(folder / "song_p.psarc")
+        session.commit()
+
+    there = client.get(f"/jobs/{job['id']}").json()
+    assert there["files_missing"] is False and there["files_dir"] is None
+    assert there["bundle_available"] is True and there["psarc_available"] is True
+
+    shutil.rmtree(folder)
+    gone = client.get(f"/jobs/{job['id']}").json()
+    assert gone["files_missing"] is True
+    assert gone["files_dir"] == str(folder)
+    assert gone["bundle_available"] is False and gone["psarc_available"] is False

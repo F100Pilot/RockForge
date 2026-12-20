@@ -3160,6 +3160,7 @@ function jobCardStatus(j) {
   if (j.status === 'failed') return ['err', T('Falhou'), 'x'];
   if (j.status === 'pending') return ['run', T('Na fila…'), 'clock'];
   if (j.status === 'running') return ['run', T('A construir…'), 'clock'];
+  if (j.files_missing) return ['err', T('Ficheiros em falta'), 'alert'];
   if (!j.bundle_available) return ['warn', T('Sem ficheiros'), 'alert'];
   if (!j.psarc_available) return ['err', T('Falta: {list}', { list: 'PSARC' }), 'alert'];
   if (j.psarc_has_audio === false) return ['err', T('PSARC sem som'), 'alert'];
@@ -3468,6 +3469,8 @@ async function selectJob(id, { poll = false, force = false } = {}) {
   // into one line, so they no longer push everything else down the page.
   const warns = j.warnings || [];
   document.getElementById('warnings').innerHTML =
+    (j.files_missing ? `<div class="errbox">${icon('alert')} <b>${T('Os ficheiros deste projeto já não estão no disco.')}</b> ` +
+      `${T('Estavam em {path}, e essa pasta foi apagada ou esvaziada. Se tens uma cópia, repõe-na lá e volta a abrir o RockForge; senão, cria o projeto de novo a partir do ficheiro Guitar Pro e da gravação.', { path: esc(j.files_dir || '') })}</div>` : '') +
     (j.error ? `<div class="errbox">${icon('x')} ${esc(j.error)}</div>` : '') +
     (warns.length
       ? `<details class="pv-warn"><summary>${warns.length === 1 ? T('1 aviso técnico') : T('{n} avisos técnicos', { n: warns.length })}</summary>` +
@@ -3478,6 +3481,7 @@ async function selectJob(id, { poll = false, force = false } = {}) {
   else {
     renderCompleteness(j);
     if (j.status === 'failed') setStatusChip('err', T('Falhou'), 'x');
+    else if (j.files_missing) setStatusChip('err', T('Ficheiros em falta'), 'alert');
     else if (j.status === 'completed') setStatusChip('warn', T('Concluído sem ficheiros'), 'alert');
     else setStatusChip('run', j.status === 'pending' ? T('Na fila…')
       : `${T('A construir…')}${j.stage ? ` ${stageLabel(j.stage)}` : ''}`, 'clock');
@@ -3490,7 +3494,9 @@ async function selectJob(id, { poll = false, force = false } = {}) {
   if (j.bundle_available)
     dl.innerHTML += `<a class="dl-card" data-adv href="/jobs/${j.id}/bundle">${icon('package')}<b>${T('Bundle DLC Builder')}</b><span>${T('XML, áudio e projeto .rs2dlc para abrir no DLC Builder')}</span></a>`;
   if (j.bundle_available && !j.psarc_available) dl.innerHTML += `<span class="meta">${T('PSARC requer Wwise — ver README')}</span>`;
-  if (!j.bundle_available) dl.innerHTML = '<span class="meta">' + T('Os ficheiros aparecem aqui quando a construção terminar.') + '</span>';
+  if (!j.bundle_available) dl.innerHTML = '<span class="meta">' + (j.files_missing
+    ? T('Os ficheiros deste projeto já não estão no disco.')
+    : T('Os ficheiros aparecem aqui quando a construção terminar.')) + '</span>';
   renderInstallRow(j);
   renderProjectExport(j);
   document.getElementById('noteCountsInfo').textContent =

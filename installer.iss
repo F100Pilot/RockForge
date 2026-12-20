@@ -66,7 +66,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [UninstallDelete]
 ; The extra components (a private Python with the ML packages, Deno) are
 ; downloaded by the app into the user's local app data — gigabytes that must
-; not outlive the program. The user's projects (Downloads\RockForge) stay.
+; not outlive the program. The user's projects (Documents\RockForge) stay.
 Type: filesandordirs; Name: "{localappdata}\RockForge\components"
 
 [Run]

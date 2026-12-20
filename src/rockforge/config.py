@@ -3,9 +3,59 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Where the projects used to live. Downloads is a folder people (and Windows'
+# Storage Sense) empty, and a user lost every project that way (2026-12-20).
+LEGACY_WORK_DIR_PARTS = ("Downloads", "RockForge")
+
+
+def documents_dir() -> Path:
+    """The user's Documents folder — on Windows the real one, which OneDrive or
+    the user may have moved (FOLDERID_Documents), else ~/Documents."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class _Guid(ctypes.Structure):
+                _fields_ = [("d1", wintypes.DWORD), ("d2", wintypes.WORD),
+                            ("d3", wintypes.WORD), ("d4", ctypes.c_ubyte * 8)]
+
+            guid = _Guid(0xFDD39AD0, 0x238F, 0x46AF,
+                         (ctypes.c_ubyte * 8)(0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7))
+            out = ctypes.c_wchar_p()
+            shell32 = ctypes.windll.shell32  # type: ignore[attr-defined]
+            if shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0, None, ctypes.byref(out)) == 0:
+                path = out.value
+                ctypes.windll.ole32.CoTaskMemFree(out)  # type: ignore[attr-defined]
+                if path:
+                    return Path(path)
+        except Exception:  # noqa: BLE001 — fall back to the usual place
+            pass
+    return Path.home() / "Documents"
+
+
+def default_work_dir(home: Path | None = None, documents: Path | None = None) -> Path:
+    """Documents/RockForge. A work folder still in Downloads (where it used to
+    be) is MOVED there the first time — a rename, so the files are not copied;
+    the startup pass (`_rebase_moved_paths`) then points every project at its
+    files. If the rename fails (another drive, a file in use) the old folder
+    stays in use and the move is tried again on the next start."""
+    new = (documents or documents_dir()) / "RockForge"
+    old = (home or Path.home()).joinpath(*LEGACY_WORK_DIR_PARTS)
+    if new.exists() or not old.is_dir():
+        return new
+    try:
+        new.parent.mkdir(parents=True, exist_ok=True)
+        os.rename(old, new)
+    except OSError:
+        return old
+    return new
 
 
 class Settings(BaseSettings):
@@ -14,7 +64,9 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./rockforge.db"  # PostgreSQL in production (docker-compose)
     broker_url: str = "redis://localhost:6379/0"
     result_backend: str = "redis://localhost:6379/1"
-    work_dir: Path = Path.home() / "Downloads" / "RockForge"
+    # Documents/RockForge, never Downloads (see default_work_dir). Only resolved
+    # (and the old folder moved) when ROCKFORGE_WORK_DIR is not set.
+    work_dir: Path = Field(default_factory=default_work_dir)
     # ML device: "auto" (default) picks a CUDA GPU when one is usable and falls
     # back to CPU; force with "cpu" or "cuda". Resolution happens in the worker
     # (deferred torch import) — see celery_app._resolve_device.

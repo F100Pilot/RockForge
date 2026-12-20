@@ -323,7 +323,7 @@ inside the API itself, one at a time, and closing the tab waits for them.
 
 Notes:
 - The first job downloads the ML models (~2 GB extra, only once)
-- Generated bundles go to `C:\Users\<user>\Downloads\RockForge`
+- Generated bundles go to `C:\Users\<user>\Documents\RockForge` (the Documents folder; an old folder in Downloads moves there by itself on the first start)
 - In the **Jobs** list each row has a 🗑 button to remove the job (it also deletes the
   generated bundle and the uploaded file, if no other job uses it); running jobs have to
   finish first
@@ -340,7 +340,7 @@ All configuration is through the environment (create a `.env` at the root — se
 | `ROCKFORGE_DEMUCS_DEVICE` | `auto` | `auto` (NVIDIA GPU if available, otherwise CPU), `cuda` or `cpu` — device for all ML |
 | `ROCKFORGE_WHISPERX_DEVICE` | (follows `demucs_device`) | overrides the device for lyric detection only |
 | `ROCKFORGE_WHISPER_MODEL` | `small` | WhisperX model for lyrics: `tiny`/`base`/`small`/`medium`/`large-v3` (bigger = more accurate and slower; on CPU drop to `base`/`tiny`) |
-| `ROCKFORGE_WORK_DIR` | `~/Downloads/RockForge` | where generated bundles are written; to move it, move the whole folder and point this at the new place — on the next start every project finds its files there |
+| `ROCKFORGE_WORK_DIR` | `~/Documents/RockForge` | where generated bundles are written; to move it, move the whole folder and point this at the new place — on the next start every project finds its files there |
 | `WWISEROOT` | (from the Audiokinetic Launcher) | Wwise location for generating the `.wem` |
 
 ### The standalone executable (no Python install)
@@ -389,7 +389,7 @@ browser. `build_exe.py` warns if it is missing, so you don't go through that wit
 If you don't put `ffmpeg.exe` inside `ffmpeg/`, the build warns — the app keeps working if the
 user has ffmpeg on the system PATH.
 
-**Where to look for errors:** in `%USERPROFILE%\Downloads\RockForge\logs\`:
+**Where to look for errors:** in `%USERPROFILE%\Documents\RockForge\logs\`:
 `rockforge.log` is the technical log (rotated, see [VERSIONING.md](VERSIONING.md#technical-log)),
 and `console.log` what the windowless `.exe` would have printed (the three previous runs kept as
 `console.log.1`…`.3`). They are the first place to check if the `.exe` won't start. Settings →

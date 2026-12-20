@@ -38,7 +38,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 from rockforge import __version__, app_logging, i18n
 from rockforge.config import settings as settings  # routers read it as api.settings
-from rockforge.infrastructure.db.models import Job, make_session_factory
+from rockforge.infrastructure.db.models import Job, JobStatus, make_session_factory
 from rockforge.interfaces.api.schemas import (
     JobOut,
 )
@@ -672,6 +672,11 @@ def _to_out(job: Job) -> JobOut:
     has_tones = bool(
         params.get("tones") or params.get("tone_base") or params.get("tone_names")
     )
+    files_missing = (
+        job.status == JobStatus.COMPLETED
+        and job.bundle_dir is not None
+        and not Path(job.bundle_dir).is_dir()
+    )
     has_lyrics = bool(
         params.get("lyrics_events")
         or params.get("lrc_text")
@@ -688,12 +693,14 @@ def _to_out(job: Job) -> JobOut:
         created_at=job.created_at.isoformat() if job.created_at else "",
         warnings=job.warnings or [],
         note_counts=job.note_counts or {},
-        psarc_available=job.psarc_path is not None,
+        psarc_available=job.psarc_path is not None and not files_missing,
         psarc_has_audio=(
             bool(params["psarc_has_audio"]) if "psarc_has_audio" in params else None
         ),
         wem_error=str(params["wem_error"]) if params.get("wem_error") else None,
-        bundle_available=job.bundle_dir is not None,
+        bundle_available=job.bundle_dir is not None and not files_missing,
+        files_missing=files_missing,
+        files_dir=str(Path(job.bundle_dir).parent) if files_missing and job.bundle_dir else None,
         source_type=job.source_type,
         offset_s=offset_s,
         lead_in_s=lead_in_s,

@@ -6,6 +6,11 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Correções
+
+- **Os projetos ficam em Documentos, não em Transferências:** a pasta onde o RockForge guarda os ficheiros dos projetos passa a ser `Documentos\RockForge`. Estava em `Transferências\RockForge`, uma pasta que as pessoas e o próprio Windows (o Sensor de Armazenamento) esvaziam, e com ela iam os ficheiros de todos os projetos. Uma pasta que ainda esteja em Transferências passa para Documentos sozinha no primeiro arranque.
+- **Projeto sem ficheiros:** um projeto cuja pasta foi apagada ou esvaziada já não aparece como "Pronto a jogar" nem abre uma partitura vazia: o cartão diz "Ficheiros em falta" e a página do projeto diz onde estavam e o que fazer.
+
 ## [0.12.0 beta 17] — 2026-12-19
 
 ### Novidades

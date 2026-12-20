@@ -931,7 +931,7 @@ Build with `py -3.11 build_exe.py` after installing `.[dev,psarc,desktop]`, then
 4. **Without `[desktop]` it still works.** Build once with pywebview NOT
    installed: `build_exe.py` must warn, and the `.exe` must fall back to
    serving and opening the default browser rather than failing.
-5. **The logs exist.** `%USERPROFILE%\Downloads\RockForge\logs\rockforge.log`
+5. **The logs exist.** `%USERPROFILE%\Documents\RockForge\logs\rockforge.log`
    should start with "RockForge API starting — RockForge <version>+ci.<run>.<commit>"
    (the build the bundle recorded), and `logs\console.log` with uvicorn's lines. With `console=False` there is no stdout
    at all, so if this file is missing or empty, any future crash is
