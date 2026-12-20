@@ -7593,7 +7593,9 @@ function listenButtonHtml(tone) {
   const id = `l${++listenSeq}`;
   listenTones.set(id, tone);
   return `<button type="button" class="secondary tn-listen" data-listen-id="${id}" title="${esc(listenTitle())}">${icon('play')}`
-    + `<span class="no-wwise">${T('Ouvir (aproximação)')}</span><span class="only-wwise">${T('Ouvir (Wwise do jogo)')}</span></button>`;
+    + `<span class="no-wwise">${T('Ouvir (aproximação)')}</span><span class="only-wwise">${T('Ouvir (Wwise do jogo)')}</span></button>`
+    // A/B (advanced, with Wwise only): the SAME phrase through our approximation at the same loudness
+    + `<button type="button" class="secondary tn-listen-approx only-wwise" data-adv data-listen-id="${id}" title="${esc(T('A aproximação do RockForge, sem o Wwise — para comparar'))}">${icon('play')}${T('Ouvir aproximação')}</button>`;
 }
 function listenTitle() {
   return wwiseRenderAvailable
@@ -7883,6 +7885,46 @@ async function previewToneWwise(tone, btn) {
   }
 }
 
+// The "Ouvir" phrase through RockForge's own approximation (voiceNote → the
+// tone's chain and cabinet), rendered offline: the same notes and timing as
+// synthPhrase, so it can be heard against the Wwise render of that phrase.
+async function renderToneApproxBuffer(tone) {
+  const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
+  const end = Math.max(...phrase.map(([at, notes, len]) => at + notes.length * STRUM_S + len)) + WWISE_TAIL_S;
+  const octx = new OfflineAudioContext(1, Math.ceil(end * WWISE_SR), WWISE_SR);
+  await loadGearCatalogue();
+  await loadGearModel();
+  await ensureCabIr(octx, (tone.cabinet && tone.cabinet.key) || '');
+  if (toneChainReady()) await toneLevelFor(tone);
+  const ch = toneCharacter(tone) || { drive: 0, bright: 0.5 };
+  for (const [at, notes, len] of phrase) {
+    const peak = notes.length > 1 ? 0.32 : 0.5;
+    notes.forEach((m, i) => {
+      voiceNote(octx, octx.destination, midiToHz(m), 0.05 + at + i * STRUM_S, len, peak, ch);
+    });
+  }
+  return octx.startRendering();
+}
+// "Ouvir aproximação": that buffer at the loudness the Wwise "Ouvir" plays at.
+async function previewToneApproxAB(tone, btn) {
+  if (!tone) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  stopTonePreview();
+  if (btn) btn.disabled = true;
+  try {
+    const buf = await renderToneApproxBuffer(tone);
+    const g = audioCtx.createGain();
+    g.gain.value = Math.pow(10, (PREVIEW_LOUDNESS_DB + ToneChain.volumeStepDb(tone.volume) - rmsDbOf(buf.getChannelData(0))) / 20);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    src.connect(g); g.connect(audioCtx.destination);
+    src.start();
+    tonePreviewSrcs.push(src);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function isBassToneDict(tone) {
   return !!(tone && tone.amp && /^Bass_/.test(tone.amp.key || ''));
 }
@@ -7920,6 +7962,8 @@ async function previewToneApprox(tone) {
 }
 
 document.addEventListener('click', e => {
+  const ab = e.target.closest && e.target.closest('.tn-listen-approx');
+  if (ab) { previewToneApproxAB(listenTones.get(ab.dataset.listenId), ab).catch(() => { /* no sound */ }); return; }
   const btn = e.target.closest && e.target.closest('.tn-listen');
   if (!btn) return;
   previewTone(listenTones.get(btn.dataset.listenId), btn);
@@ -13350,6 +13394,7 @@ const wwiseTracks = new Map();  // track signature → Promise<AudioBuffer>
 function wwiseScoreBuffer(kind, events) {
   const parts = scoreToneParts(kind, events);
   const sig = scoreTrackSig(parts);
+  console.info(`[wwise] render kind=${kind} parts=${parts.length} sig=${sig} cached=${wwiseTracks.has(sig)}`);
   if (!wwiseTracks.has(sig)) {
     const job = (async () => {
       const toned = parts.filter(p => p.tone).length;
@@ -13515,6 +13560,7 @@ function diPieces(parts, n) {
   return pieces;
 }
 function diTrackBuffer(inp, sig) {
+  console.info(`[wwise] render kind=di parts=${inp.parts.length} sig=${sig} cached=${diBuffers.has(sig)}`);
   if (!diBuffers.has(sig)) {
     const job = (async () => {
       const { which, entry, parts } = inp;

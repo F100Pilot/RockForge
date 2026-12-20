@@ -8,6 +8,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **The Wwise render is much faster, and you can compare the sound:** what took almost a minute on a 3-minute song now takes a fraction (the result is exactly the same; with numpy installed, RockForge's own part dropped from 8.5 s to 0.2 s per pass). In Avançado, every tone has "Listen to approximation" beside "Listen (the game's Wwise)": it plays the same notes through the old approximation, at the same loudness, so you hear only the difference.
+
 - **The audio bars no longer fail for lack of memory:** the recording is analysed in pieces (the peak dropped from 413 to 153 MB on a 4-minute song), and when the PC really is out of memory the page says so — close programs or enlarge the Windows paging file — instead of "Could not measure that audio's attacks".
 
 - **With Wwise: your DI recording plays the whole song, and the auto wahs move:** Áudio ▾ has "My guitar (DI) through the tone" — record your clean guitar playing the song from start to finish (the Tones page keeps it) and RockForge runs it through the game's tone and plays it over the recording, from the instant you set in "Starts at (s)". The auto wahs (US Wah, UK Wah, Auto-Wah and the like) open wider on strong notes, as in the game; the first render of a tone with a wah takes longer (about a minute and a half per 3 minutes of music) and is kept.

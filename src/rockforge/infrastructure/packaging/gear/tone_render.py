@@ -370,11 +370,7 @@ def read_f32(data: bytes) -> Sequence[float]:
             vals.byteswap()
         return vals[::channels]
     if bits == 16:
-        ints = array.array("h")
-        ints.frombytes(body[: len(body) // 2 * 2])
-        if sys.byteorder == "big":
-            ints.byteswap()
-        return array.array("f", (v / 32768 for v in ints[::channels]))
+        return w.pcm16_to_float(body, channels)
     raise w.WwiseRenderError("a WAV this reader does not know")
 
 
@@ -382,11 +378,7 @@ def read_wav16(data: bytes) -> Sequence[float]:
     with wave.open(io.BytesIO(data)) as f:
         frames = f.readframes(f.getnframes())
         ch = f.getnchannels()
-    ints = array.array("h")
-    ints.frombytes(frames[: len(frames) // 2 * 2])
-    if sys.byteorder == "big":
-        ints.byteswap()
-    return array.array("f", (v / 32768 for v in ints[::ch]))
+    return w.pcm16_to_float(frames, ch)
 
 
 def convolve_cabinet(
@@ -401,7 +393,7 @@ def convolve_cabinet(
     workdir.mkdir(parents=True, exist_ok=True)
     src, irf, out = workdir / "in.wav", workdir / "ir.wav", workdir / "out.wav"
     write_f32(src, samples)
-    write_f32(irf, [v * scale for v in ir])
+    write_f32(irf, w.scale(ir, scale))
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise w.WwiseRenderError("ffmpeg is not installed")
@@ -457,7 +449,7 @@ def render_tone(
     if progress:
         progress(0, total)
     trim = 10 ** (GUITAR_LEVEL_DB / 20)
-    samples: Sequence[float] = array.array("f", (v * trim for v in dry))
+    samples: Sequence[float] = w.scale(dry, trim)
     with tempfile.TemporaryDirectory(prefix="rf-render-") as tmp:
         work = Path(tmp)
         if chain.before:

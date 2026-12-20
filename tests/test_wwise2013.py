@@ -5,12 +5,16 @@ project's own Gain stages)."""
 
 from __future__ import annotations
 
+import array
 import math
 import re
 import struct
 import wave
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -758,3 +762,87 @@ def test_a_render_made_before_the_meter_was_played_is_made_again() -> None:
     old.update(b"guitar")
     old.update(b"v1")
     assert tr.tone_key(tone, "guitar") != old.hexdigest()
+
+
+# ── the numpy and the plain-Python sample loops agree ───────────────────────────
+def _both(fn: Callable[[], Any]) -> tuple[Any, Any]:
+    """``fn`` with numpy and without it: (numpy result, plain result)."""
+    pytest.importorskip("numpy")
+    fast = fn()
+    real = w._numpy
+    w._numpy = lambda: None
+    try:
+        slow = fn()
+    finally:
+        w._numpy = real
+    return fast, slow
+
+
+def _noise(n: int, amp: float = 1.0) -> list[float]:
+    import random
+
+    rng = random.Random(7)
+    return [amp * (rng.random() * 2 - 1) for _ in range(n)]
+
+
+def test_peak_agrees_with_and_without_numpy() -> None:
+    a = array.array("f", _noise(5000, 1.7))
+    fast, slow = _both(lambda: w.peak(a))
+    assert fast == slow == max(abs(v) for v in a)
+    assert _both(lambda: w.peak(array.array("f")))[0] == 0.0
+    assert _both(lambda: w.peak([0.25, -0.75]))[0] == 0.75
+
+
+def test_pcm16_rounds_halves_to_even_and_holds_within_full_scale() -> None:
+    k = 1 / 32767
+    vals = [0.0, 0.5 * k, 1.5 * k, 2.5 * k, -0.5 * k, -1.5 * k, 1.0, -1.0, 3.0, -3.0, 0.3, -0.7]
+    fast, slow = _both(lambda: w.to_pcm16_bytes(vals))
+    assert fast == slow
+    got = struct.unpack(f"<{len(vals)}h", fast)
+    assert got[:6] == (0, 0, 2, 2, 0, -2)
+    assert got[6:10] == (32767, -32767, 32767, -32767)
+    big = _noise(200_000, 1.4)
+    fast, slow = _both(lambda: w.to_pcm16_bytes(big, 0.5))
+    assert fast == slow
+
+
+def test_pcm16_round_trips_to_floats_with_and_without_numpy() -> None:
+    ints = array.array("h", [0, 1, -1, 32767, -32768, 12345, -5000, 7])
+    body = ints.tobytes()
+    fast, slow = _both(lambda: w.pcm16_to_float(body))
+    assert list(fast) == list(slow) == [v / 32768 for v in ints]
+    stereo = _both(lambda: w.pcm16_to_float(body, 2))
+    assert list(stereo[0]) == list(stereo[1]) == [v / 32768 for v in ints[::2]]
+    assert list(w.pcm16_to_float(body + b"\x01")) == [v / 32768 for v in ints]  # a stray byte
+
+
+def test_scaling_agrees_with_and_without_numpy() -> None:
+    a = array.array("f", _noise(3000))
+    fast, slow = _both(lambda: w.scale(a, 0.2512))
+    assert fast == slow == array.array("f", (v * 0.2512 for v in a))
+    assert _both(lambda: w.scale([0.1, -0.3], 0.5))[0] == array.array("f", [0.05, -0.15])
+
+
+def test_meter_envelope_weights_and_mix_agree_with_and_without_numpy() -> None:
+    sig = array.array("f", _noise(24000 + 17, 0.4))  # a last block shorter than the rest
+    for kw in ({}, {"rms": True}, {"attack_s": 0.01, "release_s": 0.05, "hold_s": 0.02}):
+        fast, slow = _both(partial(w.meter_envelope, sig, _meter(**kw)))
+        assert len(fast) == len(slow) == 501
+        assert fast == pytest.approx(slow, abs=1e-9)
+    env = w.meter_envelope(sig, _meter())
+    for levels in ([-20.0], [-30.0, -25.0, -20.0, -15.0, -10.0, -5.0]):
+        fast, slow = _both(partial(w.level_weights, env, levels))
+        assert [list(x) for x in fast] == [list(x) for x in slow]
+        for i in range(len(env)):
+            assert sum(x[i] for x in fast) == pytest.approx(1.0, abs=1e-6)
+    weights = w.level_weights(env, [-30.0, -20.0, -10.0])
+    got = array.array("f", _noise(len(sig) + 300))  # the render runs on past the envelope
+    start = array.array("f", _noise(len(sig) + 100))
+    for first in (None, start):
+        fast, slow = _both(
+            lambda f=first: w._mix(  # type: ignore[misc]
+                None if f is None else array.array("f", f), got, weights[1], 48
+            )
+        )
+        assert fast == slow
+        assert len(fast) == len(got)

@@ -581,6 +581,95 @@ def samples_array(values: Samples) -> array.array[float]:
     return array.array("f", values)
 
 
+_NUMPY: Any = False  # False: not tried yet; None: not installed
+
+
+def _numpy() -> Any:
+    """numpy when it is installed (the frozen app leaves it out), else None: the
+    sample loops below run in C with it, and in plain Python without."""
+    global _NUMPY
+    if _NUMPY is False:
+        try:
+            import numpy
+
+            _NUMPY = numpy
+        except ImportError:
+            _NUMPY = None
+    return _NUMPY
+
+
+def _view(np: Any, a: Samples) -> Any:
+    """``a`` as a numpy array without copying when it is a float32 array (the
+    values are read as the Python floats they are: float32 widens exactly)."""
+    if isinstance(a, array.array) and a.typecode == "f" and sys.byteorder == "little":
+        return np.frombuffer(a, dtype=np.float32)
+    return np.asarray(a, dtype=np.float64)
+
+
+def _from_np(np: Any, a: Any) -> array.array[float]:
+    """A numpy float array as a float32 ``array.array``."""
+    out = array.array("f")
+    out.frombytes(np.ascontiguousarray(a, dtype="<f4").tobytes())
+    if sys.byteorder == "big":
+        out.byteswap()
+    return out
+
+
+def peak(samples: Samples) -> float:
+    """The largest absolute value (0 for none)."""
+    if not len(samples):
+        return 0.0
+    np = _numpy()
+    if np is not None:
+        a = _view(np, samples)
+        return float(max(a.max(), -a.min()))
+    return float(max(max(samples), -min(samples)))
+
+
+def scale(samples: Samples, k: float) -> array.array[float]:
+    """Every sample times ``k`` (computed as doubles, kept as float32)."""
+    np = _numpy()
+    if np is not None:
+        return _from_np(np, _view(np, samples).astype(np.float64) * k)
+    return array.array("f", (v * k for v in samples))
+
+
+_PCM_CHUNK = 1 << 16
+
+
+def to_pcm16_bytes(samples: Samples, scale_: float = 1.0) -> bytes:
+    """Little-endian 16-bit PCM of ``samples`` times ``scale_`` * 32767, rounded
+    (halves to even) and held within ±32767."""
+    k = scale_ * 32767
+    np = _numpy()
+    if np is not None:
+        a = _view(np, samples).astype(np.float64) * k
+        np.rint(a, out=a)
+        np.clip(a, -32767, 32767, out=a)
+        return bytes(a.astype("<i2").tobytes())
+    out = array.array("h")
+    for start in range(0, len(samples), _PCM_CHUNK):
+        ints = list(map(round, [v * k for v in samples[start : start + _PCM_CHUNK]]))
+        if ints and (max(ints) > 32767 or min(ints) < -32767):
+            ints = [max(-32767, min(32767, i)) for i in ints]
+        out.extend(ints)
+    return little_endian_bytes(out)
+
+
+def pcm16_to_float(body: bytes, channels: int = 1) -> array.array[float]:
+    """The first channel of little-endian 16-bit PCM, as floats in [-1, 1)."""
+    body = body[: len(body) // 2 * 2]
+    np = _numpy()
+    if np is not None:
+        ints = np.frombuffer(body, dtype="<i2")[::channels]
+        return _from_np(np, ints.astype(np.float32) / np.float32(32768))
+    ints = array.array("h")
+    ints.frombytes(body)
+    if sys.byteorder == "big":
+        ints.byteswap()
+    return array.array("f", map((1 / 32768).__mul__, ints[::channels]))
+
+
 def little_endian_bytes(a: array.array[int] | array.array[float]) -> bytes:
     if sys.byteorder == "big":
         a = array.array(a.typecode, a)
@@ -589,10 +678,7 @@ def little_endian_bytes(a: array.array[int] | array.array[float]) -> bytes:
 
 
 def write_wav16(path: Path, samples: Samples, scale: float = 1.0) -> None:
-    k = scale * 32767
-    pcm = little_endian_bytes(
-        array.array("h", (max(-32767, min(32767, round(v * k))) for v in samples))
-    )
+    pcm = to_pcm16_bytes(samples, scale)
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
@@ -615,11 +701,7 @@ def read_pcm_wem(data: bytes) -> Sequence[float]:
         pos += 8 + size + (size & 1)
     if bits != 16 or not body:
         raise WwiseRenderError("the converted media is not 16-bit PCM")
-    ints = array.array("h")
-    ints.frombytes(body[: len(body) // 2 * 2])
-    if sys.byteorder == "big":
-        ints.byteswap()
-    return array.array("f", (v / 32768 for v in ints[::channels]))
+    return pcm16_to_float(body, channels)
 
 
 # ── rendering ───────────────────────────────────────────────────────────────────
@@ -637,7 +719,7 @@ def render_pass(
     EFFECTS_PER_PASS), as floats. The input goes in under full scale with a Gain
     giving the level back inside Wwise; the output is taken down by a Gain so it
     peaks under full scale, retried lower when it still clips."""
-    peak_in = max((abs(v) for v in samples), default=0.0) or 1.0
+    peak_in = peak(samples) or 1.0
     in_scale = min(1.0, 0.89 / peak_in)  # under full scale in the file
     back_db = -20 * math.log10(in_scale)
     down_db = 0.0
@@ -653,12 +735,37 @@ def render_pass(
                 + " ".join(line.strip() for line in out.splitlines() if "rror" in line)[-400:]
             )
         got = read_pcm_wem(wems[0].read_bytes())
-        peak = max((abs(v) for v in got), default=0.0)
-        if peak < 0.99:
+        if peak(got) < 0.99:
             gain = 10 ** (down_db / 20)
-            return array.array("f", (v * gain for v in got))
+            return got if gain == 1.0 else scale(got, gain)
         down_db += 18
     raise WwiseRenderError("the effects' output stayed past full scale")
+
+
+def _block_levels(samples: Samples, block: int, rms: bool) -> list[float]:
+    """The peak (or RMS) of each ``block`` samples (the last may be shorter)."""
+    np = _numpy()
+    if np is not None and len(samples):
+        a = _view(np, samples)
+        full = len(a) // block * block
+        parts = []
+        for seg in (a[:full].reshape(-1, block), a[full:].reshape(1, -1)):
+            if seg.size == 0:
+                continue
+            if rms:
+                seg = seg.astype(np.float64)
+                parts.append(np.sqrt((seg * seg).sum(axis=1) / seg.shape[1]))
+            else:
+                parts.append(np.maximum(seg.max(axis=1), -seg.min(axis=1)).astype(np.float64))
+        return [float(x) for x in np.concatenate(parts)]
+    out = []
+    for start in range(0, len(samples), block):
+        seg = samples[start : start + block]
+        if rms:
+            out.append(math.sqrt(sum(v * v for v in seg) / len(seg)))
+        else:
+            out.append(max(max(seg), -min(seg)))
+    return out
 
 
 def meter_envelope(samples: Samples, meter: Meter, rate: int = SAMPLE_RATE) -> list[float]:
@@ -673,11 +780,7 @@ def meter_envelope(samples: Samples, meter: Meter, rate: int = SAMPLE_RATE) -> l
     hold_blocks = round(meter.hold_s * frames)
     held, level, out = 0, 0.0, []
     low, high = meter.min_db, max(meter.min_db, meter.max_db)
-    for start in range(0, len(samples), block):
-        seg = samples[start : start + block]
-        x = max(max(seg), -min(seg))
-        if meter.rms:
-            x = math.sqrt(sum(v * v for v in seg) / len(seg))
+    for x in _block_levels(samples, block, meter.rms):
         if x >= level:  # a peak that holds (or tops) the level starts the hold again
             level = x + (level - x) * up
             held = hold_blocks
@@ -718,6 +821,16 @@ def level_weights(envelope: Sequence[float], levels: Sequence[float]) -> list[ar
         weights[0] = array.array("f", [1.0]) * count
         return weights
     span = levels[-1] - levels[0]
+    np = _numpy()
+    if np is not None:
+        top = len(levels) - 1.0
+        t = np.clip((np.asarray(envelope, dtype=np.float64) - levels[0]) / span * top, 0.0, top)
+        i = np.minimum(t.astype(np.int64), len(levels) - 2)
+        frac = t - i
+        for k in range(len(levels)):
+            wk = np.where(i == k, 1.0 - frac, 0.0) + np.where(i + 1 == k, frac, 0.0)
+            weights[k] = _from_np(np, wk)
+        return weights
     for b, db in enumerate(envelope):
         t = min(len(levels) - 1.0, max(0.0, (db - levels[0]) / span * (len(levels) - 1)))
         i = min(int(t), len(levels) - 2)
@@ -736,6 +849,17 @@ def _mix(
         out = array.array("f", [0.0]) * n
     elif len(out) < n:
         out.extend(array.array("f", [0.0]) * (n - len(out)))
+    np = _numpy()
+    if np is not None and len(weight) and sys.byteorder == "little":
+        wts = np.asarray(weight, dtype=np.float64)
+        dst = np.frombuffer(out, dtype=np.float32)
+        src = _view(np, got)
+        for s in range(0, n, 1 << 20):
+            e = min(s + (1 << 20), n)
+            per = wts[np.minimum(np.arange(s, e) // block, len(wts) - 1)]
+            dst[s:e] = dst[s:e].astype(np.float64) + per * src[s:e].astype(np.float64)
+        del dst
+        return out
     for b, wt in enumerate(weight):
         a = b * block
         if a >= n:
