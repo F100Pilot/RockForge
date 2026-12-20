@@ -1,0 +1,287 @@
+// The tone chain (web/tone-chain.js): a Rocksmith tone planned from its gear's
+// knobs, with the real gear catalogue, and built on a fake AudioContext.
+// Run with `npm test`.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const C = require('../../web/tone-chain.js');
+
+// The catalogue as GET /gear-catalogue answers it (gear_catalogue.catalogue_for_ui).
+function catalogue() {
+  const raw = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/rockforge/infrastructure/packaging/gear/tone_gear_data.json'), 'utf8'));
+  const out = { amps: [], cabinets: [], pedals: [], racks: [] };
+  const slot = { Amps: 'amps', Cabinets: 'cabinets', Pedals: 'pedals', Racks: 'racks' };
+  for (const g of raw) {
+    out[slot[g.Type]].push({
+      key: g.Key, name: g.Name, category: g.Category,
+      knobs: (g.Knobs || []).map(k => ({ key: k.Key, name: k.Name, unit: k.UnitType || 'number',
+        min: k.MinValue ?? 0, max: k.MaxValue ?? 100, step: k.ValueStep ?? 1, default: k.DefaultValue ?? 0 })),
+    });
+  }
+  return out;
+}
+const CAT = catalogue();
+const tone = (o) => Object.assign({ amp: { key: 'Amp_MarshallJCM800', knobs: {} }, cabinet: { key: 'Cab_Marshall1960a_57_Cone', knobs: {} }, pre: [], post: [], racks: [] }, o);
+
+test('the chain follows the game\'s order: pre pedals, amp, post pedals, cabinet, racks', () => {
+  const p = C.planTone(tone({
+    pre: [{ key: 'Pedal_Distortion', knobs: {} }, null],
+    post: [{ key: 'Pedal_AnalogueDelay', knobs: {} }],
+    racks: [{ key: 'Rack_StudioVerb', knobs: {} }],
+  }), CAT);
+  assert.deepEqual(p.stages.map(s => [s.slot, s.kind]), [['pre', 'drive'], ['amp', 'amp'], ['post', 'delay']]);
+  assert.deepEqual(p.racks.map(s => [s.slot, s.kind]), [['rack', 'reverb']]);
+  assert.equal(p.cabinet.kind, 'cabinet');
+});
+
+test('an amp\'s own gain knob sets how hard it drives, and a high-gain amp goes further than a vintage one', () => {
+  const at = (key, gain) => C.planTone(tone({ amp: { key, knobs: { [`${key}_Gain`]: gain } } }), CAT).stages[0].drive;
+  assert.ok(at('Amp_MarshallJCM800', 90) > at('Amp_MarshallJCM800', 20));
+  const vintage = CAT.amps.find(a => a.key === 'Amp_MarshallPlexi');
+  const gainKey = vintage.knobs.find(k => /gain|pre/i.test(k.name));
+  if (gainKey) {
+    const plexi = C.planTone(tone({ amp: { key: 'Amp_MarshallPlexi', knobs: { [gainKey.key]: gainKey.max } } }), CAT).stages[0].drive;
+    assert.ok(at('Amp_MarshallJCM800', 100) > plexi);
+  }
+  // a knob the tone does not set takes the catalogue's default
+  const jcm = CAT.amps.find(a => a.key === 'Amp_MarshallJCM800');
+  const dflt = jcm.knobs.find(k => k.key === 'Amp_MarshallJCM800_Gain').default;
+  assert.equal(at('Amp_MarshallJCM800', dflt), C.planTone(tone(), CAT).stages[0].drive);
+});
+
+test('each pedal reads its own knobs in their units', () => {
+  const one = (key, knobs) => C.planTone(tone({ post: [{ key, knobs }] }), CAT).stages[1];
+  const delay = one('Pedal_AnalogueDelay', { Pedal_AnalogueDelay_Time: 375 });
+  assert.equal(delay.kind, 'delay');
+  assert.ok(Math.abs(delay.time - 0.375) < 1e-9);
+  const chorus = one('Pedal_Chorus', { Pedal_Chorus_Rate: 2.5 });
+  assert.equal(chorus.kind, 'chorus');
+  assert.equal(chorus.rate, 2.5);
+  const eq = one('Pedal_EQ5', { Pedal_EQ5_63hz: 6 });
+  assert.equal(eq.kind, 'eq');
+  assert.deepEqual(eq.bands.map(b => b.freq), [63, 250, 750, 2200, 5700]);
+  const wah = one('Pedal_USWah', {});
+  assert.equal(wah.kind, 'wah');
+  const verbShort = one('Pedal_SpringReverb', {}).decay;
+  assert.ok(verbShort > 0.5 && verbShort < 5.1);
+  assert.equal(one('Pedal_Phaser', {}).kind, 'phaser');
+  assert.equal(one('Pedal_Tremolo', {}).kind, 'tremolo');
+  assert.equal(one('Pedal_Compression', {}).kind, 'compressor');
+  assert.equal(one('Pedal_OctaveUp', {}).kind, 'through');  // not modelled, said so
+  assert.ok(C.planTone(tone({ pre: [{ key: 'Pedal_FuzzWasHe', knobs: {} }] }), CAT).stages[0].fuzz);
+});
+
+test('a cabinet is darker off axis than on the cone, and a bass cabinet darker still', () => {
+  const cab = key => C.planTone(tone({ cabinet: { key, knobs: {} } }), CAT).cabinet;
+  const cone = CAT.cabinets.find(c => c.category === 'Dynamic Cone' && !/^Bass_/.test(c.key)).key;
+  const off = CAT.cabinets.find(c => c.category === 'Dynamic Off Axis' && !/^Bass_/.test(c.key)).key;
+  const bass = CAT.cabinets.find(c => c.category === 'Dynamic Cone' && /^Bass_/.test(c.key)).key;
+  assert.ok(cab(off).lowpass < cab(cone).lowpass);
+  assert.ok(cab(bass).lowpass < cab(cone).lowpass);
+});
+
+test('every catalogue gear plans without throwing', () => {
+  for (const g of [...CAT.pedals, ...CAT.racks]) C.planTone(tone({ post: [{ key: g.key, knobs: {} }] }), CAT);
+  for (const a of CAT.amps) C.planTone(tone({ amp: { key: a.key, knobs: {} } }), CAT);
+});
+
+// A minimal AudioContext: nodes that record their connections.
+function fakeCtx() {
+  const edges = [];
+  const param = (v = 0) => ({ value: v, setValueAtTime() {}, linearRampToValueAtTime() {} });
+  let n = 0;
+  const node = (type, extra = {}) => {
+    const self = Object.assign({ type, id: ++n, connect(to) { edges.push([self, to]); return to; } }, extra);
+    return self;
+  };
+  return {
+    edges, sampleRate: 48000,
+    createGain: () => node('gain', { gain: param(1) }),
+    createBiquadFilter: () => node('biquad', { frequency: param(350), gain: param(0), Q: param(1) }),
+    createWaveShaper: () => node('shaper', { curve: null, oversample: 'none' }),
+    createDelay: () => node('delay', { delayTime: param(0) }),
+    createConvolver: () => node('convolver', { buffer: null, normalize: true }),
+    createDynamicsCompressor: () => node('compressor', { threshold: param(), ratio: param(), attack: param(), release: param() }),
+    createOscillator: () => node('osc', { frequency: param(), start() {}, stop() {} }),
+    createBuffer: (ch, len, sr) => ({ numberOfChannels: ch, length: len, sampleRate: sr, getChannelData: () => new Float32Array(len) }),
+  };
+}
+
+test('the chain is connected from input to output, with the user\'s impulse response in the cabinet when there is one', () => {
+  const plan = C.planTone(tone({
+    pre: [{ key: 'Pedal_Distortion', knobs: {} }],
+    post: [{ key: 'Pedal_Chorus', knobs: {} }, { key: 'Pedal_AnalogueDelay', knobs: {} }],
+    racks: [{ key: 'Rack_StudioVerb', knobs: {} }],
+  }), CAT);
+  for (const ir of [null, { fake: 'ir' }]) {
+    const ctx = fakeCtx();
+    const chain = C.buildToneChain(ctx, plan, ir);
+    // walk from the input: the output must be reachable
+    const seen = new Set([chain.input]);
+    const queue = [chain.input];
+    while (queue.length) {
+      const a = queue.shift();
+      for (const [x, y] of ctx.edges) if (x === a && !seen.has(y)) { seen.add(y); queue.push(y); }
+    }
+    assert.ok(seen.has(chain.output));
+    const convolvers = ctx.edges.map(e => e[1]).filter(x => x.type === 'convolver');
+    assert.equal(convolvers.some(c => c.buffer === ir), !!ir);
+    chain.stop();
+  }
+});
+
+test('drive curves are odd-ish and bounded, a fuzz clips harder than an overdrive', () => {
+  const od = C.driveCurve(0.5, false), fz = C.driveCurve(0.5, true);
+  for (const c of [od, fz]) for (const v of c) assert.ok(v >= -1.0001 && v <= 1.0001);
+  const mid = Math.floor(od.length * 0.6);
+  assert.ok(fz[mid] >= od[mid]);
+});
+
+// ── the game's own chains (/gear-model) ──
+const GAME = {
+  Amp_MarshallJCM800: { effects: [
+    { kind: 'guitar_distortion', params: { bands: [
+        { type: 1, gain: 0, freq: 400, q: 0.8, on: true }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false },
+        { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }],
+      distortion: 4, drive: 50, tone: 60, rectification: 0, output: 0, mix: 100 },
+      curves: [
+        { knob: 'Amp_MarshallJCM800_Gain', param: 61, scaling: 0, points: [[0, 0, 8], [100, 70, 4]] },
+        { knob: 'Amp_MarshallJCM800_Bass', param: 1, scaling: 2, points: [[0, -0.75, 4], [100, 0, 4]] },
+        { knob: 'Amp_MarshallJCM800_Mid', param: 2, scaling: 3, points: [[0, 2.3, 4], [100, 3.0, 4]] },
+      ] },
+    { kind: 'mcdsp_futzbox', params: null, curves: [] },
+  ] },
+  Pedal_Chorus: { effects: [{ kind: 'flanger', params: null, curves: [] }] },
+};
+
+test('a gear the game describes is built from its own effects, each knob moving them along the game\'s curves', () => {
+  const at = (gain, bass) => C.planTone(tone({ amp: { key: 'Amp_MarshallJCM800', knobs: {
+    Amp_MarshallJCM800_Gain: gain, Amp_MarshallJCM800_Bass: bass } } }), CAT, GAME).stages[0];
+  const st = at(100, 0);
+  assert.equal(st.kind, 'wwise');
+  assert.deepEqual(st.effects.map(e => e.kind), ['guitar_distortion']);  // the speaker box is left out
+  const p = st.effects[0].params;
+  assert.equal(p.drive, 70);
+  assert.ok(Math.abs(p.bands[0].gain - (-15)) < 1e-9);  // bels → dB
+  assert.equal(at(50, 100).effects[0].params.drive, 35);
+  assert.equal(at(50, 100).effects[0].params.bands[0].gain, 0);
+  // a log-frequency curve: log10 Hz; the Mid knob's default from the catalogue
+  const mid = CAT.amps.find(a => a.key === 'Amp_MarshallJCM800').knobs.find(k => k.key === 'Amp_MarshallJCM800_Mid').default;
+  assert.ok(Math.abs(p.bands[0].freq - Math.pow(10, 2.3 + 0.7 * mid / 100)) < 1e-6);
+  // the curve the game gave is not changed in the model
+  assert.equal(GAME.Amp_MarshallJCM800.effects[0].params.drive, 50);
+  // a pedal with an effect RockForge does not decode keeps the approximation
+  assert.equal(C.planTone(tone({ post: [{ key: 'Pedal_Chorus', knobs: {} }] }), CAT, GAME).stages[1].kind, 'chorus');
+});
+
+test('a constant curve point holds its value up to the next point', () => {
+  assert.equal(C.evalCurve([[0, 1, 9], [0.5, 0, 9], [2, 0, 9]], 0.3), 1);
+  assert.equal(C.evalCurve([[0, 0, 4], [10, 5, 4]], 4), 2);
+  assert.equal(C.evalCurve([[0, 0, 4], [10, 5, 4]], 20), 5);
+});
+
+test('the game\'s stage connects from input to output', () => {
+  const plan = C.planTone(tone({ amp: { key: 'Amp_MarshallJCM800', knobs: {} } }), CAT, GAME);
+  const ctx = fakeCtx();
+  const chain = C.buildToneChain(ctx, plan, null);
+  const seen = new Set([chain.input]), queue = [chain.input];
+  while (queue.length) {
+    const a = queue.shift();
+    for (const [x, y] of ctx.edges) if (x === a && !seen.has(y)) { seen.add(y); queue.push(y); }
+  }
+  assert.ok(seen.has(chain.output));
+  assert.ok(ctx.edges.some(e => e[1].type === 'shaper'));
+});
+
+// ── the time and level effects the game describes ──
+const reach = (ctx, from) => {
+  const seen = new Set([from]), queue = [from];
+  while (queue.length) {
+    const a = queue.shift();
+    for (const [x, y] of ctx.edges) if (x === a && !seen.has(y)) { seen.add(y); queue.push(y); }
+  }
+  return seen;
+};
+const FX = {
+  Pedal_Chorus: { effects: [{ kind: 'flanger',
+    params: { delay: 12, dry: 0, ffwd: -1, fback: 0, depth: 4.5, freq: 1, waveform: 0, smooth: 0, pwm: 0, phase_spread: 0, output: 0, mix: 100 },
+    curves: [
+      { knob: 'Pedal_Chorus_Rate', param: 9, scaling: 0, points: [[0.1, 0.1, 8], [10, 10, 4]] },
+      { knob: 'Pedal_Chorus_Mix', param: 1, scaling: 0, points: [[0, 1, 7], [100, 55, 4]] },
+      { knob: 'Pedal_Chorus_Mix', param: 16, scaling: 2, points: [[0, 0, 1], [100, 0.17, 4]] },
+    ] }] },
+  Pedal_Tremolo: { effects: [{ kind: 'tremolo',
+    params: { depth: 100, freq: 12.44, waveform: 2, smooth: 0, pwm: 0, output: 0 },
+    curves: [{ knob: 'Pedal_Tremolo_Speed', param: 2, scaling: 0, points: [[0, 1, 7], [100, 15, 4]] }] }] },
+  Pedal_AnalogueDelay: { effects: [{ kind: 'izotope_trash_delay',
+    params: { dry: 100, wet: 0, low_cut: 120, low_q: 0.2, high_cut: 10000, high_q: 0.2, time: 200, feedback: 20 },
+    curves: [
+      { knob: 'Pedal_AnalogueDelay_Time', param: 6, scaling: 0, points: [[10, 10, 4], [1000, 1000, 4]] },
+      { knob: 'Pedal_AnalogueDelay_Feedback', param: 7, scaling: 0, points: [[0, 0, 4], [100, 161, 4]] },
+      { knob: 'Pedal_AnalogueDelay_Mix', param: 1, scaling: 0, points: [[0, 0, 1], [100, 100, 4]] },
+    ] }] },
+  Rack_StudioDelay: { effects: [{ kind: 'stereo_delay',
+    params: { left_time: 0.1, left_feedback: -12, left_crossfeed: -12, right_time: 0.1, right_feedback: -12, right_crossfeed: -12,
+      filter_type: 2, filter_gain: -15, filter_freq: 1000, filter_q: 0.4, dry: 0, wet: 0 },
+    curves: [{ knob: 'Rack_StudioDelay_TimeL', param: 10, scaling: 0, points: [[10, 0.1, 4], [1000, 1, 4]] }] }] },
+  Rack_StudioVerb: { effects: [{ kind: 'matrix_reverb', params: { decay: 5.2, hf_ratio: 3.05 },
+    curves: [{ knob: 'Rack_StudioVerb_Time', param: 10, scaling: 0, points: [[0, 0.573, 7], [100, 10, 4]] },
+      { knob: 'Rack_StudioVerb_Mix', param: 60, scaling: 2, points: [[0, -0.206, 7], [100, -0.747, 4]] }] }] },
+  Pedal_Compression: { effects: [{ kind: 'compressor', params: { threshold: -35, ratio: 16.5, attack: 0.075, release: 0.3, output: 0 },
+    curves: [{ knob: 'Pedal_Compression_Attack', param: 2, scaling: 0, points: [[1, 0.001, 4], [100, 0.1, 4]] }] }] },
+  Pedal_SpringReverb: { effects: [{ kind: 'roomverb', params: { decay: 2.8, hf_damping: 3.3, level: -17 }, curves: [] }] },
+};
+const knobKey = (gear, re) => CAT[gear.startsWith('Rack_') ? 'racks' : 'pedals'].find(g => g.key === gear).knobs.find(k => re.test(k.key)).key;
+
+test('the game\'s flangers, tremolos, delays, reverbs and compressors are built from their own values and knob curves', () => {
+  const one = (key, knobs) => C.planTone(tone({ post: [{ key, knobs }] }), CAT, FX).stages[1];
+  const ch = one('Pedal_Chorus', { [knobKey('Pedal_Chorus', /Rate/)]: 2.5, [knobKey('Pedal_Chorus', /Mix/)]: 100 });
+  assert.equal(ch.kind, 'wwise');
+  const cp = ch.effects[0].params;
+  assert.equal(cp.freq, 2.5);  // Rate → parameter 9, in Hz
+  assert.equal(cp.mix, 55);  // Mix → parameter 1, the wet/dry %
+  assert.ok(Math.abs(cp.output - 3.4) < 1e-9);  // … and parameter 16, bels → dB
+  assert.equal(cp.delay, 12);  // no knob: the game's value
+  const tr = one('Pedal_Tremolo', { [knobKey('Pedal_Tremolo', /Speed|Rate/)]: 50 }).effects[0].params;
+  assert.equal(tr.freq, 8);
+  assert.equal(tr.waveform, 2);
+  const dl = one('Pedal_AnalogueDelay', { [knobKey('Pedal_AnalogueDelay', /Time/)]: 375, [knobKey('Pedal_AnalogueDelay', /Feedback/)]: 50 }).effects[0].params;
+  assert.equal(dl.time, 375);
+  assert.equal(dl.feedback, 80.5);
+  assert.equal(dl.low_cut, 120);
+  const sd = C.planTone(tone({ racks: [{ key: 'Rack_StudioDelay', knobs: { [knobKey('Rack_StudioDelay', /TimeL$/)]: 505 } }] }), CAT, FX).racks[0].effects[0].params;
+  assert.ok(Math.abs(sd.left_time - 0.55) < 1e-9);
+  assert.equal(sd.right_time, 0.1);
+  const mv = C.planTone(tone({ racks: [{ key: 'Rack_StudioVerb', knobs: { [knobKey('Rack_StudioVerb', /_Time$/)]: 100 } }] }), CAT, FX).racks[0].effects[0].params;
+  assert.equal(mv.decay, 10);
+  assert.equal(mv.hf_ratio, 3.05);
+  assert.equal(one('Pedal_Compression', { [knobKey('Pedal_Compression', /Attack/)]: 100 }).effects[0].params.attack, 0.1);
+});
+
+test('the game\'s time and level effects connect from input to output, with the nodes they need', () => {
+  const plan = C.planTone(tone({
+    pre: [{ key: 'Pedal_Compression', knobs: {} }],
+    post: [{ key: 'Pedal_Chorus', knobs: {} }, { key: 'Pedal_Tremolo', knobs: {} }, { key: 'Pedal_AnalogueDelay', knobs: { Pedal_AnalogueDelay_Feedback: 100 } }, { key: 'Pedal_SpringReverb', knobs: {} }],
+    racks: [{ key: 'Rack_StudioDelay', knobs: {} }, { key: 'Rack_StudioVerb', knobs: {} }],
+  }), CAT, FX);
+  assert.ok([...plan.stages, ...plan.racks].filter(s => s.slot !== 'amp').every(s => s.kind === 'wwise'));
+  const ctx = fakeCtx();
+  const chain = C.buildToneChain(ctx, plan, null);
+  assert.ok(reach(ctx, chain.input).has(chain.output));
+  const to = t => ctx.edges.filter(e => e[1].type === t).map(e => e[1]);
+  // every delay line has a loop back into itself (feedback) and the chorus's is modulated
+  const delays = [...new Set(to('delay'))];
+  assert.equal(delays.length, 1 + 1 + 2);  // chorus, tape delay, the stereo delay's two sides
+  const feeds = (a, b) => ctx.edges.some(([x, y]) => x === a && y.type === 'gain' && ctx.edges.some(([u, v]) => u === y && v === b));
+  const chorus = delays[0], [left, right] = delays.slice(2);
+  assert.ok(feeds(chorus, chorus));  // the flanger's feedback
+  assert.ok(feeds(left, left) && feeds(right, right) && feeds(left, right) && feeds(right, left));  // feedback and crossfeed
+  assert.equal(to('convolver').length, 2);  // two reverbs
+  assert.equal(new Set(to('compressor')).size, 2);  // the pedal and the output limiter
+  // the tape delay's feedback never runs away, whatever the game's % says
+  const fb = ctx.edges.find(([x, y]) => x.type === 'lowpass' && x.frequency.value === 10000 && y.type === 'gain');
+  assert.ok(fb && fb[1].gain.value === 0.95);  // 161 % → held at 0.95
+  chain.stop();
+});

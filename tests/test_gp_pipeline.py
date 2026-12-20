@@ -361,9 +361,10 @@ def test_every_technique_reaches_the_note_editor_or_is_kept_by_the_build() -> No
     whole, or bend/slide with fields of their own) or is one the build keeps
     by itself on an edit — none can fall between and be dropped."""
     from rockforge.application.gp_pipeline import TECHNIQUES_KEPT_BY_AN_EDIT
-    from rockforge.infrastructure.rsxml.reader import TECHNIQUE_ATTRS
+    from rockforge.infrastructure.rsxml.reader import DERIVED_TECHNIQUES, TECHNIQUE_ATTRS
 
-    seen = set(TECHNIQUE_ATTRS.values()) | {Technique.BEND, Technique.SLIDE}
+    seen = (set(TECHNIQUE_ATTRS.values()) | {Technique.BEND, Technique.SLIDE}
+            | DERIVED_TECHNIQUES)
     assert seen | TECHNIQUES_KEPT_BY_AN_EDIT == set(Technique)
     assert not seen & TECHNIQUES_KEPT_BY_AN_EDIT
 

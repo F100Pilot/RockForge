@@ -561,6 +561,11 @@ def parse_gp_track(
                                   else Technique.HARMONIC)
                     if eff.vibrato:
                         techs.add(Technique.VIBRATO)
+                    # GP3-5 keep the WIDE vibrato on the beat (its every note).
+                    if getattr(beat.effect, "vibrato", False):
+                        techs.update((Technique.VIBRATO, Technique.WIDE_VIBRATO))
+                    if getattr(eff, "ghostNote", False):
+                        techs.add(Technique.IGNORE)
                     if getattr(eff, "isTremoloPicking", False) or eff.tremoloPicking:
                         techs.add(Technique.TREMOLO)
                     if getattr(eff, "letRing", False):

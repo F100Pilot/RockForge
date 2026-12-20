@@ -48,7 +48,8 @@ def test_each_level_shows_the_notes_the_sng_holds_there() -> None:
     assert len(model.arrangements[-1].notes) < len(_chart().notes)
     chord = [n for n in top["notes"] if n["chord"]]
     assert {(n["string"], n["fret"]) for n in chord} == {(0, 3), (1, 5)}
-    assert [n["high_density"] for n in chord[::2]] == [False, True, True, True]
+    # a repeat is an empty frame now, never HIGH DENSITY (the game's own charts)
+    assert not any(n["high_density"] for n in chord)
     slide = next(n for n in top["notes"] if n["time"] == 20.0)
     assert slide["slide_to"] == 7 and "slide" in slide["techniques"]
     assert top["anchors"] and all(1 <= a["fret"] <= 24 for a in top["anchors"])

@@ -259,6 +259,8 @@
   .tn-label-sub { font-weight:400; color:var(--muted); }
   .tn-hint { font-size:.9rem; color:var(--muted); }
   .tn-select { height:3rem; padding:0 .9rem; border-radius:10px; font-size:1rem; }
+  .tn-ir-row { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin:.6rem 0 .4rem; }
+  .tn-ir-row .tn-select { min-width:14rem; max-width:100%; }
   .tn-pills { display:flex; gap:.6rem; flex-wrap:wrap; }
   .tn-pill { display:inline-flex; align-items:center; gap:.5rem; min-height:2.75rem; padding:0 1rem; border-radius:999px; border:1px solid #3a3d48; font-size:1rem; cursor:pointer; color:var(--text); }
   .tn-pill input { width:1.15rem; height:1.15rem; accent-color:var(--accent); }
@@ -1908,6 +1910,16 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
             <h3 id="tnProjTitle" class="tn-card-title">Tons do projeto</h3>
             <div id="toneChips" class="tn-tones"></div>
           </section>
+          <section class="pv-card pv-card-lg tn-card" aria-labelledby="tnIrTitle" data-adv>
+            <h3 id="tnIrTitle" class="tn-card-title">Som das colunas (opcional)</h3>
+            <p class="tn-hint">O "Ouvir" monta o amplificador, os pedais e a coluna de cada tom a partir dos botões dele, com código do RockForge. Uma resposta a impulso (um ficheiro WAV gravado de uma coluna real) deixa a coluna muito mais parecida. Usa um ficheiro teu ou de licença livre: fica só neste browser.</p>
+            <div class="tn-ir-row">
+              <select id="cabIrTarget" class="tn-select" aria-label="Coluna"></select>
+              <input type="file" id="cabIrFile" accept="audio/*,.wav">
+              <button type="button" id="cabIrClear" class="secondary">Remover</button>
+            </div>
+            <div id="cabIrList" class="tn-hint"></div>
+          </section>
           <section class="pv-card pv-card-lg tn-card" aria-labelledby="tnTrackTitle">
             <div class="tn-card-head">
               <h3 id="tnTrackTitle" class="tn-card-title">Tons de cada pista</h3>
@@ -2915,7 +2927,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
           </div>
           <div class="modal-actions">
             <button type="button" id="teDelete" class="danger" style="margin-right:auto">Remover tom</button>
-            <button type="button" id="teListen" class="secondary" title="Uma aproximação do carácter deste tom (limpo, crunch, distorção, escuro ou brilhante) — não é o som real do amplificador, que só existe no jogo ou no DLC Builder."><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> Ouvir (aproximação)</button>
+            <button type="button" id="teListen" class="secondary" title="Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo."><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> Ouvir (aproximação)</button>
             <button type="button" id="teSaveLibrary" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> Biblioteca</button>
             <button type="button" id="teSave">Guardar tom</button>
           </div>
@@ -3051,6 +3063,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
 <script src="/highway3d.js"></script>
 <script src="/practice-core.js"></script>
 <script src="/bar-edits.js"></script>
+<script src="/tone-chain.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

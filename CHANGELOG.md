@@ -6,10 +6,22 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Novidades
+
+- **Ouvir um tom pelo seu equipamento:** o "Ouvir" de cada tom, e a partitura ao tocar com um tom, passam pelos pedais, pelo amplificador, pela coluna e pelos racks desse tom, montados pelo RockForge a partir dos botões de cada peça (ganho, graves, médios, agudos, tempo do delay, velocidade do chorus, reverb…) e na ordem do jogo. Dois tons feitos com equipamento diferente soam diferentes. Continua a ser uma aproximação: o som exato só existe no jogo.
+- **Tons com os valores do teu jogo:** com o Rocksmith 2014 instalado, o RockForge lê do teu `gears.psarc`, no teu PC, como cada amplificador e pedal mexe no som: os efeitos que usa, os valores deles e a curva de cada botão. Com isso, 55 dos 63 amplificadores e 33 pedais e racks soam no "Ouvir" com a distorção, o tipo de distorção e o equalizador que o jogo lhes dá, e cada botão (ganho, graves, médios, agudos…) mexe neles como no jogo. O que é lido fica só na tua pasta de trabalho; nada do jogo entra no RockForge.
+- **Os efeitos dos pedais também vêm do teu jogo:** chorus, flanger, vibe, phaser, tremolo, compressor, limitador, delays e reverbs passam a soar no "Ouvir" com os tempos, a realimentação, a velocidade, a profundidade e as misturas que o jogo lhes dá, e cada botão mexe neles pela curva do jogo. Com o jogo instalado, 90 dos 100 pedais e racks e 59 dos 63 amplificadores vêm agora do jogo. Ficam de fora os pedais de oitava/afinação e o noise gate, e o som de cada efeito continua a ser uma aproximação nossa.
+- **As colunas do teu jogo:** sem um ficheiro de resposta a impulso teu, o "Ouvir" usa a resposta a impulso de cada coluna e microfone do teu Rocksmith (443 das 450 colunas), lida no teu PC. Cada microfone e posição soa diferente, como no jogo. Nada do jogo entra no RockForge; fica só na tua pasta de trabalho.
+- **Som das colunas:** na página Tons (modo Avançado), podes dar uma resposta a impulso (um WAV gravado de uma coluna real, teu ou de licença livre) para todas as colunas ou só para uma; as colunas passam a soar muito mais reais. O ficheiro fica só neste browser.
+
 ### Correções
 
 - **Os projetos ficam em Documentos, não em Transferências:** a pasta onde o RockForge guarda os ficheiros dos projetos passa a ser `Documentos\RockForge`. Estava em `Transferências\RockForge`, uma pasta que as pessoas e o próprio Windows (o Sensor de Armazenamento) esvaziam, e com ela iam os ficheiros de todos os projetos. Uma pasta que ainda esteja em Transferências passa para Documentos sozinha no primeiro arranque.
 - **Projeto sem ficheiros:** um projeto cuja pasta foi apagada ou esvaziada já não aparece como "Pronto a jogar" nem abre uma partitura vazia: o cartão diz "Ficheiros em falta" e a página do projeto diz onde estavam e o que fazer.
+- **Ghost notes não contam para a pontuação:** uma ghost note do Guitar Pro (o "(5)") passa a ser uma nota que o jogo mostra mas não pontua, como nas músicas do próprio jogo. Até aqui era tocada e contada como qualquer outra.
+- **Acordes repetidos como nas músicas do jogo:** num riff rápido do mesmo acorde, o primeiro aparece inteiro e as repetições aparecem como moldura vazia, a forma que o jogo usa. Antes, nos PSARC feitos de Guitar Pro, as repetições iam marcadas como "alta densidade", algo que as músicas do Rocksmith 2014 não usam (só as que vieram do Rocksmith 1).
+- **Taps, dedos e vibrato:** um tap leva a marca de mão direita e uma nota com dedo indicado leva a marca de mão esquerda, como nas músicas do jogo. O vibrato largo do Guitar Pro fica mais largo do que o normal, e o XML deixou de escrever um vibrato de profundidade 1 (que o DLC Builder transformava num vibrato quase nulo).
+- **Fim das hand shapes e das âncoras como nas músicas do jogo:** o fim de cada forma da mão passa a contar com todas as notas do último instante (uma corda solta ao lado de uma nota esticada já não a encurta), e uma nota que soa para lá da forma termina-a no seu fim, como nos ficheiros do próprio jogo, em vez de -1. Uma âncora que acaba num slide sem altura termina no ataque desse slide. Medido em 4 733 pistas oficiais: 99,2 % das formas da mão e 97,9 % das âncoras com notas iguais às do jogo (eram 96,3 % e 97,5 %). Vale para os PSARC feitos de Guitar Pro e de XML.
 
 ## [0.12.0 beta 17] — 2026-12-19
 

@@ -6,10 +6,22 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### New
+
+- **Hear a tone through its gear:** each tone's "Listen", and the score when it plays with a tone, go through that tone's pedals, amp, cabinet and racks, built by RockForge from each piece's knobs (gain, bass, mid, treble, delay time, chorus rate, reverb…) and in the game's order. Two tones built from different gear sound different. Still an approximation: the exact sound only exists in the game.
+- **Tones with your game's own values:** with Rocksmith 2014 installed, RockForge reads from your `gears.psarc`, on your PC, how each amp and pedal shapes the sound: the effects it uses, their values and each knob's curve. With that, 55 of the 63 amps and 33 pedals and racks sound in "Listen" with the distortion, distortion type and EQ the game gives them, and each knob (gain, bass, mid, treble…) moves them as in the game. What is read stays in your work folder only; nothing from the game goes into RockForge.
+- **The pedals' effects come from your game too:** chorus, flanger, vibe, phaser, tremolo, compressor, limiter, delays and reverbs now sound in "Listen" with the times, feedback, speed, depth and mixes the game gives them, and each knob moves them along the game's curve. With the game installed, 90 of the 100 pedals and racks and 59 of the 63 amps now come from the game. The octave/pitch pedals and the noise gate are left out, and each effect's sound is still our approximation.
+- **Your game's cabinets:** with no impulse response file of your own, "Listen" uses the impulse response of each cabinet and microphone from your Rocksmith (443 of the 450 cabinets), read on your PC. Each microphone and position sounds different, as in the game. Nothing from the game goes into RockForge; it stays in your work folder only.
+- **Cabinet sound:** on the Tones page (Advanced mode), you can give an impulse response (a WAV recorded from a real cabinet, your own or under a free licence) for every cabinet or just one; the cabinets then sound much more real. The file stays in this browser only.
+
 ### Fixes
 
 - **Projects live in Documents, not Downloads:** the folder where RockForge keeps the projects' files is now `Documents\RockForge`. It was `Downloads\RockForge`, a folder people and Windows itself (Storage Sense) empty, taking every project's files with it. A folder still in Downloads moves to Documents by itself on the first start.
 - **A project without its files:** a project whose folder was deleted or emptied no longer shows "Ready to play" or opens an empty score: its card says "Files missing" and its page says where they were and what to do.
+- **Ghost notes are not scored:** a Guitar Pro ghost note (the "(5)") is now a note the game shows but does not score, as in the game's own songs. Until now it was played and counted like any other.
+- **Repeated chords as in the game's songs:** in a fast run of one chord, the first is shown whole and the repeats as an empty frame, which is how the game draws them. Before, PSARCs built from Guitar Pro marked the repeats "high density", which Rocksmith 2014's own songs do not use (only those ported from Rocksmith 1).
+- **Taps, fingers and vibrato:** a tap carries the right-hand mark and a note with a given finger the left-hand mark, as in the game's songs. Guitar Pro's wide vibrato is wider than a plain one, and the XML no longer writes a vibrato of depth 1 (which DLC Builder turned into an almost flat vibrato).
+- **Hand-shape and anchor ends as in the game's own songs:** a hand shape's end now takes every note of its last instant together (an open string beside a bent note no longer cuts it short), and a note ringing past the shape ends it at the shape's end, as the game's own files do, instead of -1. An anchor ending on an unpitched slide ends at that slide's attack. Measured on 4,733 official charts: 99.2% of hand shapes and 97.9% of anchors with notes equal the game's (were 96.3% and 97.5%). Applies to PSARCs built from Guitar Pro and from XML.
 
 ## [0.12.0 beta 17] — 2026-12-19
 

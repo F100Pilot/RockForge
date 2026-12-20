@@ -262,6 +262,35 @@ def test_gear_image_serves_local_file_or_404(client: TestClient) -> None:
     assert client.get("/gear-image/..%2f..%2fsecret").status_code in (404, 400)
 
 
+def test_a_cabinets_impulse_response_comes_from_the_players_game_only(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """/gear-ir/<cabinet> answers the WAV gear_banks reads from the installed
+    game; 404 with no game, for a key that is not a bare slug, or a cabinet the
+    game does not have."""
+    from rockforge.infrastructure.packaging.gear import gear_banks
+    from rockforge.interfaces.api.routers import settings as settings_router
+
+    monkeypatch.setattr(settings_router, "_game_with_gears", lambda: None)
+    assert client.get("/gear-ir/Cab_Test_57_Cone").status_code == 404
+    monkeypatch.setattr(settings_router, "_game_with_gears", lambda: tmp_path)
+    asked: list[str] = []
+
+    def fake_ir(game: Path, key: str, cache: Path) -> bytes | None:
+        asked.append(key)
+        assert cache.parent == Path(settings_router.api.settings.work_dir)
+        return b"RIFF....WAVE" if key == "Cab_Test_57_Cone" else None
+
+    monkeypatch.setattr(gear_banks, "cabinet_ir_for", fake_ir)
+    r = client.get("/gear-ir/Cab_Test_57_Cone")
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
+    assert r.content == b"RIFF....WAVE"
+    assert client.get("/gear-ir/Cab_Other").status_code == 404
+    assert client.get("/gear-ir/..%2fsecret").status_code == 404
+    assert client.get("/gear-ir/Cab.Test").status_code == 404
+    assert asked == ["Cab_Test_57_Cone", "Cab_Other"]  # the bad key never reached the reader
+
+
 def test_gear_image_falls_back_to_bundled_and_workdir_wins(client: TestClient) -> None:
     """A key with no work_dir override is served from the bundled
     web/gear_images/; a work_dir image of the same key takes precedence."""

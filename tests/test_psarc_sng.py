@@ -8,6 +8,7 @@ from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, 
 from rockforge.domain.music import Beat, TabNote, Technique, TempoMap, Tuning
 from rockforge.infrastructure.packaging.psarc.sng import (
     NOTE_MASK_BEND,
+    NOTE_MASK_CHILD,
     NOTE_MASK_CHORD,
     NOTE_MASK_CHORDNOTES,
     NOTE_MASK_DOUBLESTOP,
@@ -22,10 +23,12 @@ from rockforge.infrastructure.packaging.psarc.sng import (
     NOTE_MASK_SLIDEUNPITCHEDTO,
     NOTE_MASK_STRUM,
     NOTE_MASK_SUSTAIN,
+    NOTE_MASK_TAP,
     NOTE_MASK_TREMOLO,
     TECHNIQUE_BITS,
     TECHNIQUE_TO_MASK,
     SngBeat,
+    SngNote,
     _note_tier,
     _pack_str,
     _unpack_str,
@@ -245,11 +248,12 @@ def test_chords_produce_templates_with_fingers_and_a_hand_shape() -> None:
     assert chord_note.chord_id == 0
 
 
-def test_repeated_chords_marked_high_density_but_not_the_first() -> None:
-    """A fast repeated chord run condenses via HIGH_DENSITY (the first hit keeps
-    its full box); without it the stacked full chord boxes render as a corrupt
-    lateral highway sprite. Isolated on a real GP7 rhythm chug."""
-    # Four identical power chords a 16th apart (fast chug), then one distinct chord.
+def test_a_fast_chug_is_drawn_as_the_games_own_charts_draw_it() -> None:
+    """A fast run of one chord: the first hit is drawn whole (ChordPanel), each
+    repeat of what the hand holds is an empty frame, and none is HIGH DENSITY —
+    the game's own Rocksmith 2014 charts never use it (9 of 376 875 chords; only
+    the songs ported from Rocksmith 1 do). A different chord is whole again.
+    Full boxes on every hit stacked into a corrupt lateral blur (BUG-0112)."""
     def pc(t: float, fret: int) -> list[TabNote]:
         return [TabNote(string=s, fret=fret, time=t, sustain=0.1) for s in (0, 1, 2)]
 
@@ -266,17 +270,14 @@ def test_repeated_chords_marked_high_density_but_not_the_first() -> None:
     )
     level = from_arrangement(arr).arrangements[-1]
     chords = sorted((n for n in level.notes if n.chord_id >= 0), key=lambda n: n.time)
-    # First hit of the run: full box (low density). Repeats: condensed (high density).
-    assert not (chords[0].mask & NOTE_MASK_HIGHDENSITY)
-    assert all(c.mask & NOTE_MASK_HIGHDENSITY for c in chords[1:4])
-    # The distinct chord far later starts a new run — full box again.
-    assert not (chords[4].mask & NOTE_MASK_HIGHDENSITY)
+    assert [bool(c.mask & NOTE_MASK_STRUM) for c in chords] == [True, False, False, False, True]
+    assert not any(c.mask & NOTE_MASK_HIGHDENSITY for c in chords)
 
 
 def test_every_level_shows_the_first_chord_of_a_run_in_full() -> None:
-    """HIGH DENSITY was worked out once on the full chart: at a thinned DD level
-    whose run-opening chord was dropped every chord was condensed, and the
-    player never saw the chord's box (BUG-0380). Each level now has its own."""
+    """Each DD level settles its own chords: the first of a hand shape is whole
+    at every level, a thinned one included (BUG-0380: a level whose run-opening
+    chord was dropped showed only condensed markers, never the chord)."""
     beats = tuple(Beat(time=0.25 * i, measure=(i // 8) + 1 if i % 8 == 0 else -1)
                   for i in range(72))
     notes = [TabNote(string=s, fret=5 if s == 0 else 7, time=0.25 + 0.25 * k, sustain=0.0)
@@ -295,10 +296,12 @@ def test_every_level_shows_the_first_chord_of_a_run_in_full() -> None:
         chords = sorted((n for n in level.notes if n.chord_id >= 0), key=lambda n: n.time)
         if not chords:
             continue
-        assert not chords[0].mask & NOTE_MASK_HIGHDENSITY
-        for prev, cur in zip(chords, chords[1:], strict=False):
-            close = cur.time - prev.time <= 0.35
-            assert bool(cur.mask & NOTE_MASK_HIGHDENSITY) == close
+        shapes: set[int] = set()
+        for c in chords:
+            first_of_shape = c.fingerprint_id[0] not in shapes
+            shapes.add(c.fingerprint_id[0])
+            assert bool(c.mask & NOTE_MASK_STRUM) == first_of_shape
+            assert not c.mask & NOTE_MASK_HIGHDENSITY
 
 
 def test_double_stop_gets_mask() -> None:
@@ -2033,3 +2036,76 @@ def test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do() -> Non
     model = read_sng(write_sng(from_arrangement(_arrangement())))
     top = model.arrangements[-1]
     assert [(n.fret, n.note_flags) for n in top.notes] == [(2, 1), (0, 0)]
+
+
+def _sn(time: float, sustain: float = 0.0, mask: int = NOTE_MASK_SINGLE) -> SngNote:
+    return SngNote(time=time, string=0, fret=3, sustain=sustain, bend=0.0, mask=mask)
+
+
+def test_a_hand_shape_ends_where_the_last_instants_longest_note_ends() -> None:
+    """The game's own charts take the last instant's notes together: an open
+    string written beside a bent, held note (sorted after it) does not cut the
+    shape's last note time to the attack."""
+    from rockforge.infrastructure.packaging.psarc.sng_model import hand_shape_last_note_time
+
+    notes = [_sn(1.0), _sn(2.0, 0.355), _sn(2.0)]
+    times = [n.time for n in notes]
+    assert hand_shape_last_note_time(notes, times, 1.0, 3.0) == pytest.approx(2.355, abs=1e-6)
+
+
+def test_a_hand_shape_whose_last_note_rings_past_it_ends_at_its_end() -> None:
+    """Where DLC Builder writes -1 the game's charts write the shape's end, or
+    the note's own time for a linked (Child) note; an empty shape is -1."""
+    from rockforge.infrastructure.packaging.psarc.sng_model import hand_shape_last_note_time
+
+    held = [_sn(1.0), _sn(2.0, 1.5)]
+    times = [n.time for n in held]
+    assert hand_shape_last_note_time(held, times, 1.0, 3.0) == pytest.approx(3.0)
+    child = [_sn(1.0), _sn(2.0, 1.5, NOTE_MASK_SINGLE | NOTE_MASK_CHILD)]
+    assert hand_shape_last_note_time(child, times, 1.0, 3.0) == pytest.approx(2.0)
+    assert hand_shape_last_note_time(held, times, 5.0, 6.0) == -1.0
+
+
+def test_an_anchor_ending_on_an_unpitched_slide_ends_at_its_attack() -> None:
+    """Like a pitched slide, unless the note is a linked Child (official charts)."""
+    from rockforge.infrastructure.packaging.psarc.sng_model import anchor_last_note_time
+
+    plain = _sn(2.0, 0.5, NOTE_MASK_SINGLE | NOTE_MASK_SUSTAIN)
+    unpitched = _sn(2.0, 0.5, NOTE_MASK_SINGLE | NOTE_MASK_SLIDEUNPITCHEDTO)
+    child = _sn(2.0, 0.5, NOTE_MASK_SINGLE | NOTE_MASK_SLIDEUNPITCHEDTO | NOTE_MASK_CHILD)
+    assert anchor_last_note_time(plain) == pytest.approx(2.5)
+    assert anchor_last_note_time(unpitched) == pytest.approx(2.0)
+    assert anchor_last_note_time(child) == pytest.approx(2.5)
+
+
+def test_ghost_notes_taps_fingers_and_vibrato_reach_the_sng_as_in_the_games_charts() -> None:
+    """A ghost note is IGNORE (a chord when all its notes are) and leaves the
+    scored count of its phrase iteration; a tap carries RIGHT_HAND, a given
+    finger LEFT_HAND, and vibrato a depth of 80, a wide one 120."""
+    from rockforge.infrastructure.packaging.psarc.sng_model import (
+        NOTE_MASK_IGNORE,
+        NOTE_MASK_LEFTHAND,
+        NOTE_MASK_RIGHTHAND,
+    )
+
+    ghost = frozenset({Technique.IGNORE})
+    arr = replace(_arrangement(), notes=[
+        TabNote(string=0, fret=2, time=0.0, sustain=0.0, techniques=ghost),
+        TabNote(string=1, fret=5, time=1.0, sustain=0.0, techniques=frozenset({Technique.TAP})),
+        TabNote(string=2, fret=7, time=2.0, sustain=0.5, left_hand=2,
+                techniques=frozenset({Technique.VIBRATO})),
+        TabNote(string=2, fret=9, time=3.0, sustain=0.5,
+                techniques=frozenset({Technique.VIBRATO, Technique.WIDE_VIBRATO})),
+        *(TabNote(string=s, fret=3, time=4.0, sustain=0.0, techniques=ghost) for s in (0, 1)),
+    ])
+    top = from_arrangement(arr, dynamic_difficulty=False).arrangements[-1]
+    by_time = {round(n.time, 3): n for n in top.notes}
+    assert by_time[0.0].mask & NOTE_MASK_IGNORE and not by_time[1.0].mask & NOTE_MASK_IGNORE
+    assert by_time[4.0].mask & NOTE_MASK_IGNORE  # the ghost chord
+    assert by_time[1.0].mask & NOTE_MASK_TAP and by_time[1.0].mask & NOTE_MASK_RIGHTHAND
+    assert not by_time[0.0].mask & NOTE_MASK_RIGHTHAND
+    assert by_time[2.0].mask & NOTE_MASK_LEFTHAND and by_time[2.0].left_hand == 2
+    assert not by_time[1.0].mask & NOTE_MASK_LEFTHAND
+    assert (by_time[2.0].vibrato, by_time[3.0].vibrato, by_time[1.0].vibrato) == (80, 120, 0)
+    scored, every = sum(top.notes_in_iteration1), sum(top.notes_in_iteration2)
+    assert every - scored == 2  # the ghost note and the ghost chord

@@ -4,6 +4,8 @@ limits the builder and the binary codec share.
 
 from __future__ import annotations
 
+import bisect
+import struct
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -66,6 +68,16 @@ NOTE_MASK_MUTE = 0x00020000
 NOTE_MASK_IGNORE = 0x00040000
 
 
+# A fretting finger is given (left_hand 0-4): every official note that carries
+# one carries this bit too (928 of 928 in 4 733 charts).
+NOTE_MASK_LEFTHAND = 0x00080000
+
+
+# The right hand frets the note: the game's charts set it on a tap (1 020 of
+# 1 162 taps; the rest are linked continuations of one).
+NOTE_MASK_RIGHTHAND = 0x00100000
+
+
 NOTE_MASK_HIGHDENSITY = 0x00200000
 
 
@@ -108,7 +120,7 @@ TECHNIQUE_TO_MASK: dict[Technique, int] = {
     Technique.HARMONIC: NOTE_MASK_HARMONIC,
     Technique.PALM_MUTE: NOTE_MASK_PALMMUTE,
     Technique.VIBRATO: NOTE_MASK_VIBRATO,
-    Technique.TAP: NOTE_MASK_TAP,
+    Technique.TAP: NOTE_MASK_TAP | NOTE_MASK_RIGHTHAND,
     Technique.SLAP: NOTE_MASK_SLAP,
     Technique.POP: NOTE_MASK_PLUCK,
     Technique.ACCENT: NOTE_MASK_ACCENT,
@@ -118,7 +130,9 @@ TECHNIQUE_TO_MASK: dict[Technique, int] = {
     Technique.FRET_MUTE: NOTE_MASK_MUTE,
     Technique.PINCH_HARMONIC: NOTE_MASK_PINCHHARMONIC,
     Technique.TREMOLO: NOTE_MASK_TREMOLO,
+    Technique.IGNORE: NOTE_MASK_IGNORE,
 }
+
 
 
 # Back-compat alias for existing test imports.
@@ -502,3 +516,84 @@ def note_numbers(notes: Sequence[SngNote], chord_frets: Sequence[Sequence[int]])
                 shown[f] = note.time
         flags.append(1 if new else 0)
     return flags
+
+
+def chord_panel_masks(notes: Sequence[SngNote],
+                      chord_frets: Sequence[Sequence[int]]) -> list[int]:
+    """Each note's mask with ChordPanel (``NOTE_MASK_STRUM``: the chord drawn
+    whole, its notes inside the frame) as the game's own charts set it: on
+    every chord except one that repeats what the hand already holds — the note
+    before it, in the same hand shape, is that same chord or one of its notes;
+    such a repeat is an empty frame. 381 094 of 382 235 official chords agree
+    (616 charts). It is also how the game draws a fast chug of one chord: the
+    native Rocksmith 2014 charts never use HIGHDENSITY for it (9 of 376 875
+    chords; only the songs ported from Rocksmith 1 do)."""
+    out: list[int] = []
+    prev: SngNote | None = None
+    for note in notes:
+        mask = note.mask
+        if mask & NOTE_MASK_CHORD:
+            shape = note.fingerprint_id[0]
+            repeat = False
+            if prev is not None and shape != -1 and prev.fingerprint_id[0] == shape:
+                if prev.mask & NOTE_MASK_CHORD:
+                    repeat = prev.chord_id == note.chord_id
+                elif 0 <= prev.string < 6 and 0 <= note.chord_id < len(chord_frets):
+                    repeat = chord_frets[note.chord_id][prev.string] == prev.fret
+            mask = mask & ~NOTE_MASK_STRUM if repeat else mask | NOTE_MASK_STRUM
+        out.append(mask)
+        prev = note
+    return out
+
+
+def _f32(x: float) -> float:
+    return float(struct.unpack("<f", struct.pack("<f", x))[0])
+
+
+def hand_shape_last_note_time(notes: Sequence[SngNote], times: Sequence[float],
+                              start: float, end: float) -> float:
+    """A hand shape's LastNoteTime, as the game's own charts write it.
+
+    ``notes`` are one level's notes in time order and ``times`` their times;
+    the shape holds the notes in ``[start, end)``. The last instant's notes are
+    taken together (a double stop written as two single notes, an open string
+    beside a fretted one) and the latest end among them counts — DLC Builder
+    looked at the last note in the list only, which may be the one that ends
+    first. When that end is still inside the shape it is the answer; when it
+    reaches the shape's end, the game's files write the shape's end — or, for a
+    linked note (Child), its own time — where DLC Builder writes -1. An empty
+    shape is -1. Measured on the 4 733 charts of 1 279 official archives (the
+    user's game folder, never in the repo): 99.17 % of 3 962 662 hand shapes
+    agree, against 96.32 % for DLC Builder's rule."""
+    lo = bisect.bisect_left(times, start - _SAME_INSTANT_S)
+    hi = bisect.bisect_left(times, end - _SAME_INSTANT_S)
+    if lo >= hi:
+        return -1.0
+    last_t = notes[hi - 1].time
+    k = hi - 1
+    while k > lo and abs(notes[k - 1].time - last_t) < _SAME_INSTANT_S:
+        k -= 1
+    group = notes[k:hi]
+    latest = max(_f32(n.time + n.sustain) for n in group)
+    if latest < end - 0.0005:
+        return latest
+    longest = max(group, key=lambda n: n.sustain)
+    return longest.time if longest.mask & NOTE_MASK_CHILD else end
+
+
+def anchor_last_note_time(last: SngNote) -> float:
+    """An anchor's LastNoteTime from the last note inside it: its time when it
+    slides (pitched, or unpitched without being a linked Child) or links on
+    (Parent), else where its sustain ends. DLC Builder's rule, plus the
+    unpitched slide, which the game's own charts treat like a pitched one
+    (97.53 % of 5 520 412 official anchors agree, 97.19 % without it)."""
+    m = last.mask
+    if m & NOTE_MASK_SLIDEUNPITCHEDTO and not m & NOTE_MASK_CHILD:
+        return last.time
+    if m & (NOTE_MASK_SLIDE | NOTE_MASK_PARENT):
+        return last.time
+    return _f32(last.time + last.sustain)
+
+
+# Two notes this close are one instant (the XML's millisecond, with room).
+_SAME_INSTANT_S = 1e-4

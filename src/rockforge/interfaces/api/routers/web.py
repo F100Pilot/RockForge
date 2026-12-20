@@ -45,7 +45,7 @@ def index() -> str:
 # stretch-worklet.js (slowed playback that keeps the pitch, loaded the same way).
 WEB_SCRIPTS = (
     "i18n.js", "app.js", "highway3d.js", "practice-core.js", "practice-worklet.js",
-    "stretch-worklet.js", "bar-edits.js",
+    "stretch-worklet.js", "bar-edits.js", "tone-chain.js",
 )
 
 
@@ -155,6 +155,12 @@ def stretch_worklet_js() -> FileResponse:
 def bar_edits_js() -> FileResponse:
     """A bar or beat inserted/removed, planned on the grid the score shows."""
     return _serve_web_js("bar-edits.js")
+
+
+@router.get("/tone-chain.js", include_in_schema=False)
+def tone_chain_js() -> FileResponse:
+    """A tone as a Web Audio chain, planned from its gear's knobs (the "Ouvir")."""
+    return _serve_web_js("tone-chain.js")
 
 
 @router.get("/vendor/three/{name}", include_in_schema=False)

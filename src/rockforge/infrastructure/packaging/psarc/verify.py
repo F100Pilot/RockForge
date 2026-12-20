@@ -40,6 +40,7 @@ from rockforge.infrastructure.packaging.psarc.sng import (
     SngModel,
     SngNote,
 )
+from rockforge.infrastructure.packaging.psarc.sng_model import hand_shape_last_note_time
 from rockforge.infrastructure.rsxml.vocals import VOCAL_NOTE
 
 # Float32 times read back from the file.
@@ -239,6 +240,7 @@ def _check_shapes(
         if nxt.start_time < prev.start_time or prev.end_time > nxt.start_time + 1e-6:
             out.append((f"{p}_overlap", nxt.start_time))
     templates = model.chord_templates
+    times = [n.time for n in notes]
     for fp in fps:
         if not 0 <= fp.chord_id < len(templates) or (
                 bool(templates[fp.chord_id].mask & CHORD_MASK_ARPEGGIO) != arpeggio):
@@ -251,10 +253,15 @@ def _check_shapes(
         if any((n.chord_id >= 0) if arpeggio else (n.chord_id != fp.chord_id) for n in inside):
             out.append((f"{p}_wrong_notes", fp.start_time))
         last = inside[-1]
+        # Either DLC Builder's convertHandshape (-1, or the last note's end
+        # inside the shape) or the game's own charts' rule, which RockForge
+        # now writes (sng_model.hand_shape_last_note_time).
         if abs(fp.first_note_time - inside[0].time) > _EPS or not (
             fp.last_note_time == -1 or (
                 abs(fp.last_note_time - (last.time + last.sustain)) < _EPS
-                and fp.last_note_time < fp.end_time)):
+                and fp.last_note_time < fp.end_time)
+            or abs(fp.last_note_time - hand_shape_last_note_time(
+                notes, times, fp.start_time, fp.end_time)) < _EPS):
             out.append((f"{p}_times", fp.start_time))
     for n in notes:
         expected = _find_fingerprint(n.time, fps)

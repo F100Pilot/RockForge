@@ -5679,23 +5679,21 @@ one whose slide would leave the neck keeps its fret. Guarded by
 `test_gp7_a_muted_string_in_a_chord_sits_on_the_chords_lowest_fret` (the rule and
 both parsers' wiring mutation-checked). Not seen in game from here.
 
-**Repeated chords are marked HIGH DENSITY (condensed rendering).** A fast
-repeated identical chord — an 8th-note power-chord chug, say — must carry
-`NOTE_MASK_HIGHDENSITY` on every hit AFTER the first, so the game draws it
-condensed (a small strum marker) instead of a full chord box. Emitting them all
-as full boxes (the old behaviour: the constant was defined but never applied)
-stacks the sprites into a **corrupt lateral highway blur** on a dense chug — a
-graphical glitch, NOT a sustain trail (which is longitudinal). The DLC Builder
-path never showed it because its DDC pass recomputes high density; only the
-native SNG (no DDC) was affected. `high_density_flags` (pure, in
-`domain/music.py`) marks a chord high-density when it repeats the previous
-chord's exact shape within `HIGH_DENSITY_MAX_GAP_S` (0.35 s) — the first hit of a
-run stays low density so its shape is still shown, and a shape change or a wider
-gap starts a fresh run. Applied in BOTH the native SNG (`sng.from_arrangement`)
-and the XML writer (`writer.py`, `highDensity="1"`; DDC overrides it there but
-the two paths stay consistent). Guarded by
-`test_repeated_chords_marked_high_density_but_not_the_first` (SNG) /
-`test_repeated_chords_get_high_density` (XML).
+**Repeated chords: an empty frame, never HIGH DENSITY** (changed 2026-12-20). A
+fast repeated chord (an 8th-note chug) drew a full box on every hit and stacked them into a
+**corrupt lateral highway blur** (BUG-0112); RockForge then set `NOTE_MASK_HIGHDENSITY` on every
+hit after the first within 0.35 s. Measured on the 4 733 charts of the user's 1 279 official
+archives: the native Rocksmith 2014 charts set HIGH DENSITY on **9 of 376 875 chords** — it lives
+only in the songs ported from Rocksmith 1 (`rs1compatibility*`) — and draw a repeat of what the
+hand holds as an EMPTY FRAME (no ChordPanel, 70 % of their chords). So both paths now follow
+`sng_model.chord_panel_masks` (the rule `xml_to_sng` already used, 381 094 of 382 235 official
+chords): the panel on every chord except one whose previous note, in the same hand shape, is that
+chord or one of its notes; HIGH DENSITY is never written (the XML writer drops `highDensity`;
+`music.high_density_flags` is gone). Per DD level, after the level's hand shapes
+(`_build_level`), so a thinned level still shows each shape's first chord whole (BUG-0380).
+Guarded by `test_a_fast_chug_is_drawn_as_the_games_own_charts_draw_it`,
+`test_every_level_shows_the_first_chord_of_a_run_in_full` and
+`test_repeated_chords_are_never_high_density`. **Not yet seen in game** on a fast chug.
 
 **Every SUSTAINED chord gets a ChordNotes entry, not just technique chords.**
 A chord's per-string SUSTAIN lives in its ChordNotes entry, NOT in the chord
@@ -6281,8 +6279,8 @@ empty frame (a repeat). Rocksmith2014.NET sets it only on a chord with chord not
 of an older XML (none written) came out an empty frame. The game's rule
 (`xml_to_sng._mark_chord_panels`, 381 094 of 382 235 official chords): the panel on every chord
 except one whose previous note, in the same hand shape, is that same chord or one of its notes.
-The native (Guitar Pro) path keeps the panel on EVERY chord, as before — no empty frames there,
-and repeats show whole. **`NoteFlags`** (bit 0 = the gem shows its fret number):
+The native (Guitar Pro) path follows the same rule since 2026-12-20 (it had the panel on every
+chord plus HIGH DENSITY on fast repeats — see "Repeated chords"). **`NoteFlags`** (bit 0 = the gem shows its fret number):
 `sng_model.note_numbers`, used by BOTH paths — a fret is numbered when no note numbered it in the
 last `NUMBER_AGAIN_AFTER_S` (3 s) since the anchor last changed (a chord when any of its frets
 is), an open string never; 93.75 % of the official notes and chords agree, against ~77 % for
@@ -6293,6 +6291,171 @@ user's song the rebuilt SNGs now carry the official note masks exactly and diffe
 `test_a_fret_is_numbered_when_it_is_new_on_screen` and
 `test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do` (each rule
 mutation-checked). **Confirmed in game by the user (2026-12-19) on the XML build: the chords show their notes and the fret numbers look right**; a Guitar Pro build's numbers were not seen in game.
+
+**Hand-shape and anchor `LastNoteTime`, read off 4 733 official charts** (2026-12-20, REA
+installed on the user's PC to decompile `Rocksmith2014.exe` — still packed, 518 stub
+procedures, so measured instead: every official archive of the user's `songs.psarc` and `dlc`
+folder, 1 279 of them, no `toolkit.version`; read with `read_sng`, kept outside the repo).
+`sng_model.hand_shape_last_note_time` (both paths, also accepted by `check_sng` beside DLC
+Builder's values): the last INSTANT's notes taken together, the latest end counts (DLC
+Builder took the last note in the list — an open string sorted after a bent, held note cut the
+shape to the attack); a note ringing past the shape gives the shape's END, or a linked Child's
+own time, where DLC Builder wrote -1 — 99.17 % of 3 962 662 official shapes, against 96.32 %.
+`sng_model.anchor_last_note_time`: an unpitched slide that is not a Child ends at its attack like
+a pitched one — 97.87 % of official anchors with notes (97.53 %). Measured and NOT adopted: an
+anchor's first note at its start when an earlier note still sounds (+0.06 %, and `sng_build`
+assigns notes to anchors through it). **Not reproducible, left as written**: the note `Hash`
+(the same note at the same time gets different hashes on different levels, 1.4 M of 4.6 M) and
+the bend `unk5` (only on odd bend points, 33-43 mostly, unrelated to the time between points —
+authored). The native path has no Child bits yet when hand shapes are built (set after), so
+there a crossing shape always takes its end. Guarded by
+`test_a_hand_shape_ends_where_the_last_instants_longest_note_ends`,
+`test_a_hand_shape_whose_last_note_rings_past_it_ends_at_its_end` and
+`test_an_anchor_ending_on_an_unpitched_slide_ends_at_its_attack` (five mutations caught). Not
+seen in game.
+
+**Ghost notes, taps, fingers and vibrato depth, read off the same official charts** (2026-12-20,
+"Correções das notas"). Over the hardest level of the 4 733 charts (1 053 638 notes):
+- **IGNORE** (2.5 % of notes, mostly chords): shown, not scored. Guitar Pro's ghost note ("(5)")
+  is now `Technique.IGNORE` — GP3-5 `NoteEffect.ghostNote`, GPIF `<AntiAccent>Normal</AntiAccent>`
+  (alphaTab's reading); Songsterr's `ghost` already reached the GP5. The SNG sets IGNORE on the
+  note (a chord when all its notes are) and leaves it out of `NotesInIteration1` (all notes stay
+  in `NotesInIteration2`, as XmlToSng's AccuData); the XML writes `ignore="1"`.
+- **RIGHT_HAND** (0x100000, `NOTE_MASK_RIGHTHAND`) rides `Technique.TAP` (1 020 of 1 162 official
+  taps; the rest are linked continuations); the XML writes `rightHand="1"` on a tap. The tap
+  index stays 1 (2-4 exist officially, Guitar Pro has no mark for them).
+- **LEFT_HAND** (0x80000, `NOTE_MASK_LEFTHAND`) on a single note whose finger is given — every
+  official note with a `left_hand` carries it (928 of 928). The XML path already set it.
+- **Vibrato depth** (`music.vibrato_depth`): 80 plain, 120 for Guitar Pro's WIDE vibrato
+  (`Technique.WIDE_VIBRATO`: GP3-5 beat effect 0x02, GPIF `<Vibrato>Wide</Vibrato>`) — official
+  values 80 (2 013), 40 (550, no GP mark), 120 (150). The XML wrote `vibrato="1"`, which
+  xml_to_sng / DLC Builder compile as a depth of 1; it now writes the depth, and the reader turns
+  ≥120 back into WIDE_VIBRATO (`reader.DERIVED_TECHNIQUES`, held by
+  `test_every_technique_reaches_the_note_editor_or_is_kept_by_the_build`).
+Checked and NOT a gap: a chord's `pick_direction` (-1 officially too). Guarded by
+`test_a_ghost_note_and_a_wide_vibrato_are_read_from_gp5`/`_gp7`,
+`test_ghost_notes_taps_fingers_and_vibrato_reach_the_sng_as_in_the_games_charts` and
+`test_ghost_notes_taps_and_vibrato_are_written_as_the_game_reads_them` (14 mutations caught). Not
+seen in game.
+
+**A tone heard through its own gear** (`web/tone-chain.js`, 2026-12-20, "Pesquisa sobre como usar
+os tons corretos do rocksmith no rockforge"). The game renders gear with Wwise plugins (amps:
+Wwise Guitar Distortion / McDSP FutzBox / iZotope Trash; cabinets: Wwise Convolution Reverb with
+9 IRs each — read from the user's own `gears.psarc` structure, nothing copied). RockForge builds
+its OWN approximation: `ToneChain.planTone(tone, gearCatalogue)` (pure, `tests/web/tone-chain.test.js`
+with the real catalogue) turns pre pedals → amp → post pedals → cabinet → racks into stages from
+each gear's catalogue category and knob names/units (dB/Hz/ms/%, defaults when the tone leaves a
+knob unset): amp = high-pass, drive into a tanh shaper (how far its Gain reaches: high-gain /
+vintage / DI / bass by key name), tone stack or graphic bands; Distortion = drive (fuzz harder);
+Filter = graphic/studio EQ, wah (pedal or auto), auto-filter, bit-crush, lo-fi, booster;
+Modulation = chorus/flanger/phaser/ring-mod; Tremolo; Delay (feedback, darkened repeats);
+Reverb (our own generated IR); Dynamics = compressor; **not modelled** (pass-through, said in the
+guide): Pitch (octavers) and the noise gate. Cabinet = a filter by microphone and position
+(Condenser brightest, Ribbon darkest; Off Axis/Edge darker than Cone; bass and PA cabinets apart),
+or a **user-given impulse response** (`#cabIrFile` on the Tons page, `data-adv`; IndexedDB
+`rockforge-cab-ir`, `'*'` = every cabinet or one cabinet key; never a game file) at unit energy
+(the API's `normalize` left it ~20 dB down). The output passes a limiter and a soft clip (peaks
+≤ 0.84 measured, clean vs high-gain within ~1.5× RMS). `app.js`: `getToneChain` (one chain per
+audio context and tone, the 8 used last), `voiceNote` routes a toned note through it (the old
+`toneCharacter` drive/bright stays for the cards' Limpo/Crunch/Distorção label and as the
+fallback without a catalogue), `previewTone` waits for the catalogue and the cabinet's IR.
+Verified in a real browser (OfflineAudioContext renders of three tones, the IR flow: upload →
+stored → used → kept on reload → removed; no console errors). **Not compared with the game by
+ear yet**; the Tons page card was not seen inside a project here (no worker running).
+
+**The gear's own chains, read from the player's game** (`gear_banks.py`, `GET /gear-model`,
+2026-12-20, "path B"). Each gear manifest (`gears.psarc` → `manifests/gears/*.json`) names its
+effects (`Effects[].Name`, `Name_MacOS`) and knobs (`Knobs[].RTPC`); its bank
+(`audio/windows/<SoundBank>`, Wwise version 91) holds HIRC FX objects (type 18) whose id is the
+FNV-1 hash of the effect name: `[id][plugin][size][params][u8 media count + (u8 index, u32 id)
+each][u16 RTPCs]` (5 bytes a media item: the first version skipped 4, so every cabinet read as
+missing),
+each RTPC `[FNV-1 of the knob RTPC][u8][u8 param][u32 curve][u8 scaling][u16 n][n × (x f32,
+y f32, interp u32)]`; scaling 0 raw, 2 = bels (×20 dB), 3 = log10 Hz; interp 9 constant (others
+read as linear). Decoded parameter blocks: **Wwise Guitar Distortion** (`0x007E0003`, 126 bytes:
+6 bands of `<IfffB>` type/gain/freq/Q/on — types 0 low shelf, 1 peaking, 2 high shelf, 3 low-pass,
+4 high-pass, 5 band-pass — then distortion type 0 none/1 overdrive/2 heavy/3 fuzz/4 clip, drive,
+tone, rectification, output dB, mix; params band×10+{0 type,1 gain,2 freq,3 Q,4 on}, 60-65) and
+**Wwise Parametric EQ** (`0x00690003`, 56 bytes: 3 bands, output; band×5+…, 15; types 0 low-pass,
+1 high-pass, 2 band-pass, 3 notch, 4 low shelf, 5 high shelf, 6 peaking). All read off the
+values (no format copied from anywhere). An undecodable effect with a macOS twin uses the twin
+(48 amps' iZotope Trash → a Guitar Distortion: the game's own equivalent). `tone-chain.js`
+`gearStage`: a gear whose used effects (McDSP FutzBox, the envelope follower and missing ones left
+out) are all decoded is built from them, every knob applied along its curve; else the old
+approximation. Measured with the user's game: 612 gears read in 0.2 s (cache
+`work_dir/gear_model.json`, keyed by `gears.psarc` size+mtime, 380 KB); 55 of 63 amps and 33
+pedals/racks from the game; JCM800 Gain 10 → drive 7, Gain 100 → drive 70 (+10.6 dB, its own
+curve). The Guitar Distortion's DSP itself is ours (tanh / harder / asymmetric / hard clip,
+rectification blend, tone low-pass) — the values are the game's, the sound is still an
+approximation. Guarded by `tests/test_gear_banks.py` (banks built byte by byte in the test) and
+the gear tests in `tests/web/tone-chain.test.js` (8 mutations caught). Not compared by ear yet.
+
+**The pedals' and racks' time and level effects, from the game too** ("Continua com os efeitos",
+2026-12-20). Read the same way, off the values and the knob that drives each number:
+**Wwise Flanger** (`0x007D0003`, 59 bytes — every flanger, chorus, vibe and the macOS twin of the
+phasers: delay ms, dry/feed-forward/feedback levels −1..1, depth %, rate Hz, waveform u32, smooth,
+PWM, phase mode/offset/spread, output dB, wet/dry %, 3 flags; params 0 delay, 1 mix, 7 feedback,
+8 waveform, 9 rate, 10 depth, 16 output, 18 smooth, 19 PWM, 22 spread), **Tremolo** (`0x00830003`,
+38 bytes: depth, rate, waveform, smooth, PWM, …, output; param = field + 1, output 9),
+**Compressor**/**Peak Limiter** (`0x006C0003`/`0x006E0003`, 22 bytes: threshold dB, ratio,
+attack/lookahead s, release s, output dB; params 0-4), **Stereo Delay** (`0x00870003`, 62 bytes:
+per side `<Ifff>` ?, time s, feedback dB, crossfeed dB — params 10-12 left, 14-16 right — then
+filter type/gain/freq/Q, dry dB (2), wet dB (3), filter freq 7), **iZotope Trash Delay**
+(`0x00041033`, 40 bytes: dry %, wet %, low cut Hz + Q, high cut Hz + Q, time ms, feedback %; param
+= field), and of the reverbs only what the preview uses: **Matrix Reverb** (`0x00760003`: decay s,
+HF ratio; levels 60 dry / 61-62 wet from the knob curves) and **RoomVerb** (`0x00730003`: decay s,
+HF damping, level dB at byte 16; params 0, 1, 3 dry, 4 level). The Windows Trash Delay is now
+used instead of its macOS Stereo Delay twin (it is what the PC game plays); the phasers' iZotope
+Trash Filters still go to their Flanger twin. `CACHE_VERSION` 2 re-reads a kept `gear_model.json`.
+DSP, ours (`WWISE_NODES`): a modulated delay line with feedback (flanger), an LFO on a gain
+(tremolo; waveforms 0 sine, 1 triangle, 2 square, 3/4 saw), a DynamicsCompressor with no knee, two
+delay lines with feedback and crossfeed summed to mono (the stereo spread is lost), a tape loop
+through a high-pass and a low-pass with the feedback held ≤ 0.95 (the game goes to 161 %), and a
+noise-tail convolver darkened by the HF ratio/damping. Assumptions, said: the Stereo Delay's
+filter types are read as Guitar Distortion's with 0 = none (only 0 and 2 occur), and dB curves
+stay ×20 (as in path B; no public description of the storage was found). Left out: pitch
+shifter, harmonizer and the noise gate (no pitch shifting in Web Audio here; the gear keeps the
+approximation), the envelope follower that drives the wahs (they stay a fixed EQ), FutzBox,
+the cabinets' convolution. Measured with the user's game: 90 of 100 pedals/racks and 59 of 63
+amps from the game; Analogue Delay at 375 ms → echoes 370-380 ms apart, Studio Delay 500 → 545 ms
+(its curve), Tremolo at 50 → 8.1 swings/s (curve: 8 Hz), no NaN; levels against the amp alone
+from −13.6 dB (Plane Phase) and −9 dB (reverbs, whose Mix curve cuts the dry) to +19 dB (Limiter,
+a +24 dB makeup) — the output limiter holds the peaks. Guarded by
+`test_the_time_and_level_effects_read_their_values_in_their_units`,
+`test_a_decoded_windows_effect_is_used_rather_than_its_macos_twin`,
+`test_an_undecoded_phaser_is_read_from_its_macos_flanger` and the two new tests in
+`tone-chain.test.js` (12 mutations caught). Not compared by ear.
+
+**The cabinets' impulse responses, from the game too** ("Avançar para o C", 2026-12-20). A
+cabinet manifest names one Wwise Convolution Reverb (`0x007F0003`, no RTPCs) whose single media
+item lives in the cabinet's bank (`DIDX` id/offset/size + `DATA`). The item is the IR prepared for
+the game's uniform partitioned convolution, read off the bytes: a 48-byte header (`<IIIII`
+block 128, FFT 256, 48000, channels 1, block count; f32 at 20 ~0.11-0.15, f32 at 24 a gain in dB
+−14…−30; then the count again, count×128, 128), one u16 per block = complex bins it keeps (128,
+or fewer for a few late blocks), padding to 16 bytes, then each block's bins as interleaved
+float32 (bin 0 real, then the Nyquist in its imaginary slot, then re/im). Block k is the FFT of
+IR[(k−1)·128 … (k+1)·128): the first half of every block equals the previous block's second half
+(checked on all 263 IRs of the user's game: agree to 0.2 % of the peak), so the IR is the second
+halves of the inverse FFTs. `cabinet_ir` does it with our own radix-2 inverse FFT (no numpy in the
+base install; equal to numpy's to 3e-15 on all 263, 4 s for all, ms for one); `cabinet_ir_wav`
+finds the cabinet by key (Type `Cabinets` only) → 16-bit WAV peaking at 0.9; `cabinet_ir_for`
+keeps it in `work_dir/gear_ir/<size>-<mtime of gears.psarc>/<key>.wav`. `GET /gear-ir/{key}`
+(settings router; a bare `[A-Za-z0-9_]` slug matched against the game's cabinets, 404 otherwise
+or with no game; `_game_with_gears` shared with `/gear-model`). `web/app.js`: `cabIrId` falls
+back to `game:<key>` when the model lists a convolution for that cabinet and the user gave no
+IR of their own (theirs win, per cabinet then for all); `gameCabIr` fetches it once per page,
+`ensureCabIr` decodes it like the user's — nothing of it goes to IndexedDB. The "Som das colunas"
+card says the game's IR is in use. The IR is played normalised to unit energy like the user's,
+so the game's per-microphone gain (header f32 at 24, and the convolution's own level) is not
+applied: mics differ in colour, not level. Measured with the user's game: 443 of 450 cabinets
+with an IR, ~60 ms each; white noise through a JCM800 + Marshall 1960A: 57 on the cone
++5.5/+6.7 dB at 2/4 kHz, ribbon off axis −17.8 dB at 8 kHz (the filter gave both the same
+curve), +2.5 dB over the filter, no NaN. Guarded by
+`test_a_cabinets_impulse_response_is_rebuilt_from_its_blocks` (an IR of our own encoded block by
+block in the test), `test_a_cabinet_is_found_by_its_key_and_its_impulse_response_comes_out_as_a_wav`,
+`test_the_impulse_responses_are_kept_per_copy_of_the_game` and
+`test_a_cabinets_impulse_response_comes_from_the_players_game_only` (11 mutations caught). Not
+compared by ear.
 
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
@@ -7529,9 +7692,9 @@ code). The rules the first lot leaves:
 - **Each chart takes only its own instrument's tones** when it has no set of its
   own (`_tone_setup`, both directions of issue #9); with its own set and no base,
   its own instrument's tones come first (the manifest takes the first).
-- **HIGH DENSITY is per DD level** (`sng_build._level_high_density`, from the
-  level's own chords): computed once on the full chart, a thinned level lost
-  the box of every run's first chord.
+- **ChordPanel is per DD level** (`chord_panel_masks` in `_build_level`, after the
+  level's hand shapes): HIGH DENSITY, computed once on the full chart, had lost
+  the box of every run's first chord at a thinned level (BUG-0380).
 - **The preview `.wem` is best-effort** like the main one (`packer`).
 - **The Wwise version is the nearest folder naming a year**, never a parent's.
 - **The tone collection never ends on one archive**: a knob with no finite value

@@ -1149,8 +1149,15 @@ def _emit_beat_notes(
         # A <LetRing/> child of the note (Guitar Pro 7/8, alphaTab) or a Property.
         if "LetRing" in props or note.find("LetRing") is not None:
             techs.add(Technique.LET_RING)
-        if note.find("Vibrato") is not None:  # direct child, not a Property
+        vibrato = note.find("Vibrato")  # direct child, not a Property
+        if vibrato is not None:
             techs.add(Technique.VIBRATO)
+            if _text(vibrato).strip().lower() == "wide":  # Slight | Wide
+                techs.add(Technique.WIDE_VIBRATO)
+        # A ghost note is <AntiAccent>Normal</AntiAccent> (alphaTab's reading).
+        anti = note.find("AntiAccent")
+        if anti is not None and _text(anti).strip().lower() == "normal":
+            techs.add(Technique.IGNORE)
         if beat_tremolo:
             techs.add(Technique.TREMOLO)
         # <Accent> is a bitmask: 4 = accent, 8 = heavy accent; 1/2 (staccato/…)
