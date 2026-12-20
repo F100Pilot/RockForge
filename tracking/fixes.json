@@ -10766,6 +10766,31 @@
       "test_result": "passed",
       "regression_risk": "Low: export placement only.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0426",
+      "bugs": [
+        "BUG-0431",
+        "BUG-0432"
+      ],
+      "date": "2026-12-20",
+      "author": "Claude (AI coding assistant), on the maintainer's request",
+      "root_cause": "See the bugs.",
+      "solution": "A dialog whose own button opens the file picker; a 409 on delete offers to delete anyway (force).",
+      "components": [
+        "web/app.js"
+      ],
+      "commits": [
+        "761ca0e3e9afcf7b0d831baaf771f312c086d780"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "Playwright, 2026-12-20: both flows with faked answers, no page errors."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
     }
   ]
 }

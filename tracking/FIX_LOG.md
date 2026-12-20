@@ -431,6 +431,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0423](#fix-0423) | BUG-0424, BUG-0425, BUG-0426, BUG-0427 | unreleased | passed | automated |
 | [FIX-0424](#fix-0424) | BUG-0428 | unreleased | passed | automated |
 | [FIX-0425](#fix-0425) | BUG-0429, BUG-0430 | unreleased | passed | automated |
+| [FIX-0426](#fix-0426) | BUG-0431, BUG-0432 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9356,3 +9357,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: export placement only. |
+
+## FIX-0426
+
+**Bugs:** [BUG-0431](bugs/import.md#bug-0431), [BUG-0432](bugs/app.md#bug-0432)
+
+**Root cause:** See the bugs.
+
+**Solution:** A dialog whose own button opens the file picker; a 409 on delete offers to delete anyway (force).
+
+| | |
+|---|---|
+| Date | 2026-12-20 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 761ca0e3e9afcf7b0d831baaf771f312c086d780 |
+| Components | web/app.js |
+| Tests | — |
+| Manual checks | Playwright, 2026-12-20: both flows with faked answers, no page errors. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |

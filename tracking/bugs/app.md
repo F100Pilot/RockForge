@@ -2635,3 +2635,44 @@ The default work folder was ~/Downloads/RockForge. The user's Downloads was empt
 
 - 2026-12-20 — Open: reported
 - 2026-12-20 — Fixed: fix with a passing test
+
+## BUG-0432
+
+**A project with a detection left stuck by an earlier session could not be deleted**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found while building the PSARC import |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+DELETE answered 409 forever.
+
+**Steps to reproduce:** 
+
+1. Reported by the maintainer, 2026-12-20.
+
+**Expected:** It works.
+
+**Observed:** DELETE answered 409 forever.
+
+**Root cause:** Under Celery nothing marks an interrupted detection as ended, and the delete button never sent force.
+
+**Fixes:** [FIX-0426](../FIX_LOG.md#fix-0426) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-20: Playwright with the server answers faked: the dialog, the file picker opening, the forced delete.
+
+**History:**
+
+- 2026-12-20 — Open: reported by the maintainer
+- 2026-12-20 — Fixed: fixed; checked with Playwright

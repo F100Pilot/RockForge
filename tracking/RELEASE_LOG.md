@@ -40,6 +40,8 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0428](bugs/app.md#bug-0428) Projects were kept in Downloads, which Windows or the user can empty; a project whose files are gone showed Ready to play and opened an empty page (High, now Fixed)
 - [BUG-0429](bugs/export.md#bug-0429) A note just before a bar line was exported to Guitar Pro a subdivision early (Medium, now Fixed)
 - [BUG-0430](bugs/export.md#bug-0430) A bend with a single point at the note's end made the Guitar Pro export fail (Medium, now Fixed)
+- [BUG-0431](bugs/import.md#bug-0431) The PSARC import's file picker for the recording never opened without vgmstream (Medium, now Fixed)
+- [BUG-0432](bugs/app.md#bug-0432) A project with a detection left stuck by an earlier session could not be deleted (Medium, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

@@ -2987,3 +2987,44 @@ Importing a published Songsterr tab ended with "Couldn't import: Songsterr refus
 - 2026-12-14 — Fixed: FIX-0418 (ce44d05)
 - 2026-12-14 — Verified: confirmed by the user in 0.12.0-beta.16
 - 2026-12-14 — Closed: released in 0.12.0-beta.16
+
+## BUG-0431
+
+**The PSARC import's file picker for the recording never opened without vgmstream**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found while building the PSARC import |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+Only a message showed; nothing was imported.
+
+**Steps to reproduce:** 
+
+1. Reported by the maintainer, 2026-12-20.
+
+**Expected:** It works.
+
+**Observed:** Only a message showed; nothing was imported.
+
+**Root cause:** A file picker opened after a network wait has no user click left, so the browser blocks it.
+
+**Fixes:** [FIX-0426](../FIX_LOG.md#fix-0426) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-20: Playwright with the server answers faked: the dialog, the file picker opening, the forced delete.
+
+**History:**
+
+- 2026-12-20 — Open: reported by the maintainer
+- 2026-12-20 — Fixed: fixed; checked with Playwright

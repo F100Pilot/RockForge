@@ -21409,6 +21409,88 @@
           "note": "fix with a passing test"
         }
       ]
+    },
+    {
+      "id": "BUG-0431",
+      "title": "The PSARC import's file picker for the recording never opened without vgmstream",
+      "detected": "2026-12-20",
+      "reported_by": "found while building the PSARC import",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "import",
+      "description": "Only a message showed; nothing was imported.",
+      "steps": [
+        "Reported by the maintainer, 2026-12-20."
+      ],
+      "expected": "It works.",
+      "observed": "Only a message showed; nothing was imported.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "A file picker opened after a network wait has no user click left, so the browser blocks it.",
+      "fixes": [
+        "FIX-0426"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-20: Playwright with the server answers faked: the dialog, the file picker opening, the forced delete."
+      ],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported by the maintainer"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fixed; checked with Playwright"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0432",
+      "title": "A project with a detection left stuck by an earlier session could not be deleted",
+      "detected": "2026-12-20",
+      "reported_by": "found while building the PSARC import",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "app",
+      "description": "DELETE answered 409 forever.",
+      "steps": [
+        "Reported by the maintainer, 2026-12-20."
+      ],
+      "expected": "It works.",
+      "observed": "DELETE answered 409 forever.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "Under Celery nothing marks an interrupted detection as ended, and the delete button never sent force.",
+      "fixes": [
+        "FIX-0426"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-20: Playwright with the server answers faked: the dialog, the file picker opening, the forced delete."
+      ],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported by the maintainer"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fixed; checked with Playwright"
+        }
+      ]
     }
   ]
 }
