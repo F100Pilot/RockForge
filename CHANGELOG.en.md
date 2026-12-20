@@ -8,6 +8,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **The score plays without stutters:** the heavy part of the Wwise render (the sums over millions of samples) moved to a worker, and while it plays the page no longer rebuilds the project list or redraws the score unless you ask. On a 3.5-minute song with 1500 notes, frames over 20 ms went from 49 in 10 thousand to almost none. The cursor moves on the graphics card alone, and what needs preparing (the audio and the first notes) is ready when you open the project, not at the first note. In Settings → General (Advanced): "Frames per second of the score" (display maximum, 60 or 30) and "Show fps while the music plays".
+
 - **The Wwise render is much faster, and you can compare the sound:** what took almost a minute on a 3-minute song now takes a fraction (the result is exactly the same; with numpy installed, RockForge's own part dropped from 8.5 s to 0.2 s per pass). In Avançado, every tone has "Listen to approximation" beside "Listen (the game's Wwise)": it plays the same notes through the old approximation, at the same loudness, so you hear only the difference.
 
 - **The audio bars no longer fail for lack of memory:** the recording is analysed in pieces (the peak dropped from 413 to 153 MB on a 4-minute song), and when the PC really is out of memory the page says so — close programs or enlarge the Windows paging file — instead of "Could not measure that audio's attacks".

@@ -2154,5 +2154,12 @@
   "A minha guitarra (DI) pelo tom": "My guitar (DI) through the tone",
   "Começa em (s)": "Starts at (s)",
   "A minha guitarra": "My guitar",
-  "Carrega uma gravação DI na página Tons.": "Upload a DI recording on the Tones page."
+  "Carrega uma gravação DI na página Tons.": "Upload a DI recording on the Tones page.",
+  "Fluidez da partitura": "Score smoothness",
+  "Imagens por segundo da partitura": "Frames per second of the score",
+  "Máximo do ecrã": "Screen maximum",
+  "Mostrar fps enquanto a música toca": "Show fps while the music plays",
+  "«Máximo do ecrã» segue a frequência do teu ecrã (60, 120, 144 Hz…; num ecrã de menos de 60 Hz, essa). 60 ou 30 poupam o processador. «Mostrar fps» põe num canto um quadro com as imagens por segundo, a pior imagem dos últimos 5 s, quantas passaram do limite e a última tarefa longa — para me mandares o número se a imagem travar. Guarda-se logo, sem «Guardar».": "“Screen maximum” follows your screen’s refresh rate (60, 120, 144 Hz…; on a screen below 60 Hz, that rate). 60 or 30 save the processor. “Show fps” puts a box in a corner with the frames per second, the worst frame of the last 5 s, how many went over the limit and the last long task — so you can send me the number if the picture freezes. Saved at once, no “Save” needed.",
+  " · tarefa longa {ms} ms ({what})": " · long task {ms} ms ({what})",
+  "{fps} fps · pior {worst} ms · {over} imagens acima de {limit} ms": "{fps} fps · worst {worst} ms · {over} frames over {limit} ms"
 };

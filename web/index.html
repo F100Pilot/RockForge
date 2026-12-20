@@ -145,7 +145,11 @@
   .complete-banner .ic { color:var(--warn); }
 
   .syncctrls { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; font-size:.85rem; color:var(--muted); }
-  #playhead { pointer-events:none; }
+  /* The playheads (one per svg: the score, the bars, the second chart) are divs moved
+     with transform: the frame never writes into the svgs, which hold thousands of
+     elements and thousands of px — an attribute written there repaints the whole svg. */
+  #tabwrap > .ph { position:absolute; left:0; width:2px; margin-left:-1px; background:#ff7a45; opacity:.9; pointer-events:none; will-change:transform; }
+  #tabsvg, #levelsSvg, #pairSvg { contain:layout paint; }
   #levelsSvg { display:block; cursor:pointer; }
   #pairSvg { display:block; user-select:none; touch-action:none; }
   #pairSvg .pair-note { cursor:pointer; }
@@ -1533,7 +1537,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
             <span>Ritmo estimado pelo espaçamento (confere estes compassos primeiro):</span>
             <span id="barEstimatedList"></span>
           </div>
-          <div id="tabwrap"><svg id="levelsSvg" hidden></svg><svg id="tabsvg" height="280"></svg><svg id="pairSvg" hidden></svg><div id="alignLine" hidden></div></div>
+          <div id="tabwrap"><svg id="levelsSvg" hidden></svg><svg id="tabsvg" height="280"></svg><svg id="pairSvg" hidden></svg><div id="alignLine" hidden></div><div class="ph" id="levelsPlayhead" hidden></div><div class="ph" id="playhead" hidden></div><div class="ph" id="pairPlayhead" hidden></div></div>
           <div id="pairBar" class="pair-bar" hidden>
             <span>Pista de baixo</span>
             <select id="pairChart" aria-label="Pista de baixo"></select>
@@ -2232,6 +2236,18 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
             <button type="button" data-ui-level="advanced">Avançado</button>
           </div>
           <div class="pv-card-desc"><b>Simples</b> mostra só o que é preciso para levar uma música ao jogo, pela ordem em que se usa. <b>Avançado</b> mostra todas as ferramentas (pista 3D, barras de áudio, tons por pista, exportações Guitar Pro, Python ML, GPU…). Nada se perde ao mudar: o que já fizeste com uma ferramenta avançada continua a valer.</div>
+        </div>
+        <div class="pv-card pv-card-lg" data-adv>
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Fluidez da partitura</div>
+          <label class="set-field"><span>Imagens por segundo da partitura</span>
+            <select id="sMaxFps" class="set-select" aria-label="Imagens por segundo da partitura">
+              <option value="max">Máximo do ecrã</option>
+              <option value="60">60</option>
+              <option value="30">30</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="sShowFps"> Mostrar fps enquanto a música toca</label>
+          <div class="pv-card-desc">«Máximo do ecrã» segue a frequência do teu ecrã (60, 120, 144 Hz…; num ecrã de menos de 60 Hz, essa). 60 ou 30 poupam o processador. «Mostrar fps» põe num canto um quadro com as imagens por segundo, a pior imagem dos últimos 5 s, quantas passaram do limite e a última tarefa longa — para me mandares o número se a imagem travar. Guarda-se logo, sem «Guardar».</div>
         </div>
         <div class="pv-card pv-card-lg" id="aboutCard">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Sobre o RockForge</div>

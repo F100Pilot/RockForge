@@ -23,6 +23,151 @@ function icon(name, cls = '') {
   return `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 }
 
+// ── Fluidez da partitura: medição («Mostrar fps») e limite de imagens por segundo ──
+// `perf` only collects while «Mostrar fps» is on (Definições → Geral), so it costs
+// nothing otherwise. syncFrame hands it every frame's timestamp; the suspect
+// tasks wrap their synchronous slices in perfTask/perfSpan, so a long task the
+// browser reports (PerformanceObserver) can say which of them it was. The overlay
+// text is rewritten at most 4 times a second. window.__rfPerf: the raw numbers.
+const perf = {
+  on: false, frames: [], head: 0, tasks: [], long: [], lastTs: 0, drawAt: 0, el: null, obs: null, period: 1000 / 60,
+};
+window.__rfPerf = perf;
+// State of the playing score's frame loop (declared up here: some of the functions that use
+// it run at load, before the code that owns them).
+let _userInputAt = -1e9;      // when the user last did something (showArr waits during play otherwise)
+let _showArrDeferred = null;  // the chart to draw once the music stops
+let _barWriteAt = 0, _barMax = null;  // the seek bar's last write and range
+let _wrapHalf = 0;            // half the score's visible width: read again only when it resizes
+let _playheadX = NaN;         // where the playheads were last put
+const _syncGate = { next: 0 };  // the frame cap's state (frameDue)
+function perfSpan(label) {
+  if (!perf.on) return perfSpan.noop;
+  const t0 = performance.now();
+  return () => {
+    const t1 = performance.now();
+    if (t1 - t0 < 3) return;
+    perf.tasks.push({ label, s: t0, e: t1 });
+    if (perf.tasks.length > 300) perf.tasks.splice(0, 100);
+    try { performance.measure(`rf:${label}`, { start: t0, end: t1 }); } catch { /* no User Timing */ }
+  };
+}
+perfSpan.noop = () => {};
+function perfTask(label, fn) {
+  if (!perf.on) return fn();
+  const end = perfSpan(label);
+  try { return fn(); } finally { end(); }
+}
+function perfLabelFor(start, dur) {
+  let best = null, bestOv = 0;
+  for (const t of perf.tasks) {
+    const ov = Math.min(t.e, start + dur) - Math.max(t.s, start);
+    if (ov > bestOv) { bestOv = ov; best = t.label; }
+  }
+  return best || '?';
+}
+function perfFrame(ts) {
+  if (!perf.on) return;
+  if (perf.lastTs && ts - perf.lastTs < 500) {
+    perf.frames.push(ts, ts - perf.lastTs);
+    if (perf.frames.length > 40000) { perf.frames.splice(0, 20000); perf.head = Math.max(0, perf.head - 20000); }
+  }
+  perf.lastTs = ts;
+  if (ts - perf.drawAt < 250) return;
+  perf.drawAt = ts;
+  perfDraw(ts);
+}
+function perfDraw(ts) {
+  const f = perf.frames;
+  let i = perf.head;
+  while (i < f.length && f[i] < ts - 5000) i += 2;
+  perf.head = i;
+  let worst = 0, over = 0, sum = 0, n = 0;
+  const dts = [];
+  for (let k = i; k < f.length; k += 2) { const dt = f[k + 1]; dts.push(dt); sum += dt; n++; if (dt > worst) worst = dt; }
+  if (!n) return;
+  dts.sort((a, b) => a - b);
+  const med = dts[n >> 1];
+  if (!maxFps) perf.period = med;  // the display's own rate, as the frames show it
+  const expected = maxFps ? 1000 / maxFps : med;
+  const limit = Math.max(20, expected * 1.2);
+  for (const dt of dts) if (dt > limit) over++;
+  let last = null;  // the last long task of the window shown (the last 5 s)
+  for (let k = perf.long.length - 1; k >= 0; k--) if (perf.long[k].t >= ts - 5000) { last = perf.long[k]; break; }
+  const longTxt = last ? T(' · tarefa longa {ms} ms ({what})', { ms: Math.round(last.dur), what: last.label }) : '';
+  if (!perf.el) {
+    perf.el = document.createElement('div');
+    perf.el.id = 'fpsOverlay';
+    perf.el.setAttribute('role', 'status');
+    perf.el.setAttribute('translate', 'no');
+    perf.el.style.cssText = 'position:fixed;left:.5rem;bottom:.5rem;z-index:150;padding:.25rem .5rem;border-radius:.35rem;'
+      + 'font:12px/1.3 ui-monospace,Consolas,monospace;color:#fff;background:rgba(0,0,0,.72);pointer-events:none;white-space:nowrap';
+    document.body.appendChild(perf.el);
+  }
+  perf.el.hidden = false;
+  perf.el.textContent = T('{fps} fps · pior {worst} ms · {over} imagens acima de {limit} ms', {
+    fps: Math.round(1000 * n / sum), worst: Math.round(worst), over, limit: Math.round(limit),
+  }) + longTxt;
+}
+function setShowFps(on) {
+  perf.on = !!on;
+  if (!perf.on) {
+    perf.frames.length = 0; perf.head = 0; perf.lastTs = 0;
+    if (perf.el) perf.el.hidden = true;
+    if (perf.obs) { perf.obs.disconnect(); perf.obs = null; }
+    return;
+  }
+  if (!perf.obs && window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).includes('longtask')) {
+    try {
+      perf.obs = new PerformanceObserver(list => {
+        for (const e of list.getEntries()) {
+          perf.long.push({ t: e.startTime, dur: e.duration, label: perfLabelFor(e.startTime, e.duration) });
+          if (perf.long.length > 200) perf.long.splice(0, 100);
+        }
+      });
+      perf.obs.observe({ entryTypes: ['longtask'] });
+    } catch { perf.obs = null; }
+  }
+}
+// The cap on the score's frames per second ('max' = the display's own rate; never
+// above it: a skipped frame is skipped by its rAF timestamp, so a 30 Hz display with
+// a cap of 60 just runs every frame). window.RF_MAX_FPS is what highway3d.js reads.
+let maxFps = 0;
+window.RF_MAX_FPS = 0;
+function setMaxFps(v) {
+  maxFps = v === '60' || v === 60 ? 60 : v === '30' || v === 30 ? 30 : 0;
+  window.RF_MAX_FPS = maxFps;
+}
+// True when a frame stamped `ts` is due under the cap; `gate` is the loop's own state.
+function frameDue(gate, ts) {
+  if (!maxFps) { gate.next = 0; return true; }
+  const period = 1000 / maxFps;
+  if (ts + 1.5 < gate.next) return false;
+  gate.next = (gate.next && ts - gate.next < period ? gate.next : ts) + period;
+  return true;
+}
+try {
+  setMaxFps(localStorage.getItem('rf-max-fps'));
+  setShowFps(localStorage.getItem('rf-show-fps') === '1');
+} catch { /* storage blocked: the display's rate, no overlay */ }
+(function initFluidity() {
+  const chk = document.getElementById('sShowFps'), sel = document.getElementById('sMaxFps');
+  if (chk) {
+    chk.checked = perf.on;
+    chk.addEventListener('change', () => {
+      setShowFps(chk.checked);
+      try { localStorage.setItem('rf-show-fps', chk.checked ? '1' : '0'); } catch { /* no storage */ }
+    });
+  }
+  if (sel) {
+    sel.value = maxFps ? String(maxFps) : 'max';
+    sel.addEventListener('change', () => {
+      setMaxFps(sel.value);
+      try { localStorage.setItem('rf-max-fps', sel.value); } catch { /* no storage */ }
+    });
+  }
+})();
+
 // ── Modern file inputs ───────────────────────────────────────────────────────
 document.querySelectorAll('.file-drop').forEach(drop => {
   const inp = drop.querySelector('input[type="file"]');
@@ -1640,6 +1785,7 @@ document.getElementById('aboutWhatsNew').addEventListener('click', async () => {
 });
 
 function renderHomeNotices() {
+  if (!homeShown()) return;  // drawn again when the page comes back (closeDetail)
   const box = document.getElementById('homeNotices');
   const items = [];
   const notice = (cls, ico, html, actions) => items.push(
@@ -3314,15 +3460,20 @@ document.querySelectorAll('.home-filters [data-filter]').forEach(b => b.addEvent
 }));
 document.getElementById('jobSearch').addEventListener('input', renderJobCards);
 
+// The home page (the project cards, the notices, what's new) is only drawn while it
+// is on screen: every 5 s this ran with a project open — redrawing a hidden page —
+// and not at all while the music plays. closeDetail draws it when it comes back.
+function homeShown() { return document.getElementById('detailOverlay').hidden; }
 async function refreshJobs() {
+  if (audioIsPlaying() && !homeShown()) return;  // nothing on screen needs it
   try {
     jobsCache = await getJSON('/jobs');
   } catch {
     return;  // the offline banner already says why; don't blank the cards
   }
   jobsLoaded = true;
-  renderJobCards();
-  renderHomeNotices();
+  if (!homeShown()) return;
+  perfTask('refreshJobs', () => { renderJobCards(); renderHomeNotices(); });
   checkWhatsNew();
 }
 
@@ -4048,7 +4199,27 @@ function retempoedBars(a) {
   return out;
 }
 
+// A full redraw of the score (every element rebuilt) takes tens to hundreds of ms on
+// a big song, and would freeze the playing score. While the music plays, a redraw
+// the user did not just ask for (a render finishing, a project reloaded, a poll) waits
+// and runs when it stops; one right after a click, key, slider or drag runs at once.
+for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input', 'change', 'click']) {
+  document.addEventListener(ev, e => { if (ev !== 'pointermove' || e.buttons) _userInputAt = performance.now(); },
+    { capture: true, passive: true });
+}
 function showArr(i) {
+  if (audioIsPlaying() && performance.now() - _userInputAt > 1000) { _showArrDeferred = i; return; }
+  _showArrDeferred = null;
+  return perfTask('showArr', () => showArrNow(i));
+}
+function runDeferredShowArr() {
+  if (_showArrDeferred == null || audioIsPlaying()) return;
+  const i = _showArrDeferred;
+  _showArrDeferred = null;
+  if (arrangements.length) showArr(Math.min(i, arrangements.length - 1));
+}
+function showArrNow(i) {
+  fretLitCache = null;  // the notes or the pending sync may have changed
   if (tapState && i !== currentArr) stopTapSync();  // the taps belong to the chart they were made on
   notePendingChange();
   if (i !== currentArr) {  // tab change: swap in that chart's own sync state
@@ -4397,8 +4568,6 @@ function showArr(i) {
           <path d="M0,0 L6,3 L0,6 z" fill="${ANCHOR}"/></marker></defs>`;
   s += loopBandSvg(H);
   s += practiceSvg(ROW);  // practice mode: each single note played right, wrong or missed
-  const phX = 30 + currentPlayheadT * tabPx;
-  s += `<line id="playhead" x1="${phX}" y1="0" x2="${phX}" y2="${H}" stroke="#ff7a45" stroke-width="2" opacity=".9"/>`;
   // "Detect first note" marker: the recording point where the 1st note sounds.
   if (firstNoteFlow === 'note') {
     const mx = 30 + firstNoteAudioT * tabPx;
@@ -4408,6 +4577,7 @@ function showArr(i) {
   svg.innerHTML = s;
   renderLevels(a, W, px, barWarp);
   renderPair(W);
+  layoutPlayheads();
   invalidateLyricWords();  // the nodes the playhead frame highlights were just replaced
   syncResetPointer();
   renderAnchorsList();
@@ -4426,6 +4596,7 @@ function showArr(i) {
   drawFretboard();  // redraw the neck (tuning labels) + refresh the active notes
   updateFretboard(playheadDisplay(heardTime()));
   updateLiveBpm(playheadDisplay(heardTime()));
+  scheduleWarmup();
 }
 window.showArr = showArr;
 
@@ -7627,6 +7798,15 @@ fetch('/tone-render').then(r => (r.ok ? r.json() : null)).then(a => setWwiseMode
   .catch(() => { /* no server answer: the approximation */ });
 
 const WWISE_SR = 48000;
+// Lets the page draw and sound between the slices of a long job. A message task: the
+// browser draws a frame that is due before it (scheduler.yield() resumes first, ahead of
+// the frame — the slices then ran back to back), and it is not slowed in a hidden tab.
+const _yieldChannel = new MessageChannel();
+let _yieldWaiting = [];
+_yieldChannel.port1.onmessage = () => { const w = _yieldWaiting; _yieldWaiting = []; for (const r of w) r(); };
+function yieldToMain() {
+  return new Promise(r => { _yieldWaiting.push(r); _yieldChannel.port2.postMessage(0); });
+}
 const WWISE_TAIL_S = 2.5;     // room for a delay's or reverb's tail after the last note
 const DI_MAX_S = 30;
 const DI_TRACK_MAX_S = 900;  // the whole song, over the recording (the "Ouvir" keeps DI_MAX_S)
@@ -7651,14 +7831,18 @@ async function pollRender() {
   let st = null;
   try { st = await (await fetch('/tone-render/progress')).json(); } catch { return; }
   const box = document.getElementById('renderProgress');
-  if (!renderWatchers || !st || !st.active || !st.total) { box.hidden = true; return; }
+  if (!renderWatchers || !st || !st.active || !st.total) { if (!box.hidden) box.hidden = true; return; }
   const step = Math.min(st.total, st.done + 1);
-  document.getElementById('renderProgressText').textContent = renderPart && renderPart.parts > 1
+  const text = renderPart && renderPart.parts > 1
     ? T('A renderizar a partitura no Wwise — tom {part} de {parts}, passo {step} de {total}', { ...renderPart, step, total: st.total })
     : T('A renderizar no Wwise — passo {step} de {total}', { step, total: st.total });
+  // Only what changed is written (a poll every 0.6 s that finds the same step touches nothing).
+  const label = document.getElementById('renderProgressText');
+  if (label.textContent !== text) label.textContent = text;
   const bar = document.getElementById('renderProgressBar');
-  bar.max = st.total; bar.value = st.done;
-  box.hidden = false;
+  if (bar.max !== st.total) bar.max = st.total;
+  if (bar.value !== st.done) bar.value = st.done;
+  if (box.hidden) box.hidden = false;
 }
 
 function wav16Bytes(samples, rate) {
@@ -7678,7 +7862,9 @@ function wwiseToneJson(tone) {
 // One render: `dry` (Float32Array at WWISE_SR) through `tone`. `phrase` names
 // the preview's phrase ('guitar'/'bass', kept by the server by tone alone — the
 // pluck is noise, never the same bytes) or 'custom' (kept by its bytes).
-function wwiseRender(tone, dry, phrase, sig) {
+// `take`: the caller keeps the answer's bytes (and may hand them over to a worker, which
+// empties them here), so it is not kept for a next request.
+function wwiseRender(tone, dry, phrase, sig, take = false) {
   const key = `${phrase}|${sig}|${wwiseToneJson(tone)}`;
   if (!wwiseRenders.has(key)) {
     const job = (async () => {
@@ -7686,7 +7872,9 @@ function wwiseRender(tone, dry, phrase, sig) {
       form.append('tone', wwiseToneJson(tone));
       form.append('phrase', phrase);
       if (phrase === 'custom') form.append('key', hashText(sig));
-      form.append('dry', new Blob([wav16Bytes(dry, WWISE_SR)], { type: 'audio/wav' }), 'dry.wav');
+      // `dry` is the samples, or a function that makes their WAV (a SampleBank: in the worker)
+      const wav = typeof dry === 'function' ? await dry() : perfTask('wwise:wav16', () => wav16Bytes(dry, WWISE_SR));
+      form.append('dry', new Blob([wav], { type: 'audio/wav' }), 'dry.wav');
       const unwatch = watchRender();
       let r;
       try { r = await fetch('/tone-render', { method: 'POST', body: form }); } finally { unwatch(); }
@@ -7703,10 +7891,12 @@ function wwiseRender(tone, dry, phrase, sig) {
     wwiseRenders.set(key, job);
     while (wwiseRenders.size > 48) wwiseRenders.delete(wwiseRenders.keys().next().value);
   }
-  return wwiseRenders.get(key);
+  const job = wwiseRenders.get(key);
+  return take ? job.then(r => { wwiseRenders.delete(key); return r; }) : job;
 }
 async function decodeWwise(data) {
-  return new OfflineAudioContext(1, 1, WWISE_SR).decodeAudioData(data.slice(0));
+  const copy = perfTask('wwise:decode-copy', () => data.slice(0));
+  return new OfflineAudioContext(1, 1, WWISE_SR).decodeAudioData(copy);
 }
 function rmsDbOf(d) {
   let e = 0;
@@ -7741,7 +7931,8 @@ function wwiseToneLevel(tone) {
     const job = (async () => {
       const kind = isBassToneDict(tone) ? 'bass' : 'guitar';
       const { data } = await wwiseRender(tone, await synthPhrase(tone), kind, kind);
-      return rmsDbOf((await decodeWwise(data)).getChannelData(0));
+      const lvl = (await decodeWwise(data)).getChannelData(0);
+      return perfTask('wwise:rms', () => rmsDbOf(lvl));
     })();
     job.catch(() => wwiseToneLevels.delete(key));
     wwiseToneLevels.set(key, job);
@@ -12761,7 +12952,7 @@ function karplusBuffer(ctx, hz, dur, damping) {
   const hit = _karplusCache.get(ck);
   if (hit) { _karplusCache.delete(ck); _karplusCache.set(ck, hit); return hit; }
   const buf = ctx.createBuffer(1, Math.max(1, Math.floor(dur * sr)), sr);
-  karplusSamples(buf.getChannelData(0), karplusDelay(sr, hz), damping, sr);
+  perfTask('karplus:sync', () => karplusSamples(buf.getChannelData(0), karplusDelay(sr, hz), damping, sr));
   cacheKarplus(ck, buf);
   return buf;
 }
@@ -13386,44 +13577,176 @@ function renderLagSamples(dry, wet, sr = WWISE_SR) {
 }
 async function renderPartDry(p) {
   const octx = new OfflineAudioContext(1, Math.ceil((p.end - p.start + WWISE_TAIL_S) * WWISE_SR), WWISE_SR);
-  for (const ev of p.events)
-    voiceNote(octx, octx.destination, midiToHz(ev.midi), ev.t - p.start, ev.len, 0.5, null, ev.glide);
+  // Scheduled in slices of ~8 ms, with a breath between them: one go over a few
+  // hundred notes (each new pitch and length makes its Karplus buffer here) held
+  // the page's thread for tens of ms while the score played.
+  for (let i = 0; i < p.events.length;) {
+    const end = perfSpan('wwise:dry-schedule'), t0 = performance.now();
+    do {
+      const ev = p.events[i++];
+      voiceNote(octx, octx.destination, midiToHz(ev.midi), ev.t - p.start, ev.len, 0.5, null, ev.glide);
+    } while (i < p.events.length && performance.now() - t0 < 8);
+    end();
+    if (i < p.events.length) await yieldToMain();
+  }
   return (await octx.startRendering()).getChannelData(0);
 }
+
+// ── The samples of a render, crunched in web/audio-worker.js ──
+// The score's render through Wwise is sums over ~10 million samples (the WAV of
+// the dry notes, the lag, the mix of the parts): on the page's own thread each
+// step froze the playing score for 20-100 ms. A SampleBank holds the arrays of
+// one render in the worker and answers with small numbers; arrays cross as copies
+// or Transferables. The local bank does the same on the page (the way it was
+// before), for when the worker cannot start or dies halfway: a render that loses
+// its worker is simply run again on the local bank (the server kept its renders).
+let _awWorker;  // undefined: not started; null: unavailable
+const _awPending = new Map();
+let _awSeq = 0;
+function audioWorker() {
+  if (_awWorker !== undefined) return _awWorker;
+  try {
+    _awWorker = new Worker('/audio-worker.js');
+    _awWorker.onmessage = e => {
+      const p = _awPending.get(e.data.id);
+      if (!p) return;
+      _awPending.delete(e.data.id);
+      if (e.data.error) p.reject(Object.assign(new Error(e.data.error), { bankFailed: true }));
+      else p.resolve(e.data);
+    };
+    _awWorker.onerror = () => {
+      _awWorker = null;
+      for (const p of _awPending.values()) p.reject(Object.assign(new Error('audio worker failed'), { bankFailed: true }));
+      _awPending.clear();
+    };
+  } catch { _awWorker = null; }
+  return _awWorker;
+}
+function awCall(msg, transfer) {
+  const w = audioWorker();
+  if (!w) return Promise.reject(Object.assign(new Error('audio worker unavailable'), { bankFailed: true }));
+  return new Promise((resolve, reject) => {
+    const id = ++_awSeq;
+    _awPending.set(id, { resolve, reject });
+    w.postMessage({ ...msg, id }, transfer || []);
+  });
+}
+let _bankSeq = 0;
+const SAMPLE_CHUNK = 1 << 20;
+function workerSampleBank() {
+  const tag = `b${++_bankSeq}`, keys = [];
+  const mk = () => { const k = `${tag}:${keys.length}`; keys.push(k); return k; };
+  return {
+    local: false,
+    // Sent in pieces of 4 MB (each a copy, transferred): one 40 MB message held the page's
+    // thread for ~20 ms, and every answer in between lets the page draw.
+    async put(f32) {
+      const key = mk();
+      await awCall({ op: 'alloc', key, length: f32.length });
+      for (let at = 0; at < f32.length; at += SAMPLE_CHUNK) {
+        const part = f32.slice(at, at + SAMPLE_CHUNK);
+        await awCall({ op: 'fill', key, at, data: part }, [part.buffer]);
+      }
+      return key;
+    },
+    async wav16(key) { return (await awCall({ op: 'wav16', key, rate: WWISE_SR })).wav; },
+    // The render's WAV bytes (the caller took them: handed over, not copied) → its samples here.
+    async wet(data) {
+      const key = mk(), r = await awCall({ op: 'wet', key, wav: data, rate: WWISE_SR }, [data]);
+      if (r.ok) return { key, length: r.length };
+      const f = (await decodeWwise(r.wav)).getChannelData(0);  // a format only the browser reads
+      await awCall({ op: 'put', key, data: f });
+      return { key, length: f.length };
+    },
+    async piece(src, from, to, tail) { const key = mk(); await awCall({ op: 'piece', key, src, from, to, tail }); return key; },
+    async lag(dry, wet) { return (await awCall({ op: 'lag', dry, wet, rate: WWISE_SR })).lag; },
+    async rms(key) { return (await awCall({ op: 'rms', key })).db; },
+    async mix(parts, len) { return (await awCall({ op: 'mix', parts, len })).out; },
+    release() { if (keys.length && _awWorker) _awWorker.postMessage({ op: 'drop', keys: keys.splice(0) }); },
+  };
+}
+function localSampleBank() {
+  const m = new Map();
+  const mk = f32 => { const k = `l${m.size}`; m.set(k, f32); return k; };
+  return {
+    local: true,
+    async put(f32) { return mk(f32); },
+    async wav16(key) { return perfTask('wwise:wav16', () => wav16Bytes(m.get(key), WWISE_SR)); },
+    async wet(data) { const f = (await decodeWwise(data)).getChannelData(0); return { key: mk(f), length: f.length }; },
+    async piece(src, from, to, tail) {
+      const piece = new Float32Array(to - from + tail);
+      perfTask('wwise:piece', () => piece.set(m.get(src).subarray(from, to)));
+      return mk(piece);
+    },
+    async lag(dry, wet) { return perfTask('wwise:lag', () => renderLagSamples(m.get(dry), m.get(wet))); },
+    async rms(key) { return perfTask('wwise:rms', () => rmsDbOf(m.get(key))); },
+    async mix(parts, len) {
+      const out = new Float32Array(len);
+      perfTask('wwise:mix', () => {
+        for (const p of parts) {
+          const x = m.get(p.key), n = x.length - p.from;
+          for (let i = 0; i < n; i++) out[p.at + i] += x[p.from + i] * p.gain;
+        }
+      });
+      return out;
+    },
+    release() { m.clear(); },
+  };
+}
+// Runs build(bank) on the worker's bank; when the worker is not there (or dies
+// halfway) again on the page's own.
+async function withSampleBank(build) {
+  if (audioWorker()) {
+    const bank = workerSampleBank();
+    try { return await build(bank); } catch (err) {
+      if (!(err && err.bankFailed)) throw err;
+    } finally { bank.release(); }
+  }
+  const local = localSampleBank();
+  try { return await build(local); } finally { local.release(); }
+}
+// A mono AudioBuffer of the samples the bank mixed, filled in pieces (a 40 MB copy in one
+// go froze the score for a frame or two).
+async function bufferOfSamples(samples) {
+  const out = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate: WWISE_SR });
+  for (let at = 0; at < samples.length; at += SAMPLE_CHUNK) {
+    out.copyToChannel(samples.subarray(at, at + SAMPLE_CHUNK), 0, at);
+    if (at + SAMPLE_CHUNK < samples.length) await yieldToMain();
+  }
+  return out;
+}
 const wwiseTracks = new Map();  // track signature → Promise<AudioBuffer>
+// The parts of a score, rendered one by one and mixed (all the sample work in `bank`).
+async function wwiseScoreBuild(parts, bank) {
+  const toned = parts.filter(p => p.tone).length;
+  let done = 0;
+  const placed = [];
+  const skippedAll = new Set();
+  try {
+    for (const p of parts) {
+      const dry = await renderPartDry(p);
+      renderPart = { part: done + 1, parts: toned };
+      const at = Math.round(p.start * WWISE_SR), dk = await bank.put(dry);
+      if (!p.tone) { placed.push({ key: dk, from: 0, n: dry.length, at, gain: 1 }); continue; }
+      const level = await wwiseToneLevel(p.tone);
+      const { data, skipped } = await wwiseRender(p.tone, () => bank.wav16(dk), 'custom', `score:${p.sig}`, true);
+      skipped.forEach(x => skippedAll.add(x));
+      const wet = await bank.wet(data), lag = await bank.lag(dk, wet.key);
+      placed.push({ key: wet.key, from: lag, n: wet.length - lag, at, gain: wwiseGainFor(p.tone, level) });
+      done++;
+    }
+  } finally { renderPart = null; }
+  const len = Math.max(...placed.map(x => x.at + x.n));
+  const out = await bufferOfSamples(await bank.mix(placed, len));
+  if (skippedAll.size) toast(T('Ficou de fora do render: {list}', { list: [...skippedAll].join('; ') }));
+  return out;
+}
 function wwiseScoreBuffer(kind, events) {
   const parts = scoreToneParts(kind, events);
   const sig = scoreTrackSig(parts);
   console.info(`[wwise] render kind=${kind} parts=${parts.length} sig=${sig} cached=${wwiseTracks.has(sig)}`);
   if (!wwiseTracks.has(sig)) {
-    const job = (async () => {
-      const toned = parts.filter(p => p.tone).length;
-      let done = 0;
-      const placed = [];
-      const skippedAll = new Set();
-      try {
-        for (const p of parts) {
-          const dry = await renderPartDry(p);
-          renderPart = { part: done + 1, parts: toned };
-          if (!p.tone) { placed.push({ at: p.start, data: dry, gain: 1 }); continue; }
-          const level = await wwiseToneLevel(p.tone);
-          const { data, skipped } = await wwiseRender(p.tone, dry, 'custom', `score:${p.sig}`);
-          skipped.forEach(x => skippedAll.add(x));
-          const wet = (await decodeWwise(data)).getChannelData(0);
-          placed.push({ at: p.start, data: wet.subarray(renderLagSamples(dry, wet)), gain: wwiseGainFor(p.tone, level) });
-          done++;
-        }
-      } finally { renderPart = null; }
-      const len = Math.max(...placed.map(x => Math.round(x.at * WWISE_SR) + x.data.length));
-      const out = new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: WWISE_SR });
-      const ch = out.getChannelData(0);
-      for (const x of placed) {
-        const o = Math.round(x.at * WWISE_SR);
-        for (let i = 0; i < x.data.length; i++) ch[o + i] += x.data[i] * x.gain;
-      }
-      if (skippedAll.size) toast(T('Ficou de fora do render: {list}', { list: [...skippedAll].join('; ') }));
-      return out;
-    })();
+    const job = withSampleBank(bank => wwiseScoreBuild(parts, bank));
     job.catch(() => wwiseTracks.delete(sig));
     wwiseTracks.set(sig, job);
     while (wwiseTracks.size > 6) wwiseTracks.delete(wwiseTracks.keys().next().value);
@@ -13559,39 +13882,38 @@ function diPieces(parts, n) {
   pieces.forEach((x, i) => { x.to = i + 1 < pieces.length ? pieces[i + 1].from : n; });
   return pieces;
 }
+async function diTrackBuild(inp, bank) {
+  const { which, entry, parts } = inp;
+  const dry = await diSamples(which, DI_TRACK_MAX_S);
+  const tail = Math.round(WWISE_TAIL_S * WWISE_SR), n = dry.length - tail;
+  const pieces = diPieces(parts, n);
+  const toned = pieces.filter(x => x.tone).length;
+  let done = 0;
+  const placed = [], skippedAll = new Set();
+  const all = await bank.put(dry);
+  try {
+    for (const x of pieces) {
+      const pk = await bank.piece(all, x.from, x.to, tail), size = x.to - x.from + tail;
+      if (!x.tone) { placed.push({ key: pk, from: 0, n: size, at: x.from, gain: 1 }); continue; }
+      renderPart = { part: done + 1, parts: toned };
+      const ms = v => Math.round(v / WWISE_SR * 1000);
+      const level = `di:${which}:${entry.name}:${entry.data.byteLength}:${ms(x.from)}:${ms(x.to)}`;
+      const { data, skipped } = await wwiseRender(x.tone, () => bank.wav16(pk), 'custom', level, true);
+      skipped.forEach(k => skippedAll.add(k));
+      const wet = await bank.wet(data), lag = await bank.lag(pk, wet.key);
+      placed.push({ key: wet.key, from: lag, n: wet.length - lag, at: x.from, gain: wwiseGainFor(x.tone, await bank.rms(wet.key)) });
+      done++;
+    }
+  } finally { renderPart = null; }
+  const len = Math.max(...placed.map(x => x.at + x.n));
+  const out = await bufferOfSamples(await bank.mix(placed, len));
+  if (skippedAll.size) toast(T('Ficou de fora do render: {list}', { list: [...skippedAll].join('; ') }));
+  return out;
+}
 function diTrackBuffer(inp, sig) {
   console.info(`[wwise] render kind=di parts=${inp.parts.length} sig=${sig} cached=${diBuffers.has(sig)}`);
   if (!diBuffers.has(sig)) {
-    const job = (async () => {
-      const { which, entry, parts } = inp;
-      const dry = await diSamples(which, DI_TRACK_MAX_S);
-      const tail = Math.round(WWISE_TAIL_S * WWISE_SR), n = dry.length - tail;
-      const pieces = diPieces(parts, n);
-      const toned = pieces.filter(x => x.tone).length;
-      let done = 0;
-      const placed = [], skippedAll = new Set();
-      try {
-        for (const x of pieces) {
-          const piece = new Float32Array(x.to - x.from + tail);
-          piece.set(dry.subarray(x.from, x.to));
-          if (!x.tone) { placed.push({ at: x.from, data: piece, gain: 1 }); continue; }
-          renderPart = { part: done + 1, parts: toned };
-          const ms = v => Math.round(v / WWISE_SR * 1000);
-          const level = `di:${which}:${entry.name}:${entry.data.byteLength}:${ms(x.from)}:${ms(x.to)}`;
-          const { data, skipped } = await wwiseRender(x.tone, piece, 'custom', level);
-          skipped.forEach(k => skippedAll.add(k));
-          const wet = (await decodeWwise(data)).getChannelData(0);
-          placed.push({ at: x.from, data: wet.subarray(renderLagSamples(piece, wet)), gain: wwiseGainFor(x.tone, rmsDbOf(wet)) });
-          done++;
-        }
-      } finally { renderPart = null; }
-      const len = Math.max(...placed.map(x => x.at + x.data.length));
-      const out = new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: WWISE_SR });
-      const ch = out.getChannelData(0);
-      for (const x of placed) for (let i = 0; i < x.data.length; i++) ch[x.at + i] += x.data[i] * x.gain;
-      if (skippedAll.size) toast(T('Ficou de fora do render: {list}', { list: [...skippedAll].join('; ') }));
-      return out;
-    })();
+    const job = withSampleBank(bank => diTrackBuild(inp, bank));
     job.catch(() => diBuffers.delete(sig));
     diBuffers.set(sig, job);
     while (diBuffers.size > 2) diBuffers.delete(diBuffers.keys().next().value);
@@ -14842,7 +15164,8 @@ function updateLiveBpm(vtDisp, warp) {
   const el = document.getElementById('liveBpm');
   if (!el) return;
   const info = liveInfoAtTime(vtDisp, warp);
-  el.textContent = info && info.bpm ? `♩ = ${Math.round(info.bpm)}${info.measure ? ` · ${T('c.{n}', { n: info.measure })}` : ''}` : '';
+  const txt = info && info.bpm ? `♩ = ${Math.round(info.bpm)}${info.measure ? ` · ${T('c.{n}', { n: info.measure })}` : ''}` : '';
+  if (el.textContent !== txt) el.textContent = txt;  // the same text is not rewritten 60 times a second
   updateLiveTone(vtDisp, warp);
 }
 
@@ -15050,6 +15373,42 @@ function stopMusicSource() {
   stopDiTrack();
 }
 
+// The audio context and the music's gain, made once. Opening the device is not
+// free (tens of ms on some machines), so it is done when the project opens
+// (warmPlayback), not on the first Play, right before the first note.
+function ensureAudioGraph() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!playGain) {
+    playGain = audioCtx.createGain();
+    const vol = parseFloat(document.getElementById('musicVolume')?.value || '1');
+    playGain.gain.value = vol;
+    routeMusic();
+  }
+}
+// In the page's idle time after a project opens: the audio device, the workers (the
+// plucked-string one and the render's) and the buffers of the first notes are made
+// now, so the first Play has nothing left to start up. The context stays suspended
+// until Play resumes it.
+let _warmedFor = null;
+function scheduleWarmup() {
+  if (!selectedJob || _warmedFor === selectedJob.id) return;
+  _warmedFor = selectedJob.id;
+  const run = () => {
+    if (!selectedJob || audioIsPlaying()) return;
+    perfTask('warm', () => {
+      ensureAudioGraph();
+      audioWorker();
+      const a = arrangements[currentArr];
+      if (a && document.getElementById('syncTick')?.checked) {
+        const notes = soundingNotes(a), warp = buildTimeWarp(syncAnchors);
+        prewarmTicks(a, notes, warp, playheadDisplay(audioTime()));
+      }
+    });
+  };
+  if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 3000 });
+  else setTimeout(run, 500);
+}
+
 function audioPlay() {
   // With the loop on, playing from outside it starts at A.
   if (loopOn && loopA != null && loopB != null) {
@@ -15059,14 +15418,7 @@ function audioPlay() {
       else { const au = document.getElementById('syncAudio'); if (au) au.currentTime = loopA; }
     }
   }
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  audioCtx.resume();
-  if (!playGain) {
-    playGain = audioCtx.createGain();
-    const vol = parseFloat(document.getElementById('musicVolume')?.value || '1');
-    playGain.gain.value = vol;
-    routeMusic();
-  }
+  perfTask('audio:init', () => { ensureAudioGraph(); audioCtx.resume(); });
   if (playBuffer) {
     if (playing) return;
     if (wantStretch()) {
@@ -15390,6 +15742,7 @@ function stopPlayback() {
   const au = document.getElementById('syncAudio');
   if (au) { try { au.pause(); } catch {} }
   if (syncRaf) { cancelAnimationFrame(syncRaf); syncRaf = null; }
+  runDeferredShowArr();
 }
 
 function audioSeek(t) {
@@ -15414,8 +15767,7 @@ function audioSeek(t) {
 function seekPreview(t) {
   const vt = playheadDisplay(t);
   currentPlayheadT = vt - viewOrigin;
-  const ph = document.getElementById('playhead');
-  if (ph) { const x = timeToX(vt); ph.setAttribute('x1', x); ph.setAttribute('x2', x); moveLevelsPlayhead(x); }
+  movePlayheads(timeToX(vt));
   updateFretboard(vt);  // scrubbing/pausing lights the neck at the cursor too
   updateLiveBpm(vt);
   if (hw3dDiff) hw3dDiffCursor(vt);
@@ -15432,17 +15784,29 @@ function fmtClock(s) {
 
 function updatePlayBtn() {
   const b = document.getElementById('playBtn');
-  if (b) b.innerHTML = icon(audioIsPlaying() ? 'pause' : 'play');
+  if (b) {
+    const key = audioIsPlaying() ? 'pause' : 'play';
+    if (b.dataset.icon !== key) { b.innerHTML = icon(key); b.dataset.icon = key; }
+  }
+  runDeferredShowArr();  // what was held back while the music played
 }
 
-function updateTransportUI() {
+// Written only when it changes: from the frame loop the clock text changes once a
+// second and the seek bar's value is set at most 10 times a second (each write
+// dirties the transport's layout).
+function updateTransportUI(fromFrame = false) {
   const bar = document.getElementById('seekBar'), lbl = document.getElementById('timeLabel');
   const dur = audioDuration(), t = heardTime();
   if (bar) {
-    bar.max = dur || 0;
-    if (!seekDragging) bar.value = Math.min(t, dur || t);
+    const max = dur || 0;
+    if (max !== _barMax) { bar.max = max; _barMax = max; }
+    const now = performance.now();
+    if (!seekDragging && (!fromFrame || now - _barWriteAt >= 100)) { bar.value = Math.min(t, dur || t); _barWriteAt = now; }
   }
-  if (lbl) lbl.textContent = `${fmtClock(t)} / ${fmtClock(dur)}`;
+  if (lbl) {
+    const txt = `${fmtClock(t)} / ${fmtClock(dur)}`;
+    if (lbl.textContent !== txt) lbl.textContent = txt;
+  }
 }
 
 // Lyric-word highlight targets, resolved ONCE per score redraw instead of on
@@ -15513,9 +15877,18 @@ function syncResetPointer() {
   practiceResetPointer(vt);
 }
 
-function syncFrame() {
-  const ph = document.getElementById('playhead');
-  if (!ph) { syncRaf = null; return; }
+function syncFrame(ts) {
+  if (!document.getElementById('tabsvg').firstChild) { syncRaf = null; return; }
+  if (ts === undefined) ts = performance.now();
+  // The cap on frames per second (Definições): a frame the cap does not want is skipped
+  // by its timestamp, never by a timer, so the loop stays on the display's rhythm.
+  if (!frameDue(_syncGate, ts)) {
+    if (audioIsPlaying()) syncRaf = requestAnimationFrame(syncFrame);
+    else { syncRaf = null; updatePlayBtn(); }
+    return;
+  }
+  perfFrame(ts);
+  const endFrameSpan = perfSpan('syncFrame');
   if (loopOn && audioIsPlaying() && loopB != null && audioTime() >= loopB) {
     riffPassEnded();  // a pass of the A–B loop: the notes up to B judged, the speed for the next
     keepInsideLoop();
@@ -15530,15 +15903,13 @@ function syncFrame() {
   // Keep the view aligned with the music while playing — the waveform/notes
   // scroll under a centered playhead. syncFrame only runs while playing, so
   // when paused the view stays put and the user can scroll/inspect freely.
-  // READ clientWidth BEFORE writing the playhead attributes: writing first
-  // dirties layout, so the read forced a synchronous relayout of a SVG that can
-  // be tens of thousands of px wide with ~10k children — every single frame.
-  const wrap = document.getElementById('tabwrap');
-  const halfView = wrap.clientWidth / 2;
-  ph.setAttribute('x1', x); ph.setAttribute('x2', x);
-  moveLevelsPlayhead(x);
-  wrap.scrollLeft = Math.max(0, x - halfView);
-  updateTransportUI();
+  // The width is cached (a ResizeObserver keeps it): reading clientWidth after a
+  // write forced a synchronous relayout of a SVG tens of thousands of px wide.
+  const wrap = _tabwrapEl;
+  if (!_wrapHalf) _wrapHalf = wrap.clientWidth / 2;
+  movePlayheads(x);
+  wrap.scrollLeft = Math.max(0, x - _wrapHalf);
+  updateTransportUI(true);
   const notes = soundingNotes(arrangements[currentArr]);
   const tickOn = document.getElementById('syncTick').checked;
   const warp = buildTimeWarp(syncAnchors);
@@ -15568,14 +15939,14 @@ function syncFrame() {
       const snd = tickSound(arrNow, note, warp);
       if (snd) {
         const when = overdue ? null : ctxNow + (at - vtAudio) / playbackRate;
-        const src = playNote(snd.midi, note.time, snd.held, when, snd.glide);
+        const src = perfTask('tick:note', () => playNote(snd.midi, note.time, snd.held, when, snd.glide));
         if (src && when != null) scheduledTicks.push([src, when]);
         if (overdue && !inGroup) { sounded++; groupAt = note.time; }
       }
     }
     tickIdx++;
   }
-  if (tickOn) prewarmTicks(arrNow, notes, warp, vtAudio);
+  if (tickOn) perfTask('prewarm', () => prewarmTicks(arrNow, notes, warp, vtAudio));
   if (document.getElementById('syncMetro')?.checked) {
     const beats = arrNow.beats || [];
     while (metroIdx < beats.length) {
@@ -15610,6 +15981,7 @@ function syncFrame() {
     }
     if (w.ln) w.ln.setAttribute('stroke', active ? '#ff7a45' : '#454852');
   }
+  endFrameSpan();
   if (audioIsPlaying()) syncRaf = requestAnimationFrame(syncFrame);
   else { syncRaf = null; updatePlayBtn(); }
 }
@@ -16227,7 +16599,6 @@ function renderLevels(a, W, px, warp) {
     ? (onset.values ? T('Ataques · {source}', { source: onset.label }) : T('Ataques · {source} (a medir…)', { source: onset.label }))
     : src ? (src.peaks ? T('Volume · {source}', { source: src.label }) : T('Volume · {source} (a ler…)', { source: src.label })) : T('Áudio · sem gravação');
   const laneColor = onset ? onset.color : src ? src.color : LEVELS_AUDIO_COLOR[''];
-  const phX = timeToX(currentPlayheadT + viewOrigin);
   const metro = metroOnNow ? metroMatches(a, warp, audioBin) : null;
   levelsHover = {
     audioBin, onset: !!onset, top1, top2, H, beats: metro ? metro.beats : null,
@@ -16237,7 +16608,6 @@ function renderLevels(a, W, px, warp) {
   svg.innerHTML = levelsLane(top1, audioPath, laneColor, audioLabel)
     + (metro ? metroLane(topM, W, metro) : '')
     + levelsLane(top2, notesPath, LEVELS_NOTES_COLOR, T('Notas · {track}', { track: arrLabel(a.kind) }))
-    + `<line id="levelsPlayhead" x1="${phX}" y1="0" x2="${phX}" y2="${H}" stroke="#ff7a45" stroke-width="2" opacity=".9"/>`
     + `<g id="levelsHover" visibility="hidden" pointer-events="none">
         <line id="lhAttack" y1="${top1}" y2="${top1 + LEVELS_LANE_H}" stroke="#ffffff" stroke-width="2"/>
         <line id="lhNote" y1="${top2}" y2="${top2 + LEVELS_LANE_H}" stroke="#ffffff" stroke-width="2"/>
@@ -16378,12 +16748,37 @@ function hideAlign() {
   if (g) g.setAttribute('visibility', 'hidden');
 }
 
-function moveLevelsPlayhead(x) {
-  for (const id of ['levelsPlayhead', 'pairPlayhead']) {
-    const ph = document.getElementById(id);
-    if (ph) { ph.setAttribute('x1', x); ph.setAttribute('x2', x); }
-  }
+// The three playheads (the score's, the bars', the second chart's) are divs over
+// their svgs, moved with a transform: no layout, no repaint of the svgs. Each
+// sits at its svg's top and height (layoutPlayheads, after the svgs are drawn).
+const PLAYHEADS = [['playhead', 'tabsvg'], ['levelsPlayhead', 'levelsSvg'], ['pairPlayhead', 'pairSvg']]
+  .map(([id, svgId]) => ({ el: document.getElementById(id), svg: document.getElementById(svgId) }));
+const _tabwrapEl = document.getElementById('tabwrap');
+function movePlayheads(x) {
+  if (x === _playheadX) return;
+  _playheadX = x;
+  const t = `translate3d(${x}px,0,0)`;
+  for (const p of PLAYHEADS) p.el.style.transform = t;
 }
+function layoutPlayheads() {
+  const wrap = _tabwrapEl, wr = wrap.getBoundingClientRect();
+  for (const p of PLAYHEADS) {
+    const shown = !p.svg.hasAttribute('hidden') && p.svg.childNodes.length > 0;
+    p.el.hidden = !shown;
+    if (!shown) continue;
+    const r = p.svg.getBoundingClientRect();  // an svg has no offsetTop: where it sits in the wrap's content
+    p.el.style.top = `${r.top - wr.top - wrap.clientTop + wrap.scrollTop}px`;
+    p.el.style.height = `${r.height}px`;
+  }
+  _playheadX = NaN;
+  movePlayheads(timeToX(currentPlayheadT + viewOrigin));
+}
+// The score's visible width is read again only when its box (or one of its svgs) changes
+// size, and the playheads are laid out then too: a page that was hidden when the score was
+// drawn had no sizes yet.
+const _wrapObserver = new ResizeObserver(() => { _wrapHalf = _tabwrapEl.clientWidth / 2; layoutPlayheads(); });
+_wrapObserver.observe(_tabwrapEl);
+for (const p of PLAYHEADS) _wrapObserver.observe(p.svg);
 
 // ── "Duas pistas": another chart under the score, notes passed between them ──
 // "mostrar duas pistas uma em cima e outra em baixo e poder selecionar as notas
@@ -16466,8 +16861,6 @@ function renderPair(W) {
       + `<text x="${x}" y="${y + 4}" fill="#101116" font-size="11" font-weight="800" text-anchor="middle">${m.fret}</text></g>`;
   }
   s += `<text x="34" y="13" fill="#c9ced8" font-size="11" font-weight="700">▼ ${esc(arrLabel(b.kind))} · ${esc(T('pista de baixo'))}</text>`;
-  const phX = 30 + currentPlayheadT * tabPx;
-  s += `<line id="pairPlayhead" x1="${phX}" y1="0" x2="${phX}" y2="${H}" stroke="#ff7a45" stroke-width="2" opacity=".9"/>`;
   svg.innerHTML = s;
   updatePairBar();
 }

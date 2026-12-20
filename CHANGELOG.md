@@ -8,6 +8,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Novidades
 
+- **A partitura toca sem travamentos:** o trabalho pesado do render do Wwise (as contas sobre milhões de amostras) passou para um worker, e durante o play a página já não refaz a lista de projetos nem redesenha a partitura sem tu pedires. Numa música de 3,5 min com 1500 notas, as imagens acima de 20 ms passaram de 49 em 10 mil para quase nenhuma. O cursor mexe-se só pela placa gráfica, e o que precisa de preparação (o áudio e as primeiras notas) fica pronto quando abres o projeto, e não na primeira nota. Em Definições → Geral (Avançado): «Imagens por segundo da partitura» (máximo do ecrã, 60 ou 30) e «Mostrar fps enquanto a música toca».
+
 - **O render no Wwise é muito mais rápido, e podes comparar o som:** o que demorava quase um minuto numa música de 3 min leva agora uma fração (o resultado é exatamente o mesmo; com o componente numpy instalado, a parte do RockForge desceu de 8,5 s para 0,2 s por passagem). Em Avançado, cada tom tem «Ouvir aproximação» ao lado de «Ouvir (Wwise do jogo)»: toca as mesmas notas pela aproximação antiga, ao mesmo volume, para ouvires só a diferença.
 
 - **As barras de áudio já não falham por falta de memória:** a gravação é analisada aos bocados (o pico baixou de 413 para 153 MB numa música de 4 min), e quando o PC fica mesmo sem memória a página diz-te isso — fecha programas ou aumenta o ficheiro de paginação do Windows — em vez de «Não foi possível medir os ataques».
