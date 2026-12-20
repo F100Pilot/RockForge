@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 145 | 62 | 220 |
+| 146 | 62 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -437,3 +437,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0425](bugs/psarc.md#bug-0425) | Taps lacked RIGHT_HAND and fingered notes LEFT_HAND | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0426](bugs/psarc.md#bug-0426) | Vibrato depth was fixed, and 1 through the XML | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0427](bugs/psarc.md#bug-0427) | Repeated chords were HIGH DENSITY where the game's charts draw empty frames | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | — |
+| [BUG-0428](bugs/app.md#bug-0428) | Projects were kept in Downloads, which Windows or the user can empty; a project whose files are gone showed Ready to play and opened an empty page | app | High | P1 | Fixed | 0.12.0-beta.17 | — |

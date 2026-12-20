@@ -10711,6 +10711,35 @@
       "test_result": "passed",
       "regression_risk": "Medium: the chug drawing changes in game (BUG-0112's blur was fixed by HIGH DENSITY); not seen in game yet.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0424",
+      "bugs": [
+        "BUG-0428"
+      ],
+      "date": "2026-12-20",
+      "author": "Claude (AI coding assistant), on the maintainer's request",
+      "root_cause": "config.work_dir defaulted to Downloads; JobOut reported bundle_available/psarc_available from the database paths, never checking the disk.",
+      "solution": "config.default_work_dir: Documents/RockForge (the real Documents folder on Windows), an old Downloads/RockForge renamed there on the first start (kept in use if the rename fails); JobOut.files_missing/files_dir for a completed job whose bundle folder is gone, bundle/PSARC then unavailable, and the card and project page say so.",
+      "components": [
+        "src/rockforge/config.py",
+        "src/rockforge/interfaces/api/app.py",
+        "src/rockforge/interfaces/api/schemas.py",
+        "web/app.js",
+        "web/i18n-en.js"
+      ],
+      "commits": [
+        "af8f053d72358fa609b126f2f8f5cb2d558b4aed"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_work_dir_default.py",
+        "tests/test_api.py::test_a_project_whose_folder_was_emptied_says_its_files_are_missing"
+      ],
+      "manual_checks": [],
+      "test_result": "passed",
+      "regression_risk": "Medium: the work folder is renamed on the first start after updating; a failed rename keeps the old one.",
+      "validation": "automated"
     }
   ]
 }

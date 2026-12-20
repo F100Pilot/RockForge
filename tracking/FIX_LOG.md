@@ -429,6 +429,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0421](#fix-0421) | BUG-0422 | 0.12.0-beta.17 | passed | automated |
 | [FIX-0422](#fix-0422) | BUG-0423 | unreleased | passed | automated |
 | [FIX-0423](#fix-0423) | BUG-0424, BUG-0425, BUG-0426, BUG-0427 | unreleased | passed | automated |
+| [FIX-0424](#fix-0424) | BUG-0428 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9312,3 +9313,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Medium: the chug drawing changes in game (BUG-0112's blur was fixed by HIGH DENSITY); not seen in game yet. |
+
+## FIX-0424
+
+**Bugs:** [BUG-0428](bugs/app.md#bug-0428)
+
+**Root cause:** config.work_dir defaulted to Downloads; JobOut reported bundle_available/psarc_available from the database paths, never checking the disk.
+
+**Solution:** config.default_work_dir: Documents/RockForge (the real Documents folder on Windows), an old Downloads/RockForge renamed there on the first start (kept in use if the rename fails); JobOut.files_missing/files_dir for a completed job whose bundle folder is gone, bundle/PSARC then unavailable, and the card and project page say so.
+
+| | |
+|---|---|
+| Date | 2026-12-20 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | af8f053d72358fa609b126f2f8f5cb2d558b4aed |
+| Components | src/rockforge/config.py; src/rockforge/interfaces/api/app.py; src/rockforge/interfaces/api/schemas.py; web/app.js; web/i18n-en.js |
+| Tests | tests/test_work_dir_default.py; tests/test_api.py::test_a_project_whose_folder_was_emptied_says_its_files_are_missing |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Medium: the work folder is renamed on the first start after updating; a failed rename keeps the old one. |

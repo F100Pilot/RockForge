@@ -7412,6 +7412,24 @@ specific place — mutation-checked) and
 `test_jobs_follow_their_files_when_the_work_dir_moves` (a real startup; fails
 with the call removed).
 
+### The work folder lives in Documents (`config.default_work_dir`)
+
+It was `~/Downloads/RockForge` until a user's Downloads was emptied (2026-12-20)
+and every project's files went with it. The default is now the real Documents
+folder (`documents_dir`: `SHGetKnownFolderPath(FOLDERID_Documents)` on Windows,
+so a OneDrive-moved Documents is found) + `RockForge`; when that does not exist
+and `~/Downloads/RockForge` does, the old folder is RENAMED there (never copied)
+the first time the settings are read, and `_rebase_moved_paths` points the jobs
+at it on startup; a rename that fails keeps the old folder and is tried again
+next start. Only when `ROCKFORGE_WORK_DIR` is unset (a `default_factory`).
+A completed job whose `bundle_dir` is gone reports `JobOut.files_missing` +
+`files_dir`, `bundle_available`/`psarc_available` false: the card says
+"Ficheiros em falta" and the project page where they were (it used to say
+"Pronto a jogar" and open an empty score). Guarded by
+`test_work_dir_default.py` and
+`test_a_project_whose_folder_was_emptied_says_its_files_are_missing`. Not run
+on Windows from here.
+
 ### The database schema is frozen; drift fails loudly at startup
 
 There is no migration tool, and `Base.metadata.create_all` creates missing

@@ -21282,6 +21282,49 @@
           "note": "fix with a passing test"
         }
       ]
+    },
+    {
+      "id": "BUG-0428",
+      "title": "Projects were kept in Downloads, which Windows or the user can empty; a project whose files are gone showed Ready to play and opened an empty page",
+      "detected": "2026-12-20",
+      "reported_by": "the maintainer, on their own projects",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "app",
+      "description": "The default work folder was ~/Downloads/RockForge. The user's Downloads was emptied and every project's files (bundle, PSARC, recording, GP file, cover) went with it; the projects still showed \"Pronto a jogar\" and opened an empty score with covers 404 and psarc-check 409.",
+      "steps": [
+        "Build projects with start.bat.",
+        "Empty Downloads\\RockForge (by hand or Windows Storage Sense).",
+        "Open RockForge: the cards say Ready to play, a project opens empty."
+      ],
+      "expected": "Projects kept where they are not cleared, and a project without files saying so.",
+      "observed": "Every project's files lost; the page opened empty with no explanation.",
+      "severity": "High",
+      "priority": "P1",
+      "status": "Fixed",
+      "root_cause": "config.work_dir defaulted to Downloads; JobOut reported bundle_available/psarc_available from the database paths, never checking the disk.",
+      "fixes": [
+        "FIX-0424"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-20: maintainer's report and start.bat log in the session (every /cover 404, /psarc-check 409), the folder found empty"
+      ],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
     }
   ]
 }

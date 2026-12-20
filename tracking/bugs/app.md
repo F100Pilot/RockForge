@@ -2592,3 +2592,46 @@ IncompleteRead is an http.client.HTTPException, not an OSError, so a connection 
 - 2026-11-04 — Triaged: code review 2026-11-04; FIX-0395 (8c7cce3)
 - 2026-11-04 — In Progress: code review 2026-11-04; FIX-0395 (8c7cce3)
 - 2026-11-04 — Fixed: code review 2026-11-04; FIX-0395 (8c7cce3)
+
+## BUG-0428
+
+**Projects were kept in Downloads, which Windows or the user can empty; a project whose files are gone showed Ready to play and opened an empty page**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | the maintainer, on their own projects |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | High |
+| Priority | P1 |
+| Status | Fixed |
+
+The default work folder was ~/Downloads/RockForge. The user's Downloads was emptied and every project's files (bundle, PSARC, recording, GP file, cover) went with it; the projects still showed "Pronto a jogar" and opened an empty score with covers 404 and psarc-check 409.
+
+**Steps to reproduce:** 
+
+1. Build projects with start.bat.
+2. Empty Downloads\RockForge (by hand or Windows Storage Sense).
+3. Open RockForge: the cards say Ready to play, a project opens empty.
+
+**Expected:** Projects kept where they are not cleared, and a project without files saying so.
+
+**Observed:** Every project's files lost; the page opened empty with no explanation.
+
+**Root cause:** config.work_dir defaulted to Downloads; JobOut reported bundle_available/psarc_available from the database paths, never checking the disk.
+
+**Fixes:** [FIX-0424](../FIX_LOG.md#fix-0424) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-20: maintainer's report and start.bat log in the session (every /cover 404, /psarc-check 409), the folder found empty
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fix with a passing test

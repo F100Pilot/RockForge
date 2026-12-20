@@ -37,6 +37,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0425](bugs/psarc.md#bug-0425) Taps lacked RIGHT_HAND and fingered notes LEFT_HAND (Low, now Fixed)
 - [BUG-0426](bugs/psarc.md#bug-0426) Vibrato depth was fixed, and 1 through the XML (Low, now Fixed)
 - [BUG-0427](bugs/psarc.md#bug-0427) Repeated chords were HIGH DENSITY where the game's charts draw empty frames (Low, now Fixed)
+- [BUG-0428](bugs/app.md#bug-0428) Projects were kept in Downloads, which Windows or the user can empty; a project whose files are gone showed Ready to play and opened an empty page (High, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
