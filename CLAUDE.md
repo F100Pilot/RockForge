@@ -6492,6 +6492,30 @@ input), but a pure sine through the two crossfading lines splits into lines at t
 `test_a_manifest_with_a_comma_before_a_bracket_is_still_read` and the two new tests in
 `tone-chain.test.js` (13 mutations caught). Not compared by ear.
 
+**Levels** (2026-12-20). **dB curves ARE ×20** (y = log10 of amplitude): over every curve whose
+gear stores a value of its own, the stored value equals the curve at the knob's default in 10
+cases, all ×20, none ×10 (Studio Delay feedback −12 dB: −12.09 vs −6.04; Marshall bands −6 dB) —
+so the reverbs' −8.5 dB against the amp alone is the game's Mix curve cutting the dry, not a
+misreading. **A cabinet's microphone level**: the game sets each convolution's level (float at
+byte 40 of its block) so that IR energy + that level is nearly the same for all 443 (σ 2.7 dB;
+the header gain at byte 24 only tracks the IR's own energy, σ 2.3 dB against it).
+`cabinet_ir_wav` returns `(wav, level)` with level = IR energy dB + that level −
+`CABINET_LEVEL_REF_DB` (−5.8, the median over the game's cabinets), kept beside the WAV
+(`<key>.level`) and sent as `X-Cabinet-Level-Db`; `gameCabIr` keeps it as `levelDb`, the
+decoded buffer as `rfLevelDb`, and `cabinetNodes` multiplies the unit-energy gain by it (±12 dB
+at most): Marshall 1960A 57 cone +3.9, ribbon off axis −3.1, EN4120C 57 cone +7.9. **Our reverb
+tail is unit energy** and its convolver no longer normalised (`normalize = false`): "wet 0 dB"
+gives back the energy it takes, the cabinets' rule. **Web Audio's DynamicsCompressor adds its own
+makeup gain** (spec: 0.6 × what the curve takes off a full-scale signal; +19.9 dB on the
+Compression pedal's defaults) where Wwise's has none (its output gain, from the game, is the
+makeup): `compressorNodes` takes it back out — the Compression pedal went from +15.3 to −10.7 dB
+against the amp alone, the Limiter +17.6 → −2.4, the Studio Compressor +2.1. How much a
+compressor takes off depends on how hot the notes reach it; ours peak at −6 dBFS, a guitar
+through the game's cable is not measured here. Guarded by
+`test_a_game_cabinet_plays_at_its_microphones_level…` (JS), `…the_browsers_automatic_makeup` (JS)
+and the level in `test_a_cabinet_is_found_by_its_key…` / `…comes_from_the_players_game_only`
+(7 mutations caught, the makeup one by its own test).
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under

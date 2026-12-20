@@ -103,7 +103,7 @@ function fakeCtx() {
     createWaveShaper: () => node('shaper', { curve: null, oversample: 'none' }),
     createDelay: () => node('delay', { delayTime: param(0) }),
     createConvolver: () => node('convolver', { buffer: null, normalize: true }),
-    createDynamicsCompressor: () => node('compressor', { threshold: param(), ratio: param(), attack: param(), release: param() }),
+    createDynamicsCompressor: () => node('compressor', { threshold: param(), ratio: param(), attack: param(), release: param(), knee: param(30) }),
     createOscillator: () => node('osc', { frequency: param(), start() {}, stop() {} }),
     createBufferSource: () => node('source', { buffer: null, loop: false, started: false, start() { this.started = true; }, stop() {} }),
     createBuffer: (ch, len, sr) => {
@@ -370,4 +370,41 @@ test('the octave pedals take their voice from the game and the noise gate its th
   const wins = sources.filter(x => !ramps.includes(x)).map(x => x.buffer.getChannelData(0));
   for (let i = 0; i < n; i += 97) assert.ok(Math.abs(wins[0][i] + wins[1][i] - 1) < 1e-6);
   chain.stop();
+});
+
+test('a game cabinet plays at its microphone\'s level, and the game\'s reverbs return the energy they take', () => {
+  const plan = C.planTone(tone({ racks: [{ key: 'Rack_StudioVerb', knobs: {} }] }), CAT, FX);
+  const irOf = level => {
+    const d = new Float32Array([0.5, 0.5, 0.5, 0.5]);  // energy 1
+    return Object.assign({ numberOfChannels: 1, length: 4, getChannelData: () => d }, level == null ? {} : { rfLevelDb: level });
+  };
+  const cabGain = ir => {
+    const ctx = fakeCtx();
+    C.buildToneChain(ctx, plan, ir);
+    const conv = ctx.edges.map(e => e[1]).find(n => n.type === 'convolver' && n.buffer === ir);
+    return ctx.edges.find(([x, y]) => x === conv && y.type === 'gain')[1].gain.value;
+  };
+  assert.ok(Math.abs(cabGain(irOf(null)) - 1) < 1e-9);  // the user's own IR: unit energy
+  assert.ok(Math.abs(cabGain(irOf(6)) - Math.pow(10, 6 / 20)) < 1e-9);  // +6 dB, as the game plays it
+  assert.ok(Math.abs(cabGain(irOf(40)) - Math.pow(10, 12 / 20)) < 1e-9);  // never more than ±12 dB
+  // the Matrix Reverb's convolver keeps our tail as made: unit energy, not the API's normalisation
+  const ctx = fakeCtx();
+  C.buildToneChain(ctx, plan, null);
+  const verb = ctx.edges.map(e => e[1]).find(n => n.type === 'convolver');
+  assert.equal(verb.normalize, false);
+  let e = 0;
+  for (const v of verb.buffer.getChannelData(0)) e += v * v;
+  assert.ok(Math.abs(e - 1) < 1e-6);
+});
+
+test('the game\'s compressor plays at its own output gain, without the browser\'s automatic makeup', () => {
+  const plan = C.planTone(tone({ pre: [{ key: 'Pedal_Compression', knobs: {} }] }), CAT, FX);
+  const p = plan.stages[0].effects[0].params;
+  const ctx = fakeCtx();
+  C.buildToneChain(ctx, plan, null);
+  const comp = ctx.edges.map(e => e[1]).find(n => n.type === 'compressor' && n.threshold.value === p.threshold);
+  const out = ctx.edges.find(([x, y]) => x === comp && y.type === 'gain')[1];
+  const makeup = 0.6 * -p.threshold * (1 - 1 / p.ratio);
+  assert.ok(Math.abs(20 * Math.log10(out.gain.value) - (p.output - makeup)) < 1e-6);
+  assert.equal(comp.knee.value, 0);
 });

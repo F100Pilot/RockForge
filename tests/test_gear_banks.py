@@ -374,7 +374,8 @@ def test_a_cabinets_impulse_response_is_rebuilt_from_its_blocks() -> None:
 
 
 def _cab_bank(media: bytes) -> bytes:
-    conv = struct.pack("<III", gb.fnv1("Cab_Test_57_Cone"), gb.CONVOLUTION, 48) + b"\x00" * 48
+    conv = struct.pack("<III", gb.fnv1("Cab_Test_57_Cone"), gb.CONVOLUTION, 48) + b"\x00" * 40
+    conv += struct.pack("<fI", -3.5, 1)  # the convolution's level, dB
     conv += bytes([1, 0]) + struct.pack("<I", 0x12345777)  # media: u8 count, u8 index + u32 id
     conv += struct.pack("<H", 1) + struct.pack("<IBBIBH", gb.fnv1("Cab_Test_Level"), 0, 3, 7, 2, 1)
     conv += struct.pack("<ffI", 0.0, -0.5, 4) + b"\x00"
@@ -421,8 +422,14 @@ def test_a_cabinet_is_found_by_its_key_and_its_impulse_response_comes_out_as_a_w
     def read(wanted):  # noqa: ANN001, ANN202
         return {n: b for n, b in files.items() if wanted(n)}
 
-    wav = gb.cabinet_ir_wav(read, "Cab_Test_57_Cone")
-    assert wav is not None
+    found = gb.cabinet_ir_wav(read, "Cab_Test_57_Cone")
+    assert found is not None
+    wav, level = found
+    # how much louder than the game's median cabinet: IR energy + its level − the reference
+    import math
+
+    energy = 10 * math.log10(sum(v * v for v in IR))
+    assert level == pytest.approx(energy - 3.5 - gb.CABINET_LEVEL_REF_DB, abs=0.02)
     with wave.open(io.BytesIO(wav)) as w:
         assert (w.getframerate(), w.getnchannels(), w.getsampwidth(), w.getnframes()) == (
             48000,
@@ -447,12 +454,12 @@ def test_the_impulse_responses_are_kept_per_copy_of_the_game(
 
     def fake_wav(read, key):  # noqa: ANN001, ANN202
         calls.append(key)
-        return b"RIFF" + key.encode()
+        return b"RIFF" + key.encode(), 1.5
 
     monkeypatch.setattr(gb, "cabinet_ir_wav", fake_wav)
     cache = tmp_path / "work" / "gear_ir"
-    assert gb.cabinet_ir_for(game, "Cab_A", cache) == b"RIFFCab_A"
-    assert gb.cabinet_ir_for(game, "Cab_A", cache) == b"RIFFCab_A"
+    assert gb.cabinet_ir_for(game, "Cab_A", cache) == (b"RIFFCab_A", 1.5)
+    assert gb.cabinet_ir_for(game, "Cab_A", cache) == (b"RIFFCab_A", 1.5)
     assert calls == ["Cab_A"]  # the second came from the work folder
     (game / "gears.psarc").write_bytes(b"y" * 11)  # the game changed
     gb.cabinet_ir_for(game, "Cab_A", cache)

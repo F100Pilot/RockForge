@@ -12457,8 +12457,9 @@ function gameHasCabIr(cabKey) {
 function gameCabIr(cabKey) {
   if (!gameIrRaw.has(cabKey)) {
     gameIrRaw.set(cabKey, fetch('/gear-ir/' + encodeURIComponent(cabKey))
-      .then(r => (r.ok ? r.arrayBuffer() : null))
-      .then(data => (data ? { name: 'game', data } : null))
+      .then(r => (r.ok ? r.arrayBuffer().then(data => ({
+        name: 'game', data, levelDb: parseFloat(r.headers.get('X-Cabinet-Level-Db')) || 0,
+      })) : null))
       .catch(() => null));
   }
   return gameIrRaw.get(cabKey);
@@ -12494,6 +12495,7 @@ function ensureCabIr(ctx, cabKey) {
     if (!entry) throw new Error('missing');
     return ctx.decodeAudioData(entry.data.slice(0)).then(buf => {
       buf.rfId = `${id}:${entry.name}`;
+      if (entry.levelDb) buf.rfLevelDb = entry.levelDb;  // the game's own level for this microphone
       m.set(id, buf);
       return buf;
     });

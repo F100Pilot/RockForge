@@ -360,13 +360,15 @@ def gear_ir(key: str) -> Response:
     if game is None:
         raise HTTPException(404, "no game found")
     try:
-        wav = cabinet_ir_for(game, key, Path(api.settings.work_dir) / "gear_ir")
+        found = cabinet_ir_for(game, key, Path(api.settings.work_dir) / "gear_ir")
     except (OSError, ValueError, BankError) as exc:
         log.info("impulse response of %s unreadable: %s", key, exc)
-        wav = None
-    if wav is None:
+        found = None
+    if found is None:
         raise HTTPException(404, "no impulse response for this cabinet")
-    return Response(wav, media_type="audio/wav")
+    wav, level = found
+    # how much louder than the game's median cabinet the game plays this one
+    return Response(wav, media_type="audio/wav", headers={"X-Cabinet-Level-Db": f"{level:.2f}"})
 
 
 @router.get("/gear-image/{key}")

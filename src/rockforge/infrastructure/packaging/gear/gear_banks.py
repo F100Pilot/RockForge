@@ -343,8 +343,16 @@ def wav_bytes(samples: list[float], rate: int) -> bytes:
 Reader = Callable[[Callable[[str], bool]], dict[str, bytes]]
 
 
-def cabinet_ir_wav(read: Reader, key: str) -> bytes | None:
-    """The impulse response of the cabinet ``key`` as a WAV, from ``read`` (a
+# The game sets each cabinet's convolution level (its parameter block's float at
+# byte 40) so that IR energy + that level is about the same for every cabinet
+# and microphone (within 2.7 dB over the 443 of the game); this is the median
+# of that sum, so a cabinet's own difference from it can be played.
+CABINET_LEVEL_REF_DB = -5.8
+
+
+def cabinet_ir_wav(read: Reader, key: str) -> tuple[bytes, float] | None:
+    """The impulse response of the cabinet ``key`` as a WAV, and how much louder
+    (dB) the game plays it than its cabinets' median, from ``read`` (a
     ``read_entries`` bound to the game's ``gears.psarc``); None when the game
     has no such cabinet or it carries no impulse response."""
     manifests = read(lambda n: n.startswith("manifests/gears/") and n.endswith(".json"))
@@ -370,29 +378,40 @@ def cabinet_ir_wav(read: Reader, key: str) -> bytes | None:
         obj = objects.get(fnv1(e.get("Name", "")))
         if obj and obj["plugin"] == CONVOLUTION and obj["media"] and obj["media"][0] in media:
             ir = cabinet_ir(media[obj["media"][0]])
-            return wav_bytes(ir["samples"], ir["sample_rate"])
+            energy = sum(v * v for v in ir["samples"])
+            blob = obj["blob"]
+            wet_db = struct.unpack_from("<f", blob, 40)[0] if len(blob) >= 44 else 0.0
+            level = 0.0
+            if energy > 0:
+                level = 10 * math.log10(energy) + wet_db - CABINET_LEVEL_REF_DB
+            return wav_bytes(ir["samples"], ir["sample_rate"]), round(level, 2)
     return None
 
 
-def cabinet_ir_for(game_folder: Path, key: str, cache: Path) -> bytes | None:
+def cabinet_ir_for(game_folder: Path, key: str, cache: Path) -> tuple[bytes, float] | None:
     """``cabinet_ir_wav`` from the installed game, kept in ``cache`` (a folder
-    of the player's work folder, per copy of ``gears.psarc``)."""
+    of the player's work folder, per copy of ``gears.psarc``; the level beside
+    the WAV)."""
     from rockforge.infrastructure.packaging.psarc.container import read_entries
 
     psarc = game_folder / "gears.psarc"
     stat = psarc.stat()
     folder = cache / f"{stat.st_size}-{int(stat.st_mtime)}"
-    kept = folder / f"{key}.wav"
-    if kept.is_file():
-        return kept.read_bytes()
-    wav = cabinet_ir_wav(lambda wanted: read_entries(psarc, wanted), key)
-    if wav is not None:
+    kept, level_file = folder / f"{key}.wav", folder / f"{key}.level"
+    if kept.is_file() and level_file.is_file():
+        try:
+            return kept.read_bytes(), float(level_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    found = cabinet_ir_wav(lambda wanted: read_entries(psarc, wanted), key)
+    if found is not None:
         try:
             folder.mkdir(parents=True, exist_ok=True)
-            kept.write_bytes(wav)
+            kept.write_bytes(found[0])
+            level_file.write_text(str(found[1]), encoding="utf-8")
         except OSError:
             log.info("could not keep the impulse response of %s", key)
-    return wav
+    return found
 
 
 def gear_model(manifest: dict[str, Any], bank: bytes) -> dict[str, Any]:

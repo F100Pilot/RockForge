@@ -276,15 +276,16 @@ def test_a_cabinets_impulse_response_comes_from_the_players_game_only(
     monkeypatch.setattr(settings_router, "_game_with_gears", lambda: tmp_path)
     asked: list[str] = []
 
-    def fake_ir(game: Path, key: str, cache: Path) -> bytes | None:
+    def fake_ir(game: Path, key: str, cache: Path) -> tuple[bytes, float] | None:
         asked.append(key)
         assert cache.parent == Path(settings_router.api.settings.work_dir)
-        return b"RIFF....WAVE" if key == "Cab_Test_57_Cone" else None
+        return (b"RIFF....WAVE", -2.25) if key == "Cab_Test_57_Cone" else None
 
     monkeypatch.setattr(gear_banks, "cabinet_ir_for", fake_ir)
     r = client.get("/gear-ir/Cab_Test_57_Cone")
     assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
     assert r.content == b"RIFF....WAVE"
+    assert r.headers["x-cabinet-level-db"] == "-2.25"  # the microphone's level in the game
     assert client.get("/gear-ir/Cab_Other").status_code == 404
     assert client.get("/gear-ir/..%2fsecret").status_code == 404
     assert client.get("/gear-ir/Cab.Test").status_code == 404

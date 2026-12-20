@@ -382,7 +382,9 @@
     for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.round(x * steps / 2) / (steps / 2); }
     return c;
   }
-  // A plate-like decaying noise impulse response (our own, generated here).
+  // A plate-like decaying noise impulse response (our own, generated here),
+  // scaled to unit energy: at "wet 0 dB" it gives back the energy it takes,
+  // the same rule the cabinets play by.
   function reverbIR(ctx, decay) {
     const sr = ctx.sampleRate, len = Math.floor(sr * Math.min(6, decay));
     const buf = ctx.createBuffer(2, Math.max(1, len), sr);
@@ -394,6 +396,10 @@
         const w = (seed / 0x7fffffff) * 2 - 1;
         d[i] = w * Math.pow(1 - i / len, 2.2) * Math.exp(-3 * i / len);
       }
+      let e = 0;
+      for (let i = 0; i < len; i++) e += d[i] * d[i];
+      const k = e > 0 ? 1 / Math.sqrt(e) : 1;
+      for (let i = 0; i < len; i++) d[i] *= k;
     }
     return buf;
   }
@@ -577,7 +583,11 @@
     c.release.value = clamp(num(p.release, 0.2), 0, 1);
     if (c.knee) c.knee.value = 0;  // Wwise's compressor and limiter have no soft knee
     input.connect(c);
-    const lvl = ctx.createGain(); lvl.gain.value = dbToGain(clamp(num(p.output, 0), -40, 30));
+    // Web Audio's compressor adds a makeup gain of its own (the spec: 0.6 of
+    // what the curve takes off a full-scale signal); Wwise's has none — its
+    // output gain, from the game, is the makeup. Take it back out.
+    const makeup = 0.6 * -c.threshold.value * (1 - 1 / c.ratio.value);
+    const lvl = ctx.createGain(); lvl.gain.value = dbToGain(clamp(num(p.output, 0), -40, 30) - makeup);
     c.connect(lvl);
     return lvl;
   }
@@ -615,7 +625,7 @@
   // A reverb of our own (a decaying noise tail) at the game's decay time,
   // darkened by its high-frequency ratio/damping, at the game's levels.
   function reverbNodes(ctx, input, decay, darken, dryDb, wetDb) {
-    const c = ctx.createConvolver(); c.buffer = reverbIR(ctx, clamp(num(decay, 2), 0.1, 6));
+    const c = ctx.createConvolver(); c.normalize = false; c.buffer = reverbIR(ctx, clamp(num(decay, 2), 0.1, 6));
     input.connect(c);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
     lp.frequency.value = clamp(14000 / Math.max(0.5, num(darken, 1)), 800, 16000); lp.Q.value = 0.5;
@@ -887,7 +897,9 @@
         for (let i = 0; i < d.length; i++) energy += d[i] * d[i];
       }
       const g = ctx.createGain();
-      g.gain.value = energy > 0 ? 1 / Math.sqrt(energy / Math.max(1, ir.numberOfChannels || 1)) : 1;
+      // a cabinet of the game: its microphone's level against the others (±a few dB)
+      const level = isFinite(ir.rfLevelDb) ? dbToGain(clamp(ir.rfLevelDb, -12, 12)) : 1;
+      g.gain.value = (energy > 0 ? 1 / Math.sqrt(energy / Math.max(1, ir.numberOfChannels || 1)) : 1) * level;
       hp.connect(c); c.connect(g);
       return g;
     }
