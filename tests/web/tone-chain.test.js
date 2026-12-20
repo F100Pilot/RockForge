@@ -418,10 +418,11 @@ test('a tone from the game is played at a guitar\'s level, its Volume taken off 
   // right after the input: the guitar's level, 12 dB under the preview's notes
   const first = ctx.edges.find(([x]) => x === chain.input)[1];
   assert.ok(Math.abs(20 * Math.log10(first.gain.value) - (-12)) < 1e-9);
-  // before the output limiter: the tone's Volume, the 12 dB given back and the preview's −6 dB
+  // before the output limiter, unmeasured: the Volume's step from the usual 18 (19.5 is 1.5 dB
+  // LOUDER — DLC Builder's scale, stored negated), the usual −18, the 12 dB given back, −6
   const limiter = ctx.edges.map(e => e[1]).find(n => n.type === 'compressor' && n.threshold.value === -10);
   const back = ctx.edges.find(([, y]) => y === limiter)[0];
-  assert.ok(Math.abs(20 * Math.log10(back.gain.value) - (-19.5 + 12 - 6)) < 1e-9);
+  assert.ok(Math.abs(20 * Math.log10(back.gain.value) - (1.5 - 18 + 12 - 6)) < 1e-9);
   // the distortion's shaper is fed 1/8 of the signal and its curve shapes up to ±8: +12 dB
   // in front of it no longer hits the WaveShaper's own ±1 cut
   const shaper = ctx.edges.map(e => e[1]).find(n => n.type === 'shaper' && n.curve && n.curve.length === 4096);
@@ -439,7 +440,7 @@ test('a tone from the game is played at a guitar\'s level, its Volume taken off 
   const ctx2 = fakeCtx();
   C.buildToneChain(ctx2, C.planTone(Object.assign(tone(), { volume: -19.5 }), CAT), null);
   const gains = ctx2.edges.flat().filter(n => n.type === 'gain').map(n => 20 * Math.log10(n.gain.value));
-  assert.ok(!gains.some(db => Math.abs(db + 12) < 1e-9 || Math.abs(db - (-19.5 + 12 - 6)) < 1e-9));
+  assert.ok(!gains.some(db => Math.abs(db + 12) < 1e-9 || Math.abs(db - (1.5 - 18 + 12 - 6)) < 1e-9));
 });
 
 test('a modulated delay never bends the pitch by more than ±3 %, whatever the game\'s depth', () => {
@@ -457,4 +458,26 @@ test('a modulated delay never bends the pitch by more than ±3 %, whatever the g
   // a chorus well inside the limit keeps the game's own depth
   const b = swingOf({ delay: 12, depth: 4.5, rate: 1 });
   assert.ok(Math.abs(b - 0.012 * 0.045) < 1e-9);
+});
+
+test('every tone is brought to one loudness, its Volume\'s step on top; higher Volume is louder', () => {
+  assert.equal(C.volumeStepDb(-18), 0);
+  assert.ok(Math.abs(C.volumeStepDb(-16.4) - (-1.6)) < 1e-9);  // shown 16.4: quieter than 18
+  assert.ok(Math.abs(C.volumeStepDb(-18.6) - 0.6) < 1e-9);
+  assert.equal(C.volumeStepDb(null), 0);
+  // measured at MEASURE_LEVEL_DB: the level that lands on −21 dB RMS plus the step
+  const measured = -45;  // RMS when built at −40
+  assert.ok(Math.abs(C.toneLevelDb(measured, -18) - (-21 - (measured - C.MEASURE_LEVEL_DB))) < 1e-9);
+  assert.ok(Math.abs(C.toneLevelDb(measured, -16.4) - C.toneLevelDb(measured, -18) - (-1.6)) < 1e-9);
+  assert.equal(C.toneLevelDb(-Infinity, -18), null);
+  // a measured level replaces the estimate, from the game or not
+  for (const gears of [GAME, null]) {
+    const plan = C.planTone(Object.assign(tone({ amp: { key: 'Amp_MarshallJCM800', knobs: {} } }), { volume: -19.5 }), CAT, gears);
+    plan.levelDb = -7.5;
+    const ctx = fakeCtx();
+    C.buildToneChain(ctx, plan, null);
+    const limiter = ctx.edges.map(e => e[1]).find(n => n.type === 'compressor' && n.threshold.value === -10);
+    const before = ctx.edges.find(([, y]) => y === limiter)[0];
+    assert.ok(Math.abs(20 * Math.log10(before.gain.value) - (-7.5)) < 1e-9);
+  }
 });

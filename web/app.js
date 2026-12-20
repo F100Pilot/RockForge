@@ -7595,6 +7595,7 @@ async function previewTone(tone) {
   await loadGearCatalogue();
   await loadGearModel();
   await ensureCabIr(audioCtx, (tone.cabinet && tone.cabinet.key) || '');
+  if (toneChainReady()) await toneLevelFor(tone);
   const ch = toneCharacter(tone) || { drive: 0, bright: 0.5 };
   const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
   const t0 = audioCtx.currentTime + 0.05;
@@ -12352,7 +12353,18 @@ function karplusSamples(out, N, damping, sr) {
   const total = out.length;
   const ring = new Float32Array(N);
   let prev = 0;
-  for (let i = 0; i < N; i++) { const w = Math.random() * 2 - 1; ring[i] = prev = prev * 0.5 + w * 0.5; }  // softened pick
+  // The pluck: noise, low-passed three times and with the comb of a pick
+  // struck at 1/7 of the string — closer to what a pickup sends than raw
+  // noise, whose top harmonics a distorted tone turned into fizz.
+  for (let i = 0; i < N; i++) ring[i] = Math.random() * 2 - 1;
+  for (let pass = 0; pass < 3; pass++) {
+    prev = ring[N - 1];
+    for (let i = 0; i < N; i++) { prev = prev * 0.6 + ring[i] * 0.4; ring[i] = prev; }
+  }
+  const pick = Math.max(1, Math.round(N / 7)), struck = ring.slice();
+  let peak = 0;
+  for (let i = 0; i < N; i++) { ring[i] = struck[i] - struck[(i + pick) % N]; peak = Math.max(peak, Math.abs(ring[i])); }
+  for (let i = 0; i < N; i++) ring[i] /= peak || 1;
   for (let i = 0, pos = 0; i < total; i++) {
     const nx = pos + 1 === N ? 0 : pos + 1;
     const cur = ring[pos];
@@ -12468,16 +12480,67 @@ function loadGearModel() {
 function toneChainReady() {
   return !!(window.ToneChain && gearCatalogue && (gearCatalogue.amps || []).length);
 }
+// Every tone plays at one loudness in the preview, plus its Volume's step
+// (ToneChain.toneLevelDb): each tone is played once, offline, through its own
+// chain — the "Ouvir" phrase — and its level kept for the page. Without it the
+// game's clean and distorted gear came out 20-25 dB apart on our notes (the
+// project's Rhythm inaudible next to its Lead), and how loud a guitar through
+// the game's cable really is is not known here. A tone not measured yet plays
+// at a fixed estimate until it is.
+const _toneLevels = new Map();  // tone signature → dB | Promise | null
+function toneLevelKey(tone) {
+  const cab = (tone.cabinet && tone.cabinet.key) || '';
+  return JSON.stringify([tone.amp, tone.cabinet, tone.pre, tone.post, tone.racks, tone.volume])
+    + '|' + (cabIrId(cab) || '') + '|' + (gearModel && gearModel.available ? 'game' : '');
+}
+async function measureToneLevel(tone) {
+  const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
+  const sr = 48000;
+  const end = Math.max(...phrase.map(([at, notes, len]) => at + notes.length * STRUM_S + len)) + 0.5;
+  const octx = new OfflineAudioContext(1, Math.ceil(end * sr), sr);
+  const ir = await ensureCabIr(octx, (tone.cabinet && tone.cabinet.key) || '');
+  const plan = ToneChain.planTone(tone, gearCatalogue, gearModel && gearModel.gears);
+  plan.levelDb = ToneChain.MEASURE_LEVEL_DB;
+  const chain = ToneChain.buildToneChain(octx, plan, ir);
+  chain.output.connect(octx.destination);
+  for (const [at, notes, len] of phrase) {
+    notes.forEach((m, i) => {
+      const hz = midiToHz(m), src = octx.createBufferSource();
+      src.buffer = karplusBuffer(octx, hz, len, karplusDamping(hz, len));
+      const g = octx.createGain(); g.gain.value = (notes.length > 1 ? 0.32 : 0.5) * 0.9;  // as voiceNote feeds a chain
+      src.connect(g); g.connect(chain.input);
+      src.start(0.05 + at + i * STRUM_S);
+    });
+  }
+  const y = (await octx.startRendering()).getChannelData(0);
+  chain.stop();
+  let e = 0;
+  for (const v of y) e += v * v;
+  return ToneChain.toneLevelDb(10 * Math.log10(e / y.length + 1e-20), tone.volume);
+}
+function toneLevelFor(tone) {
+  const key = toneLevelKey(tone);
+  if (!_toneLevels.has(key)) {
+    _toneLevels.set(key, measureToneLevel(tone)
+      .then(db => { _toneLevels.set(key, db); return db; })
+      .catch(() => { _toneLevels.set(key, null); return null; }));
+  }
+  return _toneLevels.get(key);
+}
 function getToneChain(ctx, tone) {
   if (!tone || !tone.amp || !toneChainReady()) return null;
   let m = _toneChains.get(ctx);
   if (!m) { m = new Map(); _toneChains.set(ctx, m); }
   const ir = cabIrFor(ctx, (tone.cabinet && tone.cabinet.key) || '');
-  const sig = JSON.stringify([tone.amp, tone.cabinet, tone.pre, tone.post, tone.racks]) + '|' + (ir ? ir.rfId : '')
-    + '|' + (gearModel && gearModel.available ? 'game' : '');
+  const level = toneLevelFor(tone);
+  const levelDb = typeof level === 'number' ? level : null;
+  const sig = JSON.stringify([tone.amp, tone.cabinet, tone.pre, tone.post, tone.racks, tone.volume]) + '|' + (ir ? ir.rfId : '')
+    + '|' + (gearModel && gearModel.available ? 'game' : '') + '|' + levelDb;
   let chain = m.get(sig);
   if (chain) { m.delete(sig); m.set(sig, chain); return chain; }
-  chain = ToneChain.buildToneChain(ctx, ToneChain.planTone(tone, gearCatalogue, gearModel && gearModel.gears), ir);
+  const plan = ToneChain.planTone(tone, gearCatalogue, gearModel && gearModel.gears);
+  if (levelDb != null) plan.levelDb = levelDb;
+  chain = ToneChain.buildToneChain(ctx, plan, ir);
   // the volume AFTER the tone: a distorted tone squashes whatever level goes
   // in, so the Notas slider has to act on what comes out (voiceNote sets it)
   chain.volume = ctx.createGain();

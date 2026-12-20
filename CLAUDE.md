@@ -6523,8 +6523,8 @@ Marshall Plexi · Germanium Drive · Mod Delay · Studio EQ · Studio Chamber, V
 **(1) a WaveShaper cuts its input at ±1 before its curve**, and the game drives its Guitar
 Distortions with up to +12 dB in front of them, so every type became a hard clip of whatever
 passed ±1 — the shaper is now fed `1/GD_HEADROOM` (8) and `gdCurve` shapes the real value up to
-±8; **(2) the tone's Volume was never applied** — the game takes it off at the end (≈ −18 dB),
-and its gear is set for that; **(3) the game's gear is set for a guitar through the cable**, far
+±8; **(2) the tone's Volume was never applied** (first applied as a cut of that many dB — WRONG,
+see the next paragraph: it is DLC Builder's scale, higher is louder); **(3) the game's gear is set for a guitar through the cable**, far
 quieter than the preview's notes: a chain with any stage from the game (`fromGame`) now has the
 notes go in `GUITAR_LEVEL_DB` (−12) lower and comes back up only after all the distortion,
 `vol − GUITAR_LEVEL_DB + PREVIEW_MAKEUP_DB` (−6: a crunch amp at the usual −18 dB Volume peaks
@@ -6545,6 +6545,37 @@ silence at 0, through the distorted Lead. Guarded by `a tone from the game is pl
 guitar's level…` and `a modulated delay never bends the pitch by more than ±3 %…` in
 `tone-chain.test.js` (8 mutations caught); the slider by the browser check above. Not compared
 by ear with the game.
+
+**One loudness for every tone in the preview, and the Volume the right way round** (the user's
+recordings of the same Lead and Rhythm, 2026-12-20: the Lead a wall at −5 dBFS that never moved,
+the Rhythm ~25 dB under it and thin). **The Volume is DLC Builder's scale, stored negated, higher
+= louder** (the cards and the editor already said so; presets at −13..−16 were "quieter than
+every reference"): the previous fix took `vol` dB off, so a tone set louder played quieter.
+`volumeStepDb(volume)` = −volume − 18 (the step from the usual 18). **The two tones are DLC
+Builder's defaults** (Plexi + one drive / Orange AD50 at Gain 25, volumes −19.5/−18.6), made to
+sit together in the game, and on our notes they came out 20-25 dB apart whatever the guitar
+level tried (0, −6, −12, −15): the AD50's Gain knob is a pre-gain in front of its distortion
+(−8.9 dB at 25, +12 at the default — 22 dB of level), and how hot a guitar through the game's
+cable is, which decides where every amp sits between clean and saturated, is not known here.
+So the preview MEASURES each tone (`app.js` `toneLevelFor` → `measureToneLevel`: the "Ouvir"
+phrase rendered offline once per tone and page through its own chain built at
+`MEASURE_LEVEL_DB` −40, where the output limiter never acts) and plays it at
+`toneLevelDb` = `PREVIEW_LOUDNESS_DB` (−21 dB RMS) + the Volume's step, as `plan.levelDb`
+(before the limiter, for a game chain or not); until measured, the old estimate (with the
+sign fixed). `previewTone` waits for it; the score's notes use the estimate for the first notes
+of a tone (0.5-0.7 s). What is kept: each tone's character (how much it distorts, its EQ, its
+effects) is the game's numbers; what is given up: the absolute loudness difference between
+tones other than their Volumes, which this preview cannot know. Measured with the user's two
+tones: Lead −22.5, Rhythm −20.4 dB RMS (2.1 dB apart for a 2.2 dB Volume step), neither at the
+limiter, the Lead peaking at 0.32 instead of pinned. **The synthesized pluck is softer**
+(`karplusSamples`: the noise low-passed three times and combed at 1/7 of the string, peak
+normalised): raw noise's top harmonics became fizz through a distorted tone (the Lead's
+periodicity 0.60 → 0.65; the Mod Delay's overlapping repeats take ~0.1 off by themselves).
+Guarded by `every tone is brought to one loudness…` (JS; 5 mutations caught, the sign among
+them) and the browser measurement above. **Not identical to the game, said to the user**: the
+game plays its Wwise plugins (Guitar Distortion, McDSP FutzBox, iZotope Trash), whose code is
+not ours to read; only their numbers are, and the sound they make from them is rebuilt here; a
+side-by-side recording of the game with a real guitar is the reference still missing.
 
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST

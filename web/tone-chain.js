@@ -935,14 +935,32 @@
   // distortion, +9 dB after) with the tone's Volume (about −18 dB) taking it
   // back down at the end. Fed our notes as they are, every amp clipped them
   // square and the output limiter worked on every sample. So: the notes go in
-  // GUITAR_LEVEL_DB lower, the tone's Volume comes off at the end as the
-  // game takes it, and PREVIEW_MAKEUP_DB brings that back to the preview's
-  // level only after all the distortion: a crunch amp (the Plexi, the JCM800)
-  // at the usual Volume of −18 dB then peaks near −6 dBFS, under the output
-  // limiter, and a clean amp plays quieter, as its own gains have it.
+  // GUITAR_LEVEL_DB lower, and the level comes back only after all the
+  // distortion. How loud the result is: `plan.levelDb` when the caller
+  // measured the tone (`toneLevelDb`: every tone brought to one loudness, then
+  // its Volume's difference from the usual 18 on top — the game's own clean
+  // and distorted gear differ by 20-25 dB on our notes, and how a guitar
+  // through the game's cable sits between them is not known here); before
+  // that, a fixed estimate. The tone's Volume is DLC Builder's scale, stored
+  // negated: −18 shows as 18 and "higher is louder" (−16.4 plays quieter than
+  // −18.6).
   const GUITAR_LEVEL_DB = -12;
   const PREVIEW_MAKEUP_DB = -6;
   const TONE_VOLUME_DEFAULT_DB = -18;
+  // How much louder than a tone at the usual Volume (18) a tone plays, in dB.
+  function volumeStepDb(volume) {
+    return volume == null || !isFinite(+volume) ? 0 : -clamp(+volume, -40, 0) + TONE_VOLUME_DEFAULT_DB;
+  }
+  // The level (dB, before the output limiter) that brings a tone to
+  // PREVIEW_LOUDNESS_DB RMS plus its Volume's step, from `measuredDb`: its RMS
+  // on the standard phrase when built with `plan.levelDb = MEASURE_LEVEL_DB`
+  // (low enough that the limiter never acts, so the rest is a plain gain).
+  const PREVIEW_LOUDNESS_DB = -21;
+  const MEASURE_LEVEL_DB = -40;
+  function toneLevelDb(measuredDb, volume) {
+    if (!isFinite(measuredDb)) return null;
+    return clamp(PREVIEW_LOUDNESS_DB + volumeStepDb(volume) - (measuredDb - MEASURE_LEVEL_DB), -60, 40);
+  }
   function buildToneChain(ctx, plan, ir = null) {
     const lfos = [];
     const input = ctx.createGain();
@@ -955,9 +973,15 @@
     for (const st of plan.stages) node = stageNodes(ctx, node, st, lfos);
     node = cabinetNodes(ctx, node, plan.cabinet, ir);
     for (const st of plan.racks) node = stageNodes(ctx, node, st, lfos);
+    if (!fromGame && plan.levelDb != null) {
+      const lvl = ctx.createGain(); lvl.gain.value = dbToGain(plan.levelDb);
+      node.connect(lvl); node = lvl;
+    }
     if (fromGame) {
-      const vol = plan.volume != null ? clamp(plan.volume, -40, 0) : TONE_VOLUME_DEFAULT_DB;
-      const back = ctx.createGain(); back.gain.value = dbToGain(vol - GUITAR_LEVEL_DB + PREVIEW_MAKEUP_DB);
+      const vol = plan.volume;
+      const back = ctx.createGain();
+      back.gain.value = dbToGain(plan.levelDb != null ? plan.levelDb
+        : volumeStepDb(vol) + TONE_VOLUME_DEFAULT_DB - GUITAR_LEVEL_DB + PREVIEW_MAKEUP_DB);
       node.connect(back); node = back;
     }
     const limiter = ctx.createDynamicsCompressor();
@@ -986,7 +1010,8 @@
     return d;
   }
 
-  const api = { planTone, buildToneChain, planDrive, driveCurve, bandFreq, knob, evalCurve, curveValue };
+  const api = { planTone, buildToneChain, planDrive, driveCurve, bandFreq, knob, evalCurve, curveValue,
+    toneLevelDb, volumeStepDb, MEASURE_LEVEL_DB };
   root.ToneChain = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
