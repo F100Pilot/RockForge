@@ -37,8 +37,18 @@
   const SPEED = 9; // highway units per second of song
   const AHEAD = 5.2; // seconds of notes in view
   const FAR = SPEED * AHEAD;
-  const NECK_NEAR = 1.7;
-  const NECK_FAR = -0.7;
+  // The neck stands upright behind the strings, facing the camera as in Rocksmith: its face is
+  // NECK_FACE behind the strings' plane (z = 0), the highway floor starts at NECK_FAR.
+  const NECK_FACE = -0.08;
+  const NECK_DEPTH = 0.12;
+  const NECK_FAR = NECK_FACE - NECK_DEPTH;
+  const NECK_BOTTOM = 0; // the floor; the fret numbers sit on the neck under the strings
+  // Two passes: the BACK layer (floor, lane, neck, frets, inlays, fret numbers, scenery) first,
+  // then the depth is cleared and everything else drawn over it — the upright neck stands where
+  // the notes come from, and must never hide one.
+  const BACK = 1;
+  const FLOOR_AHEAD = 30; // how far the dark floor reaches in front of the neck
+  const toBack = (obj) => { obj.traverse((o) => o.layers.set(BACK)); return obj; };
   const NUT_W = 0.55;
   const HOLD_MIN = 0.32; // a struck note stays on the string at least this long
   // A note comes tilted NOTE_ROLL_DEG (its right side up) and, over its last NOTE_ROLL_S before
@@ -472,12 +482,13 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x06080d);
     scene.fog = new THREE.Fog(0x06080d, FAR * 0.5, FAR * 1.02);
-    scene.add(new THREE.HemisphereLight(0xbfd2ff, 0x1a1208, 0.9));
+    const hemi = new THREE.HemisphereLight(0xbfd2ff, 0x1a1208, 0.9);
     const key = new THREE.DirectionalLight(0xffffff, 1.7);
     key.position.set(3, 9, 7);
-    scene.add(key);
+    for (const light of [hemi, key]) { light.layers.enable(BACK); scene.add(light); }
 
     const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, FAR + 30);
+    const backCamera = new THREE.PerspectiveCamera(); // the same view, seeing only the BACK layer
     let built = null; // this stage, once made: resize also sizes its glow (made later, when asked)
     // Sized by the canvas itself, not its panel: the panel can give part of its height to what
     // sits under the highway (the difficulty graph of the .sng).
@@ -502,34 +513,43 @@
       new THREE.MeshStandardMaterial({ color: 0x0b101c, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.12 }),
     ]);
     highway.rotation.x = -Math.PI / 2;
-    highway.position.set(FRETS / 2, -0.02, NECK_FAR - (FAR + 2) / 2);
-    scene.add(highway);
+    // It reaches forward under the camera too: with the neck upright nothing else covers the
+    // ground in front of it, and the stage's scenery would show there.
+    highway.scale.set(4, (FAR + 2 + FLOOR_AHEAD) / (FAR + 2), 1); // and to the sides
+    highway.position.set(FRETS / 2, -0.02, NECK_FAR + FLOOR_AHEAD - (FAR + 2 + FLOOR_AHEAD) / 2);
+    scene.add(toBack(highway));
     const pts = [];
     for (let f = 0; f <= FRETS; f += 1) pts.push(f, 0, NECK_FAR, f, 0, -FAR);
     const lines = new THREE.BufferGeometry();
     lines.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    scene.add(new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: 0x27304a })));
+    scene.add(toBack(new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: 0x27304a }))));
 
-    // The neck under the strings: rosewood, nickel frets, pearl inlays, fret numbers in front.
+    // The neck upright behind the strings, its face to the camera (Rocksmith's): rosewood, nickel
+    // frets across it, pearl inlays between the middle strings, fret numbers under the strings.
+    // It is BACK-layer scenery (see toBack): drawn before the rest, so a note coming down the
+    // highway is never hidden by it on its way to the strings.
+    const neckTop = stringY(0) + 0.38;
+    const neckH = neckTop - NECK_BOTTOM;
+    const neckY = (NECK_BOTTOM + neckTop) / 2;
     const neckMats = [
       new THREE.MeshStandardMaterial({ map: r.woodTex, roughness: 0.75 }),
       new THREE.MeshStandardMaterial({ map: r.woodTex, bumpMap: r.woodBump, bumpScale: 2.5, roughness: 0.6, envMapIntensity: 0.35 }),
     ];
-    const neck = swap(new THREE.Mesh(new THREE.BoxGeometry(FRETS, 0.12, NECK_NEAR - NECK_FAR), neckMats[0]), neckMats);
-    neck.position.set(FRETS / 2, -0.06, (NECK_NEAR + NECK_FAR) / 2);
-    scene.add(neck);
+    const neck = swap(new THREE.Mesh(new THREE.BoxGeometry(FRETS, neckH, NECK_DEPTH), neckMats[0]), neckMats);
+    neck.position.set(FRETS / 2, neckY, NECK_FACE - NECK_DEPTH / 2);
+    scene.add(toBack(neck));
     const wireMats = [
       new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 0.9, roughness: 0.28 }),
       new THREE.MeshStandardMaterial({ color: 0xd8dce3, metalness: 1, roughness: 0.24 }),
     ];
-    const wireGeos = [ // a square bar today, a rounded wire with reflections
-      new THREE.BoxGeometry(0.05, 0.05, NECK_NEAR - NECK_FAR),
-      new THREE.CylinderGeometry(0.038, 0.038, NECK_NEAR - NECK_FAR, 16).rotateX(Math.PI / 2),
+    const wireGeos = [ // a square bar today, a rounded wire with reflections (upright, across the neck)
+      new THREE.BoxGeometry(0.05, neckH, 0.05),
+      new THREE.CylinderGeometry(0.038, 0.038, neckH, 16),
     ];
     for (let f = 1; f <= FRETS; f += 1) {
       const wire = swap(new THREE.Mesh(wireGeos[0], wireMats[0]), wireMats, wireGeos);
-      wire.position.set(f, 0.02, (NECK_NEAR + NECK_FAR) / 2);
-      scene.add(wire);
+      wire.position.set(f, neckY, NECK_FACE + 0.01);
+      scene.add(toBack(wire));
     }
     const pearlMats = [
       new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.35, emissive: 0x2a2822 }),
@@ -537,11 +557,11 @@
     ];
     const dotGeo = new THREE.CircleGeometry(0.13, 28);
     for (const f of INLAYS) {
-      for (const dz of f % 12 === 0 ? [-0.35, 0.35] : [0]) {
+      // Between the middle strings; the 12ths two, between the next pairs.
+      for (const ds of f % 12 === 0 ? [-1, 1] : [0]) {
         const dot = swap(new THREE.Mesh(dotGeo, pearlMats[0]), pearlMats);
-        dot.rotation.x = -Math.PI / 2;
-        dot.position.set(fretX(f), 0.005, 0.5 + dz);
-        scene.add(dot);
+        dot.position.set(fretX(f), stringY(2.5 + ds), NECK_FACE + 0.005);
+        scene.add(toBack(dot));
       }
     }
     // Fret numbers: as in Rocksmith they light up (amber, with a halo; same place and size) as a
@@ -551,26 +571,28 @@
       const material = new THREE.SpriteMaterial({ map: textTexture(String(f)), transparent: true, depthWrite: false, opacity: 0.55 });
       const sprite = new THREE.Sprite(material);
       sprite.scale.set(0.5, 0.5, 1);
-      sprite.position.set(fretX(f), 0.2, NECK_NEAR + 0.35);
+      sprite.scale.set(0.4, 0.4, 1);
+      sprite.position.set(fretX(f), NECK_BOTTOM + 0.24, 0.02);
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: r.fretGlowTex(String(f)), transparent: true, depthWrite: false, opacity: 0 }));
       halo.scale.set(0.6, 0.6, 1);
-      halo.position.set(fretX(f), 0.2, NECK_NEAR + 0.34);
-      scene.add(halo, sprite);
+      halo.scale.set(0.5, 0.5, 1);
+      halo.position.set(fretX(f), NECK_BOTTOM + 0.24, 0.01);
+      scene.add(toBack(halo), toBack(sprite));
       fretLabels[f] = { sprite, halo, lit: -1 };
     }
 
     // The anchor: the frets the hand is in, lit along the highway.
-    const anchor = new THREE.Mesh(new THREE.PlaneGeometry(1, FAR + NECK_NEAR), new THREE.MeshBasicMaterial({ color: 0x3a5cff, transparent: true, opacity: 0.16, depthWrite: false }));
+    const anchor = new THREE.Mesh(new THREE.PlaneGeometry(1, FAR), new THREE.MeshBasicMaterial({ color: 0x3a5cff, transparent: true, opacity: 0.16, depthWrite: false }));
     anchor.rotation.x = -Math.PI / 2;
-    anchor.position.set(2.5, 0.012, NECK_NEAR - (FAR + NECK_NEAR) / 2);
+    anchor.position.set(2.5, 0.012, NECK_FAR - FAR / 2);
     anchor.scale.x = 4;
-    scene.add(anchor);
+    scene.add(toBack(anchor));
     const edgeMat = new THREE.MeshBasicMaterial({ color: 0x7c98ff, transparent: true, opacity: 0.55, depthWrite: false });
     const edges = [0, 1].map(() => {
-      const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.05, FAR + NECK_NEAR), edgeMat);
+      const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.05, FAR), edgeMat);
       edge.rotation.x = -Math.PI / 2;
       edge.position.set(0, 0.014, anchor.position.z);
-      scene.add(edge);
+      scene.add(toBack(edge));
       return edge;
     });
 
@@ -673,7 +695,7 @@
     const lane = new THREE.Group(); // notes, chord frames, bar lines: everything that moves
     scene.add(lane);
     built = {
-      host, renderer, scene, camera, observer, anchor, edges, headstock, strings, fretLabels, lane,
+      host, renderer, scene, camera, backCamera, observer, anchor, edges, headstock, strings, fretLabels, lane,
       nutLabels: [], effects: [], cameraX: 2.5, anchorFirst: 1, anchorWidth: 4, stringCount: 6,
       window: { group: windowFrame, fill: windowFill, core: windowCore, halo: windowHalo, sides: windowSides, glow: 0, first: 1, width: 4 },
       swaps, composer: null, bloom: null, env: null, gemMats: null, scenery: null,
@@ -1396,6 +1418,8 @@
     dustGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     const dustMat = new THREE.PointsMaterial({ size: 0.07, map: r.glowTex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
     group.add(new THREE.Points(dustGeo, dustMat));
+    toBack(group);
+    group.traverse((o) => { if (o.isLight) o.layers.enable(0); });
     stage.scene.add(group);
     stage.scenery = {
       group, backdropMat, beams, sideMats, dustMat,
@@ -1458,7 +1482,11 @@
     if (stage.composer || !addons) return stage.composer;
     const host = stage.host, w = host.clientWidth || 800, h = host.clientHeight || 450;
     const composer = new addons.EffectComposer(stage.renderer);
-    composer.addPass(new addons.RenderPass(stage.scene, stage.camera));
+    composer.addPass(new addons.RenderPass(stage.scene, stage.backCamera));
+    const front = new addons.RenderPass(stage.scene, stage.camera);
+    front.clear = false;
+    front.clearDepth = true;
+    composer.addPass(front);
     stage.bloom = new addons.UnrealBloomPass(new THREE.Vector2(w, h), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
     composer.addPass(stage.bloom);
     composer.addPass(new addons.OutputPass());
@@ -1633,8 +1661,36 @@
     updateJudgements(dt);
     updateScenery(dt, now);
     lightFrets(now);
-    if (fx.bloom && stage.composer) stage.composer.render(dt);
-    else stage.renderer.render(stage.scene, stage.camera);
+    drawStage(dt);
+  }
+
+  // The BACK layer first, then the rest over it with the depth cleared. A Color background
+  // would clear the colour on every render call, so it is the clear colour for the first pass
+  // and set aside while the passes run.
+  function drawStage(dt) {
+    const { renderer, scene, camera, backCamera } = stage;
+    backCamera.copy(camera);
+    backCamera.layers.set(BACK);
+    const background = scene.background;
+    scene.background = null;
+    const clearColor = renderer.getClearColor(new THREE.Color());
+    if (background && background.isColor) renderer.setClearColor(background, 1);
+    const autoClear = renderer.autoClear;
+    try {
+      if (fx.bloom && stage.composer) {
+        stage.composer.render(dt);
+      } else {
+        renderer.autoClear = false;
+        renderer.clear();
+        renderer.render(scene, backCamera);
+        renderer.clearDepth();
+        renderer.render(scene, camera);
+      }
+    } finally {
+      renderer.autoClear = autoClear;
+      scene.background = background;
+      renderer.setClearColor(clearColor, 1);
+    }
   }
 
   let openGen = 0;  // each open/close; an open that finds it moved on gives up

@@ -8,6 +8,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Novidades
 
+- **Pista 3D: o braço da guitarra fica de pé, atrás das cordas**, virado para a câmara como no Rocksmith, com os trastes na vertical e os números por baixo das cordas. As notas continuam sempre à vista até baterem nas cordas.
+
 - **O `.exe` também instala o vgmstream**: vem com os componentes extra, e em Definições → Software → Componentes extra há «Instalar só o vgmstream» (poucos MB), para quem não quiser o resto. A página Software diz se está instalado.
 
 - **O `start.bat` instala o vgmstream sozinho** quando não o encontra (descarrega-o do GitHub do vgmstream), para Importar PSARC aproveitar o som que vem dentro do PSARC.

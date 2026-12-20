@@ -8,6 +8,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **3D highway: the guitar neck stands upright behind the strings**, facing the camera as in Rocksmith, with the frets upright and the numbers under the strings. The notes stay in sight all the way to the strings.
+
 - **The `.exe` installs vgmstream too**: it comes with the extra components, and Settings → Software → Extra components has "Install only vgmstream" (a few MB) for anyone who does not want the rest. The Software page says whether it is installed.
 
 - **`start.bat` installs vgmstream by itself** when it is not found (downloaded from vgmstream's GitHub), so Import PSARC uses the sound inside the PSARC.

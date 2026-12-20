@@ -3432,6 +3432,7 @@ trail runs to the fret it ends on (`ArrangementNoteOut.slide_to`, new, read from
 `slideTo`/`slideUnpitchTo`); techniques are short marks above the gem; bar and
 beat lines cross the highway, sections are labelled. Controls: "Traste na
 nota", "Câmara", "Ecrã inteiro".
+**The neck stands upright behind the strings, facing the camera** ("o desenho do braço da guitarra deveria estar na vertical com as cordas", 2026-12-20, from a sketch the user approved): its face `NECK_FACE` just behind the strings' plane, frets as upright wires, inlays between the middle strings, the fret numbers on the neck under the high string, the dark floor reaching forward and to the sides (`FLOOR_AHEAD`) so the stage's scenery does not show in front. Standing where the notes come from, it would hide them, so the frame is drawn in **two passes** (`drawStage`): the BACK layer (`toBack`: floor, grid, hand-window lane, neck, frets, inlays, fret numbers, scenery) first through `backCamera` (the camera's view, that layer only), then the depth is cleared and the rest drawn over it — the composer's two RenderPasses do the same; the scene's Color background is set aside during the passes (it would clear the colour on every render). Verified with Playwright under software WebGL on the example project, with no graphics and with all six on; not on a real GPU.
 
 **The camera turns on three axes** ("A pista 3D deve ter mais mobilidade … até
 um máximo de 1220 graus horizontalmente e verticalmente de 0 a 90 graus",
