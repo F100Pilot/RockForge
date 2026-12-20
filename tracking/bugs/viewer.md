@@ -1996,3 +1996,45 @@ In practice mode a note is judged a little after its window closes (PRACTICE_JUD
 - 2026-12-10 — Triaged: a note within the judging delay of B is dropped by the jump
 - 2026-12-10 — In Progress: judge what is ready before the jump
 - 2026-12-10 — Fixed: FIX-0417 (8f9b363)
+
+## BUG-0434
+
+**With a tone chosen in Testar tom, the Notas volume barely changed the notes' level**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | the maintainer, testing a tone |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+In the project page, with a tone chosen in Testar tom, moving the Notas volume slider barely changed how loud the notes were.
+
+**Steps to reproduce:** 
+
+1. Open a project and choose a distorted tone in Testar tom.
+2. Play the score and move the Notas slider.
+
+**Expected:** The notes get quieter or louder with the slider.
+
+**Observed:** Almost no change.
+
+**Root cause:** The slider scaled the level going into the tone's chain, which a distorted tone squashes back to the same output.
+
+**Fixes:** [FIX-0427](../FIX_LOG.md#fix-0427) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-20: voiceNote rendered through the Lead in the browser: 25 % now gives -12.04 dB, 0 gives silence.
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fixed with tests and a browser check

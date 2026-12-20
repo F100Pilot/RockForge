@@ -42,6 +42,8 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0430](bugs/export.md#bug-0430) A bend with a single point at the note's end made the Guitar Pro export fail (Medium, now Fixed)
 - [BUG-0431](bugs/import.md#bug-0431) The PSARC import's file picker for the recording never opened without vgmstream (Medium, now Fixed)
 - [BUG-0432](bugs/app.md#bug-0432) A project with a detection left stuck by an earlier session could not be deleted (Medium, now Fixed)
+- [BUG-0433](bugs/tones.md#bug-0433) A tone from the game sounded far too distorted and metallic in Listen (Medium, now Fixed)
+- [BUG-0434](bugs/viewer.md#bug-0434) With a tone chosen in Testar tom, the Notas volume barely changed the notes' level (Medium, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

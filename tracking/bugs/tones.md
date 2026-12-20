@@ -1117,3 +1117,45 @@ Only a tone's volume was checked, so a NaN knob in a rebuild, the library or a t
 - 2026-11-04 — Triaged: code review 2026-11-04; FIX-0388 (ceebaef)
 - 2026-11-04 — In Progress: code review 2026-11-04; FIX-0388 (ceebaef)
 - 2026-11-04 — Fixed: code review 2026-11-04; FIX-0388 (ceebaef)
+
+## BUG-0433
+
+**A tone from the game sounded far too distorted and metallic in Listen**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | the maintainer, testing a tone |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+The user's Lead (Marshall Plexi, Germanium Drive, Mod Delay, Studio EQ, Studio Chamber; Volume -19.5) came out of Listen as a square wave: 'muito distorcido e metálico. Não é natural'.
+
+**Steps to reproduce:** 
+
+1. Use a tone whose gear comes from the installed game (e.g. a Marshall Plexi with a drive pedal).
+2. Press Listen.
+
+**Expected:** A crunch amp that responds to how hard the notes are played; clean amps clean.
+
+**Observed:** Peak/average 3.5 dB, half the samples against the output limiter; the Plexi alone 40-44 % THD at every input level; the Mod Delay wobbled the pitch by about 12 %.
+
+**Root cause:** The WaveShaper cut its input at +-1 before the distortion curve while the game puts +12 dB in front of its distortions; the tone's Volume was never applied; the notes went in far hotter than a guitar through the game's cable; the output's safety clip had no oversampling; the Mod Delay's depth is a share of a 360 ms delay.
+
+**Fixes:** [FIX-0427](../FIX_LOG.md#fix-0427) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-20: the tone read from the user's project and rendered in the browser with the user's game: before peak/average 3.5 dB and 50 % at the limiter, after 6.9 dB and 16 %; amp-only THD tables before and after (clean 0 %, Plexi 40/19/0 % by note strength).
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fixed with tests and a browser check

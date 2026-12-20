@@ -10791,6 +10791,34 @@
       "test_result": "not run",
       "regression_risk": "Low.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0427",
+      "bugs": [
+        "BUG-0433",
+        "BUG-0434"
+      ],
+      "date": "2026-12-20",
+      "author": "Claude (AI coding assistant), on the maintainer's request",
+      "root_cause": "See the bugs.",
+      "solution": "18 dB of headroom in front of the distortion shaper; a chain from the game takes the notes 12 dB lower, applies the tone's Volume and makes the level up after the distortion; the output's safety clip oversampled; a modulated delay's sweep held to +-3 % of pitch; the Notas slider sets a volume after the tone.",
+      "components": [
+        "web/tone-chain.js",
+        "web/app.js"
+      ],
+      "commits": [
+        "896083541a1506872d5eaf9179ad326c4b179dfa"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/web/tone-chain.test.js"
+      ],
+      "manual_checks": [
+        "Browser, 2026-12-20: the user's Lead rendered with the user's game (peak/average, time at the limiter, amp THD by note strength); the Notas volume through the Lead (-12.04 dB at 25 %)."
+      ],
+      "test_result": "passed",
+      "regression_risk": "Medium: every tone from the game changes level and character; clean tones play much quieter than distorted ones.",
+      "validation": "automated"
     }
   ]
 }

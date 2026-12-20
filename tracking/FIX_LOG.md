@@ -432,6 +432,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0424](#fix-0424) | BUG-0428 | unreleased | passed | automated |
 | [FIX-0425](#fix-0425) | BUG-0429, BUG-0430 | unreleased | passed | automated |
 | [FIX-0426](#fix-0426) | BUG-0431, BUG-0432 | unreleased | not run | manual |
+| [FIX-0427](#fix-0427) | BUG-0433, BUG-0434 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9378,3 +9379,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Low. |
+
+## FIX-0427
+
+**Bugs:** [BUG-0433](bugs/tones.md#bug-0433), [BUG-0434](bugs/viewer.md#bug-0434)
+
+**Root cause:** See the bugs.
+
+**Solution:** 18 dB of headroom in front of the distortion shaper; a chain from the game takes the notes 12 dB lower, applies the tone's Volume and makes the level up after the distortion; the output's safety clip oversampled; a modulated delay's sweep held to +-3 % of pitch; the Notas slider sets a volume after the tone.
+
+| | |
+|---|---|
+| Date | 2026-12-20 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 896083541a1506872d5eaf9179ad326c4b179dfa |
+| Components | web/tone-chain.js; web/app.js |
+| Tests | tests/web/tone-chain.test.js |
+| Manual checks | Browser, 2026-12-20: the user's Lead rendered with the user's game (peak/average, time at the limiter, amp THD by note strength); the Notas volume through the Lead (-12.04 dB at 25 %). |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Medium: every tone from the game changes level and character; clean tones play much quieter than distorted ones. |

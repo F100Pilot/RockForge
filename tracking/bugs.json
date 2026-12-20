@@ -21491,6 +21491,90 @@
           "note": "fixed; checked with Playwright"
         }
       ]
+    },
+    {
+      "id": "BUG-0433",
+      "title": "A tone from the game sounded far too distorted and metallic in Listen",
+      "detected": "2026-12-20",
+      "reported_by": "the maintainer, testing a tone",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "tones",
+      "description": "The user's Lead (Marshall Plexi, Germanium Drive, Mod Delay, Studio EQ, Studio Chamber; Volume -19.5) came out of Listen as a square wave: 'muito distorcido e metálico. Não é natural'.",
+      "steps": [
+        "Use a tone whose gear comes from the installed game (e.g. a Marshall Plexi with a drive pedal).",
+        "Press Listen."
+      ],
+      "expected": "A crunch amp that responds to how hard the notes are played; clean amps clean.",
+      "observed": "Peak/average 3.5 dB, half the samples against the output limiter; the Plexi alone 40-44 % THD at every input level; the Mod Delay wobbled the pitch by about 12 %.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "The WaveShaper cut its input at +-1 before the distortion curve while the game puts +12 dB in front of its distortions; the tone's Volume was never applied; the notes went in far hotter than a guitar through the game's cable; the output's safety clip had no oversampling; the Mod Delay's depth is a share of a 360 ms delay.",
+      "fixes": [
+        "FIX-0427"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-20: the tone read from the user's project and rendered in the browser with the user's game: before peak/average 3.5 dB and 50 % at the limiter, after 6.9 dB and 16 %; amp-only THD tables before and after (clean 0 %, Plexi 40/19/0 % by note strength)."
+      ],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fixed with tests and a browser check"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0434",
+      "title": "With a tone chosen in Testar tom, the Notas volume barely changed the notes' level",
+      "detected": "2026-12-20",
+      "reported_by": "the maintainer, testing a tone",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "viewer",
+      "description": "In the project page, with a tone chosen in Testar tom, moving the Notas volume slider barely changed how loud the notes were.",
+      "steps": [
+        "Open a project and choose a distorted tone in Testar tom.",
+        "Play the score and move the Notas slider."
+      ],
+      "expected": "The notes get quieter or louder with the slider.",
+      "observed": "Almost no change.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "The slider scaled the level going into the tone's chain, which a distorted tone squashes back to the same output.",
+      "fixes": [
+        "FIX-0427"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-20: voiceNote rendered through the Lead in the browser: 25 % now gives -12.04 dB, 0 gives silence."
+      ],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fixed with tests and a browser check"
+        }
+      ]
     }
   ]
 }
