@@ -1419,10 +1419,11 @@ function compNames() {
     youtube: T('Áudio do YouTube (yt-dlp)'),
     pdf: T('Conversor de PDF (PDF-to-GP5)'),
     deno: T('Deno (para o YouTube)'),
+    vgmstream: T('vgmstream (som dos PSARC importados)'),
   };
 }
 function compStepName(step) {
-  return { python: 'Python', torch: 'PyTorch', packages: T('pacotes'), deno: 'Deno' }[step] || step || '…';
+  return { python: 'Python', torch: 'PyTorch', packages: T('pacotes'), deno: 'Deno', vgmstream: 'vgmstream' }[step] || step || '…';
 }
 function renderComponents(c) {
   const card = document.getElementById('compCard');
@@ -1437,6 +1438,8 @@ function renderComponents(c) {
     ? T('Tens uma GPU NVIDIA: é instalado o PyTorch com CUDA (descarrega cerca de 3 GB).')
     : T('Sem GPU NVIDIA: é instalado o PyTorch para CPU (descarrega cerca de 1 GB). A análise funciona, só mais devagar.');
   document.getElementById('compInstall').disabled = running;
+  const vgm = document.getElementById('compVgm');
+  vgm.hidden = running || have.vgmstream !== false;
   document.getElementById('compInstallLbl').textContent = running ? T('A instalar…')
     : c.complete ? T('Reinstalar') : have.python ? T('Completar a instalação') : T('Instalar componentes extra');
   document.getElementById('compState').textContent = running
@@ -1476,6 +1479,19 @@ async function installComponents() {
   } catch { toast(T('O servidor não respondeu.'), 'err'); }
 }
 document.getElementById('compInstall').addEventListener('click', installComponents);
+document.getElementById('compVgm').addEventListener('click', async () => {
+  const btn = document.getElementById('compVgm');
+  btn.disabled = true;
+  try {
+    const b = await getJSON('/components/vgmstream', { method: 'POST' });
+    compState = b;
+    renderComponents(b);
+    toast(T('vgmstream instalado: os PSARC importados já trazem o seu som.'), 'ok');
+    if (!document.getElementById('settingsOverlay').hidden) loadSystemCheck();
+  } catch (err) {
+    toast(T('Não foi possível instalar o vgmstream: {err}', { err: err.message }), 'err');
+  } finally { btn.disabled = false; }
+});
 
 // ── Home notices: a newer version, missing components, no Wwise ─────────────
 let updateInfo = null;

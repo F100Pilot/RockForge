@@ -8,6 +8,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **The `.exe` installs vgmstream too**: it comes with the extra components, and Settings → Software → Extra components has "Install only vgmstream" (a few MB) for anyone who does not want the rest. The Software page says whether it is installed.
+
 - **`start.bat` installs vgmstream by itself** when it is not found (downloaded from vgmstream's GitHub), so Import PSARC uses the sound inside the PSARC.
 - **Importing a PSARC:** in **More ▾ → Import PSARC** (or by dropping the `.psarc` on the home page), a `.psarc` becomes a project: each chart becomes a track of a Guitar Pro file with the notes and techniques of the hardest level, the bars stay where they played in the PSARC, and each chart's tones, the tone changes, the lyrics, the cover, the title, artist, album and year come along. The PSARC's audio is used when vgmstream is installed; without it the app asks for the recording. At the end the app says what it had to change.
 - **Hear a tone through its gear:** each tone's "Listen", and the score when it plays with a tone, go through that tone's pedals, amp, cabinet and racks, built by RockForge from each piece's knobs (gain, bass, mid, treble, delay time, chorus rate, reverb…) and in the game's order. Two tones built from different gear sound different. Still an approximation: the exact sound only exists in the game.

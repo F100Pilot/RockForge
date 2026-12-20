@@ -18,7 +18,10 @@ hand, the app installs a private one and points itself at it:
    ``rockforge.spec``), a ``git+`` URL turned into its GitHub archive so no git
    is needed;
 4. **Deno** — yt-dlp's JavaScript runtime, into ``home()/tools`` (put on PATH
-   at start, ``add_tools_to_path``).
+   at start, ``add_tools_to_path``);
+5. **vgmstream** — reads the sound inside a ``.psarc`` (Importar PSARC), into
+   ``wem_decode.installed_copy()``'s folder, the one ``start.bat`` uses too.
+   Also installable on its own (``install_vgmstream``), a few MB.
 
 Then ``ml_python`` is set to that interpreter. Wwise is NOT here and cannot be:
 Audiokinetic's licence forbids redistributing it, and its launcher needs an
@@ -53,6 +56,9 @@ PYTHON_PACKAGE_URL = f"https://www.nuget.org/api/v2/package/python/{PYTHON_VERSI
 DENO_URL = (
     "https://github.com/denoland/deno/releases/latest/download/"
     "deno-x86_64-pc-windows-msvc.zip"
+)
+VGMSTREAM_URL = (
+    "https://github.com/vgmstream/vgmstream/releases/latest/download/vgmstream-win64.zip"
 )
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu121"
 # The [lyrics] extra pins torch/torchaudio below 2.5; 2.4.1 is the newest
@@ -247,8 +253,11 @@ def _extract(archive: Path, prefix: str, dest: Path) -> None:
 
 def install(log: Log, *, root: Path | None = None, gpu: bool | None = None,
             get: Callable[[str, Path, Log], None] | None = None,
-            execute: Callable[[list[str], Log], None] | None = None) -> Path:
+            execute: Callable[[list[str], Log], None] | None = None,
+            vgmstream_target: Path | None = None) -> Path:
     """Install everything; returns the private python.exe."""
+    from rockforge.infrastructure import wem_decode
+
     get = get or download
     execute = execute or run
     root = root or home()
@@ -293,11 +302,49 @@ def install(log: Log, *, root: Path | None = None, gpu: bool | None = None,
         get(DENO_URL, archive, log)
         _extract(archive, "", tools_dir(root))
     add_tools_to_path(root)
+
+    _set(step="vgmstream")
+    target = vgmstream_target or wem_decode.installed_copy()
+    if target is not None:
+        install_vgmstream(log, get=get, downloads=downloads, target=target)
     shutil.rmtree(downloads, ignore_errors=True)
     size = sum(f.stat().st_size for f in root.rglob("*") if f.is_file())
     log(tr(f"Espaço ocupado: {size / 1e9:.1f} GB em {root}",
            f"Space used: {size / 1e9:.1f} GB in {root}"))
     return py
+
+
+def install_vgmstream(log: Log, *, get: Callable[[str, Path, Log], None] | None = None,
+                      downloads: Path | None = None, target: Path | None = None) -> Path:
+    """Put vgmstream where ``wem_decode`` looks for it; returns the program.
+    Nothing is downloaded when it is already there."""
+    from rockforge.infrastructure import wem_decode
+
+    exe = target or wem_decode.installed_copy()
+    if exe is None:
+        raise RuntimeError(tr("o vgmstream só se instala sozinho no Windows",
+                              "vgmstream only installs itself on Windows"))
+    if exe.exists():
+        log(tr("vgmstream: já instalado", "vgmstream: already installed"))
+        return exe
+    log(tr("vgmstream (para importar PSARC): a descarregar…",
+           "vgmstream (for importing a PSARC): downloading…"))
+    folder = downloads or exe.parent.parent / "downloads"
+    archive = folder / "vgmstream-win64.zip"
+    (get or download)(VGMSTREAM_URL, archive, log)
+    # The program's own folder inside the zip (its root today), so a release
+    # that nests it in a folder still lands where wem_decode looks.
+    with zipfile.ZipFile(archive) as zf:
+        names = [n.replace("\\", "/") for n in zf.namelist()]
+    found = [n for n in names if n.rsplit("/", 1)[-1].lower() == "vgmstream-cli.exe"]
+    prefix = found[0][: -len("vgmstream-cli.exe")] if found else ""
+    _extract(archive, prefix, exe.parent)
+    if downloads is None:
+        shutil.rmtree(folder, ignore_errors=True)
+    if not exe.exists():
+        raise RuntimeError(tr("o arquivo do vgmstream não trazia vgmstream-cli.exe",
+                              "the vgmstream archive had no vgmstream-cli.exe"))
+    return exe
 
 
 def _use(py: Path) -> None:
@@ -335,7 +382,7 @@ def start_install() -> bool:
 
 def installed(root: Path | None = None) -> dict[str, bool]:
     """What is in place, asked of the private Python itself."""
-    from rockforge.infrastructure import ml_python
+    from rockforge.infrastructure import ml_python, wem_decode
 
     py = python_exe(root)
     found = ml_python.probe(str(py)) if py.exists() else {}
@@ -346,6 +393,7 @@ def installed(root: Path | None = None) -> dict[str, bool]:
         "youtube": bool(found.get("yt_dlp")),
         "pdf": bool(found.get("pdf_to_gp5")),
         "deno": (tools_dir(root) / "deno.exe").exists() or bool(shutil.which("deno")),
+        "vgmstream": wem_decode.decoder() is not None,
     }
 
 

@@ -246,6 +246,29 @@ def components_install() -> ComponentsOut:
     return _components_out()
 
 
+@router.post("/components/vgmstream", response_model=ComponentsOut)
+def components_vgmstream() -> ComponentsOut:
+    """Install vgmstream alone (a few MB): what lets "Importar PSARC" use the
+    sound inside the PSARC. Windows only — elsewhere it is the system's package."""
+    from rockforge.infrastructure import components, wem_decode
+
+    if wem_decode.installed_copy() is None:
+        raise HTTPException(409, i18n.tr(
+            "O vgmstream só se instala sozinho no Windows; noutro sistema, instala o "
+            "pacote vgmstream e põe o vgmstream-cli no PATH.",
+            "vgmstream only installs itself on Windows; on another system, install the "
+            "vgmstream package and put vgmstream-cli on the PATH.",
+        ))
+    try:
+        components.install_vgmstream(lambda line: None)
+    except Exception as exc:  # noqa: BLE001 — said to the user, not raised
+        raise HTTPException(502, i18n.tr(
+            f"Não foi possível instalar o vgmstream: {exc}",
+            f"Could not install vgmstream: {exc}",
+        )) from exc
+    return _components_out()
+
+
 @router.post("/components/decline", response_model=ComponentsOut)
 def components_decline() -> ComponentsOut:
     """«Agora não»: stop offering them on the home page (Definições still can)."""

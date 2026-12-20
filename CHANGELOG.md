@@ -8,6 +8,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Novidades
 
+- **O `.exe` também instala o vgmstream**: vem com os componentes extra, e em Definições → Software → Componentes extra há «Instalar só o vgmstream» (poucos MB), para quem não quiser o resto. A página Software diz se está instalado.
+
 - **O `start.bat` instala o vgmstream sozinho** quando não o encontra (descarrega-o do GitHub do vgmstream), para Importar PSARC aproveitar o som que vem dentro do PSARC.
 - **Importar um PSARC:** em **Mais ▾ → Importar PSARC** (ou largando o `.psarc` na página inicial), um `.psarc` passa a projeto: cada pista vira uma pista de um ficheiro Guitar Pro com as notas e técnicas do nível mais difícil, os compassos ficam onde tocavam no PSARC, e vêm os tons de cada pista, as mudanças de tom, a letra, a capa, o nome, o artista, o álbum e o ano. O áudio do PSARC usa-se quando o vgmstream está instalado; sem ele, a app pede a gravação. No fim, a app diz o que teve de mudar.
 - **Ouvir um tom pelo seu equipamento:** o "Ouvir" de cada tom, e a partitura ao tocar com um tom, passam pelos pedais, pelo amplificador, pela coluna e pelos racks desse tom, montados pelo RockForge a partir dos botões de cada peça (ganho, graves, médios, agudos, tempo do delay, velocidade do chorus, reverb…) e na ordem do jogo. Dois tons feitos com equipamento diferente soam diferentes. Continua a ser uma aproximação: o som exato só existe no jogo.

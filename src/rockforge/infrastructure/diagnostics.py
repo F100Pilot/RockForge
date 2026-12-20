@@ -638,6 +638,40 @@ def _loader_patch() -> Requirement:
     )
 
 
+def _vgmstream() -> Requirement:
+    from rockforge.infrastructure import wem_decode
+
+    try:
+        program = wem_decode.decoder()
+    except Exception:  # noqa: BLE001 — a diagnostics page must not 500
+        program = None
+    windows = wem_decode.installed_copy() is not None
+    return Requirement(
+        key="vgmstream",
+        name="vgmstream",
+        found=program is not None,
+        detail=program or tr("em falta", "missing"),
+        required=False,
+        unlocks=tr(
+            "Importar PSARC: usar o som que vem dentro do PSARC como gravação.",
+            "Import PSARC: using the sound inside the PSARC as the recording.",
+        ),
+        without_it=tr(
+            "Ao importar um PSARC tens de escolher tu a gravação da música.",
+            "When importing a PSARC you have to choose the song's recording yourself.",
+        ),
+        install=tr(
+            "Definições → Software → Componentes extra → «Instalar o vgmstream» "
+            "(ou o start.bat, que o instala sozinho)",
+            "Settings → Software → Extra components → \"Install vgmstream\" "
+            "(or start.bat, which installs it by itself)",
+        ) if windows else tr(
+            "instala o pacote vgmstream (vgmstream-cli no PATH)",
+            "install the vgmstream package (vgmstream-cli on the PATH)",
+        ),
+    )
+
+
 def _ytdlp() -> Requirement:
     from rockforge.infrastructure.youtube_audio import JS_RUNTIMES, ytdlp_command
 
@@ -713,6 +747,7 @@ def check_requirements(settings: Settings, *, gpu_broken: bool = False) -> list[
         _lyrics(av),
         _gpu(gpu_broken, av),
         _ytdlp(),
+        _vgmstream(),
         _pdf_converter(),
         _loader_patch(),
     ]

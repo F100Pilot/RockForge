@@ -40,6 +40,8 @@ class _Fake:
                 "tools/python.exe": b"MZ", "tools/Lib/os.py": b"", "python.nuspec": b"",
                 "tools/../../escape.txt": b"never outside",
             }))
+        elif url == components.VGMSTREAM_URL:
+            dest.write_bytes(_zip({"vgmstream-cli.exe": b"MZ", "libvorbis.dll": b""}))
         else:
             dest.write_bytes(_zip({"deno.exe": b"MZ"}))
 
@@ -65,7 +67,10 @@ def test_the_install_puts_a_private_python_the_packages_and_deno_in_place(
 ) -> None:
     fake = _Fake()
     log: list[str] = []
-    py = components.install(log.append, root=tmp_path, gpu=gpu, get=fake.get, execute=fake.run)
+    vgm = tmp_path / "tools" / "vgmstream" / "vgmstream-cli.exe"
+    py = components.install(log.append, root=tmp_path, gpu=gpu, get=fake.get, execute=fake.run,
+                            vgmstream_target=vgm)
+    assert vgm.exists() and (vgm.parent / "libvorbis.dll").exists()
     assert py == tmp_path / "python" / "python.exe" and py.exists()
     assert (tmp_path / "python" / "Lib" / "os.py").exists()
     assert not (tmp_path.parent / "escape.txt").exists()  # nothing written outside
@@ -80,10 +85,12 @@ def test_the_install_puts_a_private_python_the_packages_and_deno_in_place(
     packages = fake.commands[-1]
     assert packages[:4] == [str(py), "-m", "pip", "install"]
     assert set(components.requirements()) <= set(packages)
-    assert fake.urls == [components.PYTHON_PACKAGE_URL, components.DENO_URL]
+    assert fake.urls == [components.PYTHON_PACKAGE_URL, components.DENO_URL,
+                         components.VGMSTREAM_URL]
     # A second run repairs: no download again, the packages again.
     fake2 = _Fake()
-    components.install(log.append, root=tmp_path, gpu=False, get=fake2.get, execute=fake2.run)
+    components.install(log.append, root=tmp_path, gpu=False, get=fake2.get, execute=fake2.run,
+                       vgmstream_target=vgm)
     assert fake2.urls == [] and fake2.commands[-1][4:] == packages[4:]
 
 
@@ -147,6 +154,10 @@ def test_the_exe_installs_in_the_background_and_then_uses_that_python(
     monkeypatch.setattr(components, "run", fake.run)
     every = dict.fromkeys(("python", *ml_python.PACKAGES), True)
     monkeypatch.setattr(ml_python, "probe", lambda interpreter=None: every)
+    # vgmstream goes where wem_decode looks for it (LOCALAPPDATA on Windows).
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    monkeypatch.delenv("ROCKFORGE_VGMSTREAM", raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
 
     before = client.get("/components").json()
     assert before["supported"] and not before["declined"]
@@ -160,6 +171,8 @@ def test_the_exe_installs_in_the_background_and_then_uses_that_python(
         time.sleep(0.02)
     assert status["status"] == "done", status
     assert status["complete"] and status["installed"]["pdf"] and status["installed"]["deno"]
+    assert status["installed"]["vgmstream"]
+    assert (tmp_path / "local" / "RockForge" / "tools" / "vgmstream" / "vgmstream-cli.exe").exists()
     assert runtime_settings.ml_python() == root / "python" / "python.exe"
     # A Python the user chose by hand is never replaced.
     runtime_settings.save({**runtime_settings.load(), "ml_python": "C:/mine/python.exe"})
@@ -189,3 +202,50 @@ def test_a_step_that_stalls_without_printing_is_stopped_at_its_limit() -> None:
         components.run([sys.executable, "-c", "import time; time.sleep(30)"], lambda _m: None,
                        timeout_s=0.5)
     assert time.monotonic() - started < 10
+
+
+def test_vgmstream_installs_on_its_own_from_a_zip_that_nests_it(tmp_path: Path) -> None:
+    def get(url: str, dest: Path, log: object) -> None:
+        assert url == components.VGMSTREAM_URL
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(_zip({"vgmstream-win64/vgmstream-cli.exe": b"MZ",
+                               "vgmstream-win64/avcodec.dll": b""}))
+
+    target = tmp_path / "tools" / "vgmstream" / "vgmstream-cli.exe"
+    assert components.install_vgmstream(lambda _: None, get=get, target=target) == target
+    assert target.exists() and (target.parent / "avcodec.dll").exists()
+    assert not (tmp_path / "tools" / "downloads").exists()
+
+    def never(url: str, dest: Path, log: object) -> None:
+        raise AssertionError("downloaded again")
+
+    components.install_vgmstream(lambda _: None, get=never, target=target)
+
+
+def test_a_vgmstream_archive_without_the_program_fails_clearly(tmp_path: Path) -> None:
+    def get(url: str, dest: Path, log: object) -> None:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(_zip({"readme.txt": b""}))
+
+    with pytest.raises(RuntimeError, match="vgmstream-cli.exe"):
+        components.install_vgmstream(lambda _: None, get=get,
+                                     target=tmp_path / "vgm" / "vgmstream-cli.exe")
+
+
+def test_vgmstream_alone_is_installed_from_settings(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = _Fake()
+    monkeypatch.setattr(components, "download", fake.get)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    monkeypatch.delenv("ROCKFORGE_VGMSTREAM", raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert client.post("/components/vgmstream").status_code == 200
+    assert fake.urls == [components.VGMSTREAM_URL]
+    from rockforge.infrastructure import wem_decode
+
+    assert wem_decode.decoder() == str(
+        tmp_path / "local" / "RockForge" / "tools" / "vgmstream" / "vgmstream-cli.exe")
+    # Off Windows there is no place of its own to put it: said, not guessed.
+    monkeypatch.delenv("LOCALAPPDATA")
+    assert client.post("/components/vgmstream").status_code == 409

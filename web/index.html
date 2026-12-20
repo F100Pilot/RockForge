@@ -2356,11 +2356,12 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
         </div>
         <div class="pv-card pv-card-lg" id="compCard" hidden>
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>Componentes extra</div>
-          <div class="pv-card-desc">Análise de áudio (separar pistas, detetar o tom, «Corrigir daqui»), deteção de letra, conversão de PDF e áudio do YouTube. O RockForge descarrega e instala tudo numa pasta só sua — um Python 3.11 com os pacotes, e o Deno — sem mexer no resto do computador. O Wwise não pode vir assim: a licença não o permite.</div>
+          <div class="pv-card-desc">Análise de áudio (separar pistas, detetar o tom, «Corrigir daqui»), deteção de letra, conversão de PDF e áudio do YouTube. O RockForge descarrega e instala tudo numa pasta só sua — um Python 3.11 com os pacotes, o Deno e o vgmstream — sem mexer no resto do computador. O Wwise não pode vir assim: a licença não o permite.</div>
           <div id="compList" class="comp-list"></div>
           <div id="compNote" class="pv-card-desc"></div>
           <div class="comp-actions">
             <button type="button" id="compInstall" class="pv-btn pv-primary"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span id="compInstallLbl">Instalar componentes extra</span></button>
+            <button type="button" id="compVgm" class="pv-btn" hidden title="Só o vgmstream (poucos MB): lê o som que vem dentro de um PSARC ao importá-lo"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Instalar só o vgmstream</button>
             <span id="compState" class="meta"></span>
           </div>
           <pre id="compLog" class="comp-log" hidden></pre>

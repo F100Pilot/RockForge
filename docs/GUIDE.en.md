@@ -933,7 +933,7 @@ cover, the title, artist, album and year come along too. Use it, for instance, t
 song you had already made.
 
 A PSARC's audio (`.wem`) can only be read with **vgmstream** installed (`vgmstream-cli` on the
-PATH). `start.bat` downloads it by itself from vgmstream's GitHub the first time it starts. Without it the app asks for the song's recording; if it does not start at the same point
+PATH). `start.bat` downloads it by itself from vgmstream's GitHub the first time it starts; in the `.exe` it comes with the extra components, or alone with **Settings → Software → Install only vgmstream**. Without it the app asks for the song's recording; if it does not start at the same point
 as the PSARC's, set the **Start** in Sync.
 
 What changes, and the app says so at the end: the notes become written rhythm on a grid of

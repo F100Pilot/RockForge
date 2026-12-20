@@ -932,7 +932,8 @@ tom, a letra, a capa, o nome, o artista, o álbum e o ano. Serve, por exemplo, p
 uma música que já tinhas feito.
 
 O áudio de um PSARC (`.wem`) só se lê com o **vgmstream** instalado (`vgmstream-cli` no PATH). O `start.bat` descarrega-o
-sozinho do GitHub do vgmstream na primeira vez que arranca.
+sozinho do GitHub do vgmstream na primeira vez que arranca; no `.exe` vem com os componentes extra, ou
+sozinho em **Definições → Software → Instalar só o vgmstream**.
 Sem ele, a app pede-te a gravação da música; se não começar no mesmo ponto que a do PSARC,
 acerta o **Início** na Sincronização.
 

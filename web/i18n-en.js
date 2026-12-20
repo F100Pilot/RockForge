@@ -4,6 +4,11 @@
 // attribute with its whitespace collapsed. Strict JSON between the braces:
 // tests/test_i18n.py reads it, and fails if a text the UI uses has no entry.
 (self.I18N_DICTS = self.I18N_DICTS || {}).en = {
+  "Só o vgmstream (poucos MB): lê o som que vem dentro de um PSARC ao importá-lo": "Only vgmstream (a few MB): reads the sound inside a PSARC when you import it",
+  "Instalar só o vgmstream": "Install only vgmstream",
+  "vgmstream (som dos PSARC importados)": "vgmstream (sound of imported PSARCs)",
+  "vgmstream instalado: os PSARC importados já trazem o seu som.": "vgmstream installed: imported PSARCs now bring their own sound.",
+  "Não foi possível instalar o vgmstream: {err}": "Could not install vgmstream: {err}",
   "{detail}. Se nada estiver a correr (por exemplo, ficou presa de uma sessão anterior), podes apagar o projeto mesmo assim.": "{detail}. If nothing is running (for example, it was left stuck by an earlier session), you can delete the project anyway.",
   "Apagar mesmo assim": "Delete anyway",
   "Importação cancelada.": "Import cancelled.",
@@ -1288,7 +1293,7 @@
   "Program Files (x86)\\Audiokinetic": "Program Files (x86)\\Audiokinetic",
   "). Versões 2019, 2021, 2022 ou 2023.": "). Versions 2019, 2021, 2022 or 2023.",
   "Componentes extra": "Extra components",
-  "Análise de áudio (separar pistas, detetar o tom, «Corrigir daqui»), deteção de letra, conversão de PDF e áudio do YouTube. O RockForge descarrega e instala tudo numa pasta só sua — um Python 3.11 com os pacotes, e o Deno — sem mexer no resto do computador. O Wwise não pode vir assim: a licença não o permite.": "Audio analysis (separating instruments, detecting the tone, «Fix from here»), lyric detection, PDF conversion and YouTube audio. RockForge downloads and installs all of it in a folder of its own — a Python 3.11 with the packages, and Deno — without touching the rest of the computer. Wwise cannot come this way: its licence does not allow it.",
+  "Análise de áudio (separar pistas, detetar o tom, «Corrigir daqui»), deteção de letra, conversão de PDF e áudio do YouTube. O RockForge descarrega e instala tudo numa pasta só sua — um Python 3.11 com os pacotes, o Deno e o vgmstream — sem mexer no resto do computador. O Wwise não pode vir assim: a licença não o permite.": "Audio analysis (separating instruments, detecting the tone, «Fix from here»), lyric detection, PDF conversion and YouTube audio. RockForge downloads and installs all of it in a folder of its own — a Python 3.11 with the packages, Deno and vgmstream — without touching the rest of the computer. Wwise cannot come this way: its licence does not allow it.",
   "Instalar componentes extra": "Install extra components",
   "Python 3.11 (só do RockForge)": "Python 3.11 (RockForge's own)",
   "Análise de áudio (Demucs, librosa)": "Audio analysis (Demucs, librosa)",
