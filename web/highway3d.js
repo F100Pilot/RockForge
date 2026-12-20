@@ -47,6 +47,8 @@
   // then the depth is cleared and everything else drawn over it — the upright neck stands where
   // the notes come from, and must never hide one.
   const BACK = 1;
+  const NECK_OPACITY = 0.14;
+  const INLAY_OPACITY = 0.4;
   const FLOOR_AHEAD = 30; // how far the dark floor reaches in front of the neck
   const toBack = (obj) => { obj.traverse((o) => o.layers.set(BACK)); return obj; };
   const NUT_W = 0.55;
@@ -531,9 +533,11 @@
     const neckTop = stringY(0) + 0.38;
     const neckH = neckTop - NECK_BOTTOM;
     const neckY = (NECK_BOTTOM + neckTop) / 2;
+    // See-through, as in Rocksmith: the highway and the stage show through it, only a hint of
+    // the wood is left (NECK_OPACITY).
     const neckMats = [
-      new THREE.MeshStandardMaterial({ map: r.woodTex, roughness: 0.75 }),
-      new THREE.MeshStandardMaterial({ map: r.woodTex, bumpMap: r.woodBump, bumpScale: 2.5, roughness: 0.6, envMapIntensity: 0.35 }),
+      new THREE.MeshStandardMaterial({ map: r.woodTex, roughness: 0.75, transparent: true, opacity: NECK_OPACITY, depthWrite: false }),
+      new THREE.MeshStandardMaterial({ map: r.woodTex, bumpMap: r.woodBump, bumpScale: 2.5, roughness: 0.6, envMapIntensity: 0.35, transparent: true, opacity: NECK_OPACITY, depthWrite: false }),
     ];
     const neck = swap(new THREE.Mesh(new THREE.BoxGeometry(FRETS, neckH, NECK_DEPTH), neckMats[0]), neckMats);
     neck.position.set(FRETS / 2, neckY, NECK_FACE - NECK_DEPTH / 2);
@@ -552,8 +556,8 @@
       scene.add(toBack(wire));
     }
     const pearlMats = [
-      new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.35, emissive: 0x2a2822 }),
-      new THREE.MeshPhysicalMaterial({ color: 0xf4f0e6, roughness: 0.12, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 820], emissive: 0x1e1c18 }),
+      new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.35, emissive: 0x2a2822, transparent: true, opacity: INLAY_OPACITY }),
+      new THREE.MeshPhysicalMaterial({ color: 0xf4f0e6, roughness: 0.12, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 820], emissive: 0x1e1c18, transparent: true, opacity: INLAY_OPACITY }),
     ];
     const dotGeo = new THREE.CircleGeometry(0.13, 28);
     for (const f of INLAYS) {
