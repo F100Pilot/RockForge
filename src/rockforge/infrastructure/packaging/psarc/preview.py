@@ -117,6 +117,26 @@ def _ceiling(model: m.SngModel, iteration: int) -> int:
     return model.phrases[pid].max_difficulty if 0 <= pid < len(model.phrases) else 0
 
 
+def at_level(model: m.SngModel, level: int) -> tuple[list[m.SngNote], list[m.SngAnchor]]:
+    """The notes and anchors a player set to difficulty ``level`` meets, in time
+    order: each phrase iteration at ``min(level, its phrase's ceiling)``, so the
+    last level is the whole chart (a phrase leaves the levels above its ceiling)."""
+    levels = model.arrangements
+    if not levels:
+        return [], []
+    d = max(0, min(level, len(levels) - 1))
+    iters = model.phrase_iterations
+    notes: list[m.SngNote] = []
+    anchors: list[m.SngAnchor] = []
+    for i in range(len(iters)) if iters else [0]:
+        lv = levels[min(d, _ceiling(model, i), len(levels) - 1)]
+        notes += [n for n in lv.notes if n.phrase_iteration_id == i or not iters]
+        anchors += [a for a in lv.anchors if a.phrase_iteration_id == i or not iters]
+    notes.sort(key=lambda n: n.time)
+    anchors.sort(key=lambda a: a.start_time)
+    return notes, anchors
+
+
 def level_preview(model: m.SngModel, level: int) -> dict[str, Any]:
     """The chart a player set to difficulty ``level`` sees (bundle clock).
 
@@ -129,14 +149,7 @@ def level_preview(model: m.SngModel, level: int) -> dict[str, Any]:
         raise ValueError("the chart has no difficulty levels")
     d = max(0, min(level, len(levels) - 1))
     iters = model.phrase_iterations
-    notes: list[m.SngNote] = []
-    anchors: list[m.SngAnchor] = []
-    for i in range(len(iters)) if iters else [0]:
-        lv = levels[min(d, _ceiling(model, i), len(levels) - 1)]
-        notes += [n for n in lv.notes if n.phrase_iteration_id == i or not iters]
-        anchors += [a for a in lv.anchors if a.phrase_iteration_id == i or not iters]
-    notes.sort(key=lambda n: n.time)
-    anchors.sort(key=lambda a: a.start_time)
+    notes, anchors = at_level(model, d)
     shown = sum(1 for i in range(len(iters)) if _ceiling(model, i) >= d)
     return {
         "level": d,

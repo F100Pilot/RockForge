@@ -905,6 +905,13 @@ class GpTrackOut(BaseModel):
     tuning_midi: list[int]
 
 
+class PsarcImportOut(BaseModel):
+    """A project made from a .psarc, and what the reading had to change."""
+
+    job: JobOut
+    warnings: list[str] = []
+
+
 class GpInspectOut(BaseModel):
     gp_token: str
     title: str

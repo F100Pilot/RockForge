@@ -621,6 +621,8 @@ def _sync_edited(params: dict[str, Any]) -> bool:
 
 
 # bar_times_source of bar times taken from a Songsterr tab's own tempo map.
+# A project read back from a .psarc: its bars sit where that PSARC played them.
+PSARC_SOURCE = "psarc:"
 SONGSTERR_TAB_SOURCE = "songsterr-tab:"
 
 
@@ -635,6 +637,8 @@ def _sync_source(params: dict[str, Any]) -> str | None:
         source = params.get("bar_times_source")
         if isinstance(source, str) and source.startswith(SONGSTERR_TAB_SOURCE):
             return "songsterr_tab"
+        if isinstance(source, str) and source.startswith(PSARC_SOURCE):
+            return "psarc"
         return "songsterr"
     if params.get("gp_synced"):
         return "gp"
@@ -647,7 +651,8 @@ def _video_bar_times(params: dict[str, Any]) -> bool:
     if not params.get("bar_times"):
         return False
     source = params.get("bar_times_source")
-    return not (isinstance(source, str) and source.startswith(SONGSTERR_TAB_SOURCE))
+    return not (isinstance(source, str)
+                and source.startswith((SONGSTERR_TAB_SOURCE, PSARC_SOURCE)))
 
 
 def _param_number(value: object, default: float) -> float:

@@ -78,7 +78,7 @@ Nothing is made up silently: whatever the app does not know or cannot do shows u
   problem that keeps the game from reading it (e.g. "PSARC without sound").
 - Filters (**All / Ready / In progress / Failed**) and a search box.
 - The first card takes a dropped Guitar Pro file: it opens the wizard with it.
-- At the top: **New project**, **More ▾** (**Import project**, **Batch (album)**, **PSARC from
+- At the top: **New project**, **More ▾** (**Import project**, **Import PSARC**, **Batch (album)**, **PSARC from
   XML**, **Example project**, **Buy me a coffee** and **Give it a star on GitHub**), the language and ⚙️
   **Settings**.
 - Above the projects, when it applies: **a new version** of RockForge is out (**Download** opens
@@ -921,6 +921,26 @@ To open one, press **More ▾ → Import project** on the home page (or drop the
 Guitar Pro file here" card). It becomes a new project, built again with everything the file carries.
 What only made sense on the computer it came from (the copy installed in the game, the earlier
 versions) does not come along.
+
+
+### Importing a PSARC
+
+**More ▾ → Import PSARC** (or drop the `.psarc` on the "Drag a Guitar Pro file" card) takes a
+`.psarc` apart into a new project: each chart (Lead, Rhythm, Combo, alternates, bass) becomes a
+track of a Guitar Pro file, with the notes of the hardest level and their techniques; the bars
+stay where they played in the PSARC; each chart's tones and tone changes, the lyrics, the
+cover, the title, artist, album and year come along too. Use it, for instance, to recover a
+song you had already made.
+
+A PSARC's audio (`.wem`) can only be read with **vgmstream** installed (`vgmstream-cli` on the
+PATH). Without it the app asks for the song's recording; if it does not start at the same point
+as the PSARC's, set the **Start** in Sync.
+
+What changes, and the app says so at the end: the notes become written rhythm on a grid of
+thirty-seconds (a triplet can move a few milliseconds); inside each bar the beats become equal
+(up to about 20 ms apart on a PSARC with uneven beats); a chart with bars of its own is put on
+the first chart's bars. Difficulty levels, phrases and hand positions do not come along:
+RockForge makes them again when it builds.
 
 ### Build options
 

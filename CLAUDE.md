@@ -6537,6 +6537,34 @@ assert in `test_xml_import.py` (mutation-checked); with Playwright on the user's
 1440 / EN 760 px): 4 charts with their tones, the other song's vocals warned, a 8.9 MB PSARC
 built and downloaded, no horizontal scroll, no page errors.
 
+### A PSARC taken apart into a project (`psarc_import.py`, `POST /psarc/import`)
+
+"Existe alguma forma de colocar o psarc das músicas que já tinha criado, no RockForge e ele
+desmontar?" (2026-12-20, after the Downloads loss). `read_psarc_song` reads the manifests, the
+SNGs at their hardest level (`preview.at_level`, each phrase at its ceiling), the vocals SNG,
+the 256 px DDS (a one-colour placeholder skipped) and the largest `.wem`. Charts by manifest
+`ArrangementName` (Representative first; a second Lead/Rhythm = its alternate; a second/third
+Combo → an alternate by its path flag, said; anything left over named). The FIRST chart in
+`KIND_ORDER` gives the bars (from its first downbeat); every other chart is placed on them by
+bar + fraction of bar when its downbeats differ by > `MOVED_S` (said with the ms). SNG masks →
+`Technique` (`_MASK_TECHNIQUES`, vibrato ≥120 wide, PARENT → `link_next`, bend data → curve).
+`arrangement_writer.write_arrangements_gp5` writes one GP5 with a track per chart on those bars
+(`quantize_div=8`: thirty-seconds), and the project gets `bar_times` = the bars' PSARC times
+(`bar_times_source` `psarc:…` → `JobOut.sync_source` "psarc", not smoothable), `offset_s` =
+bar 1, the tones (`tone_from_dto`, slot names matched case-blind to the gear keys) per chart
+with their changes + the build's pad, lyrics (recording clock, not following the chart),
+cover, cent offset (±50) and `bass_reference` a220 for a fixed low bass. The recording: the
+user's upload, else the `.wem` through `wem_decode` (vgmstream-cli on PATH or
+`ROCKFORGE_VGMSTREAM`, an external program like ffmpeg), else 409 `{code: needs_recording}` —
+the home page then asks for a file and sends both. Found on the way, in the writer (also the
+"Guitar Pro com as notas editadas" export): a note rounding to its bar's end was held a step
+back instead of moving to the next bar's tick 0 (170 ms early on a slow song), and a bend
+curve whose first point is past the attack crashed `_bend_shape`. Measured on an official
+song rebuilt from its XMLs: every note of the matching charts kept its string and fret,
+median 0.25 ms, max 17 ms (beats uneven inside a bar; the re-timing is per bar);
+`/psarc-check` clean. Guarded by `test_psarc_import.py` (each rule mutation-checked). Not run
+with a real vgmstream (it could not be built here) nor seen in game.
+
 ### Dual output: Bundle + PSARC always
 
 `psarc_mode` defaults to `"native"`. Every completed job produces **both** a

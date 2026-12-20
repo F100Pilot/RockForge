@@ -482,6 +482,7 @@ homeDrop.addEventListener('drop', e => {
   if (!e.dataTransfer || !e.dataTransfer.files.length) return;
   // A project exported from RockForge opens as a project, not in the wizard.
   if (/\.rfproj$/i.test(e.dataTransfer.files[0].name)) { importProject(e.dataTransfer.files[0]); return; }
+  if (/\.psarc$/i.test(e.dataTransfer.files[0].name)) { importPsarc(e.dataTransfer.files[0]); return; }
   openNewJobModal('gp');
   const inp = document.querySelector('#gpInspectForm input[type=file]');
   inp.files = e.dataTransfer.files;
@@ -1885,6 +1886,7 @@ const SYNC_SOURCE_TEXT = {
   gp: T('O ficheiro traz os pontos de sincronização do Guitar Pro 8, por isso as notas devem seguir o áudio com que foi sincronizado. Ouve e, quando baterem, marca cada pista.'),
   songsterr: T('Temporizada pelos tempos de cada compasso de um vídeo do YouTube no Songsterr: batem com o áudio desse vídeo, não com outra gravação. Ouve e, quando as notas baterem, marca cada pista.'),
   songsterr_tab: T('Temporizada pelo andamento da tab do Songsterr, compasso a compasso e com as casas decimais: bate com uma gravação que siga a tab, como o MP3 do Songsterr, se o Início estiver no compasso 1. Ouve e, quando as notas baterem, marca cada pista.'),
+  psarc: T('Temporizada pelo PSARC de onde veio: cada compasso começa onde começava nesse PSARC. Bate com o áudio desse PSARC; com outra gravação, acerta o Início. Ouve e, quando as notas baterem, marca cada pista.'),
   adjusted: T('Fizeste correções de início/andamento. Quando as notas baterem com a gravação, marca-a como sincronizada.'),
 };
 // Each track is synchronised on its own, so the card speaks for the chart on
@@ -1895,7 +1897,7 @@ function renderSyncGuide(j) {
   const a = arrangements[currentArr];
   const hint = document.getElementById('syncGuideHint');
   if (hint) {
-    const timed = !!j && ['gp', 'songsterr', 'songsterr_tab'].includes(j.sync_source);
+    const timed = !!j && ['gp', 'songsterr', 'songsterr_tab', 'psarc'].includes(j.sync_source);
     hint.hidden = !timed;
     if (timed) hint.textContent = T('Esta tab já traz os seus tempos. Começa por ouvir: se as notas baterem com a gravação, salta para o passo 4.');
   }
@@ -1912,7 +1914,7 @@ function renderSyncState(j) {
   if (!gp) return;
   const label = esc(arrLabel(a.kind));
   const marked = arrangements.filter(x => x.sync_confirmed).length;
-  const whole = ['gp', 'songsterr', 'songsterr_tab'].includes(j.sync_source) ? `<br>${esc(SYNC_SOURCE_TEXT[j.sync_source])}` : '';
+  const whole = ['gp', 'songsterr', 'songsterr_tab', 'psarc'].includes(j.sync_source) ? `<br>${esc(SYNC_SOURCE_TEXT[j.sync_source])}` : '';
   const count = arrangements.length > 1
     ? `<br>${T('{n} de {m} pistas marcadas.', { n: marked, m: arrangements.length })}` : '';
   document.getElementById('syncStateText').innerHTML = (a.sync_confirmed
@@ -2022,6 +2024,66 @@ async function importProject(file) {
   }
 }
 document.getElementById('importProjectBtn').addEventListener('click', () => document.getElementById('importProjectFile').click());
+// "Importar PSARC": a .psarc taken apart into a project (POST /psarc/import) —
+// a Guitar Pro file with a track per chart, its tones, lyrics and cover. Its own
+// audio needs vgmstream; without it the server answers 409 needs_recording and
+// the recording is asked for, then the same .psarc is sent again with it.
+let psarcPending = null;
+async function importPsarc(file, audio = null) {
+  if (!file) return;
+  if (!/\.psarc$/i.test(file.name)) {
+    toast(T('Escolhe um ficheiro .psarc.'), 'err');
+    return;
+  }
+  const btn = document.getElementById('importPsarcBtn');
+  btn.disabled = true;
+  toast(T('A desmontar {name}…', { name: file.name }), 'ok');
+  try {
+    const fd = new FormData();
+    fd.append('psarc', file);
+    if (audio) fd.append('audio', audio);
+    const r = await fetch('/psarc/import', { method: 'POST', body: fd });
+    const body = await r.json().catch(() => ({}));
+    if (r.status === 409 && body.detail && body.detail.code === 'needs_recording') {
+      psarcPending = file;
+      toast(body.detail.message, 'ok');
+      document.getElementById('importPsarcAudio').click();
+      return;
+    }
+    if (!r.ok) throw new Error(typeof body.detail === 'string' ? body.detail : `HTTP ${r.status}`);
+    const job = body.job;
+    if (body.warnings && body.warnings.length) {
+      document.getElementById('infoTitle').textContent = T('Importado: {title}', { title: job.title });
+      document.getElementById('infoBody').innerHTML = '<p>' +
+        esc(T('O projeto está a ser construído. O que a importação teve de mudar:')) + '</p><ul>' +
+        body.warnings.map(w => `<li>${esc(w)}</li>`).join('') + '</ul>';
+      document.querySelector('#infoOverlay .modal').classList.remove('modal-keys');
+      document.getElementById('infoOverlay').hidden = false;
+    } else {
+      toast(T('Projeto importado: {title} — a construir.', { title: job.title }), 'ok');
+    }
+    await refreshJobs();
+    selectJob(job.id);
+  } catch (e) {
+    toast(T('Não foi possível importar: {error}', { error: e.message }), 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+document.getElementById('importPsarcBtn').addEventListener('click', () => document.getElementById('importPsarcFile').click());
+document.getElementById('importPsarcFile').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  importPsarc(file);
+});
+document.getElementById('importPsarcAudio').addEventListener('change', e => {
+  const audio = e.target.files && e.target.files[0];
+  e.target.value = '';
+  const file = psarcPending;
+  psarcPending = null;
+  if (file && audio) importPsarc(file, audio);
+});
+
 // "Projeto de exemplo": an invented song whose recording starts late, plays
 // slower and speeds up at bar 9 — the guide's tutorial walks through it.
 document.getElementById('exampleProjectBtn').addEventListener('click', async () => {
@@ -2150,10 +2212,11 @@ function renderCompleteness(j) {
     if (j.sync_source === 'confirmed')
       rows.push({ state: 'ok', ico: 'check', title: T('Sincronização confirmada'), act: 'syncundo', actLabel: T('Desfazer'),
         note: T('Marcaste que as notas batem com a gravação.') });
-    else if (['gp', 'songsterr', 'songsterr_tab'].includes(j.sync_source))
+    else if (['gp', 'songsterr', 'songsterr_tab', 'psarc'].includes(j.sync_source))
       rows.push({ state: 'warn', ico: 'timer', short: T('confirmar a sincronização'),
         title: j.sync_source === 'gp' ? T('Temporizada no Guitar Pro — confirma')
           : j.sync_source === 'songsterr_tab' ? T('Temporizada pela tab do Songsterr — confirma')
+          : j.sync_source === 'psarc' ? T('Temporizada pelo PSARC — confirma')
             : T('Temporizada pelo Songsterr — confirma'),
         act: 'syncok', actLabel: T('Está sincronizada'), act2: 'sync', act2Label: T('Abrir partitura'),
         note: SYNC_SOURCE_TEXT[j.sync_source] });

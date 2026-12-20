@@ -8,6 +8,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **Importing a PSARC:** in **More ▾ → Import PSARC** (or by dropping the `.psarc` on the home page), a `.psarc` becomes a project: each chart becomes a track of a Guitar Pro file with the notes and techniques of the hardest level, the bars stay where they played in the PSARC, and each chart's tones, the tone changes, the lyrics, the cover, the title, artist, album and year come along. The PSARC's audio is used when vgmstream is installed; without it the app asks for the recording. At the end the app says what it had to change.
 - **Hear a tone through its gear:** each tone's "Listen", and the score when it plays with a tone, go through that tone's pedals, amp, cabinet and racks, built by RockForge from each piece's knobs (gain, bass, mid, treble, delay time, chorus rate, reverb…) and in the game's order. Two tones built from different gear sound different. Still an approximation: the exact sound only exists in the game.
 - **Tones with your game's own values:** with Rocksmith 2014 installed, RockForge reads from your `gears.psarc`, on your PC, how each amp and pedal shapes the sound: the effects it uses, their values and each knob's curve. With that, 55 of the 63 amps and 33 pedals and racks sound in "Listen" with the distortion, distortion type and EQ the game gives them, and each knob (gain, bass, mid, treble…) moves them as in the game. What is read stays in your work folder only; nothing from the game goes into RockForge.
 - **The pedals' effects come from your game too:** chorus, flanger, vibe, phaser, tremolo, compressor, limiter, delays and reverbs now sound in "Listen" with the times, feedback, speed, depth and mixes the game gives them, and each knob moves them along the game's curve. With the game installed, 90 of the 100 pedals and racks and 59 of the 63 amps now come from the game. The octave/pitch pedals and the noise gate are left out, and each effect's sound is still our approximation.
@@ -18,6 +19,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **Guitar Pro with the edited notes:** a note a little before a bar line was written a sixteenth early (up to 170 ms on a slow song) instead of on the next bar's first beat; and a bend with a single point at the note's end (the usual shape of a rise) made the export fail.
 - **Projects live in Documents, not Downloads:** the folder where RockForge keeps the projects' files is now `Documents\RockForge`. It was `Downloads\RockForge`, a folder people and Windows itself (Storage Sense) empty, taking every project's files with it. A folder still in Downloads moves to Documents by itself on the first start.
 - **A project without its files:** a project whose folder was deleted or emptied no longer shows "Ready to play" or opens an empty score: its card says "Files missing" and its page says where they were and what to do.
 - **Ghost notes are not scored:** a Guitar Pro ghost note (the "(5)") is now a note the game shows but does not score, as in the game's own songs. Until now it was played and counted like any other.

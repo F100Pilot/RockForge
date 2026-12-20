@@ -2115,5 +2115,15 @@
   "<p><b>Limites:</b> o PSARC é uma música nova (outra chave), não substitui a original. Os XML não guardam tudo o que o jogo guarda: alguns pormenores dos acordes sem notas por corda e a numeração dos trastes podem sair diferentes dos ficheiros originais. Não fica nenhum projeto; os ficheiros enviados apagam-se ao fim de um dia.</p>": "<p><b>Limits:</b> the PSARC is a new song (another key), it does not replace the original. The XMLs do not keep everything the game keeps: some details of chords without per-string notes and the fret numbering may come out different from the original files. No project is made; the uploaded files are deleted after a day.</p>",
  "Ficheiros em falta": "Files missing",
  "Os ficheiros deste projeto já não estão no disco.": "This project's files are no longer on the disk.",
- "Estavam em {path}, e essa pasta foi apagada ou esvaziada. Se tens uma cópia, repõe-na lá e volta a abrir o RockForge; senão, cria o projeto de novo a partir do ficheiro Guitar Pro e da gravação.": "They were in {path}, and that folder was deleted or emptied. If you have a copy, put it back there and open RockForge again; otherwise, create the project again from the Guitar Pro file and the recording."
+ "Estavam em {path}, e essa pasta foi apagada ou esvaziada. Se tens uma cópia, repõe-na lá e volta a abrir o RockForge; senão, cria o projeto de novo a partir do ficheiro Guitar Pro e da gravação.": "They were in {path}, and that folder was deleted or emptied. If you have a copy, put it back there and open RockForge again; otherwise, create the project again from the Guitar Pro file and the recording.",
+ "Desmonta um .psarc num ficheiro Guitar Pro, gravação, tons, letra e capa — por exemplo, uma música que já tinhas feito": "Takes a .psarc apart into a Guitar Pro file, recording, tones, lyrics and cover — a song you had already made, for instance",
+ "Importar PSARC": "Import PSARC",
+ "Um projeto a partir de um .psarc que já tens": "A project from a .psarc you already have",
+ "ou clica para escolher · GP3, GP4, GP5, GP7 e GP8 · ou larga aqui um projeto .rfproj ou um .psarc": "or click to choose · GP3, GP4, GP5, GP7 and GP8 · or drop a .rfproj project or a .psarc here",
+ "Temporizada pelo PSARC de onde veio: cada compasso começa onde começava nesse PSARC. Bate com o áudio desse PSARC; com outra gravação, acerta o Início. Ouve e, quando as notas baterem, marca cada pista.": "Timed by the PSARC it came from: each bar starts where it started in that PSARC. It matches that PSARC's audio; with another recording, set the Start. Listen and, when the notes match, mark each track.",
+ "Escolhe um ficheiro .psarc.": "Choose a .psarc file.",
+ "A desmontar {name}…": "Taking {name} apart…",
+ "Importado: {title}": "Imported: {title}",
+ "O projeto está a ser construído. O que a importação teve de mudar:": "The project is being built. What the import had to change:",
+ "Temporizada pelo PSARC — confirma": "Timed by the PSARC — confirm"
 };

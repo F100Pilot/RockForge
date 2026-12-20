@@ -29,6 +29,7 @@ than letting a silently re-timed score look authoritative.
 
 from __future__ import annotations
 
+import bisect
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -150,12 +151,12 @@ def _split_ticks(total: int) -> list[int]:
     return out or [_NOTATABLE_TICKS[-1]]
 
 
-def _quantize(offset_s: float, measure_s: float, measure_ticks: int) -> int:
+def _quantize(offset_s: float, measure_s: float, measure_ticks: int, step: int = _MIN_TICKS) -> int:
     """A time offset inside a measure, snapped to the export grid, in ticks."""
     if measure_s <= 0:
         return 0
     raw = offset_s / measure_s * measure_ticks
-    return int(round(raw / _MIN_TICKS)) * _MIN_TICKS
+    return int(round(raw / step)) * step
 
 
 def _apply_note_effects(gp_note: Any, note: TabNote, guitarpro: Any, beat_s: float) -> None:
@@ -213,6 +214,10 @@ def _bend_shape(note: TabNote, beat_s: float) -> list[tuple[int, int]]:
     if note.bend_points:
         span = note.sustain if note.sustain > 0 else beat_s
         curve = [(p.position * span, p.step) for p in note.bend_points]
+        if curve[0][0] > 0:
+            # a curve whose first point is past the attack starts unbent (the single
+            # point at the note's end is how a plain rise is written)
+            curve.insert(0, (0.0, 0.0))
     else:
         curve = [(0.0, 0.0), (beat_s, note.bend_semitones)]
     if beat_s > 0 and curve[-1][0] > beat_s:
@@ -277,23 +282,153 @@ def write_arrangement_gp5(
     (no beat grid). Anything it CAN write but had to change — a quantised onset,
     a dropped note — comes back in the report instead of failing silently.
     """
+    report = write_arrangements_gp5([(arrangement, track_name or arrangement.kind.value)], dst)
+    report.warnings.append(tr(
+        "o ficheiro tem só esta pista — outras pistas, formatação e letra do "
+        "ficheiro original não são incluídas",
+        "the file holds only this track — other tracks, formatting and lyrics "
+        "of the original file are not included",
+    ))
+    return report
+
+
+def write_arrangements_gp5(
+    tracks: list[tuple[Arrangement, str]], dst: Path, *, quantize_div: int = QUANTIZE_DIV
+) -> ExportedArrangement:
+    """Write one GP5 file with a track per arrangement, all on the FIRST one's bars.
+
+    Every arrangement's notes must already sit on that grid's times (a Guitar
+    Pro file has one set of bars for all its tracks); a note outside it is
+    counted as dropped. The report covers every track. ``quantize_div``: the
+    subdivisions of a beat onsets snap to (4 = sixteenths, 8 = thirty-seconds)."""
     try:
         import guitarpro
     except ImportError as exc:  # pragma: no cover - pyguitarpro is a core dep
         raise IngestionError(
             "writing Guitar Pro files needs pyguitarpro, which is a core dependency"
         ) from exc
+    if not tracks:
+        raise IngestionError("there is no arrangement to write")
 
-    grid = _measure_grid(arrangement)
+    first = tracks[0][0]
+    grid = _measure_grid(first)
     song = guitarpro.Song()
-    meta = arrangement.metadata
+    meta = first.metadata
     song.title = meta.title
     song.artist = meta.artist
     song.album = meta.album
-    song.tempo = max(10, min(400, int(round(arrangement.tempo_map.average_bpm or 120))))
+    song.tempo = max(10, min(400, int(round(first.tempo_map.average_bpm or 120))))
 
-    track = song.tracks[0]
-    track.name = track_name or arrangement.kind.value
+    sections_by_measure: dict[int, str] = {}
+    for sec in first.sections:
+        for m, (start, end, _c) in enumerate(grid):
+            if start - 1e-6 <= sec.start_time < end:
+                sections_by_measure.setdefault(m, sec.name)
+                break
+
+    report = ExportedArrangement(filename=dst.name, measures=len(grid), notes_written=0)
+
+    # The bars and their tempos, once for every track.
+    song.measureHeaders = []
+    measure_bpms: list[int | None] = []
+    running_bpm = song.tempo
+    measure_start_tick = QUARTER_TICKS  # the importer's origin: bar 1 at tick 960
+    written_at = grid[0][0] if grid else 0.0  # where the written bars have reached, in seconds
+    for m, (_start, end, beat_count) in enumerate(grid):
+        header = guitarpro.MeasureHeader()
+        header.number = m + 1
+        # MeasureHeader.start does NOT accumulate on its own when the headers are
+        # built by hand — it defaults to quarterTime for every one of them. The
+        # importer reads a tempo change's tick from `measure.start`, so leaving
+        # the default put every change at the same tick and the bars after the
+        # first tempo change came back mis-timed (measure 3 read as 2.5 s
+        # instead of 2.667 s). Measure 1 starts at QUARTER_TICKS, matching the
+        # importer's own `origin`.
+        header.start = measure_start_tick
+        header.timeSignature = guitarpro.TimeSignature()
+        header.timeSignature.numerator = beat_count
+        header.timeSignature.denominator = guitarpro.Duration(value=4)
+        if m in sections_by_measure:
+            header.marker = guitarpro.Marker(title=sections_by_measure[m])
+        song.measureHeaders.append(header)
+        measure_start_tick += beat_count * QUARTER_TICKS
+
+        # The bar's own tempo, rounded (these formats store tempo as an integer)
+        # with the rounding error CARRIED: each bar aims at where the chart's
+        # bar really ends, so 90 bars at 119.52 BPM do not come back 0.67 s late.
+        aim = end - written_at
+        bpm = int(round(beat_count * 60.0 / aim)) if aim > 0 else song.tempo
+        bpm = max(10, min(400, bpm))
+        written_at += beat_count * 60.0 / bpm
+        report.tempo_drift_s = max(report.tempo_drift_s, abs(written_at - end))
+        if m == 0:
+            song.tempo = bpm
+            running_bpm = bpm
+            measure_bpms.append(None)
+        elif bpm != running_bpm:
+            measure_bpms.append(bpm)
+            running_bpm = bpm
+        else:
+            measure_bpms.append(None)
+
+    song.tracks = []
+    for t_idx, (arrangement, name) in enumerate(tracks):
+        track = guitarpro.Track(song, number=t_idx + 1, name=name[:40])
+        ch = t_idx if t_idx < 9 else t_idx + 1  # MIDI channel 10 is percussion
+        track.channel = guitarpro.MidiChannel(channel=ch % 16, effectChannel=ch % 16)
+        _write_track(track, arrangement, grid, measure_bpms, report, guitarpro,
+                     tempo_track=t_idx == 0, step=QUARTER_TICKS // quantize_div)
+        song.tracks.append(track)
+
+    if report.notes_dropped:
+        report.warnings.append(tr(
+            f"{report.notes_dropped} nota(s) fora dos compassos da música não foram escritas",
+            f"{report.notes_dropped} note(s) outside the song's bars were not written",
+        ))
+    if report.quantized:
+        shift_ms = f"{report.max_shift_s * 1000:.0f}"
+        report.warnings.append(tr(
+            f"{report.quantized} nota(s) ajustada(s) à grelha rítmica "
+            f"(desvio máximo {shift_ms} ms)",
+            f"{report.quantized} note(s) snapped to the rhythmic grid "
+            f"(largest shift {shift_ms} ms)",
+        ))
+    if report.string_clashes:
+        report.warnings.append(tr(
+            f"{report.string_clashes} nota(s) caíram na mesma corda e no mesmo tempo de outra "
+            "depois do ajuste à grelha e não foram escritas (notas muito rápidas)",
+            f"{report.string_clashes} note(s) landed on the same string and tick as another "
+            "after snapping to the grid and were not written (very fast notes)",
+        ))
+    if report.tempo_drift_s > 0.02:
+        drift_ms = f"{report.tempo_drift_s * 1000:.0f}"
+        report.warnings.append(tr(
+            f"o andamento é guardado em BPM inteiros: os compassos afastam-se até {drift_ms} ms "
+            "dos tempos da partitura",
+            f"tempo is stored as whole BPM: the bars move up to {drift_ms} ms from the "
+            "score's times",
+        ))
+
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    with open(dst, "wb") as fh:
+        guitarpro.write(song, fh, version=(5, 1, 0))
+    return report
+
+
+def _rest(guitarpro: Any, voice: Any, ticks: int) -> None:
+    for chunk in _split_ticks(ticks):
+        rest = guitarpro.Beat(voice)
+        rest.duration = guitarpro.Duration.fromTime(chunk)
+        rest.status = guitarpro.BeatStatus.rest
+        voice.beats.append(rest)
+
+
+def _write_track(
+    track: Any, arrangement: Arrangement, grid: list[tuple[float, float, int]],
+    measure_bpms: list[int | None], report: ExportedArrangement, guitarpro: Any,
+    *, tempo_track: bool, step: int = _MIN_TICKS,
+) -> None:
+    """One track's measures over the shared bars (``grid``, the song's headers)."""
     track.offset = arrangement.capo  # PyGuitarPro: the capo
     # GP numbers strings 1 = highest pitch; our tuning is low → high, so reverse.
     # This is the exact inverse of the importer's `string = n_strings - note.string`.
@@ -311,92 +446,56 @@ def write_arrangement_gp5(
         by_time.setdefault(round(n.time, 4), []).append(n)
     onsets = sorted(by_time)
 
-    sections_by_measure: dict[int, str] = {}
-    for sec in arrangement.sections:
-        for m, (start, end, _c) in enumerate(grid):
-            if start - 1e-6 <= sec.start_time < end:
-                sections_by_measure.setdefault(m, sec.name)
-                break
+    # Every onset's bar and tick, snapped to the grid. One that rounds to its
+    # bar's end is the NEXT bar's first tick: it used to be held a step back
+    # inside its own bar, so a note a hair before a bar line moved a whole
+    # subdivision early (170 ms on a slow song).
+    starts = [g[0] for g in grid]
+    placement: dict[int, dict[int, list[TabNote]]] = {}
+    for t in onsets:
+        m = bisect.bisect_right(starts, t + 1e-9) - 1
+        half_step = step / QUARTER_TICKS * (grid[0][1] - grid[0][0]) / grid[0][2] / 2
+        if m < 0 and t > starts[0] - half_step:
+            m = 0  # a hair before bar 1 rounds onto it
+        if m < 0 or m >= len(grid) or (m == len(grid) - 1 and t >= grid[m][1] - 1e-9):
+            report.notes_dropped += len(by_time[t])
+            continue
+        start, end, beat_count = grid[m]
+        measure_ticks = beat_count * QUARTER_TICKS
+        tick = max(0, _quantize(t - start, end - start, measure_ticks, step))
+        if tick >= measure_ticks:
+            if m + 1 < len(grid):
+                m, tick = m + 1, 0
+                start = grid[m][0]
+            else:
+                tick = measure_ticks - step
+        target = start + tick / (grid[m][2] * QUARTER_TICKS) * (grid[m][1] - grid[m][0])
+        shift = abs(target - t)
+        if shift > 1e-3:
+            report.quantized += len(by_time[t])
+            report.max_shift_s = max(report.max_shift_s, shift)
+        placement.setdefault(m, {}).setdefault(tick, []).extend(by_time[t])
 
-    report = ExportedArrangement(filename=dst.name, measures=len(grid), notes_written=0)
-    running_bpm = song.tempo
-    measure_start_tick = QUARTER_TICKS  # the importer's origin: bar 1 at tick 960
-    song.measureHeaders = []
     track.measures = []
-    cursor = 0  # index into `onsets`
-    written_at = grid[0][0] if grid else 0.0  # where the written bars have reached, in seconds
-
+    song = track.song
     for m, (start, end, beat_count) in enumerate(grid):
         measure_s = end - start
         measure_ticks = beat_count * QUARTER_TICKS
-        header = guitarpro.MeasureHeader()
-        header.number = m + 1
-        # MeasureHeader.start does NOT accumulate on its own when the headers are
-        # built by hand — it defaults to quarterTime for every one of them. The
-        # importer reads a tempo change's tick from `measure.start`, so leaving
-        # the default put every change at the same tick and the bars after the
-        # first tempo change came back mis-timed (measure 3 read as 2.5 s
-        # instead of 2.667 s). Measure 1 starts at QUARTER_TICKS, matching the
-        # importer's own `origin`.
-        header.start = measure_start_tick
-        header.timeSignature = guitarpro.TimeSignature()
-        header.timeSignature.numerator = beat_count
-        header.timeSignature.denominator = guitarpro.Duration(value=4)
-        if m in sections_by_measure:
-            header.marker = guitarpro.Marker(title=sections_by_measure[m])
-        song.measureHeaders.append(header)
-        measure_start_tick += measure_ticks
-
-        measure = guitarpro.Measure(track, header)
+        measure = guitarpro.Measure(track, song.measureHeaders[m])
         voice = measure.voices[0]
         voice.beats = []
-
-        # Every onset that falls in this measure, snapped to the grid.
-        placed: dict[int, list[TabNote]] = {}
-        while cursor < len(onsets) and onsets[cursor] < end - 1e-9:
-            t = onsets[cursor]
-            if t < start - 1e-9:  # before the first measure — cannot be notated
-                report.notes_dropped += len(by_time[t])
-                cursor += 1
-                continue
-            tick = min(_quantize(t - start, measure_s, measure_ticks), measure_ticks - _MIN_TICKS)
-            shift = abs((tick / measure_ticks) * measure_s - (t - start))
-            if shift > 1e-4:
-                report.quantized += len(by_time[t])
-                report.max_shift_s = max(report.max_shift_s, shift)
-            placed.setdefault(max(0, tick), []).extend(by_time[t])
-            cursor += 1
-
-        # The bar's own tempo, rounded (these formats store tempo as an integer)
-        # with the rounding error CARRIED: each bar aims at where the chart's
-        # bar really ends, so 90 bars at 119.52 BPM do not come back 0.67 s late.
-        aim = end - written_at
-        bpm = int(round(beat_count * 60.0 / aim)) if aim > 0 else song.tempo
-        bpm = max(10, min(400, bpm))
-        written_at += beat_count * 60.0 / bpm
-        report.tempo_drift_s = max(report.tempo_drift_s, abs(written_at - end))
-        measure_bpm: int | None = None
-        if m == 0:
-            song.tempo = bpm
-            running_bpm = bpm
-        elif bpm != running_bpm:
-            measure_bpm = bpm
-            running_bpm = bpm
+        placed = placement.get(m, {})
 
         # Beats fill the bar in order; a gap becomes a rest so the measure adds up.
         at = 0
         for tick in sorted(placed):
             if tick > at:
-                for chunk in _split_ticks(tick - at):
-                    rest = guitarpro.Beat(voice)
-                    rest.duration = guitarpro.Duration.fromTime(chunk)
-                    rest.status = guitarpro.BeatStatus.rest
-                    voice.beats.append(rest)
+                _rest(guitarpro, voice, tick - at)
                 at = tick
             group = placed[tick]
             nxt = min((k for k in placed if k > tick), default=measure_ticks)
             beat = guitarpro.Beat(voice)
-            span = _split_ticks(max(_MIN_TICKS, nxt - tick))
+            span = _split_ticks(max(step, nxt - tick))
             beat.duration = guitarpro.Duration.fromTime(span[0])
             beat_s = span[0] / measure_ticks * measure_s
             beat.status = guitarpro.BeatStatus.normal
@@ -433,12 +532,9 @@ def write_arrangement_gp5(
                     voice.beats.append(rest)
                 at = nxt
         if at < measure_ticks:
-            for chunk in _split_ticks(measure_ticks - at):
-                rest = guitarpro.Beat(voice)
-                rest.duration = guitarpro.Duration.fromTime(chunk)
-                rest.status = guitarpro.BeatStatus.rest
-                voice.beats.append(rest)
-        if measure_bpm is not None and voice.beats:
+            _rest(guitarpro, voice, measure_ticks - at)
+        bpm = measure_bpms[m]
+        if tempo_track and bpm is not None and voice.beats:
             # These formats have NO tempo field in the measure header (see
             # tempo_writer): measure 1 is the song header's tempo and every later
             # change is a MixTableChange on a beat — the bar's FIRST beat, a rest
@@ -447,51 +543,7 @@ def write_arrangement_gp5(
             mtc = guitarpro.MixTableChange()
             mtc.wah = guitarpro.WahEffect.none
             mtc.hideTempo = False
-            mtc.tempo = guitarpro.MixTableItem(value=measure_bpm, duration=0, allTracks=False)
+            mtc.tempo = guitarpro.MixTableItem(value=bpm, duration=0, allTracks=False)
             voice.beats[0].effect.mixTableChange = mtc
         track.measures.append(measure)
 
-    # Onsets past the final measure cannot be notated — say so rather than
-    # dropping them quietly.
-    for t in onsets[cursor:]:
-        report.notes_dropped += len(by_time[t])
-
-    if report.notes_dropped:
-        report.warnings.append(tr(
-            f"{report.notes_dropped} nota(s) fora dos compassos da música não foram escritas",
-            f"{report.notes_dropped} note(s) outside the song's bars were not written",
-        ))
-    if report.quantized:
-        shift_ms = f"{report.max_shift_s * 1000:.0f}"
-        report.warnings.append(tr(
-            f"{report.quantized} nota(s) ajustada(s) à grelha rítmica "
-            f"(desvio máximo {shift_ms} ms)",
-            f"{report.quantized} note(s) snapped to the rhythmic grid "
-            f"(largest shift {shift_ms} ms)",
-        ))
-    if report.string_clashes:
-        report.warnings.append(tr(
-            f"{report.string_clashes} nota(s) caíram na mesma corda e no mesmo tempo de outra "
-            "depois do ajuste à grelha e não foram escritas (notas muito rápidas)",
-            f"{report.string_clashes} note(s) landed on the same string and tick as another "
-            "after snapping to the grid and were not written (very fast notes)",
-        ))
-    if report.tempo_drift_s > 0.02:
-        drift_ms = f"{report.tempo_drift_s * 1000:.0f}"
-        report.warnings.append(tr(
-            f"o andamento é guardado em BPM inteiros: os compassos afastam-se até {drift_ms} ms "
-            "dos tempos da partitura",
-            f"tempo is stored as whole BPM: the bars move up to {drift_ms} ms from the "
-            "score's times",
-        ))
-    report.warnings.append(tr(
-        "o ficheiro tem só esta pista — outras pistas, formatação e letra do "
-        "ficheiro original não são incluídas",
-        "the file holds only this track — other tracks, formatting and lyrics "
-        "of the original file are not included",
-    ))
-
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    with open(dst, "wb") as fh:
-        guitarpro.write(song, fh, version=(5, 1, 0))
-    return report

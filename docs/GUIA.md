@@ -77,7 +77,7 @@ aviso.
   jogar", ou o problema que impede o jogo de a ler (p. ex. "PSARC sem som").
 - Filtros (**Todos / Prontos / Em curso / Com erro**) e uma caixa de pesquisa.
 - O primeiro cartão aceita um ficheiro Guitar Pro arrastado: abre o assistente já com ele.
-- No topo: **Novo projeto**, **Mais ▾** (**Importar projeto**, **Lote (álbum)**, **PSARC a partir de
+- No topo: **Novo projeto**, **Mais ▾** (**Importar projeto**, **Importar PSARC**, **Lote (álbum)**, **PSARC a partir de
   XML**, **Projeto de exemplo**, **Paga-me um café** e **Dar uma estrela no GitHub**), o idioma e ⚙️ **Definições**.
 - Por cima dos projetos, quando se aplica: há **uma versão nova** do RockForge (**Descarregar**
   abre a página da Release; **Mais tarde** esconde o aviso até à seguinte), faltam os
@@ -921,6 +921,25 @@ Para abrir um, na página inicial carrega em **Mais ▾ → Importar projeto** (
 "Arrasta um ficheiro Guitar Pro"). Fica um projeto novo, que é construído outra vez com tudo o
 que o ficheiro traz. O que só fazia sentido no computador de origem (a cópia instalada no jogo,
 as versões anteriores) não vem.
+
+### Importar um PSARC
+
+**Mais ▾ → Importar PSARC** (ou larga o `.psarc` no cartão "Arrasta um ficheiro Guitar Pro")
+desmonta um `.psarc` num projeto novo: cada pista (Lead, Rhythm, Combo, alternativas, baixo)
+passa a uma pista de um ficheiro Guitar Pro, com as notas do nível mais difícil e as técnicas;
+os compassos ficam onde tocavam no PSARC; vêm também os tons de cada pista e as mudanças de
+tom, a letra, a capa, o nome, o artista, o álbum e o ano. Serve, por exemplo, para recuperar
+uma música que já tinhas feito.
+
+O áudio de um PSARC (`.wem`) só se lê com o **vgmstream** instalado (`vgmstream-cli` no PATH).
+Sem ele, a app pede-te a gravação da música; se não começar no mesmo ponto que a do PSARC,
+acerta o **Início** na Sincronização.
+
+O que muda, e a app diz no fim: as notas passam a ritmo escrito numa grelha de fusas (uma
+tercina pode mexer uns milissegundos); dentro de cada compasso os tempos ficam iguais entre si
+(até cerca de 20 ms de diferença num PSARC com tempos desiguais); uma pista com compassos
+seus é posta nos compassos da primeira. Os níveis de dificuldade, as frases e as posições da
+mão não vêm: o RockForge volta a fazê-los ao construir.
 
 ### Opções da construção
 
