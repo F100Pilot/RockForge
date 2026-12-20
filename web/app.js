@@ -7591,7 +7591,102 @@ let listenSeq = 0;
 function listenButtonHtml(tone) {
   const id = `l${++listenSeq}`;
   listenTones.set(id, tone);
-  return `<button type="button" class="secondary tn-listen" data-listen-id="${id}" title="${esc(T('Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo.'))}">${icon('play')}${T('Ouvir (aproximação)')}</button>`;
+  return `<button type="button" class="secondary tn-listen" data-listen-id="${id}" title="${esc(T('Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo.'))}">${icon('play')}${T('Ouvir (aproximação)')}</button>`
+    + `<button type="button" class="secondary tn-listen-wwise" data-listen-id="${id}"${wwiseRenderAvailable ? '' : ' hidden'} title="${esc(T('Toca a mesma frase pelos efeitos do próprio jogo, no teu Wwise 2013 (o motor do Rocksmith 2014), com os valores dos teus botões. Demora alguns segundos da primeira vez.'))}">${icon('play')}${T('Ouvir no Wwise do jogo')}</button>`;
+}
+
+// ── The same phrase through the game's own effects (POST /tone-render) ──
+// The player's Wwise 2013 renders it with the PC game's effects (iZotope Trash
+// and McDSP FutzBox included) and the tone's knobs along the game's curves;
+// only the notes are still ours. Played at the preview's one loudness plus the
+// tone's Volume step, like "Ouvir".
+let wwiseRenderAvailable = false;
+const wwiseRenders = new Map();  // tone signature → Promise<{buffer, skipped}>
+fetch('/tone-render').then(r => (r.ok ? r.json() : null)).then(a => {
+  wwiseRenderAvailable = !!(a && a.available);
+  if (wwiseRenderAvailable) document.querySelectorAll('.tn-listen-wwise').forEach(b => { b.hidden = false; });
+}).catch(() => { /* no server answer: the button stays hidden */ });
+
+function wav16Bytes(samples, rate) {
+  const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(samples[i] * 32767))), true);
+  return buf;
+}
+
+// The "Ouvir" phrase with no tone at all, as the preview's voice feeds a chain.
+async function dryTonePhrase(tone) {
+  const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
+  const sr = 48000;
+  const end = Math.max(...phrase.map(([at, notes, len]) => at + notes.length * STRUM_S + len)) + 2.5;
+  const octx = new OfflineAudioContext(1, Math.ceil(end * sr), sr);
+  for (const [at, notes, len] of phrase) {
+    notes.forEach((m, i) => {
+      const hz = midiToHz(m), src = octx.createBufferSource();
+      src.buffer = karplusBuffer(octx, hz, len, karplusDamping(hz, len));
+      const g = octx.createGain(); g.gain.value = (notes.length > 1 ? 0.32 : 0.5) * 0.9;
+      src.connect(g); g.connect(octx.destination);
+      src.start(0.05 + at + i * STRUM_S);
+    });
+  }
+  return wav16Bytes((await octx.startRendering()).getChannelData(0), sr);
+}
+
+function wwiseRenderFor(tone) {
+  const key = JSON.stringify([tone.amp, tone.cabinet, tone.pre, tone.post, tone.racks]);
+  if (!wwiseRenders.has(key)) {
+    const job = (async () => {
+      const form = new FormData();
+      form.append('tone', JSON.stringify({ amp: tone.amp, cabinet: tone.cabinet, pre: tone.pre || [], post: tone.post || [], racks: tone.racks || [] }));
+      form.append('dry', new Blob([await dryTonePhrase(tone)], { type: 'audio/wav' }), 'dry.wav');
+      form.append('phrase', isBassToneDict(tone) ? 'bass' : 'guitar');
+      const r = await fetch('/tone-render', { method: 'POST', body: form });
+      if (!r.ok) {
+        let msg = `HTTP ${r.status}`;
+        try { msg = (await r.json()).detail || msg; } catch { /* not JSON */ }
+        throw new Error(msg);
+      }
+      let skipped = [];
+      try { skipped = JSON.parse(r.headers.get('X-Render-Skipped') || '[]'); } catch { /* none */ }
+      return { data: await r.arrayBuffer(), skipped };
+    })();
+    job.catch(() => wwiseRenders.delete(key));
+    wwiseRenders.set(key, job);
+  }
+  return wwiseRenders.get(key);
+}
+
+async function previewToneWwise(tone, btn) {
+  if (!tone) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  stopTonePreview();
+  if (btn) btn.disabled = true;
+  const slow = setTimeout(() => toast(T('A renderizar no Wwise…')), 600);
+  try {
+    const { data, skipped } = await wwiseRenderFor(tone);
+    const buf = await audioCtx.decodeAudioData(data.slice(0));
+    const d = buf.getChannelData(0);
+    let e = 0;
+    for (let i = 0; i < d.length; i++) e += d[i] * d[i];
+    const rmsDb = 10 * Math.log10(e / Math.max(1, d.length) + 1e-20);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const g = audioCtx.createGain();
+    g.gain.value = Math.pow(10, (-21 + ToneChain.volumeStepDb(tone.volume) - rmsDb) / 20);
+    src.connect(g); g.connect(audioCtx.destination);
+    src.start();
+    tonePreviewSrcs.push(src);
+    if (skipped.length) toast(T('Ficou de fora do render: {list}', { list: skipped.join('; ') }));
+  } catch (err) {
+    toast(T('O render no Wwise falhou: {msg}', { msg: err.message || String(err) }));
+  } finally {
+    clearTimeout(slow);
+    if (btn) btn.disabled = false;
+  }
 }
 
 function isBassToneDict(tone) {
@@ -7625,6 +7720,8 @@ async function previewTone(tone) {
 }
 
 document.addEventListener('click', e => {
+  const wbtn = e.target.closest && e.target.closest('.tn-listen-wwise');
+  if (wbtn) { previewToneWwise(listenTones.get(wbtn.dataset.listenId), wbtn); return; }
   const btn = e.target.closest && e.target.closest('.tn-listen');
   if (!btn) return;
   previewTone(listenTones.get(btn.dataset.listenId));

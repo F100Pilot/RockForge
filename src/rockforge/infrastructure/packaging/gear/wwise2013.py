@@ -1,0 +1,647 @@
+"""Render audio through the player's own Wwise 2013 — the engine family Rocksmith
+2014 was built with — and its own effect plug-ins.
+
+The game's gear is Wwise effects (Guitar Distortion, Parametric EQ, Flanger, …,
+and the third-party iZotope Trash and McDSP FutzBox that the PC version uses).
+Wwise 2013.2 ships every one of them, and its command line can apply an effect
+to a sound while converting it ("Render" on the effect slot, ``RenderEffectN``).
+RockForge writes a small project of its own (schema 62) holding one sound with
+the effects and their values, runs ``WwiseCLI -GenerateSoundBanks``, and reads the
+converted PCM ``.wem`` back — the effects' sound is Wwise's, not an imitation.
+Nothing of Wwise is copied: the plug-in descriptions (``plugins/*.xml``) are read
+from the player's installation at run time, like the game's own files.
+
+What a plug-in's values are, from a game's FX object: the description lists
+every property with its type and its engine id (``AudioEnginePropertyID`` — the
+number the game's knob curves name). The bytes are the properties in the
+description's order for the third-party plug-ins (checked on every one the game
+uses: 104 Trash Multiband Distortion, 172 FutzBox, 18 Trash Delay, 12 Trash
+Filters blocks, no value out of its range); Audiokinetic's own write some in
+another order (the Flanger), so their layout is LEARNED from Wwise itself
+(``learn_layout``): a bank generated with every property at a distinct value
+shows where each one lands. Wwise refuses to put an unlicensed third-party
+plug-in in a bank, but renders it ("No license for 'McDSP FutzBox'" only on a
+bank), so those two routes are exactly the ones that work.
+
+Levels: Wwise writes 16-bit PCM, so a value past full scale would clip. Each pass
+holds at most ``EFFECTS_PER_PASS`` effects between two Wwise Gain stages — the
+level the previous pass took down given back first, then taken down again so
+the output peaks under full scale — and the next pass starts from there.
+"""
+
+from __future__ import annotations
+
+import functools
+import hashlib
+import json
+import logging
+import math
+import os
+import re
+import shutil
+import struct
+import subprocess
+import uuid
+import wave
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+log = logging.getLogger(__name__)
+
+CLI_RELATIVE = Path("Authoring") / "Win32" / "Release" / "bin" / "WwiseCLI.exe"
+PLUGINS_RELATIVE = Path("Authoring") / "Win32" / "Release" / "bin" / "plugins"
+SCHEMA = 62
+SAMPLE_RATE = 48000
+EFFECTS_PER_PASS = 2  # + a Gain in front and one behind: the four slots of a sound
+GAIN_PLUGIN = (0, 139)  # Wwise Gain
+CLI_TIMEOUT_S = 300
+TYPE_FORMAT = {"int32": "i", "Uint32": "I", "Real32": "f", "bool": "B"}
+
+
+class WwiseRenderError(RuntimeError):
+    """The render could not be made (the message says why)."""
+
+
+# ── finding Wwise 2013 ──────────────────────────────────────────────────────────
+def find_wwise2013(bases: list[Path] | None = None) -> Path | None:
+    """The root of an installed Wwise 2013 (the folder holding ``Authoring``), or
+    None: ``ROCKFORGE_WWISE2013_ROOT``, else ``Audiokinetic/Wwise*2013*`` under the
+    Program Files folders."""
+    named = os.environ.get("ROCKFORGE_WWISE2013_ROOT", "").strip()
+    if named and (Path(named) / CLI_RELATIVE).is_file():
+        return Path(named)
+    if bases is None:
+        bases = [
+            Path(p)
+            for p in (
+                os.environ.get("PROGRAMFILES(X86)"),
+                os.environ.get("PROGRAMFILES"),
+                r"C:\Program Files (x86)",
+                r"C:\Program Files",
+            )
+            if p
+        ]
+    for base in bases:
+        ak = base / "Audiokinetic"
+        if not ak.is_dir():
+            continue
+        for folder in sorted(ak.iterdir(), reverse=True):
+            if "2013" in folder.name and (folder / CLI_RELATIVE).is_file():
+                return folder
+    return None
+
+
+# ── the plug-ins' own descriptions ──────────────────────────────────────────────
+@dataclass(frozen=True)
+class Prop:
+    name: str
+    type: str
+    engine_id: int | None
+    low: float | None = None
+    high: float | None = None
+    enum: tuple[int, ...] = ()
+    default: str | None = None
+
+
+@dataclass(frozen=True)
+class Plugin:
+    name: str
+    company: int
+    plugin_id: int
+    props: tuple[Prop, ...]
+
+    @property
+    def game_id(self) -> int:
+        """The id a game's bank gives this effect: (plugin << 16) | (company << 4) | 3."""
+        return (self.plugin_id << 16) | (self.company << 4) | 3
+
+    def by_engine_id(self) -> dict[int, Prop]:
+        return {p.engine_id: p for p in self.props if p.engine_id is not None}
+
+
+_PROP = re.compile(r'<Property Name="([^"]+)" Type="([^"]+)"[^>]*>(.*?)</Property>', re.S)
+
+
+def parse_plugin_xml(text: str) -> list[Plugin]:
+    """Every effect plug-in a Wwise plug-in description declares."""
+    out = []
+    for m in re.finditer(
+        r'<EffectPlugin\s+Name="([^"]+)"\s+CompanyID="(\d+)"\s+PluginID="(\d+)"', text
+    ):
+        end = text.find("</EffectPlugin>", m.end())
+        body = text[m.end() : end if end >= 0 else len(text)]
+        props = []
+        for name, typ, inner in _PROP.findall(body):
+            eid = re.search(r"<AudioEnginePropertyID>(\d+)<", inner)
+            low = re.search(r"<Min>([^<]+)</Min>", inner)
+            high = re.search(r"<Max>([^<]+)</Max>", inner)
+            enum = (
+                tuple(int(v) for v in re.findall(r"<Value[^>]*>(-?\d+)</Value>", inner))
+                if "<Enumeration" in inner
+                else ()
+            )
+            dv = re.search(r"<DefaultValue>([^<]*)<", inner)
+            props.append(
+                Prop(
+                    name,
+                    typ,
+                    int(eid.group(1)) if eid else None,
+                    float(low.group(1)) if low else None,
+                    float(high.group(1)) if high else None,
+                    enum,
+                    dv.group(1) if dv else None,
+                )
+            )
+        out.append(Plugin(m.group(1), int(m.group(2)), int(m.group(3)), tuple(props)))
+    return out
+
+
+@functools.lru_cache(maxsize=4)
+def load_plugins(root: Path) -> dict[int, Plugin]:
+    """The installation's effect plug-ins, by the id a game's bank names them with."""
+    plugins: dict[int, Plugin] = {}
+    for xml in sorted((root / PLUGINS_RELATIVE).glob("*.xml")):
+        try:
+            for p in parse_plugin_xml(xml.read_text(encoding="utf-8", errors="replace")):
+                if all(pr.type in TYPE_FORMAT for pr in p.props):
+                    plugins[p.game_id] = p
+        except OSError:
+            continue
+    return plugins
+
+
+# ── where each property sits in a game's bytes ──────────────────────────────────
+def xml_order_layout(plugin: Plugin) -> list[tuple[str, int]]:
+    """(property, offset) in the description's order."""
+    out, offset = [], 0
+    for p in plugin.props:
+        out.append((p.name, offset))
+        offset += struct.calcsize("<" + TYPE_FORMAT[p.type])
+    return out
+
+
+def blob_size(plugin: Plugin) -> int:
+    return sum(struct.calcsize("<" + TYPE_FORMAT[p.type]) for p in plugin.props)
+
+
+def sentinel(prop: Prop, i: int, n: int, salt: int) -> Any:
+    """A value for property i of n that no other property of that probe shares."""
+    if prop.type == "Real32":
+        low, high = (
+            (prop.low, prop.high)
+            if prop.low is not None and prop.high is not None
+            else (0.0, 1000.0)
+        )
+        # a step distinct for every i: 5 and a prime above n share no factor
+        prime = next(q for q in range(n + 2, 4 * n + 8) if all(q % d for d in range(2, q)))
+        step = (i * 5 + salt) % prime + 1
+        return round(low + (high - low) * (0.03 + 0.94 * step / (prime + 1)), 3)
+    if prop.type == "bool":
+        return bool((i + salt) % 2)
+    if prop.enum:
+        return prop.enum[(i + salt) % len(prop.enum)]
+    low = int(prop.low) if prop.low is not None else 0
+    high = int(prop.high) if prop.high is not None else 10
+    return low + (i + salt) % max(1, high - low + 1)
+
+
+def solve_layout(
+    plugin: Plugin, probes: list[tuple[list[Any], bytes]]
+) -> list[tuple[str, int]] | None:
+    """Where each property sits, from banks Wwise wrote with known values: every
+    float found at one offset (the same in every probe), the other properties in
+    the gaps left in the description's order; every value then checked in every
+    probe. None when the bytes do not tell."""
+    size = blob_size(plugin)
+    if not probes or any(len(blob) != size for _, blob in probes):
+        return None
+    placed: dict[str, int] = {}
+    for idx, prop in enumerate(plugin.props):
+        if prop.type != "Real32":
+            continue
+        common: set[int] | None = None
+        for values, blob in probes:
+            hits = {
+                o
+                for o in range(0, size - 3)
+                if abs(struct.unpack_from("<f", blob, o)[0] - float(values[idx])) < 1e-3
+            }
+            common = hits if common is None else common & hits
+        if not common or len(common) != 1:
+            return None
+        placed[prop.name] = next(iter(common))
+    taken: set[int] = set()
+    for off in placed.values():
+        taken.update(range(off, off + 4))
+    free = [o for o in range(size) if o not in taken]
+    # the others where their known value is, in every probe: the wider first, so a
+    # flag is never taken for the first byte of a number
+    rest = [(i, p) for i, p in enumerate(plugin.props) if p.name not in placed]
+    rest.sort(key=lambda ip: -struct.calcsize("<" + TYPE_FORMAT[ip[1].type]))
+    for idx, prop in rest:
+        fmt = "<" + TYPE_FORMAT[prop.type]
+        width = struct.calcsize(fmt)
+        start = next(
+            (
+                o
+                for o in free
+                if all(o + k in free for k in range(width))
+                and all(
+                    int(struct.unpack_from(fmt, blob, o)[0]) == int(values[idx])
+                    for values, blob in probes
+                )
+            ),
+            None,
+        )
+        if start is None:
+            return None
+        placed[prop.name] = start
+        for k in range(width):
+            free.remove(start + k)
+    layout = [(p.name, placed[p.name]) for p in plugin.props]
+    for values, blob in probes:  # every value where the layout says
+        got = decode(plugin, blob, layout)
+        for prop, want in zip(plugin.props, values, strict=True):
+            have = got[prop.name]
+            if prop.type == "Real32":
+                if abs(have - float(want)) > 1e-3:
+                    return None
+            elif int(have) != int(want):
+                return None
+    return layout
+
+
+def counted_layout(plugin: Plugin, blob: bytes) -> list[tuple[str, int]] | None:
+    """The Matrix Reverb's block: the description's order, but only as many
+    ``DelayTimeN`` as its ``NumberOfDelays`` (the game's 45- and 61-byte blocks are
+    4 and 8 delays). None for any other plug-in, or when the sizes disagree."""
+    if plugin.name != "Wwise Matrix Reverb":
+        return None
+    out, offset, count = [], 0, None
+    for p in plugin.props:
+        m = re.fullmatch(r"DelayTime(\d+)", p.name)
+        if m and (count is None or int(m.group(1)) > count):
+            continue
+        if offset + struct.calcsize("<" + TYPE_FORMAT[p.type]) > len(blob):
+            return None
+        out.append((p.name, offset))
+        if p.name == "NumberOfDelays":
+            (count,) = struct.unpack_from("<i", blob, offset)
+        offset += struct.calcsize("<" + TYPE_FORMAT[p.type])
+    return out if offset == len(blob) else None
+
+
+def decode(plugin: Plugin, blob: bytes, layout: list[tuple[str, int]]) -> dict[str, Any]:
+    types = {p.name: p.type for p in plugin.props}
+    out: dict[str, Any] = {}
+    for name, off in layout:
+        (v,) = struct.unpack_from("<" + TYPE_FORMAT[types[name]], blob, off)
+        out[name] = bool(v) if types[name] == "bool" else v
+    return out
+
+
+# ── a project of RockForge's own ────────────────────────────────────────────────
+FOLDERS = {
+    "Actor-Mixer Hierarchy": "AudioObjects",
+    "Master-Mixer Hierarchy": "Busses",
+    "SoundBanks": "SoundBanks",
+    "Conversion Settings": "Conversions",
+    "Effects": "Effects",
+    "Events": "Events",
+    "Attenuations": "Attenuations",
+    "Game Parameters": "GameParameters",
+    "Interactive Music Hierarchy": "InteractiveMusic",
+    "States": "States",
+    "Switches": "Switches",
+    "Triggers": "Triggers",
+    "Dynamic Dialogue": "DynamicDialogue",
+    "Presets": "Presets",
+    "Queries": "Queries",
+    "Mixing Sessions": "MixingSessions",
+    "Soundcaster Sessions": "SoundcasterSessions",
+}
+
+
+@dataclass
+class Effect:
+    """One effect of a render: a plug-in and its property values."""
+
+    plugin: Plugin
+    values: dict[str, Any] = field(default_factory=dict)
+
+
+def _gid() -> str:
+    return "{" + str(uuid.uuid4()).upper() + "}"
+
+
+def _xml_value(prop: Prop, value: Any) -> str:
+    if prop.type == "bool":
+        return "True" if value else "False"
+    if prop.type == "Real32":
+        v = float(value)
+        if not math.isfinite(v):
+            v = 0.0
+        if prop.low is not None and prop.high is not None:
+            v = min(prop.high, max(prop.low, v))
+        return repr(round(v, 6))
+    v = int(value)
+    if prop.low is not None and prop.high is not None:
+        v = int(min(prop.high, max(prop.low, v)))
+    return str(v)
+
+
+def _work_unit(kind: str, wu: str, inner: str) -> str:
+    return (
+        f'<?xml version="1.0" encoding="utf-8"?>\n<WwiseDocument Type="WorkUnit" ID="{wu}" '
+        f'SchemaVersion="{SCHEMA}">\n<{kind}>\n<WorkUnit Name="Default Work Unit" ID="{wu}" '
+        f'PersistMode="Standalone">{inner}</WorkUnit>\n</{kind}>\n</WwiseDocument>\n'
+    )
+
+
+def write_project(root: Path, effects: list[Effect], render: bool = True) -> Path:
+    """A schema-62 project with one sound, ``Originals/SFX/Input.wav``, carrying
+    ``effects`` (at most four) — rendered into the converted media, or (``render``
+    False) written in the bank as objects. Returns the ``.wproj``."""
+    if len(effects) > 4:
+        raise ValueError("a sound has four effect slots")
+    shutil.rmtree(root, ignore_errors=True)
+    (root / "Originals" / "SFX").mkdir(parents=True)
+    wus = {f: _gid() for f in FOLDERS}
+    bus, conv, sound, src, bank = _gid(), _gid(), _gid(), _gid(), _gid()
+    inner = dict.fromkeys(FOLDERS, "")
+    inner["Master-Mixer Hierarchy"] = (
+        f'<ChildrenList><Bus Name="Master Audio Bus" ID="{bus}" /></ChildrenList>'
+    )
+    inner["Conversion Settings"] = (
+        f'<ChildrenList><Conversion Name="PCM" ID="{conv}"><ConversionPluginInfoList>'
+        '<ConversionPluginInfo Platform="Windows">'
+        f'<ConversionPlugin Name="" ID="{_gid()}" PluginName="PCM" CompanyID="0" PluginID="1" />'
+        "</ConversionPluginInfo></ConversionPluginInfoList></Conversion></ChildrenList>"
+    )
+    renders = (
+        "".join(
+            f'<Property Name="RenderEffect{i}" Type="bool">'
+            "<ValueList><Value>True</Value></ValueList></Property>"
+            for i in range(len(effects))
+        )
+        if render
+        else ""
+    )
+    fx = ""
+    for i, e in enumerate(effects):
+        props = {p.name: p for p in e.plugin.props}
+        plist = "".join(
+            f'<Property Name="{n}" Type="{props[n].type}" Value="{_xml_value(props[n], v)}" />'
+            for n, v in e.values.items()
+            if n in props
+        )
+        fx += (
+            f'<CustomEffect Platform="Windows" Index="{i}"><Effect Name="FX{i}" ID="{_gid()}" '
+            f'PluginName="{e.plugin.name}" CompanyID="{e.plugin.company}" '
+            f'PluginID="{e.plugin.plugin_id}">'
+            f"<PropertyList>{plist}</PropertyList></Effect></CustomEffect>"
+        )
+    inner["Actor-Mixer Hierarchy"] = (
+        f'<ChildrenList><Sound Name="Input" ID="{sound}" Type="SoundFX">'
+        f"<PropertyList>{renders}</PropertyList>"
+        f'<ReferenceList><Reference Name="Conversion"><ObjectRef Name="PCM" ID="{conv}" '
+        f'WorkUnitID="{wus["Conversion Settings"]}" /></Reference><Reference Name="OutputBus">'
+        f'<ObjectRef Name="Master Audio Bus" ID="{bus}" '
+        f'WorkUnitID="{wus["Master-Mixer Hierarchy"]}" />'
+        f'</Reference></ReferenceList><ChildrenList><AudioFileSource Name="Input" ID="{src}">'
+        "<Language>SFX</Language><AudioFile>Input.wav</AudioFile></AudioFileSource></ChildrenList>"
+        f"<EffectInfo>{fx}</EffectInfo></Sound></ChildrenList>"
+    )
+    inner["SoundBanks"] = (
+        f'<ChildrenList><SoundBank Name="Render" ID="{bank}"><ObjectInclusionList>'
+        f'<ObjectRef Name="Input" ID="{sound}" '
+        f'WorkUnitID="{wus["Actor-Mixer Hierarchy"]}" Filter="7" '
+        'Origin="Manual" /></ObjectInclusionList><ObjectExclusionList /><GameSyncExclusionList />'
+        "</SoundBank></ChildrenList>"
+    )
+    for folder, kind in FOLDERS.items():
+        (root / folder).mkdir()
+        (root / folder / "Default Work Unit.wwu").write_text(
+            _work_unit(kind, wus[folder], inner[folder]), encoding="utf-8"
+        )
+    folders = "".join(
+        f'<PhysicalFolder Path="{f}"><WorkUnit Name="{f}" ID="{_gid()}" '
+        'PersistMode="Standalone" /></PhysicalFolder>'
+        for f in FOLDERS
+    )
+    curves = "".join(
+        f'<ObsOccCurve CurveXType="{x}" CurveYType="{y}" />'
+        for x in ("Obstruction", "Occlusion")
+        for y in ("Volume", "LPF")
+    )
+    project = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        f'<WwiseDocument Type="Project" SchemaVersion="{SCHEMA}">'
+        f'<ProjectInfo><Project Name="RockForgeRender" ID="{_gid()}"><PropertyList>'
+        '<Property Name="DefaultLanguage" Type="int32" Value="12" />'
+        '<Property Name="SoundBankPaths" Type="string"><ValueList><Value Platform="Windows">'
+        "GeneratedSoundBanks\\Windows\\</Value></ValueList></Property>"
+        '<Property Name="IsPlatformDisplayed" Type="bool"><ValueList><Value Platform="Windows">True'
+        "</Value></ValueList></Property></PropertyList>"
+        '<MiscSettings><MiscSettingEntry Name="Cache"><![CDATA[.cache]]></MiscSettingEntry>'
+        '<MiscSettingEntry Name="Originals"><![CDATA[Originals]]></MiscSettingEntry></MiscSettings>'
+        '<UsedLanguageList><Language VolumeOffset="0">English(US)</Language></UsedLanguageList>'
+        f"<EnvironmentalSettings><ObsOccCurves><Comment></Comment>{curves}</ObsOccCurves>"
+        "</EnvironmentalSettings><MotionDeviceList />"
+        f"<PhysicalFolderList>{folders}</PhysicalFolderList>"
+        "</Project></ProjectInfo></WwiseDocument>\n"
+    )
+    wproj = root / "RockForgeRender.wproj"
+    wproj.write_text(project, encoding="utf-8")
+    return wproj
+
+
+def _run_cli(root: Path, wproj: Path) -> str:
+    cli = root / CLI_RELATIVE
+    try:
+        proc = subprocess.run(
+            [str(cli), str(wproj), "-GenerateSoundBanks", "-Platform", "Windows"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            stdin=subprocess.DEVNULL,
+            timeout=CLI_TIMEOUT_S,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise WwiseRenderError(f"WwiseCLI did not run: {exc}") from exc
+    return (proc.stdout or "") + (proc.stderr or "")
+
+
+# ── audio in and out ────────────────────────────────────────────────────────────
+def write_wav16(path: Path, samples: list[float], scale: float = 1.0) -> None:
+    pcm = struct.pack(
+        f"<{len(samples)}h", *(max(-32767, min(32767, round(v * scale * 32767))) for v in samples)
+    )
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SAMPLE_RATE)
+        w.writeframes(pcm)
+
+
+def read_pcm_wem(data: bytes) -> list[float]:
+    """The samples of a PCM .wem (a RIFF WAVE: 16-bit, mono taken from channel 1)."""
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise WwiseRenderError("the converted media is not a PCM WAVE")
+    pos, channels, bits, body = 12, 1, 16, b""
+    while pos + 8 <= len(data):
+        tag = data[pos : pos + 4]
+        (size,) = struct.unpack_from("<I", data, pos + 4)
+        if tag == b"fmt ":
+            _fmt, channels, _rate, _bps, _align, bits = struct.unpack_from("<HHIIHH", data, pos + 8)
+        elif tag == b"data":
+            body = data[pos + 8 : pos + 8 + size]
+        pos += 8 + size + (size & 1)
+    if bits != 16 or not body:
+        raise WwiseRenderError("the converted media is not 16-bit PCM")
+    values = struct.unpack(f"<{len(body) // 2}h", body[: len(body) // 2 * 2])
+    return [v / 32768 for v in values[::channels]]
+
+
+# ── rendering ───────────────────────────────────────────────────────────────────
+def _gain_effect(root: Path, db: float) -> Effect:
+    gain = load_plugins(root).get((GAIN_PLUGIN[1] << 16) | (GAIN_PLUGIN[0] << 4) | 3)
+    if gain is None:
+        raise WwiseRenderError("this Wwise has no Wwise Gain plug-in")
+    return Effect(gain, {"FullBandGain": db})
+
+
+def render_pass(
+    root: Path, workdir: Path, effects: list[Effect], samples: list[float]
+) -> list[float]:
+    """``samples`` (values may pass ±1) through ``effects`` (at most
+    EFFECTS_PER_PASS), as floats. The input goes in under full scale with a Gain
+    giving the level back inside Wwise; the output is taken down by a Gain so it
+    peaks under full scale, retried lower when it still clips."""
+    peak_in = max((abs(v) for v in samples), default=0.0) or 1.0
+    in_scale = min(1.0, 0.89 / peak_in)  # under full scale in the file
+    back_db = -20 * math.log10(in_scale)
+    down_db = 0.0
+    for _attempt in range(4):
+        chain = [_gain_effect(root, back_db), *effects, _gain_effect(root, -down_db)]
+        wproj = write_project(workdir, chain)
+        write_wav16(workdir / "Originals" / "SFX" / "Input.wav", samples, in_scale)
+        out = _run_cli(root, wproj)
+        wems = sorted((workdir / ".cache" / "Windows" / "SFX").glob("Input_*.wem"))
+        if not wems:
+            raise WwiseRenderError(
+                "Wwise rendered nothing: "
+                + " ".join(line.strip() for line in out.splitlines() if "rror" in line)[-400:]
+            )
+        got = read_pcm_wem(wems[0].read_bytes())
+        peak = max((abs(v) for v in got), default=0.0)
+        if peak < 0.99:
+            gain = 10 ** (down_db / 20)
+            return [v * gain for v in got]
+        down_db += 18
+    raise WwiseRenderError("the effects' output stayed past full scale")
+
+
+def render_chain(
+    root: Path, workdir: Path, effects: list[Effect], samples: list[float]
+) -> list[float]:
+    """``samples`` through every effect in order, EFFECTS_PER_PASS at a time."""
+    for start in range(0, len(effects), EFFECTS_PER_PASS):
+        samples = render_pass(
+            root,
+            workdir / f"pass{start // EFFECTS_PER_PASS}",
+            effects[start : start + EFFECTS_PER_PASS],
+            samples,
+        )
+    return samples
+
+
+# ── learning Audiokinetic's own plug-ins' layouts ───────────────────────────────
+def _bank_fx_blobs(bank: bytes) -> list[tuple[int, bytes]]:
+    """(plugin id, parameter block) of every FX object a bank Wwise 2013 wrote holds
+    (type 18 shared, 19 an effect placed on an object)."""
+    out = []
+    pos = 0
+    while pos + 8 <= len(bank):
+        tag = bank[pos : pos + 4]
+        (size,) = struct.unpack_from("<I", bank, pos + 4)
+        body = bank[pos + 8 : pos + 8 + size]
+        if tag == b"HIRC" and len(body) >= 4:
+            (count,) = struct.unpack_from("<I", body, 0)
+            p = 4
+            for _ in range(count):
+                kind = body[p]
+                (osize,) = struct.unpack_from("<I", body, p + 1)
+                obj = body[p + 5 : p + 5 + osize]
+                p += 5 + osize
+                if kind in (18, 19) and len(obj) >= 12:
+                    _oid, plug, psize = struct.unpack_from("<III", obj, 0)
+                    out.append((plug, obj[12 : 12 + psize]))
+        pos += 8 + size
+    return out
+
+
+def learn_layout(root: Path, workdir: Path, plugin: Plugin) -> list[tuple[str, int]] | None:
+    """Where Wwise writes each property of one of Audiokinetic's plug-ins: two
+    banks with every property at a distinct value, read back (``solve_layout``)."""
+    probes = []
+    for salt in (0, 3):
+        values = [sentinel(p, i, len(plugin.props), salt) for i, p in enumerate(plugin.props)]
+        wproj = write_project(
+            workdir,
+            [Effect(plugin, {p.name: v for p, v in zip(plugin.props, values, strict=True)})],
+            render=False,
+        )
+        (workdir / "Originals" / "SFX" / "Input.wav").write_bytes(_silence_wav())
+        _run_cli(root, wproj)
+        bank_file = workdir / "GeneratedSoundBanks" / "Windows" / "Render.bnk"
+        if not bank_file.is_file():
+            return None
+        blobs = [b for plug, b in _bank_fx_blobs(bank_file.read_bytes()) if plug == plugin.game_id]
+        if len(blobs) != 1:
+            return None
+        probes.append((values, blobs[0]))
+    return solve_layout(plugin, probes)
+
+
+def _silence_wav() -> bytes:
+    import io
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SAMPLE_RATE)
+        w.writeframes(b"\x00\x00" * 4800)
+    return buf.getvalue()
+
+
+class Layouts:
+    """Each plug-in's layout, kept in ``cache`` per Wwise installation: learned from
+    Wwise for Audiokinetic's (company 0), the description's order for the others."""
+
+    def __init__(self, root: Path, cache: Path):
+        self.root, self.cache = root, cache
+        stamp = hashlib.sha1(str(root).encode()).hexdigest()[:12]
+        self._file = cache / f"layouts-{stamp}.json"
+        try:
+            self._known: dict[str, Any] = json.loads(self._file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self._known = {}
+
+    def get(self, plugin: Plugin) -> list[tuple[str, int]] | None:
+        if plugin.company != 0:
+            return xml_order_layout(plugin)
+        key = str(plugin.game_id)
+        if key not in self._known:
+            learned = learn_layout(self.root, self.cache / "learn", plugin)
+            self._known[key] = [[n, o] for n, o in learned] if learned else None
+            try:
+                self.cache.mkdir(parents=True, exist_ok=True)
+                self._file.write_text(json.dumps(self._known), encoding="utf-8")
+            except OSError:
+                log.info("could not keep the Wwise plug-in layouts in %s", self.cache)
+        found = self._known[key]
+        return [(n, int(o)) for n, o in found] if found else None

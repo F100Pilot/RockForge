@@ -292,6 +292,66 @@ def test_a_cabinets_impulse_response_comes_from_the_players_game_only(
     assert asked == ["Cab_Test_57_Cone", "Cab_Other"]  # the bad key never reached the reader
 
 
+def test_a_tone_is_rendered_by_the_players_wwise_and_kept(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """/tone-render says whether the player's Wwise 2013 and game are here, refuses
+    without them or with a bad tone/WAV, renders once per tone and phrase (the
+    notes' noise does not count) and says what was left out."""
+    import io
+    import json
+    import wave
+
+    from rockforge.infrastructure.packaging.gear import tone_render, wwise2013
+    from rockforge.interfaces.api.routers import settings as settings_router
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(48000)
+        f.writeframes(b"\x00\x10" * 480)
+    dry = buf.getvalue()
+    tone = json.dumps({"amp": {"key": "Amp_A", "knobs": {}}, "cabinet": {"key": "Cab_A"}})
+
+    monkeypatch.setattr(wwise2013, "find_wwise2013", lambda *a: None)
+    monkeypatch.setattr(settings_router, "_game_with_gears", lambda: tmp_path)
+    assert client.get("/tone-render").json() == {
+        "available": False,
+        "wwise2013": False,
+        "game": True,
+    }
+    files = {"dry": ("dry.wav", dry, "audio/wav")}
+    assert client.post("/tone-render", data={"tone": tone}, files=files).status_code == 404
+
+    monkeypatch.setattr(wwise2013, "find_wwise2013", lambda *a: tmp_path / "wwise")
+    assert client.get("/tone-render").json()["available"] is True
+    renders: list[dict] = []
+
+    def fake_render(t, samples, game, root, cache, cabinet_ir):
+        renders.append(t)
+        return [v * 2 for v in samples], ["Pedal_X: Wwise Meter"]
+
+    monkeypatch.setattr(tone_render, "render_tone", fake_render)
+    bad = client.post("/tone-render", data={"tone": "[1]"}, files=files)
+    assert bad.status_code == 422
+    not_wav = {"dry": ("dry.wav", b"nope", "audio/wav")}
+    assert client.post("/tone-render", data={"tone": tone}, files=not_wav).status_code == 422
+    r = client.post("/tone-render", data={"tone": tone}, files=files)
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
+    assert json.loads(r.headers["x-render-skipped"]) == ["Pedal_X: Wwise Meter"]
+    assert tone_render.read_f32(r.content)[0] == pytest.approx(2 * 4096 / 32768)
+    other_noise = {"dry": ("dry.wav", dry[:-2] + b"\x00\x20", "audio/wav")}
+    again = client.post("/tone-render", data={"tone": tone}, files=other_noise)
+    assert again.content == r.content and len(renders) == 1  # kept
+    client.post("/tone-render", data={"tone": tone, "phrase": "bass"}, files=files)
+    assert len(renders) == 2
+    assert (
+        client.post("/tone-render", data={"tone": tone, "phrase": "../x"}, files=files).status_code
+        == 422
+    )
+
+
 def test_gear_image_falls_back_to_bundled_and_workdir_wins(client: TestClient) -> None:
     """A key with no work_dir override is served from the bundled
     web/gear_images/; a work_dir image of the same key takes precedence."""

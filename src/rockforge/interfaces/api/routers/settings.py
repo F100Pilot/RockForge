@@ -4,11 +4,13 @@ catalogue with its pictures."""
 
 from __future__ import annotations
 
+import json
 import logging
+import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 
 from rockforge import i18n
@@ -392,6 +394,78 @@ def gear_ir(key: str) -> Response:
     wav, level = found
     # how much louder than the game's median cabinet the game plays this one
     return Response(wav, media_type="audio/wav", headers={"X-Cabinet-Level-Db": f"{level:.2f}"})
+
+
+# One render at a time: they share Wwise's own work folders.
+_render_lock = threading.Lock()
+TONE_RENDER_MAX_BYTES = 8 * 1024 * 1024  # the preview's phrase, a few seconds of 16-bit mono
+
+
+@router.get("/tone-render")
+def tone_render_available() -> dict[str, Any]:
+    """Whether a tone can be played through the game's own effects here: the
+    player's Wwise 2013 (whose plug-ins are the game's) and the game's gear."""
+    from rockforge.infrastructure.packaging.gear.wwise2013 import find_wwise2013
+
+    root = find_wwise2013()
+    game = _game_with_gears()
+    return {"available": bool(root and game), "wwise2013": root is not None,
+            "game": game is not None}
+
+
+@router.post("/tone-render")
+def tone_render(
+    tone: str = Form(...), dry: UploadFile = File(...), phrase: str = Form("guitar")
+) -> Response:
+    """The notes in ``dry`` (a 16-bit WAV the preview made) played through
+    ``tone`` (its gear and knobs) by the player's Wwise 2013 with the PC game's
+    own effects (``tone_render``), as a 32-bit float WAV; what could not be
+    rendered in ``X-Render-Skipped``. Kept in the work folder by tone and notes."""
+    from rockforge.infrastructure.packaging.gear import gear_banks
+    from rockforge.infrastructure.packaging.gear import tone_render as tr
+    from rockforge.infrastructure.packaging.gear.wwise2013 import WwiseRenderError, find_wwise2013
+
+    root = find_wwise2013()
+    game = _game_with_gears()
+    if root is None or game is None:
+        raise HTTPException(404, "no Wwise 2013 or no game here")
+    try:
+        tone_dict = json.loads(tone)
+        if not isinstance(tone_dict, dict):
+            raise ValueError
+    except ValueError as exc:
+        raise HTTPException(422, "tone is not a JSON object") from exc
+    data = dry.file.read(TONE_RENDER_MAX_BYTES + 1)
+    if len(data) > TONE_RENDER_MAX_BYTES:
+        raise HTTPException(413, "the notes are too long")
+    try:
+        samples = tr.read_wav16(data)
+    except Exception as exc:  # noqa: BLE001 - any unreadable upload is the caller's
+        raise HTTPException(422, "dry is not a 16-bit WAV") from exc
+    work = Path(api.settings.work_dir)
+    if phrase not in ("guitar", "bass"):
+        raise HTTPException(422, "phrase is guitar or bass")
+    kept = work / "tone_render" / f"{tr.tone_key(tone_dict, phrase)}.wav"
+    note = kept.with_suffix(".json")
+    if kept.is_file() and note.is_file():
+        skipped = json.loads(note.read_text(encoding="utf-8"))
+    else:
+        def cabinet_ir(key: str) -> tuple[list[float], float] | None:
+            found = gear_banks.cabinet_ir_for(game, key, work / "gear_ir")
+            return (tr.read_wav16(found[0]), found[1]) if found else None
+
+        with _render_lock:
+            try:
+                out, skipped = tr.render_tone(tone_dict, samples, game, root,
+                                              work / "wwise2013", cabinet_ir)
+            except (WwiseRenderError, OSError, ValueError) as exc:
+                log.info("tone render failed: %s", exc)
+                raise HTTPException(502, f"the render failed: {exc}") from exc
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        tr.write_f32(kept, out)
+        note.write_text(json.dumps(skipped), encoding="utf-8")
+    return Response(kept.read_bytes(), media_type="audio/wav",
+                    headers={"X-Render-Skipped": json.dumps(skipped, ensure_ascii=True)})
 
 
 @router.get("/gear-image/{key}")
