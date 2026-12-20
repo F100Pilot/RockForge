@@ -33,6 +33,10 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 **Known bugs it carried:** 
 
 - [BUG-0423](bugs/psarc.md#bug-0423) Hand-shape and anchor last note times differed from the game's own charts (Low, now Fixed)
+- [BUG-0424](bugs/psarc.md#bug-0424) Guitar Pro ghost notes were played and scored like any other note (Medium, now Fixed)
+- [BUG-0425](bugs/psarc.md#bug-0425) Taps lacked RIGHT_HAND and fingered notes LEFT_HAND (Low, now Fixed)
+- [BUG-0426](bugs/psarc.md#bug-0426) Vibrato depth was fixed, and 1 through the XML (Low, now Fixed)
+- [BUG-0427](bugs/psarc.md#bug-0427) Repeated chords were HIGH DENSITY where the game's charts draw empty frames (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

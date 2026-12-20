@@ -428,6 +428,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0420](#fix-0420) | BUG-0421 | 0.12.0-beta.17 | passed | automated |
 | [FIX-0421](#fix-0421) | BUG-0422 | 0.12.0-beta.17 | passed | automated |
 | [FIX-0422](#fix-0422) | BUG-0423 | unreleased | passed | automated |
+| [FIX-0423](#fix-0423) | BUG-0424, BUG-0425, BUG-0426, BUG-0427 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9290,3 +9291,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: two timing fields of hand shapes and anchors; not seen in game yet. |
+
+## FIX-0423
+
+**Bugs:** [BUG-0424](bugs/psarc.md#bug-0424), [BUG-0425](bugs/psarc.md#bug-0425), [BUG-0426](bugs/psarc.md#bug-0426), [BUG-0427](bugs/psarc.md#bug-0427)
+
+**Root cause:** RockForge's note fields followed DLC Builder or its own guesses where the game's own charts differ.
+
+**Solution:** Technique.IGNORE and WIDE_VIBRATO read from both parsers; NOTE_MASK_RIGHTHAND with TAP and NOTE_MASK_LEFTHAND with a finger; music.vibrato_depth (80/120) in the SNG and the XML; sng_model.chord_panel_masks in both paths and no HIGH DENSITY.
+
+| | |
+|---|---|
+| Date | 2026-12-20 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | e6ee46bdc54df2451c19b77c2e6c68f76e43e88b |
+| Components | src/rockforge/domain/music.py; src/rockforge/infrastructure/gpimport/parser.py; src/rockforge/infrastructure/gpimport/gpif_parser.py; src/rockforge/infrastructure/packaging/psarc/sng_model.py; src/rockforge/infrastructure/packaging/psarc/sng_build.py; src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/infrastructure/rsxml/writer.py; src/rockforge/infrastructure/rsxml/reader.py |
+| Tests | tests/test_gp_import.py::test_a_ghost_note_and_a_wide_vibrato_are_read_from_gp5; tests/test_gpif_import.py::test_a_ghost_note_and_a_wide_vibrato_are_read_from_gp7; tests/test_psarc_sng.py::test_ghost_notes_taps_fingers_and_vibrato_reach_the_sng_as_in_the_games_charts; tests/test_psarc_sng.py::test_a_fast_chug_is_drawn_as_the_games_own_charts_draw_it; tests/test_psarc_sng.py::test_every_level_shows_the_first_chord_of_a_run_in_full; tests/test_rsxml_writer.py::test_ghost_notes_taps_and_vibrato_are_written_as_the_game_reads_them; tests/test_rsxml_writer.py::test_repeated_chords_are_never_high_density |
+| Manual checks | the rules measured on every official chart of the user's game folder (2026-12-20); 14 mutations caught |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Medium: the chug drawing changes in game (BUG-0112's blur was fixed by HIGH DENSITY); not seen in game yet. |

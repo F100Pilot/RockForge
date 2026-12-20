@@ -3121,3 +3121,151 @@ A hand shape's LastNoteTime came from the last note in the list only, so an open
 
 - 2026-12-20 — Open: reported
 - 2026-12-20 — Fixed: fix with a passing test
+
+## BUG-0424
+
+**Guitar Pro ghost notes were played and scored like any other note**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found measuring the user's official charts |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+A ghost note "(5)" (GP3-5 ghostNote, GPIF AntiAccent Normal, Songsterr ghost) was read as a plain note; the game's own charts mark such notes IGNORE (2.5% of their notes): shown, not scored.
+
+**Steps to reproduce:** 
+
+1. Build a PSARC from a Guitar Pro file with a ghost note.
+
+**Expected:** The note carries IGNORE and leaves NotesInIteration1.
+
+**Observed:** A plain scored note.
+
+**Root cause:** Both parsers dropped the ghost flag; the domain had no IGNORE technique.
+
+**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fix with a passing test
+
+## BUG-0425
+
+**Taps lacked RIGHT_HAND and fingered notes LEFT_HAND**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found measuring the user's official charts |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+The native SNG set TAP without the RIGHT_HAND bit the game's own taps carry (1,020 of 1,162), and wrote a note's finger without the LEFT_HAND bit every official fingered note carries (928 of 928).
+
+**Steps to reproduce:** 
+
+1. Build a PSARC with a tapped note and a note with a GP finger.
+
+**Expected:** TAP|RIGHT_HAND and LEFT_HAND.
+
+**Observed:** TAP alone; no LEFT_HAND.
+
+**Root cause:** sng_model had no constant for the two bits; xml_to_sng set them, sng_build never did.
+
+**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fix with a passing test
+
+## BUG-0426
+
+**Vibrato depth was fixed, and 1 through the XML**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found measuring the user's official charts |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+The native SNG wrote vibrato 80 for every vibrato and the XML wrote vibrato="1", which xml_to_sng / DLC Builder compile as a depth of 1; Guitar Pro's wide vibrato was read as a plain one. Official depths: 80, 40, 120.
+
+**Steps to reproduce:** 
+
+1. Build a chart with a vibrato and a wide vibrato.
+
+**Expected:** 80 and 120, in the SNG and in the XML.
+
+**Observed:** 80 and 80 (SNG), 1 and 1 (XML).
+
+**Root cause:** The writer treated vibrato as a flag; the parsers ignored the wide marking.
+
+**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fix with a passing test
+
+## BUG-0427
+
+**Repeated chords were HIGH DENSITY where the game's charts draw empty frames**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found measuring the user's official charts |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+PSARCs built from Guitar Pro drew every chord whole and marked fast repeats HIGH DENSITY; the native Rocksmith 2014 charts set HIGH DENSITY on 9 of 376,875 chords (only RS1 ports use it) and draw a repeat of what the hand holds as an empty frame.
+
+**Steps to reproduce:** 
+
+1. Build a PSARC from a Guitar Pro chug of one chord.
+
+**Expected:** First chord whole, repeats as empty frames, no HIGH DENSITY.
+
+**Observed:** Every chord whole, repeats HIGH DENSITY.
+
+**Root cause:** The native path kept ChordPanel on every chord and set HIGH DENSITY by a 0.35 s rule (BUG-0112's fix); the XML writer wrote highDensity.
+
+**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fix with a passing test

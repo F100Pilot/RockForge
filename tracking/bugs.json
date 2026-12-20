@@ -21126,6 +21126,162 @@
           "note": "fix with a passing test"
         }
       ]
+    },
+    {
+      "id": "BUG-0424",
+      "title": "Guitar Pro ghost notes were played and scored like any other note",
+      "detected": "2026-12-20",
+      "reported_by": "found measuring the user's official charts",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "psarc",
+      "description": "A ghost note \"(5)\" (GP3-5 ghostNote, GPIF AntiAccent Normal, Songsterr ghost) was read as a plain note; the game's own charts mark such notes IGNORE (2.5% of their notes): shown, not scored.",
+      "steps": [
+        "Build a PSARC from a Guitar Pro file with a ghost note."
+      ],
+      "expected": "The note carries IGNORE and leaves NotesInIteration1.",
+      "observed": "A plain scored note.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "Both parsers dropped the ghost flag; the domain had no IGNORE technique.",
+      "fixes": [
+        "FIX-0423"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0425",
+      "title": "Taps lacked RIGHT_HAND and fingered notes LEFT_HAND",
+      "detected": "2026-12-20",
+      "reported_by": "found measuring the user's official charts",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "psarc",
+      "description": "The native SNG set TAP without the RIGHT_HAND bit the game's own taps carry (1,020 of 1,162), and wrote a note's finger without the LEFT_HAND bit every official fingered note carries (928 of 928).",
+      "steps": [
+        "Build a PSARC with a tapped note and a note with a GP finger."
+      ],
+      "expected": "TAP|RIGHT_HAND and LEFT_HAND.",
+      "observed": "TAP alone; no LEFT_HAND.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Fixed",
+      "root_cause": "sng_model had no constant for the two bits; xml_to_sng set them, sng_build never did.",
+      "fixes": [
+        "FIX-0423"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0426",
+      "title": "Vibrato depth was fixed, and 1 through the XML",
+      "detected": "2026-12-20",
+      "reported_by": "found measuring the user's official charts",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "psarc",
+      "description": "The native SNG wrote vibrato 80 for every vibrato and the XML wrote vibrato=\"1\", which xml_to_sng / DLC Builder compile as a depth of 1; Guitar Pro's wide vibrato was read as a plain one. Official depths: 80, 40, 120.",
+      "steps": [
+        "Build a chart with a vibrato and a wide vibrato."
+      ],
+      "expected": "80 and 120, in the SNG and in the XML.",
+      "observed": "80 and 80 (SNG), 1 and 1 (XML).",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Fixed",
+      "root_cause": "The writer treated vibrato as a flag; the parsers ignored the wide marking.",
+      "fixes": [
+        "FIX-0423"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0427",
+      "title": "Repeated chords were HIGH DENSITY where the game's charts draw empty frames",
+      "detected": "2026-12-20",
+      "reported_by": "found measuring the user's official charts",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "psarc",
+      "description": "PSARCs built from Guitar Pro drew every chord whole and marked fast repeats HIGH DENSITY; the native Rocksmith 2014 charts set HIGH DENSITY on 9 of 376,875 chords (only RS1 ports use it) and draw a repeat of what the hand holds as an empty frame.",
+      "steps": [
+        "Build a PSARC from a Guitar Pro chug of one chord."
+      ],
+      "expected": "First chord whole, repeats as empty frames, no HIGH DENSITY.",
+      "observed": "Every chord whole, repeats HIGH DENSITY.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Fixed",
+      "root_cause": "The native path kept ChordPanel on every chord and set HIGH DENSITY by a 0.35 s rule (BUG-0112's fix); the XML writer wrote highDensity.",
+      "fixes": [
+        "FIX-0423"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
     }
   ]
 }
