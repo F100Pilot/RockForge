@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 152 | 62 | 220 |
+| 153 | 62 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -444,3 +444,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0432](bugs/app.md#bug-0432) | A project with a detection left stuck by an earlier session could not be deleted | app | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0433](bugs/tones.md#bug-0433) | A tone from the game sounded far too distorted and metallic in Listen | tones | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0434](bugs/viewer.md#bug-0434) | With a tone chosen in Testar tom, the Notas volume barely changed the notes' level | viewer | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
+| [BUG-0435](bugs/tones.md#bug-0435) | In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter | tones | Medium | P2 | Fixed | 0.12.0-beta.17 | — |

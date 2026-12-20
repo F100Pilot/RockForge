@@ -433,6 +433,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0425](#fix-0425) | BUG-0429, BUG-0430 | unreleased | passed | automated |
 | [FIX-0426](#fix-0426) | BUG-0431, BUG-0432 | unreleased | not run | manual |
 | [FIX-0427](#fix-0427) | BUG-0433, BUG-0434 | unreleased | passed | automated |
+| [FIX-0428](#fix-0428) | BUG-0435 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9400,3 +9401,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Medium: every tone from the game changes level and character; clean tones play much quieter than distorted ones. |
+
+## FIX-0428
+
+**Bugs:** [BUG-0435](bugs/tones.md#bug-0435)
+
+**Root cause:** See the bug.
+
+**Solution:** The Volume read the right way round; each tone rendered once offline with the Listen phrase and played at -21 dB RMS plus its Volume step; a softer synthesized pluck.
+
+| | |
+|---|---|
+| Date | 2026-12-20 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 5be54fe6bb208b78310e017080817587d11f1c62 |
+| Components | web/tone-chain.js; web/app.js |
+| Tests | tests/web/tone-chain.test.js |
+| Manual checks | Browser, 2026-12-20: the user's Lead and Rhythm measured through the app's own voice (2.1 dB apart for a 2.2 dB Volume step, neither at the limiter). |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Medium: every tone's preview level changes; the absolute loudness difference between tones is no longer heard. |

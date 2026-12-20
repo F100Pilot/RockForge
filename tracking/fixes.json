@@ -10819,6 +10819,33 @@
       "test_result": "passed",
       "regression_risk": "Medium: every tone from the game changes level and character; clean tones play much quieter than distorted ones.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0428",
+      "bugs": [
+        "BUG-0435"
+      ],
+      "date": "2026-12-20",
+      "author": "Claude (AI coding assistant), on the maintainer's request",
+      "root_cause": "See the bug.",
+      "solution": "The Volume read the right way round; each tone rendered once offline with the Listen phrase and played at -21 dB RMS plus its Volume step; a softer synthesized pluck.",
+      "components": [
+        "web/tone-chain.js",
+        "web/app.js"
+      ],
+      "commits": [
+        "5be54fe6bb208b78310e017080817587d11f1c62"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/web/tone-chain.test.js"
+      ],
+      "manual_checks": [
+        "Browser, 2026-12-20: the user's Lead and Rhythm measured through the app's own voice (2.1 dB apart for a 2.2 dB Volume step, neither at the limiter)."
+      ],
+      "test_result": "passed",
+      "regression_risk": "Medium: every tone's preview level changes; the absolute loudness difference between tones is no longer heard.",
+      "validation": "automated"
     }
   ]
 }

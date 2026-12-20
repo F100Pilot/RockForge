@@ -44,6 +44,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0432](bugs/app.md#bug-0432) A project with a detection left stuck by an earlier session could not be deleted (Medium, now Fixed)
 - [BUG-0433](bugs/tones.md#bug-0433) A tone from the game sounded far too distorted and metallic in Listen (Medium, now Fixed)
 - [BUG-0434](bugs/viewer.md#bug-0434) With a tone chosen in Testar tom, the Notas volume barely changed the notes' level (Medium, now Fixed)
+- [BUG-0435](bugs/tones.md#bug-0435) In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter (Medium, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

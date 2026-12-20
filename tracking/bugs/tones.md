@@ -1159,3 +1159,45 @@ The user's Lead (Marshall Plexi, Germanium Drive, Mod Delay, Studio EQ, Studio C
 
 - 2026-12-20 — Open: reported
 - 2026-12-20 — Fixed: fixed with tests and a browser check
+
+## BUG-0435
+
+**In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | the maintainer, with recordings of Listen |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+Recordings of Listen: the Lead sat at -5 dBFS without moving (a wall of sound), the Rhythm about 25 dB under it and thin. The tone Volume was applied with the wrong sign by FIX-0427.
+
+**Steps to reproduce:** 
+
+1. A project with DLC Builder's default Lead and Rhythm tones and the game installed.
+2. Press Listen on each tone card.
+
+**Expected:** The two tones about as loud as their Volumes say (Lead 16.4 a little under Rhythm 18.6).
+
+**Observed:** Rhythm about 25 dB quieter; the Lead pinned at the output limiter.
+
+**Root cause:** The Volume is DLC Builder's scale (stored negated, higher = louder) and was taken off as a cut; and the game's clean and distorted gear differ by 20-25 dB on synthesized notes, because the absolute level of a guitar through the game's cable is unknown.
+
+**Fixes:** [FIX-0428](../FIX_LOG.md#fix-0428) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-20: the user's three recordings analysed (levels, octave balance, periodicity); after the fix, Lead -22.5 and Rhythm -20.4 dB RMS in the browser, neither at the limiter.
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: every tone measured and played at one loudness plus its Volume step
