@@ -12478,12 +12478,16 @@ function getToneChain(ctx, tone) {
   let chain = m.get(sig);
   if (chain) { m.delete(sig); m.set(sig, chain); return chain; }
   chain = ToneChain.buildToneChain(ctx, ToneChain.planTone(tone, gearCatalogue, gearModel && gearModel.gears), ir);
-  chain.output.connect(ctx.destination);
+  // the volume AFTER the tone: a distorted tone squashes whatever level goes
+  // in, so the Notas slider has to act on what comes out (voiceNote sets it)
+  chain.volume = ctx.createGain();
+  chain.output.connect(chain.volume);
+  chain.volume.connect(ctx.destination);
   m.set(sig, chain);
   while (m.size > 8) {
     const [k, old] = m.entries().next().value;
     m.delete(k); old.stop();
-    try { old.output.disconnect(); } catch { /* already gone */ }
+    try { old.volume.disconnect(); } catch { /* already gone */ }
   }
   return chain;
 }
@@ -12636,7 +12640,9 @@ loadGearModel().then(renderCabIrCard);
 // cabinet — so it sounds like a guitar playing that note. Without a tone it's a
 // clean plucked string; with one, a waveshaper (drive) + brightness filter
 // approximate the tone's character before the cabinet.
-function voiceNote(ctx, dest, hz, t0, dur, peak, char, glide = null) {  // dest kept for signature; routed via cabinet
+// `volume` scales what is heard (the Notas slider): before the older
+// approximation, after the tone's own chain — whose input keeps `peak`.
+function voiceNote(ctx, dest, hz, t0, dur, peak, char, glide = null, volume = 1) {  // dest kept for signature; routed via cabinet
   const src = ctx.createBufferSource();
   // A short note keeps the plucky 0.99 decay (attack emphasised); a held one
   // decays slowly enough to ring for its whole length (karplusDamping).
@@ -12659,7 +12665,8 @@ function voiceNote(ctx, dest, hz, t0, dur, peak, char, glide = null) {  // dest 
   // here; else the older character approximation below.
   const chain = char && char.tone ? getToneChain(ctx, char.tone) : null;
   const mk = !chain && char && char.drive > 0.03 ? 1 + char.drive * 0.8 : 1;  // makeup: distortion compresses
-  const lvl = ctx.createGain(); lvl.gain.value = Math.max(0.0001, peak * mk) * 0.9;
+  const lvl = ctx.createGain(); lvl.gain.value = Math.max(0.0001, peak * mk * (chain ? 1 : volume)) * 0.9;
+  if (chain) chain.volume.gain.value = Math.max(0, volume);
   if (!chain && char && char.drive > 0.03) {
     const drv = ctx.createGain(); drv.gain.value = 1 + char.drive * 8;   // push into the shaper
     const ws = ctx.createWaveShaper(); ws.curve = distortionCurve(char.drive); ws.oversample = '2x';
@@ -12685,7 +12692,7 @@ function voiceNote(ctx, dest, hz, t0, dur, peak, char, glide = null) {  // dest 
 function playNote(midi, chartTime, sustain = 0, when = null, glide = null) {
   if (!audioCtx || midi == null) return null;
   return voiceNote(audioCtx, audioCtx.destination, midiToHz(midi), when ?? audioCtx.currentTime,
-    noteSoundLength(sustain), Math.max(0.0001, tickGain * 0.6), toneCharForNote(chartTime), glide);
+    noteSoundLength(sustain), 0.6, toneCharForNote(chartTime), glide, tickGain);
 }
 
 // How a sliding note's pitch moves (voiceNote's `glide`), or null: to the

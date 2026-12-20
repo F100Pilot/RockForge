@@ -6516,6 +6516,36 @@ through the game's cable is not measured here. Guarded by
 and the level in `test_a_cabinet_is_found_by_its_key…` / `…comes_from_the_players_game_only`
 (7 mutations caught, the makeup one by its own test).
 
+**"Muito distorcido e metálico", and the Notas slider that did nothing** (the user's Lead:
+Marshall Plexi · Germanium Drive · Mod Delay · Studio EQ · Studio Chamber, Volume −19.5;
+2026-12-20). Measured on that tone (and on the amp + cabinet alone): the output was a square
+(peak/average 3.5 dB, 50 % of the samples against the output limiter). Four causes, all ours:
+**(1) a WaveShaper cuts its input at ±1 before its curve**, and the game drives its Guitar
+Distortions with up to +12 dB in front of them, so every type became a hard clip of whatever
+passed ±1 — the shaper is now fed `1/GD_HEADROOM` (8) and `gdCurve` shapes the real value up to
+±8; **(2) the tone's Volume was never applied** — the game takes it off at the end (≈ −18 dB),
+and its gear is set for that; **(3) the game's gear is set for a guitar through the cable**, far
+quieter than the preview's notes: a chain with any stage from the game (`fromGame`) now has the
+notes go in `GUITAR_LEVEL_DB` (−12) lower and comes back up only after all the distortion,
+`vol − GUITAR_LEVEL_DB + PREVIEW_MAKEUP_DB` (−6: a crunch amp at the usual −18 dB Volume peaks
+near −6 dBFS); `planTone` carries `volume`; **(4) the output's soft clip had no oversampling**
+(aliasing while it worked on every sample) — `'4x'`. Amp alone, THD of a 220 Hz sine at a strong
+/ medium / soft note: clean CL-SS 90 and BTQ-45 0/0/0 %, Plexi 40/19/0 %, JCM800 57/38/0 %,
+HG-500 and Cali-100 27-54 % throughout — before, the Plexi was 40-44 % at every level. The Lead:
+peak/average 6.9 dB, 16 % at the limiter. **The Mod Delay's depth** is a share of the delay
+time (fine on a flanger's 1 ms, a chorus's 12 ms) and swung a 360 ms delay ±37 ms at 0.5 Hz, a
+±12 % pitch warble: the sweep is now held to `MAX_PITCH_SWING` (±3 % of pitch, 2πfA ≤ 0.03); a
+choice, not read from the game. Not changed, said: clean tones play much quieter than
+distorted ones (Lead −8 dB RMS, the project's Rhythm — Orange AD50 at Gain 25 — −36 dB): that is
+the game's own numbers through our distortion; whether the game is as uneven is not known from
+here. **The Notas slider** (`tickGain`) scaled the level going INTO the tone, which a distorted
+tone squashes back: `voiceNote(…, volume)` now feeds the chain at a fixed level and sets
+`chain.volume`, a GainNode after the tone (`getToneChain`), from it — −12.04 dB at 25 %,
+silence at 0, through the distorted Lead. Guarded by `a tone from the game is played at a
+guitar's level…` and `a modulated delay never bends the pitch by more than ±3 %…` in
+`tone-chain.test.js` (8 mutations caught); the slider by the browser check above. Not compared
+by ear with the game.
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under

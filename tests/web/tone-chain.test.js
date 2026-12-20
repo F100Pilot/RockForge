@@ -408,3 +408,53 @@ test('the game\'s compressor plays at its own output gain, without the browser\'
   assert.ok(Math.abs(20 * Math.log10(out.gain.value) - (p.output - makeup)) < 1e-6);
   assert.equal(comp.knee.value, 0);
 });
+
+test('a tone from the game is played at a guitar\'s level, its Volume taken off at the end, and the distortion never clips at the shaper\'s edge', () => {
+  const lead = Object.assign(tone({ amp: { key: 'Amp_MarshallJCM800', knobs: {} } }), { volume: -19.5 });
+  const plan = C.planTone(lead, CAT, GAME);
+  assert.equal(plan.volume, -19.5);
+  const ctx = fakeCtx();
+  const chain = C.buildToneChain(ctx, plan, null);
+  // right after the input: the guitar's level, 12 dB under the preview's notes
+  const first = ctx.edges.find(([x]) => x === chain.input)[1];
+  assert.ok(Math.abs(20 * Math.log10(first.gain.value) - (-12)) < 1e-9);
+  // before the output limiter: the tone's Volume, the 12 dB given back and the preview's −6 dB
+  const limiter = ctx.edges.map(e => e[1]).find(n => n.type === 'compressor' && n.threshold.value === -10);
+  const back = ctx.edges.find(([, y]) => y === limiter)[0];
+  assert.ok(Math.abs(20 * Math.log10(back.gain.value) - (-19.5 + 12 - 6)) < 1e-9);
+  // the distortion's shaper is fed 1/8 of the signal and its curve shapes up to ±8: +12 dB
+  // in front of it no longer hits the WaveShaper's own ±1 cut
+  const shaper = ctx.edges.map(e => e[1]).find(n => n.type === 'shaper' && n.curve && n.curve.length === 4096);
+  const into = ctx.edges.find(([, y]) => y === shaper)[0];
+  assert.equal(into.gain.value, 1 / 8);
+  const c = shaper.curve, mid = (c.length - 1) / 2;
+  // the curve at a real value of 0.02 is the clip type's straight part for that value
+  const drive = plan.stages[0].effects[0].params.drive / 100;
+  const at = Math.round(mid + mid / 8 * 0.02), real = ((at / (c.length - 1)) * 2 - 1) * 8;
+  assert.ok(Math.abs(c[at] - real * (1 + drive * 30) * 0.9) < 1e-6 && c[at] < 0.9);
+  // the output's safety clip is oversampled (it used to alias: the "metallic" edge)
+  const safety = ctx.edges.find(([x]) => x === limiter)[1];
+  assert.equal(safety.oversample, '4x');
+  // a tone with no gear from the game keeps its old level: no trim, no Volume
+  const ctx2 = fakeCtx();
+  C.buildToneChain(ctx2, C.planTone(Object.assign(tone(), { volume: -19.5 }), CAT), null);
+  const gains = ctx2.edges.flat().filter(n => n.type === 'gain').map(n => 20 * Math.log10(n.gain.value));
+  assert.ok(!gains.some(db => Math.abs(db + 12) < 1e-9 || Math.abs(db - (-19.5 + 12 - 6)) < 1e-9));
+});
+
+test('a modulated delay never bends the pitch by more than ±3 %, whatever the game\'s depth', () => {
+  const gear = d => ({ Pedal_ModDelay: { effects: [{ kind: 'flanger', params: { delay: d.delay, dry: 0, ffwd: -1, fback: 0, depth: d.depth, freq: d.rate, waveform: 0, smooth: 0, pwm: 50, phase_spread: 0, output: 0, mix: 50 }, curves: [] }] } });
+  const swingOf = d => {
+    const ctx = fakeCtx();
+    C.buildToneChain(ctx, C.planTone(tone({ post: [{ key: 'Pedal_ModDelay', knobs: {} }] }), CAT, gear(d)), null);
+    const delayLine = ctx.edges.map(e => e[1]).find(n => n.type === 'delay');
+    const lfoGain = ctx.edges.find(([x, y]) => x.type === 'gain' && y === delayLine.delayTime)[0];
+    return lfoGain.gain.value;
+  };
+  // the user's Mod Delay: 360 ms (held at 100 ms), 37 %, 0.5 Hz — ±3 % of pitch, not ±12 %
+  const a = swingOf({ delay: 360, depth: 37, rate: 0.5 });
+  assert.ok(Math.abs(2 * Math.PI * 0.5 * a - 0.03) < 1e-9);
+  // a chorus well inside the limit keeps the game's own depth
+  const b = swingOf({ delay: 12, depth: 4.5, rate: 1 });
+  assert.ok(Math.abs(b - 0.012 * 0.045) < 1e-9);
+});

@@ -347,7 +347,8 @@
       add('rack', g, 'pedal');
       racks.push(...stages.splice(before));
     }
-    return { stages, cabinet, racks, bass: !!(tone && tone.amp && /^Bass_/i.test(tone.amp.key || '')) };
+    const volume = tone && tone.volume != null && isFinite(+tone.volume) ? +tone.volume : null;
+    return { stages, cabinet, racks, volume, bass: !!(tone && tone.amp && /^Bass_/i.test(tone.amp.key || '')) };
   }
 
   // ── curves ─────────────────────────────────────────────────────────────────
@@ -467,12 +468,18 @@
   // Our distortion for each of Guitar Distortion's types (1 overdrive, 2
   // heavy, 3 fuzz, 4 clip), driven by its drive (0-100 %).
   const _gdCurves = {};
+  // A WaveShaper cuts its input at ±1 before its curve, and the game drives
+  // its distortions with up to +12 dB in front of them: fed as it is, every
+  // type turned into a hard clip of whatever passed ±1 (the "metallic"
+  // square). The shaper is fed GD_HEADROOM times lower and its curve shapes
+  // the real value, up to ±GD_HEADROOM (+18 dB).
+  const GD_HEADROOM = 8;
   function gdCurve(type, drive) {
     const key = type + ':' + Math.round(drive);
     if (_gdCurves[key]) return _gdCurves[key];
-    const n = 2048, c = new Float32Array(n), d = clamp(drive, 0, 100) / 100;
+    const n = 4096, c = new Float32Array(n), d = clamp(drive, 0, 100) / 100;
     for (let i = 0; i < n; i++) {
-      const x = (i / (n - 1)) * 2 - 1;
+      const x = ((i / (n - 1)) * 2 - 1) * GD_HEADROOM;
       let y;
       if (type === 4) y = clamp(x * (1 + d * 30), -1, 1) * 0.9;
       else if (type === 3) { const k = 2 + d * 60; y = Math.tanh(k * x) / Math.tanh(k); if (x < 0) y *= 0.7 + 0.3 * Math.exp(4 * x); }
@@ -485,7 +492,8 @@
     let node = bandNodes(ctx, input, p.bands.slice(0, 3), GD_FILTERS, targets, 0, 10);
     if (p.distortion > 0) {
       const ws = ctx.createWaveShaper(); ws.curve = gdCurve(p.distortion, p.drive); ws.oversample = '4x';
-      node.connect(ws);
+      const into = ctx.createGain(); into.gain.value = 1 / GD_HEADROOM;
+      node.connect(into); into.connect(ws);
       let shaped = ws;
       if (p.rectification > 0) {  // full-wave rectification blended in
         const rect = ctx.createWaveShaper();
@@ -545,10 +553,17 @@
   }
   // Flanger/chorus/vibe: a modulated delay line with feedback; the "wet" path
   // is dry·x + feed-forward·delayed, blended with the input by the wet/dry mix.
+  const MAX_PITCH_SWING = 0.03;
   function flangerNodes(ctx, input, p, lfos, targets) {
     const delay = clamp(num(p.delay, 5), 0.1, 100) / 1000;
     const depth = clamp(num(p.depth, 50), 0, 100) / 100;
-    const swing = Math.min(delay * depth, delay - 0.00005);
+    // The game's depth is a share of the delay time: fine on a flanger's 1 ms
+    // or a chorus's 12 ms, but on a modulated delay of 360 ms it swung ±133 ms,
+    // the pitch wobbling by ±40 % (Mod Delay, a user's "não é natural").
+    // A delay line swept by ±A at f Hz bends the pitch by up to 2πfA; that is
+    // held to MAX_PITCH_SWING (±3 %, about half a semitone).
+    const rate = clamp(num(p.freq, 1), 0.01, 40);
+    const swing = Math.min(delay * depth, delay - 0.00005, MAX_PITCH_SWING / (2 * Math.PI * rate));
     const d = ctx.createDelay(0.25); d.delayTime.value = delay;
     const osc = wwiseLfo(ctx, p.freq, p.waveform, Math.max(0, swing), d.delayTime, lfos);
     if (targets) targets.set(9, [osc.frequency, v => clamp(v, 0.01, 40)]);
@@ -914,19 +929,43 @@
   // The plan as connected nodes: {input, output, stop()}. `ir` is an AudioBuffer
   // (the user's impulse response for this cabinet) or null. The output passes a
   // gentle limiter so a loud tone cannot clip the speakers.
+  // A chain read from the game is played the way the game plays it: a guitar
+  // through the game's cable arrives far quieter than the preview's notes, and
+  // the game's gear is set for that level (an amp's +12 dB before its
+  // distortion, +9 dB after) with the tone's Volume (about −18 dB) taking it
+  // back down at the end. Fed our notes as they are, every amp clipped them
+  // square and the output limiter worked on every sample. So: the notes go in
+  // GUITAR_LEVEL_DB lower, the tone's Volume comes off at the end as the
+  // game takes it, and PREVIEW_MAKEUP_DB brings that back to the preview's
+  // level only after all the distortion: a crunch amp (the Plexi, the JCM800)
+  // at the usual Volume of −18 dB then peaks near −6 dBFS, under the output
+  // limiter, and a clean amp plays quieter, as its own gains have it.
+  const GUITAR_LEVEL_DB = -12;
+  const PREVIEW_MAKEUP_DB = -6;
+  const TONE_VOLUME_DEFAULT_DB = -18;
   function buildToneChain(ctx, plan, ir = null) {
     const lfos = [];
     const input = ctx.createGain();
     let node = input;
+    const fromGame = [...plan.stages, ...plan.racks].some(st => st.kind === 'wwise');
+    if (fromGame) {
+      const trim = ctx.createGain(); trim.gain.value = dbToGain(GUITAR_LEVEL_DB);
+      node.connect(trim); node = trim;
+    }
     for (const st of plan.stages) node = stageNodes(ctx, node, st, lfos);
     node = cabinetNodes(ctx, node, plan.cabinet, ir);
     for (const st of plan.racks) node = stageNodes(ctx, node, st, lfos);
+    if (fromGame) {
+      const vol = plan.volume != null ? clamp(plan.volume, -40, 0) : TONE_VOLUME_DEFAULT_DB;
+      const back = ctx.createGain(); back.gain.value = dbToGain(vol - GUITAR_LEVEL_DB + PREVIEW_MAKEUP_DB);
+      node.connect(back); node = back;
+    }
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -10; limiter.ratio.value = 12; limiter.attack.value = 0.001; limiter.release.value = 0.12;
     node.connect(limiter);
     // the compressor lets a transient through: a soft clip after it keeps the
     // output within ±1 whatever the tone
-    const safety = ctx.createWaveShaper(); safety.curve = softClip();
+    const safety = ctx.createWaveShaper(); safety.curve = softClip(); safety.oversample = '4x';
     limiter.connect(safety);
     const output = ctx.createGain(); output.gain.value = 0.9;
     safety.connect(output);
