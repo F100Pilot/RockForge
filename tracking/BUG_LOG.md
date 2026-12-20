@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 140 | 62 | 220 |
+| 141 | 62 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -432,3 +432,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0420](bugs/psarc.md#bug-0420) | read_sng lost its place on an SNG with PhraseExtraInfo entries (read as 12 bytes, they are 16) | psarc | Low | P3 | Fixed | 0.12.0-beta.16 | 0.12.0-beta.17 |
 | [BUG-0421](bugs/psarc.md#bug-0421) | Chords of a PSARC built from Rocksmith XMLs were drawn as empty frames | psarc | High | P1 | Verified | 0.12.0-beta.16 | 0.12.0-beta.17 |
 | [BUG-0422](bugs/psarc.md#bug-0422) | Notes of a PSARC carried no fret numbers as the game numbers them | psarc | Low | P3 | Verified | 0.12.0-beta.16 | 0.12.0-beta.17 |
+| [BUG-0423](bugs/psarc.md#bug-0423) | Hand-shape and anchor last note times differed from the game's own charts | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | — |

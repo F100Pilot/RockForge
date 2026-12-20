@@ -6,6 +6,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### Fixes
+
+- **Hand-shape and anchor ends as in the game's own songs:** a hand shape's end now takes every note of its last instant together (an open string beside a bent note no longer cuts it short), and a note ringing past the shape ends it at the shape's end, as the game's own files do, instead of -1. An anchor ending on an unpitched slide ends at that slide's attack. Measured on 4,733 official charts: 99.2% of hand shapes and 97.9% of anchors with notes equal the game's (were 96.3% and 97.5%). Applies to PSARCs built from Guitar Pro and from XML.
+
 ## [0.12.0 beta 17] — 2026-12-19
 
 ### New

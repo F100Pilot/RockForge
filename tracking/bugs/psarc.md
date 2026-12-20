@@ -3083,3 +3083,41 @@ NoteFlags (the gem shows its fret number) was 0 on every note of a Guitar Pro bu
 - 2026-12-19 — Open: reported
 - 2026-12-19 — Fixed: fix with a passing test
 - 2026-12-19 — Verified: the maintainer, in game (XML build)
+
+## BUG-0423
+
+**Hand-shape and anchor last note times differed from the game's own charts**
+
+| | |
+|---|---|
+| Detected | 2026-12-20 |
+| Reported by | found measuring the user's official charts with REA |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+A hand shape's LastNoteTime came from the last note in the list only, so an open string sorted after a bent, held note cut it to the attack, and a note ringing past the shape gave -1 where the game's own charts write the shape's end. An anchor ending on an unpitched slide took the slide's end, where the game's charts take its attack. 96.32% of 3,962,662 official hand shapes and 97.53% of official anchors with notes agreed.
+
+**Steps to reproduce:** 
+
+1. Build a PSARC whose hand shape ends on a held note, or on a double stop with an open string.
+2. Read its SNG: LastNoteTime is -1 or the open string's attack.
+
+**Expected:** LastNoteTime as the game's own SNGs write it.
+
+**Observed:** -1, or the attack of the note listed last.
+
+**Root cause:** sng_build and xml_to_sng followed DLC Builder's convertHandshape (the last note in the list, -1 when it reaches the shape's end) and convertAnchor (an unpitched slide ends where its sustain ends); the game's own charts take the last instant's notes together, write the shape's end (or a Child's time) and end an anchor at an unpitched slide's attack.
+
+**Fixes:** [FIX-0422](../FIX_LOG.md#fix-0422) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-20 · **Closed:** _pending_
+
+**History:**
+
+- 2026-12-20 — Open: reported
+- 2026-12-20 — Fixed: fix with a passing test

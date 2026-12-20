@@ -30,7 +30,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0421](bugs/psarc.md#bug-0421) Chords of a PSARC built from Rocksmith XMLs were drawn as empty frames
 - [BUG-0422](bugs/psarc.md#bug-0422) Notes of a PSARC carried no fret numbers as the game numbers them
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0423](bugs/psarc.md#bug-0423) Hand-shape and anchor last note times differed from the game's own charts (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

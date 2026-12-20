@@ -6,6 +6,10 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Correções
+
+- **Fim das hand shapes e das âncoras como nas músicas do jogo:** o fim de cada forma da mão passa a contar com todas as notas do último instante (uma corda solta ao lado de uma nota esticada já não a encurta), e uma nota que soa para lá da forma termina-a no seu fim, como nos ficheiros do próprio jogo, em vez de -1. Uma âncora que acaba num slide sem altura termina no ataque desse slide. Medido em 4 733 pistas oficiais: 99,2 % das formas da mão e 97,9 % das âncoras com notas iguais às do jogo (eram 96,3 % e 97,5 %). Vale para os PSARC feitos de Guitar Pro e de XML.
+
 ## [0.12.0 beta 17] — 2026-12-19
 
 ### Novidades

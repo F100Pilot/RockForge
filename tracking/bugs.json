@@ -21086,6 +21086,46 @@
           "note": "the maintainer, in game (XML build)"
         }
       ]
+    },
+    {
+      "id": "BUG-0423",
+      "title": "Hand-shape and anchor last note times differed from the game's own charts",
+      "detected": "2026-12-20",
+      "reported_by": "found measuring the user's official charts with REA",
+      "found_in_version": "0.12.0-beta.17",
+      "found_in_build": "pending",
+      "module": "psarc",
+      "description": "A hand shape's LastNoteTime came from the last note in the list only, so an open string sorted after a bent, held note cut it to the attack, and a note ringing past the shape gave -1 where the game's own charts write the shape's end. An anchor ending on an unpitched slide took the slide's end, where the game's charts take its attack. 96.32% of 3,962,662 official hand shapes and 97.53% of official anchors with notes agreed.",
+      "steps": [
+        "Build a PSARC whose hand shape ends on a held note, or on a double stop with an open string.",
+        "Read its SNG: LastNoteTime is -1 or the open string's attack."
+      ],
+      "expected": "LastNoteTime as the game's own SNGs write it.",
+      "observed": "-1, or the attack of the note listed last.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Fixed",
+      "root_cause": "sng_build and xml_to_sng followed DLC Builder's convertHandshape (the last note in the list, -1 when it reaches the shape's end) and convertAnchor (an unpitched slide ends where its sustain ends); the game's own charts take the last instant's notes together, write the shape's end (or a Child's time) and end an anchor at an unpitched slide's attack.",
+      "fixes": [
+        "FIX-0422"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [],
+      "resolved": "2026-12-20",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-20",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Fixed",
+          "note": "fix with a passing test"
+        }
+      ]
     }
   ]
 }

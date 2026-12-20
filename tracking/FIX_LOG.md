@@ -427,6 +427,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0419](#fix-0419) | BUG-0420 | 0.12.0-beta.17 | passed | automated |
 | [FIX-0420](#fix-0420) | BUG-0421 | 0.12.0-beta.17 | passed | automated |
 | [FIX-0421](#fix-0421) | BUG-0422 | 0.12.0-beta.17 | passed | automated |
+| [FIX-0422](#fix-0422) | BUG-0423 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9268,3 +9269,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: display flags only; not seen in game yet. |
+
+## FIX-0422
+
+**Bugs:** [BUG-0423](bugs/psarc.md#bug-0423)
+
+**Root cause:** sng_build and xml_to_sng followed DLC Builder's convertHandshape (the last note in the list, -1 when it reaches the shape's end) and convertAnchor (an unpitched slide ends where its sustain ends); the game's own charts take the last instant's notes together, write the shape's end (or a Child's time) and end an anchor at an unpitched slide's attack.
+
+**Solution:** sng_model.hand_shape_last_note_time and anchor_last_note_time, used by both build paths and accepted by check_sng: 99.17% of 3,962,662 official hand shapes and 97.87% of official anchors with notes agree (4,733 charts, 1,279 official archives).
+
+| | |
+|---|---|
+| Date | 2026-12-20 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | cafc6d3606d2811aa0d1ec06e275e3d42282ada8 |
+| Components | src/rockforge/infrastructure/packaging/psarc/sng_model.py; src/rockforge/infrastructure/packaging/psarc/sng_build.py; src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/infrastructure/packaging/psarc/verify.py |
+| Tests | tests/test_psarc_sng.py::test_a_hand_shape_ends_where_the_last_instants_longest_note_ends; tests/test_psarc_sng.py::test_a_hand_shape_whose_last_note_rings_past_it_ends_at_its_end; tests/test_psarc_sng.py::test_an_anchor_ending_on_an_unpitched_slide_ends_at_its_attack |
+| Manual checks | the new helpers scored on every official chart of the user's game folder (2026-12-20) |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: two timing fields of hand shapes and anchors; not seen in game yet. |

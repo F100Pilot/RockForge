@@ -6294,6 +6294,28 @@ user's song the rebuilt SNGs now carry the official note masks exactly and diffe
 `test_a_guitar_pro_chart_numbers_its_frets_as_the_games_own_files_do` (each rule
 mutation-checked). **Confirmed in game by the user (2026-12-19) on the XML build: the chords show their notes and the fret numbers look right**; a Guitar Pro build's numbers were not seen in game.
 
+**Hand-shape and anchor `LastNoteTime`, read off 4 733 official charts** (2026-12-20, REA
+installed on the user's PC to decompile `Rocksmith2014.exe` — still packed, 518 stub
+procedures, so measured instead: every official archive of the user's `songs.psarc` and `dlc`
+folder, 1 279 of them, no `toolkit.version`; read with `read_sng`, kept outside the repo).
+`sng_model.hand_shape_last_note_time` (both paths, also accepted by `check_sng` beside DLC
+Builder's values): the last INSTANT's notes taken together, the latest end counts (DLC
+Builder took the last note in the list — an open string sorted after a bent, held note cut the
+shape to the attack); a note ringing past the shape gives the shape's END, or a linked Child's
+own time, where DLC Builder wrote -1 — 99.17 % of 3 962 662 official shapes, against 96.32 %.
+`sng_model.anchor_last_note_time`: an unpitched slide that is not a Child ends at its attack like
+a pitched one — 97.87 % of official anchors with notes (97.53 %). Measured and NOT adopted: an
+anchor's first note at its start when an earlier note still sounds (+0.06 %, and `sng_build`
+assigns notes to anchors through it). **Not reproducible, left as written**: the note `Hash`
+(the same note at the same time gets different hashes on different levels, 1.4 M of 4.6 M) and
+the bend `unk5` (only on odd bend points, 33-43 mostly, unrelated to the time between points —
+authored). The native path has no Child bits yet when hand shapes are built (set after), so
+there a crossing shape always takes its end. Guarded by
+`test_a_hand_shape_ends_where_the_last_instants_longest_note_ends`,
+`test_a_hand_shape_whose_last_note_rings_past_it_ends_at_its_end` and
+`test_an_anchor_ending_on_an_unpitched_slide_ends_at_its_attack` (five mutations caught). Not
+seen in game.
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under
