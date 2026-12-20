@@ -214,8 +214,70 @@
 
   function findEntry(list, key) { return (list || []).find(g => g.key === key) || null; }
 
-  // The tone's chain, in the game's order. `catalogue` is /gear-catalogue's answer.
-  function planTone(tone, catalogue) {
+  // ── the game's own chain of a gear (GET /gear-model, read from the player's
+  // installed game by gear_banks.py): its Wwise effects with their parameter
+  // values, each knob moving parameters along the game's own curves. Only
+  // Guitar Distortion and Parametric EQ are decoded; a speaker/lo-fi box
+  // (McDSP FutzBox), an envelope follower or a missing effect is left out; a
+  // gear with any other effect keeps the approximation above.
+  const GEAR_IGNORED = new Set(['mcdsp_futzbox', 'envelope', 'missing']);
+  const GEAR_DECODED = new Set(['guitar_distortion', 'parametric_eq']);
+  function evalCurve(points, x) {
+    if (!points || !points.length) return 0;
+    if (x <= points[0][0]) return points[0][1];
+    for (let i = 0; i < points.length - 1; i++) {
+      const [x0, y0, interp] = points[i], [x1, y1] = points[i + 1];
+      if (x <= x1) {
+        if (interp === 9 || x1 === x0) return y0;  // constant
+        return y0 + (y1 - y0) * (x - x0) / (x1 - x0);  // linear (the other shapes approximated)
+      }
+    }
+    return points[points.length - 1][1];
+  }
+  // A curve's value in the parameter's own unit: dB curves keep bels, log
+  // curves log10 of the frequency.
+  function curveValue(c, x) {
+    const y = evalCurve(c.points, x);
+    return c.scaling === 2 ? 20 * y : c.scaling === 3 ? Math.pow(10, y) : y;
+  }
+  function knobValueOf(entry, values, knobKey) {
+    if (values && values[knobKey] != null && isFinite(+values[knobKey])) return +values[knobKey];
+    const k = ((entry && entry.knobs) || []).find(x => x.key === knobKey);
+    return k ? +k.default : 0;
+  }
+  const BAND_FIELDS = ['type', 'gain', 'freq', 'q', 'on'];
+  function setParam(kind, p, id, v) {
+    if (kind === 'guitar_distortion') {
+      if (id < 60) {
+        const b = p.bands[Math.floor(id / 10)], f = BAND_FIELDS[id % 10];
+        if (b && f) b[f] = f === 'on' ? v >= 0.5 : f === 'type' ? Math.round(v) : v;
+      } else {
+        const f = ['distortion', 'drive', 'tone', 'rectification', 'output', 'mix'][id - 60];
+        if (f) p[f] = f === 'distortion' ? Math.round(v) : v;
+      }
+    } else if (kind === 'parametric_eq') {
+      if (id < 15) {
+        const b = p.bands[Math.floor(id / 5)], f = BAND_FIELDS[id % 5];
+        if (b && f) b[f] = f === 'on' ? v >= 0.5 : f === 'type' ? Math.round(v) : v;
+      } else if (id === 15) p.output = v;
+    }
+  }
+  function gearStage(model, entry, values) {
+    const used = ((model && model.effects) || []).filter(e => !GEAR_IGNORED.has(e.kind));
+    if (!used.length || used.some(e => !GEAR_DECODED.has(e.kind) || !e.params)) return null;
+    return {
+      kind: 'wwise',
+      effects: used.map(e => {
+        const p = JSON.parse(JSON.stringify(e.params));
+        for (const c of e.curves || []) setParam(e.kind, p, c.param, curveValue(c, knobValueOf(entry, values, c.knob)));
+        return { kind: e.kind, params: p };
+      }),
+    };
+  }
+
+  // The tone's chain, in the game's order. `catalogue` is /gear-catalogue's
+  // answer; `gears` (optional) the game's own chains from /gear-model.
+  function planTone(tone, catalogue, gears) {
     const cat = catalogue || {};
     const effects = [...(cat.pedals || []), ...(cat.racks || [])];
     const stages = [];
@@ -223,7 +285,10 @@
       if (!g || !g.key) return;
       const entry = make === 'amp' ? findEntry(cat.amps, g.key) : findEntry(effects, g.key);
       if (!entry) { stages.push({ slot, key: g.key, kind: 'through', why: 'not in the catalogue' }); return; }
-      const st = make === 'amp' ? ampStage(entry, g.knobs || {}, g.key) : pedalStage(entry, g.knobs || {}, g.key);
+      const fromGame = gears && gears[g.key] ? gearStage(gears[g.key], entry, g.knobs || {}) : null;
+      const st = fromGame
+        ? Object.assign(fromGame, { bass: /^Bass_/i.test(g.key) })
+        : make === 'amp' ? ampStage(entry, g.knobs || {}, g.key) : pedalStage(entry, g.knobs || {}, g.key);
       stages.push(Object.assign({ slot, key: g.key }, st));
     };
     for (const g of (tone && tone.pre) || []) add('pre', g, 'pedal');
@@ -320,8 +385,93 @@
     return out;
   }
 
+  // Wwise Guitar Distortion's filter types, and Parametric EQ's (read off the
+  // values in the game's banks: frequencies and gains each type is used with).
+  const GD_FILTERS = ['lowshelf', 'peaking', 'highshelf', 'lowpass', 'highpass', 'bandpass'];
+  const PEQ_FILTERS = ['lowpass', 'highpass', 'bandpass', 'notch', 'lowshelf', 'highshelf', 'peaking'];
+  function bandNodes(ctx, node, bands, types) {
+    for (const b of bands || []) {
+      if (!b || !b.on) continue;
+      const type = types[b.type];
+      if (!type) continue;
+      const f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = clamp(b.freq, 20, 20000);
+      f.gain.value = clamp(b.gain || 0, -30, 30);
+      f.Q.value = clamp(b.q || 0.7, 0.05, 30);
+      node.connect(f);
+      node = f;
+    }
+    return node;
+  }
+  const dbToGain = db => Math.pow(10, (db || 0) / 20);
+  // Our distortion for each of Guitar Distortion's types (1 overdrive, 2
+  // heavy, 3 fuzz, 4 clip), driven by its drive (0-100 %).
+  const _gdCurves = {};
+  function gdCurve(type, drive) {
+    const key = type + ':' + Math.round(drive);
+    if (_gdCurves[key]) return _gdCurves[key];
+    const n = 2048, c = new Float32Array(n), d = clamp(drive, 0, 100) / 100;
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      let y;
+      if (type === 4) y = clamp(x * (1 + d * 30), -1, 1) * 0.9;
+      else if (type === 3) { const k = 2 + d * 60; y = Math.tanh(k * x) / Math.tanh(k); if (x < 0) y *= 0.7 + 0.3 * Math.exp(4 * x); }
+      else { const k = (type === 2 ? 3 : 1) + d * (type === 2 ? 40 : 20); y = Math.tanh(k * x) / Math.tanh(k); }
+      c[i] = y;
+    }
+    return (_gdCurves[key] = c);
+  }
+  function guitarDistortionNodes(ctx, input, p) {
+    let node = bandNodes(ctx, input, p.bands.slice(0, 3), GD_FILTERS);
+    if (p.distortion > 0) {
+      const ws = ctx.createWaveShaper(); ws.curve = gdCurve(p.distortion, p.drive); ws.oversample = '4x';
+      node.connect(ws);
+      let shaped = ws;
+      if (p.rectification > 0) {  // full-wave rectification blended in
+        const rect = ctx.createWaveShaper();
+        const rc = new Float32Array(1024);
+        for (let i = 0; i < 1024; i++) rc[i] = Math.abs((i / 1023) * 2 - 1) * 2 - 1;
+        rect.curve = rc;
+        const sum = ctx.createGain(), a = ctx.createGain(), r = ctx.createGain();
+        a.gain.value = 1 - p.rectification / 100; r.gain.value = p.rectification / 100;
+        ws.connect(a); ws.connect(rect); rect.connect(r); a.connect(sum); r.connect(sum);
+        shaped = sum;
+      }
+      const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.Q.value = 0.7;
+      tone.frequency.value = 800 * Math.pow(2, clamp(p.tone, 0, 100) / 100 * 4.3);
+      shaped.connect(tone);
+      const lvl = ctx.createGain(); lvl.gain.value = 1 / (1 + p.drive / 100 * 3);
+      tone.connect(lvl);
+      node = lvl;
+    }
+    node = bandNodes(ctx, node, p.bands.slice(3, 6), GD_FILTERS);
+    const out = ctx.createGain(); out.gain.value = dbToGain(clamp(p.output, -40, 30));
+    node.connect(out);
+    const mix = clamp(p.mix == null ? 100 : p.mix, 0, 100) / 100;
+    if (mix >= 0.999) return out;
+    const sum = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain();
+    dry.gain.value = 1 - mix; wet.gain.value = mix;
+    input.connect(dry); out.connect(wet); dry.connect(sum); wet.connect(sum);
+    return sum;
+  }
+  function parametricEqNodes(ctx, input, p) {
+    const node = bandNodes(ctx, input, p.bands, PEQ_FILTERS);
+    const out = ctx.createGain(); out.gain.value = dbToGain(clamp(p.output, -40, 30));
+    node.connect(out);
+    return out;
+  }
+
   function stageNodes(ctx, input, st, lfos) {
     switch (st.kind) {
+      case 'wwise': {
+        let node = input;
+        for (const e of st.effects) {
+          node = e.kind === 'guitar_distortion' ? guitarDistortionNodes(ctx, node, e.params)
+            : e.kind === 'parametric_eq' ? parametricEqNodes(ctx, node, e.params) : node;
+        }
+        return node;
+      }
       case 'amp':
       case 'drive': {
         const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = st.bass ? 30 : 70;
@@ -486,11 +636,14 @@
   // the strongest drive in the chain.
   function planDrive(plan) {
     let d = 0;
-    for (const st of plan.stages) if (st.kind === 'amp' || st.kind === 'drive') d = Math.max(d, st.drive);
+    for (const st of plan.stages) {
+      if (st.kind === 'amp' || st.kind === 'drive') d = Math.max(d, st.drive);
+      if (st.kind === 'wwise') for (const e of st.effects) if (e.params.distortion > 0) d = Math.max(d, e.params.drive / 100);
+    }
     return d;
   }
 
-  const api = { planTone, buildToneChain, planDrive, driveCurve, bandFreq, knob };
+  const api = { planTone, buildToneChain, planDrive, driveCurve, bandFreq, knob, evalCurve, curveValue };
   root.ToneChain = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

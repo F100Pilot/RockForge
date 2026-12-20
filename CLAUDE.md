@@ -6363,6 +6363,31 @@ Verified in a real browser (OfflineAudioContext renders of three tones, the IR f
 stored → used → kept on reload → removed; no console errors). **Not compared with the game by
 ear yet**; the Tons page card was not seen inside a project here (no worker running).
 
+**The gear's own chains, read from the player's game** (`gear_banks.py`, `GET /gear-model`,
+2026-12-20, "path B"). Each gear manifest (`gears.psarc` → `manifests/gears/*.json`) names its
+effects (`Effects[].Name`, `Name_MacOS`) and knobs (`Knobs[].RTPC`); its bank
+(`audio/windows/<SoundBank>`, Wwise version 91) holds HIRC FX objects (type 18) whose id is the
+FNV-1 hash of the effect name: `[id][plugin][size][params][u8 media count + ids][u16 RTPCs]`,
+each RTPC `[FNV-1 of the knob RTPC][u8][u8 param][u32 curve][u8 scaling][u16 n][n × (x f32,
+y f32, interp u32)]`; scaling 0 raw, 2 = bels (×20 dB), 3 = log10 Hz; interp 9 constant (others
+read as linear). Decoded parameter blocks: **Wwise Guitar Distortion** (`0x007E0003`, 126 bytes:
+6 bands of `<IfffB>` type/gain/freq/Q/on — types 0 low shelf, 1 peaking, 2 high shelf, 3 low-pass,
+4 high-pass, 5 band-pass — then distortion type 0 none/1 overdrive/2 heavy/3 fuzz/4 clip, drive,
+tone, rectification, output dB, mix; params band×10+{0 type,1 gain,2 freq,3 Q,4 on}, 60-65) and
+**Wwise Parametric EQ** (`0x00690003`, 56 bytes: 3 bands, output; band×5+…, 15; types 0 low-pass,
+1 high-pass, 2 band-pass, 3 notch, 4 low shelf, 5 high shelf, 6 peaking). All read off the
+values (no format copied from anywhere). An undecodable effect with a macOS twin uses the twin
+(48 amps' iZotope Trash → a Guitar Distortion: the game's own equivalent). `tone-chain.js`
+`gearStage`: a gear whose used effects (McDSP FutzBox, the envelope follower and missing ones left
+out) are all decoded is built from them, every knob applied along its curve; else the old
+approximation. Measured with the user's game: 612 gears read in 0.2 s (cache
+`work_dir/gear_model.json`, keyed by `gears.psarc` size+mtime, 380 KB); 55 of 63 amps and 33
+pedals/racks from the game; JCM800 Gain 10 → drive 7, Gain 100 → drive 70 (+10.6 dB, its own
+curve). The Guitar Distortion's DSP itself is ours (tanh / harder / asymmetric / hard clip,
+rectification blend, tone low-pass) — the values are the game's, the sound is still an
+approximation. Guarded by `tests/test_gear_banks.py` (banks built byte by byte in the test) and
+the gear tests in `tests/web/tone-chain.test.js` (8 mutations caught). Not compared by ear yet.
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under

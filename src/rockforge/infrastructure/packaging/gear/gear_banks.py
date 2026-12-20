@@ -1,0 +1,232 @@
+"""How each piece of gear shapes the sound, read from the player's own game.
+
+Rocksmith 2014 keeps, for every amp, pedal and rack, a gear manifest (its knobs
+and the names of its effects) and a small Wwise SoundBank (``gears.psarc`` →
+``audio/windows/<bank>.bnk``) holding no audio and no code: only which Wwise
+effects to run, their parameter values, and the curves by which each knob moves
+a parameter (RTPC curves). This module reads that structure from the copy
+installed on the player's machine and returns it as plain data for the tone
+preview (``web/tone-chain.js``). RockForge's own code; nothing from the game is
+copied into the repository or the app, and the result is only ever kept in the
+player's own work folder.
+
+What is decoded, from the files themselves (Wwise bank version 91):
+
+* the HIRC FX objects (type 18): object id, plugin id, the plugin's parameter
+  block, its RTPC list — per RTPC the game parameter's FNV-1 hash (the lower-case
+  knob RTPC name of the manifest), the plugin parameter number, the curve's
+  scaling (0 none, 2 dB, 3 log frequency) and its points (x, y, interpolation);
+* the parameter blocks of two plugins, whose layouts read unambiguously off the
+  values: Wwise Guitar Distortion (``0x007E0003``: 6 EQ bands of 17 bytes — type,
+  gain, frequency, Q, on — then distortion type, drive, tone, rectification,
+  output level, wet/dry mix; parameter numbers band×10 + {0 type, 1 gain,
+  2 frequency, 3 Q, 4 on}, 60-65 the rest) and Wwise Parametric EQ
+  (``0x00690003``: 3 such bands, then the output gain; numbers band×5 + the
+  same, 15 the output).
+
+An effect the manifest also names for macOS (``Name_MacOS``) is read from that
+object when the Windows one is a plugin RockForge cannot decode (iZotope Trash
+on most amps has a Wwise Guitar Distortion there): the game's own equivalent.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import struct
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+log = logging.getLogger(__name__)
+
+BANK_VERSION = 91
+GUITAR_DISTORTION = 0x007E0003
+PARAMETRIC_EQ = 0x00690003
+
+# For the record and the UI: what the other plugin ids are (from the plugin
+# vendors' published plugin ids). RockForge does not decode their parameters.
+PLUGIN_NAMES = {
+    GUITAR_DISTORTION: "guitar_distortion",
+    PARAMETRIC_EQ: "parametric_eq",
+    0x006C0003: "compressor",
+    0x006D0003: "expander",
+    0x006E0003: "peak_limiter",
+    0x00730003: "roomverb",
+    0x00760003: "matrix_reverb",
+    0x007D0003: "flanger",
+    0x007F0003: "convolution_reverb",
+    0x00810003: "envelope",
+    0x00830003: "tremolo",
+    0x00870003: "stereo_delay",
+    0x00880003: "pitch_shifter",
+    0x008A0003: "harmonizer",
+    0x00041033: "izotope_trash_delay",
+    0x00061033: "izotope_trash_filters",
+    0x00091033: "izotope_trash_distortion",
+    0x006E1003: "mcdsp_futzbox",
+}
+DECODED = {GUITAR_DISTORTION, PARAMETRIC_EQ}
+
+_BAND = struct.Struct("<IfffB")  # type, gain dB, frequency Hz, Q, on
+
+
+def fnv1(name: str) -> int:
+    """Wwise's id of a name: 32-bit FNV-1 of its lower-case bytes."""
+    h = 2166136261
+    for c in name.lower().encode("utf-8"):
+        h = ((h * 16777619) & 0xFFFFFFFF) ^ c
+    return h
+
+
+class BankError(ValueError):
+    """A bank this reader does not understand."""
+
+
+def _bands(blob: bytes, count: int) -> list[dict[str, Any]]:
+    out = []
+    for k in range(count):
+        kind, gain, freq, q, on = _BAND.unpack_from(blob, k * _BAND.size)
+        out.append({"type": kind, "gain": gain, "freq": freq, "q": q, "on": bool(on)})
+    return out
+
+
+def decode_params(plugin: int, blob: bytes) -> dict[str, Any] | None:
+    """The parameter block of a plugin this reader knows, else None."""
+    if plugin == GUITAR_DISTORTION and len(blob) == 126:
+        dist, drive, tone, rect, out, mix = struct.unpack_from("<Ifffff", blob, 102)
+        return {"bands": _bands(blob, 6), "distortion": dist, "drive": drive, "tone": tone,
+                "rectification": rect, "output": out, "mix": mix}
+    if plugin == PARAMETRIC_EQ and len(blob) == 56:
+        (out,) = struct.unpack_from("<f", blob, 51)
+        return {"bands": _bands(blob, 3), "output": out}
+    return None
+
+
+def fx_objects(bank: bytes) -> Iterator[dict[str, Any]]:
+    """The FX objects of a SoundBank: id, plugin, parameter block, RTPCs."""
+    pos = 0
+    version = None
+    while pos + 8 <= len(bank):
+        tag = bank[pos:pos + 4]
+        (size,) = struct.unpack_from("<I", bank, pos + 4)
+        body = bank[pos + 8:pos + 8 + size]
+        if tag == b"BKHD":
+            (version,) = struct.unpack_from("<I", body, 0)
+            if version != BANK_VERSION:
+                raise BankError(f"bank version {version}, not {BANK_VERSION}")
+        elif tag == b"HIRC":
+            (count,) = struct.unpack_from("<I", body, 0)
+            p = 4
+            for _ in range(count):
+                kind = body[p]
+                (osize,) = struct.unpack_from("<I", body, p + 1)
+                obj = body[p + 5:p + 5 + osize]
+                p += 5 + osize
+                if kind == 18:
+                    parsed = _fx(obj)
+                    if parsed is not None:
+                        yield parsed
+        pos += 8 + size
+
+
+def _fx(b: bytes) -> dict[str, Any] | None:
+    try:
+        oid, plugin, psize = struct.unpack_from("<III", b, 0)
+        blob = b[12:12 + psize]
+        q = 12 + psize
+        q += 1 + 4 * b[q]  # media this effect uses (a convolution's impulse responses)
+        (nr,) = struct.unpack_from("<H", b, q)
+        q += 2
+        rtpcs = []
+        for _ in range(nr):
+            rid, _accum, param, _curve, scaling, npts = struct.unpack_from("<IBBIBH", b, q)
+            q += 13
+            pts = [list(struct.unpack_from("<ffI", b, q + 12 * k)) for k in range(npts)]
+            q += 12 * npts
+            rtpcs.append({"rtpc": rid, "param": param, "scaling": scaling, "points": pts})
+    except struct.error:
+        return None  # a layout this reader does not know (a convolution's media list)
+    return {"id": oid, "plugin": plugin, "blob": blob, "rtpcs": rtpcs}
+
+
+def gear_model(manifest: dict[str, Any], bank: bytes) -> dict[str, Any]:
+    """One gear's chain: its effects in the manifest's order, each with its
+    plugin, its decoded parameters (or None) and the curves of its own knobs
+    (keyed by the knob's RTPC name, which is the catalogue's knob key)."""
+    objects = {o["id"]: o for o in fx_objects(bank)}
+    knobs = {fnv1(k["RTPC"]): k["RTPC"] for k in manifest.get("Knobs") or []
+             if isinstance(k, dict) and k.get("RTPC") and k.get("Name")}
+    effects: list[dict[str, Any]] = []
+    for e in manifest.get("Effects") or []:
+        obj = objects.get(fnv1(e.get("Name", "")))
+        via = None
+        alt_name = e.get("Name_MacOS")
+        if (obj is None or obj["plugin"] not in DECODED) and alt_name:
+            alt = objects.get(fnv1(alt_name))
+            if alt is not None and alt["plugin"] in DECODED:
+                obj, via = alt, "macos"
+        if obj is None:
+            effects.append({"plugin": None, "kind": "missing", "params": None, "curves": []})
+            continue
+        effects.append({
+            "plugin": obj["plugin"],
+            "kind": PLUGIN_NAMES.get(obj["plugin"], f"0x{obj['plugin']:08x}"),
+            "via": via,
+            "params": decode_params(obj["plugin"], obj["blob"]),
+            "curves": [
+                {"knob": knobs[r["rtpc"]], "param": r["param"], "scaling": r["scaling"],
+                 "points": r["points"]}
+                for r in obj["rtpcs"] if r["rtpc"] in knobs
+            ],
+        })
+    return {"effects": effects}
+
+
+def read_gear_models(read: Callable[[Callable[[str], bool]], dict[str, bytes]]) -> dict[str, Any]:
+    """Every gear's chain, from ``read`` (a ``read_entries`` bound to the game's
+    ``gears.psarc``). A manifest or bank that does not read is skipped, logged."""
+    manifests = read(lambda n: n.startswith("manifests/gears/") and n.endswith(".json"))
+    banks = read(lambda n: n.startswith("audio/windows/") and n.endswith(".bnk"))
+    bank_by_name = {Path(n).name.lower(): b for n, b in banks.items()}
+    gears: dict[str, Any] = {}
+    for name, raw in manifests.items():
+        try:
+            entries = json.loads(raw)["Entries"]
+            attrs = next(iter(entries.values()))["Attributes"]
+            key, bank_name = attrs["Key"], attrs.get("SoundBank")
+        except (ValueError, KeyError, StopIteration, TypeError):
+            log.info("gear manifest %s does not read; skipped", name)
+            continue
+        bank = bank_by_name.get(str(bank_name or "").lower())
+        if bank is None:
+            continue
+        try:
+            gears[key] = gear_model(attrs, bank)
+        except (BankError, struct.error) as exc:
+            log.info("gear bank of %s does not read (%s); skipped", key, exc)
+    return gears
+
+
+def gear_models_for(game_folder: Path, cache: Path) -> dict[str, Any]:
+    """The game's gear chains, read once and kept in ``cache`` (the player's
+    work folder) until ``gears.psarc`` changes."""
+    from rockforge.infrastructure.packaging.psarc.container import read_entries
+
+    psarc = game_folder / "gears.psarc"
+    stat = psarc.stat()
+    stamp = {"size": stat.st_size, "mtime": int(stat.st_mtime)}
+    try:
+        kept = json.loads(cache.read_text(encoding="utf-8"))
+        if kept.get("source") == stamp and kept.get("version") == 1:
+            return dict(kept["gears"])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    gears = read_gear_models(lambda wanted: read_entries(psarc, wanted))
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        kept_now = {"version": 1, "source": stamp, "gears": gears}
+        cache.write_text(json.dumps(kept_now), encoding="utf-8")
+    except OSError:
+        log.info("could not keep the gear chains in %s", cache)
+    return gears

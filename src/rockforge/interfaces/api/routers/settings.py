@@ -4,6 +4,8 @@ catalogue with its pictures."""
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -26,6 +28,8 @@ from rockforge.interfaces.api.schemas import (
     WhatsNewOut,
     WhatsNewReleaseOut,
 )
+
+log = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -312,6 +316,28 @@ def gear_catalogue() -> dict[str, Any]:
     from rockforge.infrastructure.packaging.gear.gear_catalogue import catalogue_for_ui
 
     return catalogue_for_ui()
+
+
+@router.get("/gear-model")
+def gear_model() -> dict[str, Any]:
+    """How each gear shapes the sound, read from the player's own Rocksmith
+    install (``gears.psarc``: its Wwise effects, parameters and knob curves —
+    ``gear_banks``) for the tone preview. Derived on this machine only and kept
+    in the work folder; ``available`` is false with no game found."""
+    from rockforge.infrastructure import tone_collection
+    from rockforge.infrastructure.packaging.gear.gear_banks import gear_models_for
+
+    folders = [f for f in [tone_collection.configured_game_folder(),
+                           *tone_collection.rocksmith_game_folders()] if f]
+    game = next((f for f in folders if (f / "gears.psarc").is_file()), None)
+    if game is None:
+        return {"available": False, "gears": {}}
+    try:
+        gears = gear_models_for(game, Path(api.settings.work_dir) / "gear_model.json")
+    except (OSError, ValueError) as exc:
+        log.info("gear model unreadable: %s", exc)
+        return {"available": False, "gears": {}}
+    return {"available": True, "gears": gears}
 
 
 @router.get("/gear-image/{key}")

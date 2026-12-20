@@ -138,3 +138,59 @@ test('drive curves are odd-ish and bounded, a fuzz clips harder than an overdriv
   const mid = Math.floor(od.length * 0.6);
   assert.ok(fz[mid] >= od[mid]);
 });
+
+// ── the game's own chains (/gear-model) ──
+const GAME = {
+  Amp_MarshallJCM800: { effects: [
+    { kind: 'guitar_distortion', params: { bands: [
+        { type: 1, gain: 0, freq: 400, q: 0.8, on: true }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false },
+        { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }, { type: 0, gain: 0, freq: 1000, q: 1, on: false }],
+      distortion: 4, drive: 50, tone: 60, rectification: 0, output: 0, mix: 100 },
+      curves: [
+        { knob: 'Amp_MarshallJCM800_Gain', param: 61, scaling: 0, points: [[0, 0, 8], [100, 70, 4]] },
+        { knob: 'Amp_MarshallJCM800_Bass', param: 1, scaling: 2, points: [[0, -0.75, 4], [100, 0, 4]] },
+        { knob: 'Amp_MarshallJCM800_Mid', param: 2, scaling: 3, points: [[0, 2.3, 4], [100, 3.0, 4]] },
+      ] },
+    { kind: 'mcdsp_futzbox', params: null, curves: [] },
+  ] },
+  Pedal_Chorus: { effects: [{ kind: 'flanger', params: null, curves: [] }] },
+};
+
+test('a gear the game describes is built from its own effects, each knob moving them along the game\'s curves', () => {
+  const at = (gain, bass) => C.planTone(tone({ amp: { key: 'Amp_MarshallJCM800', knobs: {
+    Amp_MarshallJCM800_Gain: gain, Amp_MarshallJCM800_Bass: bass } } }), CAT, GAME).stages[0];
+  const st = at(100, 0);
+  assert.equal(st.kind, 'wwise');
+  assert.deepEqual(st.effects.map(e => e.kind), ['guitar_distortion']);  // the speaker box is left out
+  const p = st.effects[0].params;
+  assert.equal(p.drive, 70);
+  assert.ok(Math.abs(p.bands[0].gain - (-15)) < 1e-9);  // bels → dB
+  assert.equal(at(50, 100).effects[0].params.drive, 35);
+  assert.equal(at(50, 100).effects[0].params.bands[0].gain, 0);
+  // a log-frequency curve: log10 Hz; the Mid knob's default from the catalogue
+  const mid = CAT.amps.find(a => a.key === 'Amp_MarshallJCM800').knobs.find(k => k.key === 'Amp_MarshallJCM800_Mid').default;
+  assert.ok(Math.abs(p.bands[0].freq - Math.pow(10, 2.3 + 0.7 * mid / 100)) < 1e-6);
+  // the curve the game gave is not changed in the model
+  assert.equal(GAME.Amp_MarshallJCM800.effects[0].params.drive, 50);
+  // a pedal with an effect RockForge does not decode keeps the approximation
+  assert.equal(C.planTone(tone({ post: [{ key: 'Pedal_Chorus', knobs: {} }] }), CAT, GAME).stages[1].kind, 'chorus');
+});
+
+test('a constant curve point holds its value up to the next point', () => {
+  assert.equal(C.evalCurve([[0, 1, 9], [0.5, 0, 9], [2, 0, 9]], 0.3), 1);
+  assert.equal(C.evalCurve([[0, 0, 4], [10, 5, 4]], 4), 2);
+  assert.equal(C.evalCurve([[0, 0, 4], [10, 5, 4]], 20), 5);
+});
+
+test('the game\'s stage connects from input to output', () => {
+  const plan = C.planTone(tone({ amp: { key: 'Amp_MarshallJCM800', knobs: {} } }), CAT, GAME);
+  const ctx = fakeCtx();
+  const chain = C.buildToneChain(ctx, plan, null);
+  const seen = new Set([chain.input]), queue = [chain.input];
+  while (queue.length) {
+    const a = queue.shift();
+    for (const [x, y] of ctx.edges) if (x === a && !seen.has(y)) { seen.add(y); queue.push(y); }
+  }
+  assert.ok(seen.has(chain.output));
+  assert.ok(ctx.edges.some(e => e[1].type === 'shaper'));
+});

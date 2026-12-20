@@ -7270,6 +7270,7 @@ function gearByKey(list, key) { return (list || []).find(g => g.key === key) || 
 
 async function loadTones(id) {
   await loadGearCatalogue();
+  loadGearModel();  // ahead of the first note played with a tone
   previewToneTouched = false;  // new project: let the preview default to the score's tones
   try {
     const t = await getJSON(`/jobs/${id}/tones`);
@@ -7507,6 +7508,7 @@ async function previewTone(tone) {
   if (audioCtx.state === 'suspended') audioCtx.resume();
   stopTonePreview();
   await loadGearCatalogue();
+  await loadGearModel();
   await ensureCabIr(audioCtx, (tone.cabinet && tone.cabinet.key) || '');
   const ch = toneCharacter(tone) || { drive: 0, bright: 0.5 };
   const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
@@ -12365,6 +12367,19 @@ function getCabinet(ctx) {
 // per audio context and tone: every note of that tone goes through it, so a
 // chord distorts together as through one amp. Kept for the 8 tones used last.
 let _toneChains = new WeakMap();  // ctx → Map(signature → chain)
+// How each gear shapes the sound in the player's own game (GET /gear-model:
+// its Wwise effects, values and knob curves, read on this machine). Loaded
+// once; without a game the chain keeps its own approximation.
+let gearModel = null, _gearModelLoad = null;
+function loadGearModel() {
+  if (gearModel) return Promise.resolve(gearModel);
+  if (!_gearModelLoad) {
+    _gearModelLoad = getJSON('/gear-model')
+      .then(m => { gearModel = m && m.available ? m : { available: false, gears: {} }; _toneChains = new WeakMap(); return gearModel; })
+      .catch(() => { gearModel = { available: false, gears: {} }; return gearModel; });
+  }
+  return _gearModelLoad;
+}
 function toneChainReady() {
   return !!(window.ToneChain && gearCatalogue && (gearCatalogue.amps || []).length);
 }
@@ -12373,10 +12388,11 @@ function getToneChain(ctx, tone) {
   let m = _toneChains.get(ctx);
   if (!m) { m = new Map(); _toneChains.set(ctx, m); }
   const ir = cabIrFor(ctx, (tone.cabinet && tone.cabinet.key) || '');
-  const sig = JSON.stringify([tone.amp, tone.cabinet, tone.pre, tone.post, tone.racks]) + '|' + (ir ? ir.rfId : '');
+  const sig = JSON.stringify([tone.amp, tone.cabinet, tone.pre, tone.post, tone.racks]) + '|' + (ir ? ir.rfId : '')
+    + '|' + (gearModel && gearModel.available ? 'game' : '');
   let chain = m.get(sig);
   if (chain) { m.delete(sig); m.set(sig, chain); return chain; }
-  chain = ToneChain.buildToneChain(ctx, ToneChain.planTone(tone, gearCatalogue), ir);
+  chain = ToneChain.buildToneChain(ctx, ToneChain.planTone(tone, gearCatalogue, gearModel && gearModel.gears), ir);
   chain.output.connect(ctx.destination);
   m.set(sig, chain);
   while (m.size > 8) {

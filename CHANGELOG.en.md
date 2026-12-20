@@ -9,6 +9,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 ### New
 
 - **Hear a tone through its gear:** each tone's "Listen", and the score when it plays with a tone, go through that tone's pedals, amp, cabinet and racks, built by RockForge from each piece's knobs (gain, bass, mid, treble, delay time, chorus rate, reverb…) and in the game's order. Two tones built from different gear sound different. Still an approximation: the exact sound only exists in the game.
+- **Tones with your game's own values:** with Rocksmith 2014 installed, RockForge reads from your `gears.psarc`, on your PC, how each amp and pedal shapes the sound: the effects it uses, their values and each knob's curve. With that, 55 of the 63 amps and 33 pedals and racks sound in "Listen" with the distortion, distortion type and EQ the game gives them, and each knob (gain, bass, mid, treble…) moves them as in the game. What is read stays in your work folder only; nothing from the game goes into RockForge.
 - **Cabinet sound:** on the Tones page (Advanced mode), you can give an impulse response (a WAV recorded from a real cabinet, your own or under a free licence) for every cabinet or just one; the cabinets then sound much more real. The file stays in this browser only.
 
 ### Fixes

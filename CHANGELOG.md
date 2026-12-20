@@ -9,6 +9,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 ### Novidades
 
 - **Ouvir um tom pelo seu equipamento:** o "Ouvir" de cada tom, e a partitura ao tocar com um tom, passam pelos pedais, pelo amplificador, pela coluna e pelos racks desse tom, montados pelo RockForge a partir dos botões de cada peça (ganho, graves, médios, agudos, tempo do delay, velocidade do chorus, reverb…) e na ordem do jogo. Dois tons feitos com equipamento diferente soam diferentes. Continua a ser uma aproximação: o som exato só existe no jogo.
+- **Tons com os valores do teu jogo:** com o Rocksmith 2014 instalado, o RockForge lê do teu `gears.psarc`, no teu PC, como cada amplificador e pedal mexe no som: os efeitos que usa, os valores deles e a curva de cada botão. Com isso, 55 dos 63 amplificadores e 33 pedais e racks soam no "Ouvir" com a distorção, o tipo de distorção e o equalizador que o jogo lhes dá, e cada botão (ganho, graves, médios, agudos…) mexe neles como no jogo. O que é lido fica só na tua pasta de trabalho; nada do jogo entra no RockForge.
 - **Som das colunas:** na página Tons (modo Avançado), podes dar uma resposta a impulso (um WAV gravado de uma coluna real, teu ou de licença livre) para todas as colunas ou só para uma; as colunas passam a soar muito mais reais. O ficheiro fica só neste browser.
 
 ### Correções
