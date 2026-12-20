@@ -119,6 +119,23 @@ if errorlevel 1 (
   if errorlevel 1 echo WARNING: pywebview was not installed. The rest of RockForge works.
 )
 
+REM --- vgmstream, which reads the sound inside a .psarc (Importar PSARC): a
+REM program, not a Python package. Downloaded from its GitHub releases into
+REM %LOCALAPPDATA%\RockForge\tools\vgmstream, where wem_decode looks for it.
+REM Only warns on failure, retried on every start until it is there.
+set "VGM_DIR=%LOCALAPPDATA%\RockForge\tools\vgmstream"
+set "NEED_VGM=1"
+if defined ROCKFORGE_VGMSTREAM set "NEED_VGM="
+where vgmstream-cli >nul 2>&1 && set "NEED_VGM="
+if exist "%VGM_DIR%\vgmstream-cli.exe" set "NEED_VGM="
+if defined NEED_VGM (
+  echo A instalar o vgmstream ^(le o som dentro de um PSARC^)...
+  echo Installing vgmstream ^(reads the sound inside a PSARC^)...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $d=$env:VGM_DIR; $z=Join-Path $env:TEMP 'vgmstream-win64.zip'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing 'https://github.com/vgmstream/vgmstream/releases/latest/download/vgmstream-win64.zip' -OutFile $z; New-Item -ItemType Directory -Force $d | Out-Null; Expand-Archive -Force $z $d; Remove-Item $z; if (-not (Test-Path (Join-Path $d 'vgmstream-cli.exe'))) { exit 1 }"
+  if errorlevel 1 echo AVISO: o vgmstream nao foi instalado. Importar PSARC pede a gravacao em vez do som do PSARC.
+  if errorlevel 1 echo WARNING: vgmstream was not installed. Importing a PSARC asks for the recording instead of its own sound.
+)
+
 netstat -an | find ":%PORT% " | find "LISTENING" >nul
 if not errorlevel 1 (
   echo ERRO: a porta %PORT% ja esta em uso - o RockForge ja esta a correr noutra janela?

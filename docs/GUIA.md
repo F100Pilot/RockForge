@@ -931,7 +931,8 @@ os compassos ficam onde tocavam no PSARC; vêm também os tons de cada pista e a
 tom, a letra, a capa, o nome, o artista, o álbum e o ano. Serve, por exemplo, para recuperar
 uma música que já tinhas feito.
 
-O áudio de um PSARC (`.wem`) só se lê com o **vgmstream** instalado (`vgmstream-cli` no PATH).
+O áudio de um PSARC (`.wem`) só se lê com o **vgmstream** instalado (`vgmstream-cli` no PATH). O `start.bat` descarrega-o
+sozinho do GitHub do vgmstream na primeira vez que arranca.
 Sem ele, a app pede-te a gravação da música; se não começar no mesmo ponto que a do PSARC,
 acerta o **Início** na Sincronização.
 

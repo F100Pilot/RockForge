@@ -6554,8 +6554,9 @@ bar + fraction of bar when its downbeats differ by > `MOVED_S` (said with the ms
 bar 1, the tones (`tone_from_dto`, slot names matched case-blind to the gear keys) per chart
 with their changes + the build's pad, lyrics (recording clock, not following the chart),
 cover, cent offset (±50) and `bass_reference` a220 for a fixed low bass. The recording: the
-user's upload, else the `.wem` through `wem_decode` (vgmstream-cli on PATH or
-`ROCKFORGE_VGMSTREAM`, an external program like ffmpeg), else 409 `{code: needs_recording}` —
+user's upload, else the `.wem` through `wem_decode` (vgmstream-cli on PATH,
+`ROCKFORGE_VGMSTREAM`, or `%LOCALAPPDATA%\RockForge\tools\vgmstream`, where `start.bat` downloads
+vgmstream's latest `vgmstream-win64.zip` when none is found — a warn-only step, an external program like ffmpeg), else 409 `{code: needs_recording}` —
 the home page then asks for a file and sends both. Found on the way, in the writer (also the
 "Guitar Pro com as notas editadas" export): a note rounding to its bar's end was held a step
 back instead of moving to the next bar's tick 0 (170 ms early on a slow song), and a bend

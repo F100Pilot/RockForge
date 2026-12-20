@@ -34,7 +34,16 @@ def decoder() -> str | None:
         found = shutil.which(name)
         if found:
             return found
-    return None
+    own = installed_copy()
+    return str(own) if own is not None and own.is_file() else None
+
+
+def installed_copy() -> Path | None:
+    """Where start.bat downloads vgmstream on Windows (None elsewhere)."""
+    base = os.environ.get("LOCALAPPDATA", "").strip()
+    if not base:
+        return None
+    return Path(base) / "RockForge" / "tools" / "vgmstream" / "vgmstream-cli.exe"
 
 
 def decode(src: Path, dst: Path) -> Path:

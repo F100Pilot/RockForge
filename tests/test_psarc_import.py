@@ -218,3 +218,17 @@ def test_the_psarcs_own_audio_is_the_recording_when_vgmstream_reads_it(
     with app_module._session_factory() as session:
         source = session.get(app_module.Job, r.json()["job"]["id"]).source
     assert Path(source).suffix == ".wav" and Path(source).read_bytes()[8:12] == b"WAVE"
+
+
+def test_the_copy_start_bat_downloads_is_found_without_any_setting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from rockforge.infrastructure import wem_decode
+    monkeypatch.delenv("ROCKFORGE_VGMSTREAM", raising=False)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    assert wem_decode.decoder() is None
+    exe = tmp_path / "RockForge" / "tools" / "vgmstream" / "vgmstream-cli.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"")
+    assert wem_decode.decoder() == str(exe)
