@@ -6338,6 +6338,31 @@ Checked and NOT a gap: a chord's `pick_direction` (-1 officially too). Guarded b
 `test_ghost_notes_taps_and_vibrato_are_written_as_the_game_reads_them` (14 mutations caught). Not
 seen in game.
 
+**A tone heard through its own gear** (`web/tone-chain.js`, 2026-12-20, "Pesquisa sobre como usar
+os tons corretos do rocksmith no rockforge"). The game renders gear with Wwise plugins (amps:
+Wwise Guitar Distortion / McDSP FutzBox / iZotope Trash; cabinets: Wwise Convolution Reverb with
+9 IRs each — read from the user's own `gears.psarc` structure, nothing copied). RockForge builds
+its OWN approximation: `ToneChain.planTone(tone, gearCatalogue)` (pure, `tests/web/tone-chain.test.js`
+with the real catalogue) turns pre pedals → amp → post pedals → cabinet → racks into stages from
+each gear's catalogue category and knob names/units (dB/Hz/ms/%, defaults when the tone leaves a
+knob unset): amp = high-pass, drive into a tanh shaper (how far its Gain reaches: high-gain /
+vintage / DI / bass by key name), tone stack or graphic bands; Distortion = drive (fuzz harder);
+Filter = graphic/studio EQ, wah (pedal or auto), auto-filter, bit-crush, lo-fi, booster;
+Modulation = chorus/flanger/phaser/ring-mod; Tremolo; Delay (feedback, darkened repeats);
+Reverb (our own generated IR); Dynamics = compressor; **not modelled** (pass-through, said in the
+guide): Pitch (octavers) and the noise gate. Cabinet = a filter by microphone and position
+(Condenser brightest, Ribbon darkest; Off Axis/Edge darker than Cone; bass and PA cabinets apart),
+or a **user-given impulse response** (`#cabIrFile` on the Tons page, `data-adv`; IndexedDB
+`rockforge-cab-ir`, `'*'` = every cabinet or one cabinet key; never a game file) at unit energy
+(the API's `normalize` left it ~20 dB down). The output passes a limiter and a soft clip (peaks
+≤ 0.84 measured, clean vs high-gain within ~1.5× RMS). `app.js`: `getToneChain` (one chain per
+audio context and tone, the 8 used last), `voiceNote` routes a toned note through it (the old
+`toneCharacter` drive/bright stays for the cards' Limpo/Crunch/Distorção label and as the
+fallback without a catalogue), `previewTone` waits for the catalogue and the cabinet's IR.
+Verified in a real browser (OfflineAudioContext renders of three tones, the IR flow: upload →
+stored → used → kept on reload → removed; no console errors). **Not compared with the game by
+ear yet**; the Tons page card was not seen inside a project here (no worker running).
+
 **The page** ("Implementa", 2026-12-19): home **Mais ▾ → PSARC a partir de XML**
 (`#openXmlPsarc` → `#xmlPsarcOverlay`, a full-screen page like the batch one). `POST
 /xml-psarc/inspect` (multipart `files`, ≤ `xml_project.MAX_FILES`) stores the upload under

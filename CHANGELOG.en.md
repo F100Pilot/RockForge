@@ -6,6 +6,11 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### New
+
+- **Hear a tone through its gear:** each tone's "Listen", and the score when it plays with a tone, go through that tone's pedals, amp, cabinet and racks, built by RockForge from each piece's knobs (gain, bass, mid, treble, delay time, chorus rate, reverb…) and in the game's order. Two tones built from different gear sound different. Still an approximation: the exact sound only exists in the game.
+- **Cabinet sound:** on the Tones page (Advanced mode), you can give an impulse response (a WAV recorded from a real cabinet, your own or under a free licence) for every cabinet or just one; the cabinets then sound much more real. The file stays in this browser only.
+
 ### Fixes
 
 - **Ghost notes are not scored:** a Guitar Pro ghost note (the "(5)") is now a note the game shows but does not score, as in the game's own songs. Until now it was played and counted like any other.

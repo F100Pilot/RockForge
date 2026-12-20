@@ -2465,7 +2465,7 @@ const INFO = {
 <p><strong>Atribuir:</strong> escolhe o <strong>Tom base</strong> (o que toca no início) e marca até <strong>4</strong> tons "extra" que poderás trocar ao longo da música.</p>
 <p><strong>Trocar a meio:</strong> com o modo "Mudança de tom" ativo, clica numa nota na partitura para colocar lá uma troca para um dos tons extra. Para mudar o tempo em que entra, arrasta a marca laranja na partitura, ou escreve o tempo (ou carrega em "= cursor") na lista "Tons de cada pista".</p>
 <p><strong>Por pista:</strong> no jogo os tons são <strong>por arranjo</strong>. Com "Mesmos tons em todas as pistas" marcado, todas usam o mesmo conjunto; desmarcado, cada pista (a que está aberta na partitura) tem o seu tom base, extras e trocas — o Lead pode ir para um tom de solo enquanto o Rhythm fica no crunch. Os tons criados são partilhados.</p>
-<p><strong>Ouvir (aproximação):</strong> o botão ▶ num tom toca uma frase curta com o carácter dele — limpo, crunch ou distorção, escuro ou brilhante — para os distinguires numa lista grande. <strong>Não é o som real</strong>: o RockForge não simula amplificadores; o som verdadeiro do tom só existe no jogo (ou no DLC Builder), que o gera a partir do equipamento escolhido.</p>
+<p><strong>Ouvir (aproximação):</strong> o botão ▶ num tom toca uma frase curta pelo equipamento dele: o RockForge monta, com código próprio, os pedais, o amplificador, a coluna e os racks na ordem do jogo, a partir dos botões de cada peça (ganho, graves, médios, agudos, tempo do delay, velocidade do chorus…). A partitura, ao tocar com um tom, passa pela mesma cadeia. Em "Som das colunas" podes dar uma resposta a impulso (um WAV de uma coluna real, teu ou de licença livre) para as colunas soarem muito mais reais. <strong>Continua a ser uma aproximação</strong>: o som exato só existe no jogo, que tem os seus próprios modelos; os pedais de afinação (oitavas) e o noise gate ainda não são simulados.</p>
 <p>Só se aplicam a projetos de Guitar Pro. Sem tons definidos, o DLC Builder marca "tone missing" e resolves com a biblioteca dele.</p>`)
   },
   'tone-describe': {
@@ -7489,7 +7489,7 @@ let listenSeq = 0;
 function listenButtonHtml(tone) {
   const id = `l${++listenSeq}`;
   listenTones.set(id, tone);
-  return `<button type="button" class="secondary tn-listen" data-listen-id="${id}" title="${esc(T('Uma aproximação do carácter deste tom (limpo, crunch, distorção, escuro ou brilhante) — não é o som real do amplificador, que só existe no jogo ou no DLC Builder.'))}">${icon('play')}${T('Ouvir (aproximação)')}</button>`;
+  return `<button type="button" class="secondary tn-listen" data-listen-id="${id}" title="${esc(T('Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo.'))}">${icon('play')}${T('Ouvir (aproximação)')}</button>`;
 }
 
 function isBassToneDict(tone) {
@@ -7501,11 +7501,13 @@ function stopTonePreview() {
   tonePreviewSrcs = [];
 }
 
-function previewTone(tone) {
+async function previewTone(tone) {
   if (!tone) return;
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
   stopTonePreview();
+  await loadGearCatalogue();
+  await ensureCabIr(audioCtx, (tone.cabinet && tone.cabinet.key) || '');
   const ch = toneCharacter(tone) || { drive: 0, bright: 0.5 };
   const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
   const t0 = audioCtx.currentTime + 0.05;
@@ -7554,6 +7556,7 @@ function renderTonePanel() {
   renderToneChangesList();
   populatePreviewTones();
   renderToneSuggestions();
+  renderCabIrCard();
 }
 
 // The controls that show ONE chart's set (base, extras, changes, which track).
@@ -12189,7 +12192,7 @@ function toneCharacter(tone) {
     const t = (treb ?? 50) / 100, b = (bass ?? 50) / 100, p = (pres ?? 50) / 100;
     bright = Math.max(0.1, Math.min(0.95, 0.35 + t * 0.4 + p * 0.2 - b * 0.15));
   }
-  return { drive, bright };
+  return { drive, bright, tone };
 }
 let previewToneTouched = false;  // did the user pick a preview source themselves?
 
@@ -12357,6 +12360,149 @@ function getCabinet(ctx) {
   return cab;
 }
 
+// ── A tone's own chain (web/tone-chain.js) ──
+// Pedals, amp, cabinet and racks planned from the tone's knobs and built once
+// per audio context and tone: every note of that tone goes through it, so a
+// chord distorts together as through one amp. Kept for the 8 tones used last.
+let _toneChains = new WeakMap();  // ctx → Map(signature → chain)
+function toneChainReady() {
+  return !!(window.ToneChain && gearCatalogue && (gearCatalogue.amps || []).length);
+}
+function getToneChain(ctx, tone) {
+  if (!tone || !tone.amp || !toneChainReady()) return null;
+  let m = _toneChains.get(ctx);
+  if (!m) { m = new Map(); _toneChains.set(ctx, m); }
+  const ir = cabIrFor(ctx, (tone.cabinet && tone.cabinet.key) || '');
+  const sig = JSON.stringify([tone.amp, tone.cabinet, tone.pre, tone.post, tone.racks]) + '|' + (ir ? ir.rfId : '');
+  let chain = m.get(sig);
+  if (chain) { m.delete(sig); m.set(sig, chain); return chain; }
+  chain = ToneChain.buildToneChain(ctx, ToneChain.planTone(tone, gearCatalogue), ir);
+  chain.output.connect(ctx.destination);
+  m.set(sig, chain);
+  while (m.size > 8) {
+    const [k, old] = m.entries().next().value;
+    m.delete(k); old.stop();
+    try { old.output.disconnect(); } catch { /* already gone */ }
+  }
+  return chain;
+}
+
+// ── Cabinet impulse responses the user gives (kept in this browser only) ──
+// '*' = every cabinet, else one cabinet's key. Never a game file: the user's
+// own WAV or one under a free licence (the card says so).
+const CAB_IR_ALL = '*';
+const cabIrRaw = new Map();   // id → {name, data: ArrayBuffer}
+let _cabIrDecoded = new WeakMap();  // ctx → Map(id → AudioBuffer | 'pending' | 'failed')
+function irDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('rockforge-cab-ir', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('irs');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function irStore(mode, fn) {
+  const db = await irDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('irs', mode);
+    fn(tx.objectStore('irs'));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function loadCabIrs() {
+  try {
+    const db = await irDb();
+    await new Promise(resolve => {
+      const req = db.transaction('irs', 'readonly').objectStore('irs').openCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (c) { cabIrRaw.set(c.key, c.value); c.continue(); } else resolve();
+      };
+      req.onerror = () => resolve();
+    });
+  } catch { /* no IndexedDB here: the cabinets keep their filter */ }
+}
+function cabIrId(cabKey) {
+  return cabIrRaw.has(cabKey) ? cabKey : cabIrRaw.has(CAB_IR_ALL) ? CAB_IR_ALL : null;
+}
+// The decoded impulse response for a cabinet, or null (not given, failed, or
+// still decoding — decoding starts here, the next chain built uses it).
+function cabIrFor(ctx, cabKey) {
+  const id = cabIrId(cabKey);
+  if (!id) return null;
+  let m = _cabIrDecoded.get(ctx);
+  if (!m) { m = new Map(); _cabIrDecoded.set(ctx, m); }
+  const have = m.get(id);
+  if (have && typeof have === 'object') return have;
+  if (!have) ensureCabIr(ctx, cabKey);
+  return null;
+}
+function ensureCabIr(ctx, cabKey) {
+  const id = cabIrId(cabKey);
+  if (!id) return Promise.resolve(null);
+  let m = _cabIrDecoded.get(ctx);
+  if (!m) { m = new Map(); _cabIrDecoded.set(ctx, m); }
+  const have = m.get(id);
+  if (have && typeof have === 'object') return Promise.resolve(have);
+  if (have === 'failed') return Promise.resolve(null);
+  m.set(id, 'pending');
+  const entry = cabIrRaw.get(id);
+  return ctx.decodeAudioData(entry.data.slice(0)).then(buf => {
+    buf.rfId = `${id}:${entry.name}`;
+    m.set(id, buf);
+    return buf;
+  }).catch(() => { m.set(id, 'failed'); return null; });
+}
+function forgetDecodedIrs() {
+  _cabIrDecoded = new WeakMap();
+  _toneChains = new WeakMap();
+}
+function renderCabIrCard() {
+  const sel = document.getElementById('cabIrTarget');
+  if (!sel) return;
+  const cabName = k => (gearByKey(gearCatalogue && gearCatalogue.cabinets, k) || {}).name || k;
+  const cabs = [...new Set(jobTones.map(t => t.cabinet && t.cabinet.key).filter(Boolean))];
+  const prev = sel.value || CAB_IR_ALL;
+  sel.innerHTML = `<option value="${CAB_IR_ALL}">${esc(T('Todas as colunas'))}</option>`
+    + cabs.map(k => `<option value="${esc(k)}">${esc(cabName(k))}</option>`).join('');
+  sel.value = [...sel.options].some(o => o.value === prev) ? prev : CAB_IR_ALL;
+  const list = document.getElementById('cabIrList');
+  list.textContent = cabIrRaw.size
+    ? [...cabIrRaw].map(([id, v]) => `${id === CAB_IR_ALL ? T('Todas as colunas') : cabName(id)}: ${v.name}`).join(' · ')
+    : T('Sem resposta a impulso: as colunas usam um filtro aproximado.');
+  document.getElementById('cabIrClear').disabled = !cabIrRaw.has(sel.value);
+}
+document.getElementById('cabIrTarget').addEventListener('change', renderCabIrCard);
+document.getElementById('cabIrFile').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const target = document.getElementById('cabIrTarget').value || CAB_IR_ALL;
+  try {
+    const data = await file.arrayBuffer();
+    // checked before it is kept: it has to decode as audio
+    const probe = new OfflineAudioContext(1, 1, 48000);
+    await probe.decodeAudioData(data.slice(0));
+    const entry = { name: file.name, data };
+    await irStore('readwrite', st => st.put(entry, target));
+    cabIrRaw.set(target, entry);
+    forgetDecodedIrs();
+    renderCabIrCard();
+    toast(T('Resposta a impulso guardada: {name}', { name: file.name }));
+  } catch {
+    toast(T('Esse ficheiro não se lê como áudio.'));
+  }
+});
+document.getElementById('cabIrClear').addEventListener('click', async () => {
+  const target = document.getElementById('cabIrTarget').value || CAB_IR_ALL;
+  try { await irStore('readwrite', st => st.delete(target)); } catch { /* nothing kept */ }
+  cabIrRaw.delete(target);
+  forgetDecodedIrs();
+  renderCabIrCard();
+});
+loadCabIrs().then(renderCabIrCard);
+
 // Build one plucked note into `ctx`, at the note's real pitch, through the shared
 // cabinet — so it sounds like a guitar playing that note. Without a tone it's a
 // clean plucked string; with one, a waveshaper (drive) + brightness filter
@@ -12380,9 +12526,12 @@ function voiceNote(ctx, dest, hz, t0, dur, peak, char, glide = null) {  // dest 
     src.playbackRate.setValueAtTime(c[0][0] <= 0 ? rate(c[0][1]) : 1, t0);
     for (const [f, st] of c) src.playbackRate.linearRampToValueAtTime(rate(st), t0 + dur * f);
   }
-  const mk = char && char.drive > 0.03 ? 1 + char.drive * 0.8 : 1;  // makeup: distortion compresses
+  // The tone's own chain (pedals, amp, cabinet, racks) when the catalogue is
+  // here; else the older character approximation below.
+  const chain = char && char.tone ? getToneChain(ctx, char.tone) : null;
+  const mk = !chain && char && char.drive > 0.03 ? 1 + char.drive * 0.8 : 1;  // makeup: distortion compresses
   const lvl = ctx.createGain(); lvl.gain.value = Math.max(0.0001, peak * mk) * 0.9;
-  if (char && char.drive > 0.03) {
+  if (!chain && char && char.drive > 0.03) {
     const drv = ctx.createGain(); drv.gain.value = 1 + char.drive * 8;   // push into the shaper
     const ws = ctx.createWaveShaper(); ws.curve = distortionCurve(char.drive); ws.oversample = '2x';
     const bright = ctx.createBiquadFilter(); bright.type = 'lowpass'; bright.Q.value = 0.7;
@@ -12393,7 +12542,7 @@ function voiceNote(ctx, dest, hz, t0, dur, peak, char, glide = null) {  // dest 
   }
   // A selected tone goes through the cabinet (amped colour); "Voz simples" (no
   // tone) is a dry note tick straight out — no cabinet, no distortion.
-  lvl.connect(char ? getCabinet(ctx).input : ctx.destination);
+  lvl.connect(chain ? chain.input : char ? getCabinet(ctx).input : ctx.destination);
   src.start(t0); src.stop(t0 + dur + 0.05);
   return src;
 }

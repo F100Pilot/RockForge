@@ -6,6 +6,11 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Novidades
+
+- **Ouvir um tom pelo seu equipamento:** o "Ouvir" de cada tom, e a partitura ao tocar com um tom, passam pelos pedais, pelo amplificador, pela coluna e pelos racks desse tom, montados pelo RockForge a partir dos botões de cada peça (ganho, graves, médios, agudos, tempo do delay, velocidade do chorus, reverb…) e na ordem do jogo. Dois tons feitos com equipamento diferente soam diferentes. Continua a ser uma aproximação: o som exato só existe no jogo.
+- **Som das colunas:** na página Tons (modo Avançado), podes dar uma resposta a impulso (um WAV gravado de uma coluna real, teu ou de licença livre) para todas as colunas ou só para uma; as colunas passam a soar muito mais reais. O ficheiro fica só neste browser.
+
 ### Correções
 
 - **Ghost notes não contam para a pontuação:** uma ghost note do Guitar Pro (o "(5)") passa a ser uma nota que o jogo mostra mas não pontua, como nas músicas do próprio jogo. Até aqui era tocada e contada como qualquer outra.
