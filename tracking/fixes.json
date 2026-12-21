@@ -10875,10 +10875,12 @@
     "tests/test_songsterr.py::test_a_redirected_video_points_request_is_an_error",
     "tests/test_songsterr_browser.py::test_a_part_distribution_refusing_never_opens_a_window"
    ],
-   "manual_checks": [],
+   "manual_checks": [
+    "2026-12-21: the user imported Songsterr s8563050 successfully."
+   ],
    "test_result": "passed",
    "regression_risk": "Low: only a refusal that used to end the import now opens a window.",
-   "validation": "automated"
+   "validation": "confirmed by user"
   }
  ]
 }

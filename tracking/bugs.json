@@ -21635,16 +21635,17 @@
    "observed": "The import stops with the 403 message.",
    "severity": "High",
    "priority": "P2",
-   "status": "Fixed",
+   "status": "Verified",
    "root_cause": "Songsterr changed what it answers (mid-December 2026): requests' default User-Agent gets a 403 'Access declined' and a browser's User-Agent the 429 check, while RockForge asked with exactly those two; the video points now want the revision's token (X-Sr-Token). And the Songsterr window opened only for a 429 challenge.",
    "fixes": [
     "FIX-0429"
    ],
-   "verified_by": "pending",
-   "verification": "pending",
+   "verified_by": "the maintainer (user)",
+   "verification": "2026-12-21: the user imported the tab that had failed (Songsterr s8563050) and it worked.",
    "evidence": [
     "2026-12-21: the user's screenshot of the refusal on /api/meta/8563050. Whether the page's own fetch gets past it was not seen (songsterr.com is blocked here).",
-    "2026-12-21: teaqu/guitar-pro-youtube-sync read on GitHub: 01c85fd (v1.2.4, 2026-12-17, 'Fix Songsterr 429 errors by sending a generic client User-Agent') and 1d45ccc (v1.2.5, 2026-12-20, 'Send the revision token when requesting Songsterr video timing')."
+    "2026-12-21: teaqu/guitar-pro-youtube-sync read on GitHub: 01c85fd (v1.2.4, 2026-12-17, 'Fix Songsterr 429 errors by sending a generic client User-Agent') and 1d45ccc (v1.2.5, 2026-12-20, 'Send the revision token when requesting Songsterr video timing').",
+    "2026-12-21: the user confirmed 'Já funciona' after the fix."
    ],
    "resolved": "2026-12-21",
    "closed": "pending",
@@ -21658,6 +21659,11 @@
      "date": "2026-12-21",
      "status": "Fixed",
      "note": "a non-final 403 also opens the Songsterr window"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Verified",
+     "note": "confirmed by the user"
     }
    ]
   }

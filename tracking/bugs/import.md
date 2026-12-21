@@ -3041,7 +3041,7 @@ Only a message showed; nothing was imported.
 | Build / commit | _pending_ |
 | Severity | High |
 | Priority | P2 |
-| Status | Fixed |
+| Status | Verified |
 
 Importing a published Songsterr tab answered 'o Songsterr recusou (403): Access declined' on /api/meta, after asking with a browser's headers and again with requests' defaults. The Songsterr window opened only for a 429 challenge, so a 403 refusing programs had no way through.
 
@@ -3058,7 +3058,7 @@ Importing a published Songsterr tab answered 'o Songsterr recusou (403): Access 
 
 **Fixes:** [FIX-0429](../FIX_LOG.md#fix-0429) (unreleased)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** 2026-12-21: the user imported the tab that had failed (Songsterr s8563050) and it worked. (by the maintainer (user))
 
 **Resolved:** 2026-12-21 · **Closed:** _pending_
 
@@ -3066,8 +3066,10 @@ Importing a published Songsterr tab answered 'o Songsterr recusou (403): Access 
 
 - 2026-12-21: the user's screenshot of the refusal on /api/meta/8563050. Whether the page's own fetch gets past it was not seen (songsterr.com is blocked here).
 - 2026-12-21: teaqu/guitar-pro-youtube-sync read on GitHub: 01c85fd (v1.2.4, 2026-12-17, 'Fix Songsterr 429 errors by sending a generic client User-Agent') and 1d45ccc (v1.2.5, 2026-12-20, 'Send the revision token when requesting Songsterr video timing').
+- 2026-12-21: the user confirmed 'Já funciona' after the fix.
 
 **History:**
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: a non-final 403 also opens the Songsterr window
+- 2026-12-21 — Verified: confirmed by the user
