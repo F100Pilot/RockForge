@@ -73,7 +73,7 @@ import wave
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 log = logging.getLogger(__name__)
 
@@ -656,18 +656,19 @@ def to_pcm16_bytes(samples: Samples, scale_: float = 1.0) -> bytes:
     return little_endian_bytes(out)
 
 
-def pcm16_to_float(body: bytes, channels: int = 1) -> array.array[float]:
-    """The first channel of little-endian 16-bit PCM, as floats in [-1, 1)."""
+def pcm16_to_float(body: bytes, channels: int = 1, channel: int = 0) -> array.array[float]:
+    """One channel (the first) of little-endian 16-bit PCM of ``channels``
+    interleaved channels, as floats in [-1, 1)."""
     body = body[: len(body) // 2 * 2]
     np = _numpy()
     if np is not None:
-        ints = np.frombuffer(body, dtype="<i2")[::channels]
+        ints = np.frombuffer(body, dtype="<i2")[channel::channels]
         return _from_np(np, ints.astype(np.float32) / np.float32(32768))
     ints = array.array("h")
     ints.frombytes(body)
     if sys.byteorder == "big":
         ints.byteswap()
-    return array.array("f", map((1 / 32768).__mul__, ints[::channels]))
+    return array.array("f", map((1 / 32768).__mul__, ints[channel::channels]))
 
 
 def little_endian_bytes(a: array.array[int] | array.array[float]) -> bytes:
@@ -677,17 +678,52 @@ def little_endian_bytes(a: array.array[int] | array.array[float]) -> bytes:
     return a.tobytes()
 
 
-def write_wav16(path: Path, samples: Samples, scale: float = 1.0) -> None:
+def interleave_pcm16(left: bytes, right: bytes) -> bytes:
+    """Two little-endian 16-bit PCM byte strings of one length as one stereo
+    (L, R, L, R, ...) byte string."""
+    if len(left) != len(right):
+        raise ValueError("the two channels differ in length")
+    np = _numpy()
+    if np is not None:
+        pair = np.empty((len(left) // 2, 2), dtype="<i2")
+        pair[:, 0] = np.frombuffer(left, dtype="<i2")
+        pair[:, 1] = np.frombuffer(right, dtype="<i2")
+        return bytes(pair.tobytes())
+    a, b = array.array("h"), array.array("h")
+    a.frombytes(left)
+    b.frombytes(right)
+    out = array.array("h", bytes(len(left) * 2))
+    out[0::2] = a
+    out[1::2] = b
+    return out.tobytes() if sys.byteorder == "little" else little_endian_bytes(out)
+
+
+def write_wav16(
+    path: Path,
+    samples: Samples,
+    scale: float = 1.0,
+    channels: int = 1,
+    right: Samples | None = None,
+) -> None:
+    """A 16-bit WAV of ``samples`` times ``scale``: ``channels`` identical channels,
+    or (``right`` given) ``samples`` as the left and ``right`` as the right."""
     pcm = to_pcm16_bytes(samples, scale)
+    if right is not None:
+        channels = 2
+        pcm = interleave_pcm16(pcm, pcm if right is samples else to_pcm16_bytes(right, scale))
+    elif channels == 2:
+        pcm = interleave_pcm16(pcm, pcm)
+    elif channels != 1:
+        raise ValueError("a WAV of one or two channels")
     with wave.open(str(path), "wb") as w:
-        w.setnchannels(1)
+        w.setnchannels(channels)
         w.setsampwidth(2)
         w.setframerate(SAMPLE_RATE)
         w.writeframes(pcm)
 
 
-def read_pcm_wem(data: bytes) -> Sequence[float]:
-    """The samples of a PCM .wem (a RIFF WAVE: 16-bit, mono taken from channel 1)."""
+def _wem_pcm(data: bytes) -> tuple[int, bytes]:
+    """(channel count, the 16-bit PCM body) of a PCM .wem."""
     if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         raise WwiseRenderError("the converted media is not a PCM WAVE")
     pos, channels, bits, body = 12, 1, 16, b""
@@ -701,7 +737,19 @@ def read_pcm_wem(data: bytes) -> Sequence[float]:
         pos += 8 + size + (size & 1)
     if bits != 16 or not body:
         raise WwiseRenderError("the converted media is not 16-bit PCM")
+    return channels, body
+
+
+def read_pcm_wem(data: bytes) -> Sequence[float]:
+    """The samples of a PCM .wem (a RIFF WAVE: 16-bit, mono taken from channel 1)."""
+    channels, body = _wem_pcm(data)
     return pcm16_to_float(body, channels)
+
+
+def read_pcm_wem_channels(data: bytes) -> list[Sequence[float]]:
+    """Every channel of a PCM .wem, one array each (one for a mono media)."""
+    channels, body = _wem_pcm(data)
+    return [pcm16_to_float(body, channels, c) for c in range(channels)]
 
 
 # ── rendering ───────────────────────────────────────────────────────────────────
@@ -712,21 +760,57 @@ def _gain_effect(root: Path, db: float) -> Effect:
     return Effect(gain, {"FullBandGain": db})
 
 
+Stereo = tuple[Samples, Samples]  # (left, right), of one length
+
+
+def as_pair(samples: Samples | Stereo) -> Stereo:
+    """``samples`` as (left, right): a pair as it is, one channel as both."""
+    if (
+        isinstance(samples, tuple)
+        and len(samples) == 2
+        and not isinstance(samples[0], int | float)
+    ):
+        return samples
+    return samples, samples
+
+
 def render_pass(
-    root: Path, workdir: Path, effects: list[Effect], samples: Samples
-) -> Sequence[float]:
+    root: Path,
+    workdir: Path,
+    effects: list[Effect],
+    samples: Samples | Stereo,
+    stereo: bool = False,
+) -> Any:
     """``samples`` (values may pass ±1) through ``effects`` (at most
     EFFECTS_PER_PASS), as floats. The input goes in under full scale with a Gain
     giving the level back inside Wwise; the output is taken down by a Gain so it
-    peaks under full scale, retried lower when it still clips."""
-    peak_in = peak(samples) or 1.0
+    peaks under full scale, retried lower when it still clips.
+
+    ``stereo``: ``samples`` is one channel (heard on both sides) or a (left,
+    right) pair, and the answer a (left, right) pair: the effects after a cabinet
+    (delays, reverbs, a chorus) make the width. One peak over both channels
+    decides the input level and the output Gain, so both get the same."""
+    left: Samples
+    right: Samples | None
+    if stereo:
+        left, right = as_pair(samples)
+    else:
+        left, right = cast(Samples, samples), None
+    peak_in = max(peak(left), peak(right) if right is not None and right is not left else 0.0)
+    peak_in = peak_in or 1.0
     in_scale = min(1.0, 0.89 / peak_in)  # under full scale in the file
     back_db = -20 * math.log10(in_scale)
     down_db = 0.0
     for _attempt in range(4):
         chain = [_gain_effect(root, back_db), *effects, _gain_effect(root, -down_db)]
         wproj = write_project(workdir, chain)
-        write_wav16(workdir / "Originals" / "SFX" / "Input.wav", samples, in_scale)
+        wav = workdir / "Originals" / "SFX" / "Input.wav"
+        if right is None:
+            write_wav16(wav, left, in_scale)
+        elif right is left:
+            write_wav16(wav, left, in_scale, channels=2)
+        else:
+            write_wav16(wav, left, in_scale, right=right)
         out = _run_cli(root, wproj)
         wems = sorted((workdir / ".cache" / "Windows" / "SFX").glob("Input_*.wem"))
         if not wems:
@@ -734,10 +818,20 @@ def render_pass(
                 "Wwise rendered nothing: "
                 + " ".join(line.strip() for line in out.splitlines() if "rror" in line)[-400:]
             )
-        got = read_pcm_wem(wems[0].read_bytes())
-        if peak(got) < 0.99:
-            gain = 10 ** (down_db / 20)
-            return got if gain == 1.0 else scale(got, gain)
+        if right is None:
+            got = read_pcm_wem(wems[0].read_bytes())
+            if peak(got) < 0.99:
+                gain = 10 ** (down_db / 20)
+                return got if gain == 1.0 else scale(got, gain)
+        else:
+            both = read_pcm_wem_channels(wems[0].read_bytes())
+            if len(both) < 2:  # a media that came back mono: heard on both sides
+                both = [both[0], both[0]]
+            if max(peak(both[0]), peak(both[1])) < 0.99:
+                gain = 10 ** (down_db / 20)
+                if gain == 1.0:
+                    return both[0], both[1]
+                return scale(both[0], gain), scale(both[1], gain)
         down_db += 18
     raise WwiseRenderError("the effects' output stayed past full scale")
 
@@ -871,22 +965,47 @@ def _mix(
     return out
 
 
+def mono_sum(left: Samples, right: Samples) -> array.array[float]:
+    """(left + right) / 2, as float32 (what a Meter hears of a stereo signal)."""
+    n = len(left)
+    np = _numpy()
+    if np is not None:
+        out = np.empty(n, dtype=np.float32)
+        a, b = _view(np, left), _view(np, right)
+        for s in range(0, n, 1 << 20):
+            e = min(s + (1 << 20), n)
+            out[s:e] = (a[s:e].astype(np.float64) + b[s:e].astype(np.float64)) * 0.5
+        return _from_np(np, out)
+    return array.array("f", ((x + y) * 0.5 for x, y in zip(left, right, strict=True)))
+
+
 def _render_metered(
     root: Path,
     workdir: Path,
     effect: Effect,
-    samples: Samples,
+    samples: Samples | Stereo,
     first_pass: int,
     on_pass: Callable[[], None] | None,
-) -> Sequence[float]:
-    """One effect driven by a Meter: its own passes, one per level, mixed."""
+    stereo: bool = False,
+) -> Any:
+    """One effect driven by a Meter: its own passes, one per level, mixed (in
+    stereo: the Meter hears the sum of both channels, every level is rendered in
+    stereo and both channels are mixed with the same weights)."""
     meter = effect.meter
     assert meter is not None
-    envelope = meter_envelope(samples, meter)
+    pair = as_pair(samples) if stereo else None
+    mono = cast(Samples, samples)
+    if pair is None:
+        envelope = meter_envelope(mono, meter)
+    elif pair[1] is pair[0]:
+        envelope = meter_envelope(pair[0], meter)
+    else:
+        envelope = meter_envelope(mono_sum(*pair), meter)
     levels = meter_levels(envelope, meter)
     weights = level_weights(envelope, levels)
     props = {p.name: p for p in effect.plugin.props}
     out: array.array[float] | None = None
+    out_r: array.array[float] | None = None
     block = max(1, SAMPLE_RATE // 1000)
     for k, level in enumerate(levels):
         if any(weights[k]):
@@ -894,17 +1013,28 @@ def _render_metered(
             for d in meter.drives:
                 if d.prop in props:
                     values[d.prop] = coerce_value(props[d.prop], d.value(level))
-            got = render_pass(
-                root, workdir / f"pass{first_pass + k}", [Effect(effect.plugin, values)], samples
-            )
-            out = _mix(out, got, weights[k], block)
+            todo = workdir / f"pass{first_pass + k}"
+            if pair is None:
+                got = render_pass(root, todo, [Effect(effect.plugin, values)], mono)
+                out = _mix(out, got, weights[k], block)
+            else:
+                got = render_pass(root, todo, [Effect(effect.plugin, values)], pair, True)
+                out = _mix(out, got[0], weights[k], block)
+                out_r = _mix(out_r, got[1], weights[k], block)
             del got
         if on_pass:
             on_pass()
     for _ in range(METER_LEVELS - len(levels)):
         if on_pass:
             on_pass()
-    return out if out is not None else array.array("f", samples_array(samples))
+    if pair is None:
+        return out if out is not None else array.array("f", samples_array(mono))
+    if out is None or out_r is None:
+        return (
+            array.array("f", samples_array(pair[0])),
+            array.array("f", samples_array(pair[1])),
+        )
+    return out, out_r
 
 
 def _runs(effects: Sequence[Effect]) -> list[list[Effect]]:
@@ -932,26 +1062,29 @@ def render_chain(
     root: Path,
     workdir: Path,
     effects: list[Effect],
-    samples: Samples,
+    samples: Samples | Stereo,
     on_pass: Callable[[], None] | None = None,
-) -> Sequence[float]:
+    stereo: bool = False,
+) -> Any:
     """``samples`` through every effect in order, EFFECTS_PER_PASS at a time (an
     effect driven by a Meter alone, rendered at METER_LEVELS levels and mixed by
-    the level); ``on_pass`` is called after each run (to report progress)."""
+    the level); ``on_pass`` is called after each run (to report progress).
+    ``stereo``: ``samples`` is one channel or a (left, right) pair and every pass
+    takes and gives a pair; the answer is a (left, right) pair."""
     number = 0
+    cur: Any = as_pair(samples) if stereo else samples
     for run in _runs(effects):
         if run[0].meter is not None:
-            samples = _render_metered(root, workdir, run[0], samples, number, on_pass)
+            cur = _render_metered(root, workdir, run[0], cur, number, on_pass, stereo)
             number += METER_LEVELS
             continue
         for start in range(0, len(run), EFFECTS_PER_PASS):
-            samples = render_pass(
-                root, workdir / f"pass{number}", run[start : start + EFFECTS_PER_PASS], samples
-            )
+            args = (root, workdir / f"pass{number}", run[start : start + EFFECTS_PER_PASS], cur)
+            cur = render_pass(*args, stereo=True) if stereo else render_pass(*args)
             number += 1
             if on_pass:
                 on_pass()
-    return samples
+    return cur
 
 
 # ── learning Audiokinetic's own plug-ins' layouts ───────────────────────────────

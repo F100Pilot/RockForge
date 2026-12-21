@@ -846,3 +846,257 @@ def test_meter_envelope_weights_and_mix_agree_with_and_without_numpy() -> None:
         )
         assert fast == slow
         assert len(fast) == len(got)
+
+
+# ── stereo: the effects after the cabinet make the width ────────────────────────
+def _pcm_wem_channels(chans: list[list[float]]) -> bytes:
+    """A PCM .wem of several channels, interleaved (as Wwise 2013 writes one)."""
+    n = len(chans)
+    frames = [
+        max(-32768, min(32767, round(v * 32768))) for fr in zip(*chans, strict=True) for v in fr
+    ]
+    data = struct.pack(f"<{len(frames)}h", *frames)
+    fmt = struct.pack("<HHIIHH", 0xFFFE, n, 48000, 96000 * n, 2 * n, 16) + b"\x00" * 8
+    body = b"WAVEfmt " + struct.pack("<I", len(fmt)) + fmt
+    body += b"data" + struct.pack("<I", len(data)) + data
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def test_a_two_channel_wav_holds_left_and_right_as_written(tmp_path: Path) -> None:
+    left = array.array("f", [0.5, -0.25, 1.5, 0.0])
+    right = array.array("f", [0.1, 0.2, -0.3, -2.0])
+    pairs = []
+    for k in ("same", "different"):
+        path = tmp_path / f"{k}.wav"
+        if k == "same":
+            w.write_wav16(path, left, 0.5, channels=2)
+        else:
+            w.write_wav16(path, left, 0.5, right=right)
+        with wave.open(str(path)) as f:
+            assert f.getnchannels() == 2 and f.getframerate() == w.SAMPLE_RATE
+            raw = f.readframes(f.getnframes())
+        pairs.append(struct.unpack("<8h", raw))
+    first = struct.unpack("<4h", w.to_pcm16_bytes(left, 0.5))
+    assert pairs[0][0::2] == pairs[0][1::2] == first  # two identical channels
+    ints = pairs[1]
+    assert ints[0::2] == first
+    assert ints[1::2] == struct.unpack("<4h", w.to_pcm16_bytes(right, 0.5))
+    assert ints[7] == -round(1.0 * 32767)  # past full scale is held, not wrapped
+    mono = tmp_path / "m.wav"
+    w.write_wav16(mono, left, 0.5)  # the one-channel file is what it was
+    with wave.open(str(mono)) as f:
+        assert f.getnchannels() == 1
+    with pytest.raises(ValueError):
+        w.write_wav16(tmp_path / "x.wav", left, channels=3)
+    with pytest.raises(ValueError):
+        w.write_wav16(tmp_path / "x.wav", left, right=right[:3])
+
+
+def test_stereo_pcm_interleaves_the_same_with_and_without_numpy() -> None:
+    a = array.array("f", _noise(1001, 1.3))
+    b = array.array("f", _noise(1001, 0.4))
+    fast, slow = _both(lambda: w.interleave_pcm16(w.to_pcm16_bytes(a), w.to_pcm16_bytes(b)))
+    assert fast == slow and len(fast) == 4 * 1001
+    both = array.array("h")
+    both.frombytes(fast)
+    assert both[0::2].tobytes() == w.to_pcm16_bytes(a)
+    assert both[1::2].tobytes() == w.to_pcm16_bytes(b)
+    f1, s1 = _both(lambda: w.mono_sum(a, b))
+    assert f1 == s1 and f1[3] == pytest.approx((a[3] + b[3]) / 2, abs=1e-7)
+
+
+def test_every_channel_of_a_pcm_wem_reads_back_and_the_first_is_still_the_mono_read() -> None:
+    wem = _pcm_wem_channels([[0.0, 0.5, -0.25], [0.25, -0.5, 0.125]])
+    left, right = w.read_pcm_wem_channels(wem)
+    assert list(left) == [0.0, 0.5, -0.25] and list(right) == [0.25, -0.5, 0.125]
+    assert isinstance(left, array.array) and isinstance(right, array.array)
+    assert list(w.read_pcm_wem(wem)) == [0.0, 0.5, -0.25]  # channel 1, as before
+    assert [list(c) for c in w.read_pcm_wem_channels(_pcm_wem([0.5, 0.25]))] == [[0.5, 0.25]]
+    fast, slow = _both(lambda: [list(c) for c in w.read_pcm_wem_channels(wem)])
+    assert fast == slow
+    with pytest.raises(w.WwiseRenderError):
+        w.read_pcm_wem_channels(b"OggS" + b"\x00" * 40)
+
+
+def test_a_stereo_float_wav_says_its_channels_and_reads_each_back(tmp_path: Path) -> None:
+    path = tmp_path / "s.wav"
+    tr.write_f32(path, [0.0, 1.5, -2.25], right=[0.5, -1.0, 8.0])
+    data = path.read_bytes()
+    assert struct.unpack_from("<H", data, 22)[0] == 2  # the header's channel count
+    assert struct.unpack_from("<I", data, 28)[0] == 48000 * 8 and len(data) == 44 + 24
+    assert list(tr.read_f32(data)) == [0.0, 1.5, -2.25]
+    assert list(tr.read_f32(data, 1)) == [0.5, -1.0, 8.0]
+    tr.write_f32(path, [0.0, 1.5])
+    assert struct.unpack_from("<H", path.read_bytes(), 22)[0] == 1
+    fast, slow = _both(lambda: tr._interleave_f32(array.array("f", [1, 2]), [3.0, 4.0]))
+    assert fast == slow == struct.pack("<4f", 1, 3, 2, 4)
+    with pytest.raises(ValueError):
+        tr.write_f32(path, [0.0, 1.0], right=[0.0])
+
+
+def test_a_stereo_render_is_kept_under_its_own_key_and_the_mono_key_is_as_it_was() -> None:
+    import hashlib
+    import json
+
+    tone = {"amp": {"key": "Amp_A", "knobs": {"Amp_A_Gain": 10}}, "cabinet": {"key": "Cab_A"}}
+    gear = {k: tone.get(k) for k in ("amp", "cabinet", "pre", "post", "racks")}
+    old = hashlib.sha1(json.dumps(gear, sort_keys=True).encode())
+    old.update(b"guitar")
+    old.update(b"v2")
+    assert tr.tone_key(tone, "guitar") == tr.tone_key(tone, "guitar", False) == old.hexdigest()
+    assert tr.tone_key(tone, "guitar", True) != old.hexdigest()
+    assert tr.tone_key(tone, "guitar", True) == tr.tone_key(tone, "guitar", stereo=True)
+    assert tr.tone_key(tone, "bass", True) != tr.tone_key(tone, "guitar", True)
+
+
+@pytest.fixture()
+def stereo_wwise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """A fake Wwise whose effect is x4 (and the plug-in's OutputLevel, in dB) on
+    every channel of the input, at 16 bits like the real one; records each pass's
+    channels, gains and OutputLevel."""
+    root = tmp_path / "wwise"
+    (root / w.PLUGINS_RELATIVE).mkdir(parents=True)
+    (root / w.PLUGINS_RELATIVE / "AkGain.xml").write_text(GAIN_XML, encoding="utf-8")
+    (root / w.PLUGINS_RELATIVE / "Test.xml").write_text(XML, encoding="utf-8")
+    w.load_plugins.cache_clear()
+    seen: list[dict[str, Any]] = []
+
+    def run(_root: Path, wproj: Path) -> str:
+        amh = (wproj.parent / "Actor-Mixer Hierarchy" / "Default Work Unit.wwu").read_text(
+            encoding="utf-8"
+        )
+        gains = [
+            float(g) for g in re.findall(r'Name="FullBandGain" Type="Real32" Value="([^"]+)"', amh)
+        ]
+        level = sum(
+            float(g) for g in re.findall(r'Name="OutputLevel" Type="Real32" Value="([^"]+)"', amh)
+        )
+        with wave.open(str(wproj.parent / "Originals" / "SFX" / "Input.wav")) as f:
+            n, frames = f.getnchannels(), f.getnframes()
+            ints = struct.unpack(f"<{n * frames}h", f.readframes(frames))
+        seen.append({"channels": n, "gains": gains, "level": level})
+        k = 10 ** ((gains[0] + level + gains[1]) / 20) * 4
+        chans = [
+            [max(-1.0, min(32767 / 32768, v / 32767 * k)) for v in ints[c::n]] for c in range(n)
+        ]
+        out = wproj.parent / ".cache" / "Windows" / "SFX"
+        out.mkdir(parents=True)
+        (out / "Input_1234.wem").write_bytes(_pcm_wem_channels(chans))
+        return "ok"
+
+    monkeypatch.setattr(w, "_run_cli", run)
+    yield root, seen
+    w.load_plugins.cache_clear()
+
+
+def test_a_stereo_pass_takes_one_channel_as_both_and_gives_a_pair(
+    stereo_wwise, tmp_path: Path
+) -> None:
+    root, seen = stereo_wwise
+    p = w.load_plugins(root)[0x007D0003]
+    samples = [0.0, 0.1, -0.2, 0.05]
+    left, right = w.render_pass(root, tmp_path / "w", [w.Effect(p)], samples, stereo=True)
+    assert seen[0]["channels"] == 2
+    assert list(left) == pytest.approx([v * 4 for v in samples], abs=1e-3) == list(right)
+    # the mono pass is the mono pass: one channel in, one channel out
+    one = w.render_pass(root, tmp_path / "m", [w.Effect(p)], samples)
+    assert seen[1]["channels"] == 1 and list(one) == pytest.approx(list(left), abs=1e-6)
+
+
+def test_both_channels_of_a_stereo_pass_share_one_input_scale_and_one_output_gain(
+    stereo_wwise, tmp_path: Path
+) -> None:
+    """The right channel is the one past full scale (going in, and again coming
+    out at x4): the left must be given the very gain the right needs, or the two
+    sides would differ in level."""
+    root, seen = stereo_wwise
+    p = w.load_plugins(root)[0x007D0003]
+    left_in, right_in = [0.0, 0.1, -0.2, 0.05], [0.0, 1.5, -0.75, 0.3]
+    left, right = w.render_pass(
+        root, tmp_path / "w", [w.Effect(p)], (left_in, right_in), stereo=True
+    )
+    assert [s["channels"] for s in seen] == [2, 2]
+    assert seen[0]["gains"][0] == pytest.approx(-20 * math.log10(0.89 / 1.5), abs=1e-3)
+    assert [s["gains"][1] for s in seen] == [0.0, -18.0]  # retried because R clipped
+    assert list(left) == pytest.approx([v * 4 for v in left_in], abs=1e-3)
+    assert list(right) == pytest.approx([v * 4 for v in right_in], abs=1e-3)
+    assert w.as_pair(left_in) == (left_in, left_in)
+    assert w.as_pair((left_in, right_in)) == (left_in, right_in)
+
+
+def test_a_stereo_chain_takes_the_first_pass_mono_and_passes_pairs_after(
+    stereo_wwise, tmp_path: Path
+) -> None:
+    root, seen = stereo_wwise
+    p = w.load_plugins(root)[0x007D0003]
+    left, right = w.render_chain(root, tmp_path / "c", [w.Effect(p)] * 3, [0.01], stereo=True)
+    assert [s["channels"] for s in seen] == [2, 2]  # 2 passes, both in stereo
+    assert list(left) == pytest.approx([0.16], abs=1e-3) == list(right)
+    assert w.render_chain(root, tmp_path / "e", [], [0.5], stereo=True) == ([0.5], [0.5])
+    assert w.render_chain(root, tmp_path / "m", [w.Effect(p)] * 3, [0.01]) == pytest.approx(
+        [0.16], abs=1e-3
+    )
+    assert [s["channels"] for s in seen[2:]] == [1, 1]  # not asked: as before
+
+
+def test_a_metered_effect_in_stereo_hears_the_sum_and_mixes_both_channels_alike(
+    stereo_wwise, tmp_path: Path
+) -> None:
+    root, seen = stereo_wwise
+    p = w.load_plugins(root)[0x007D0003]
+    wah = _wah(p)
+    dry = _soft_then_loud()
+    quiet = [0.0] * len(dry)
+    # the right channel is silent: the Meter hears half of the left's level
+    left, right = w.render_chain(root, tmp_path / "s", [wah], (dry, quiet), stereo=True)
+    assert len(left) == len(right) == len(dry) and not any(right)
+    assert {s["channels"] for s in seen} == {2}
+    assert wah.meter is not None
+    heard = w.meter_envelope([v / 2 for v in dry], wah.meter)
+    assert w.meter_envelope(w.mono_sum(dry, quiet), wah.meter) == pytest.approx(heard, abs=1e-6)
+    # the same input on both sides: each side is the mono render, bit for bit
+    seen.clear()
+    both = w.render_chain(root, tmp_path / "b", [wah], dry, stereo=True)
+    one = w.render_chain(root, tmp_path / "o", [wah], dry)
+    assert list(both[0]) == list(both[1]) == list(one)
+    assert [s["channels"] for s in seen] == [2, 2, 1, 1]  # the two levels the notes reach
+    assert w.render_chain(root, tmp_path / "x", [wah], [0.0] * 4800, stereo=True)[0] is not None
+
+
+def test_a_render_in_stereo_runs_only_what_follows_the_cabinet_in_stereo(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    p = _plugin()
+    before, after = [w.Effect(p)], [w.Effect(p, {"id": 1})]
+    chain = tr.Chain(before=before, cabinet="Cab_A", after=after)
+    monkeypatch.setattr(tr, "tone_chain", lambda *a: chain)
+    calls: list[tuple[str, Any, bool]] = []
+
+    def fake_chain(root, work, effects, samples, on_pass=None, stereo=False):
+        calls.append((work.name, effects, stereo))
+        if on_pass:
+            on_pass()
+        return ([0.5], [0.25]) if stereo else [0.125]
+
+    monkeypatch.setattr(w, "render_chain", fake_chain)
+    monkeypatch.setattr(tr, "convolve_cabinet", lambda samples, ir, level, work: samples)
+
+    def render(**kw):
+        return tr.render_tone_channels(
+            {}, [0.1], tmp_path, tmp_path, tmp_path, lambda key: ([1.0], 0.0), **kw
+        )
+
+    chans, _ = render(stereo=True)
+    assert calls == [("before", before, False), ("after", after, True)]
+    assert [list(c) for c in chans] == [[0.5], [0.25]]
+    calls.clear()
+    chans, _ = render()
+    assert calls == [("before", before, False), ("after", after, False)]
+    assert [list(c) for c in chans] == [[0.125]]
+    mono, _ = tr.render_tone({}, [0.1], tmp_path, tmp_path, tmp_path, lambda key: ([1.0], 0.0))
+    assert list(mono) == [0.125]
+    # nothing after the cabinet: one channel even when asked for two
+    chain.after = []
+    calls.clear()
+    chans, _ = render(stereo=True)
+    assert [list(c) for c in chans] == [[0.125]] and [c[2] for c in calls] == [False]

@@ -7798,6 +7798,24 @@ fetch('/tone-render').then(r => (r.ok ? r.json() : null)).then(a => setWwiseMode
   .catch(() => { /* no server answer: the approximation */ });
 
 const WWISE_SR = 48000;
+// "Som estéreo nos tons (Wwise)" (Definições → Geral, rf-wwise-stereo, on unless '0'): the game's
+// reverb and delay make width and a mono render throws it away, so the render is asked in stereo
+// (POST /tone-render `stereo=1`: 1 or 2 channels back). Every cache keyed by what was rendered
+// carries stereoTag() — '' when off, so with it off every key and signature is what it always was.
+let wwiseStereo = true;
+try { wwiseStereo = localStorage.getItem('rf-wwise-stereo') !== '0'; } catch { /* storage blocked: on */ }
+function stereoTag() { return wwiseStereo ? '|st' : ''; }
+(function initWwiseStereo() {
+  const chk = document.getElementById('sWwiseStereo');
+  if (!chk) return;
+  chk.checked = wwiseStereo;
+  chk.addEventListener('change', () => {
+    wwiseStereo = chk.checked;
+    try { localStorage.setItem('rf-wwise-stereo', wwiseStereo ? '1' : '0'); } catch { /* no storage */ }
+    // the layers' signatures changed: render (or reuse) the buffers of the new setting
+    try { refreshTickTrack(); refreshDiTrack(); } catch { /* not started yet */ }
+  });
+})();
 // Lets the page draw and sound between the slices of a long job. A message task: the
 // browser draws a frame that is due before it (scheduler.yield() resumes first, ahead of
 // the frame — the slices then ran back to back), and it is not slowed in a hidden tab.
@@ -7865,12 +7883,14 @@ function wwiseToneJson(tone) {
 // `take`: the caller keeps the answer's bytes (and may hand them over to a worker, which
 // empties them here), so it is not kept for a next request.
 function wwiseRender(tone, dry, phrase, sig, take = false) {
-  const key = `${phrase}|${sig}|${wwiseToneJson(tone)}`;
+  const stereo = wwiseStereo;
+  const key = `${phrase}|${sig}|${wwiseToneJson(tone)}${stereo ? '|st' : ''}`;
   if (!wwiseRenders.has(key)) {
     const job = (async () => {
       const form = new FormData();
       form.append('tone', wwiseToneJson(tone));
       form.append('phrase', phrase);
+      if (stereo) form.append('stereo', '1');
       if (phrase === 'custom') form.append('key', hashText(sig));
       // `dry` is the samples, or a function that makes their WAV (a SampleBank: in the worker)
       const wav = typeof dry === 'function' ? await dry() : perfTask('wwise:wav16', () => wav16Bytes(dry, WWISE_SR));
@@ -7885,7 +7905,8 @@ function wwiseRender(tone, dry, phrase, sig, take = false) {
       }
       let skipped = [];
       try { skipped = JSON.parse(r.headers.get('X-Render-Skipped') || '[]'); } catch { /* none */ }
-      return { data: await r.arrayBuffer(), skipped };
+      const channels = parseInt(r.headers.get('X-Render-Channels') || '1', 10) === 2 ? 2 : 1;
+      return { data: await r.arrayBuffer(), skipped, channels };
     })();
     job.catch(() => wwiseRenders.delete(key));
     wwiseRenders.set(key, job);
@@ -7902,6 +7923,15 @@ function rmsDbOf(d) {
   let e = 0;
   for (let i = 0; i < d.length; i++) e += d[i] * d[i];
   return 10 * Math.log10(e / Math.max(1, d.length) + 1e-20);
+}
+// The same over the channels of one or two arrays (their power averaged); one array = rmsDbOf.
+function rmsDbOfChannels(list) {
+  let e = 0, n = 0;
+  for (const d of list) { for (let i = 0; i < d.length; i++) e += d[i] * d[i]; n += d.length; }
+  return 10 * Math.log10(e / Math.max(1, n) + 1e-20);
+}
+function rmsDbOfBuffer(b) {
+  return rmsDbOfChannels(Array.from({ length: b.numberOfChannels }, (_, c) => b.getChannelData(c)));
 }
 
 // The "Ouvir" phrase with no tone at all, as the preview's voice feeds a chain.
@@ -7926,13 +7956,13 @@ async function synthPhrase(tone) {
 // loudness. Kept per tone.
 const wwiseToneLevels = new Map();
 function wwiseToneLevel(tone) {
-  const key = wwiseToneJson(tone);
+  const key = wwiseToneJson(tone) + stereoTag();
   if (!wwiseToneLevels.has(key)) {
     const job = (async () => {
       const kind = isBassToneDict(tone) ? 'bass' : 'guitar';
       const { data } = await wwiseRender(tone, await synthPhrase(tone), kind, kind);
-      const lvl = (await decodeWwise(data)).getChannelData(0);
-      return perfTask('wwise:rms', () => rmsDbOf(lvl));
+      const lvl = await decodeWwise(data);
+      return perfTask('wwise:rms', () => rmsDbOfBuffer(lvl));
     })();
     job.catch(() => wwiseToneLevels.delete(key));
     wwiseToneLevels.set(key, job);
@@ -8064,7 +8094,7 @@ async function previewToneWwise(tone, btn) {
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     const g = audioCtx.createGain();
     // a DI is played at its own render's loudness (it is not the phrase)
-    g.gain.value = wwiseGainFor(tone, di ? rmsDbOf(buf.getChannelData(0)) : level);
+    g.gain.value = wwiseGainFor(tone, di ? rmsDbOfBuffer(buf) : level);
     src.connect(g); g.connect(audioCtx.destination);
     src.start();
     tonePreviewSrcs.push(src);
@@ -12738,6 +12768,9 @@ function midiToHz(midi) {
 }
 
 let tickGain = 1.0;
+// The slider reaches 4 for the rendered score (limited, see scoreBus); the plain
+// voices have no limiter and keep the 0-2 range they always had.
+const TICK_PLAIN_MAX_GAIN = 2;
 document.getElementById('tickVolume')?.addEventListener('input', e => {
   tickGain = parseFloat(e.target.value);
   tickLayer.setGain();
@@ -13304,14 +13337,14 @@ function voiceNote(ctx, dest, hz, t0, dur, peak, char, glide = null, volume = 1)
 
 // Per-note "tick": a short plucked-string tone AT THE NOTE'S REAL PITCH, shaped
 // by the preview tone active at this note's chart time (if any). Gain follows
-// the Notas slider (0-200%).
+// the Notas slider (0-200% for the plain voice).
 // `sustain` is the note's held time as drawn (seconds); a held note sounds
 // for that long instead of as a pick.
 // `when` (audio-context time) schedules it ahead; without it, it sounds now.
 function playNote(midi, chartTime, sustain = 0, when = null, glide = null) {
   if (!audioCtx || midi == null) return null;
   return voiceNote(audioCtx, audioCtx.destination, midiToHz(midi), when ?? audioCtx.currentTime,
-    noteSoundLength(sustain), 0.6, toneCharForNote(chartTime), glide, tickGain);
+    noteSoundLength(sustain), 0.6, toneCharForNote(chartTime), glide, Math.min(tickGain, TICK_PLAIN_MAX_GAIN));
 }
 
 // How a sliding note's pitch moves (voiceNote's `glide`), or null: to the
@@ -13544,7 +13577,7 @@ function scoreToneParts(kind, events) {
   return parts;
 }
 function scoreTrackSig(parts) {
-  return hashText(JSON.stringify(parts.map(p => [p.start.toFixed(3), p.sig, p.tone ? wwiseToneJson(p.tone) : '', p.tone ? p.tone.volume : 0])));
+  return hashText(JSON.stringify(parts.map(p => [p.start.toFixed(3), p.sig, p.tone ? wwiseToneJson(p.tone) : '', p.tone ? p.tone.volume : 0]))) + stereoTag();
 }
 // How late the render comes out of the effects (samples): the lag, 0-80 ms,
 // that best lines up the attacks (positive changes of a 1 ms peak envelope) of
@@ -13552,19 +13585,22 @@ function scoreTrackSig(parts) {
 // the sound a little (18 ms measured on a Plexi chain); laid back by that, a
 // rendered note sounds where the score draws it.
 const WWISE_LAG_MAX_MS = 80;
+// `x` is one array, or a list of the channels' arrays (the peak is over all of them)
 function attackEnvelope(x, bins, per) {
+  const chs = Array.isArray(x) ? x : [x];
   const out = new Float32Array(bins);
   let prev = 0;
   for (let k = 0; k < bins; k++) {
     let m = 0;
-    for (let i = k * per, e = Math.min(x.length, i + per); i < e; i++) { const v = Math.abs(x[i]); if (v > m) m = v; }
+    for (const c of chs) for (let i = k * per, e = Math.min(c.length, i + per); i < e; i++) { const v = Math.abs(c[i]); if (v > m) m = v; }
     out[k] = Math.max(0, m - prev); prev = m;
   }
   return out;
 }
 function renderLagSamples(dry, wet, sr = WWISE_SR) {
   const per = Math.round(sr / 1000);
-  const bins = Math.floor(Math.min(dry.length, wet.length, 30 * sr) / per) - WWISE_LAG_MAX_MS;
+  const wetLen = Array.isArray(wet) ? wet[0].length : wet.length;
+  const bins = Math.floor(Math.min(dry.length, wetLen, 30 * sr) / per) - WWISE_LAG_MAX_MS;
   if (bins < 100) return 0;
   const ed = attackEnvelope(dry, bins + WWISE_LAG_MAX_MS, per), ew = attackEnvelope(wet, bins + WWISE_LAG_MAX_MS, per);
   let best = 0, lag = 0;
@@ -13653,42 +13689,56 @@ function workerSampleBank() {
     // The render's WAV bytes (the caller took them: handed over, not copied) → its samples here.
     async wet(data) {
       const key = mk(), r = await awCall({ op: 'wet', key, wav: data, rate: WWISE_SR }, [data]);
-      if (r.ok) return { key, length: r.length };
-      const f = (await decodeWwise(r.wav)).getChannelData(0);  // a format only the browser reads
-      await awCall({ op: 'put', key, data: f });
-      return { key, length: f.length };
+      if (r.ok) return { key, length: r.length, channels: r.channels };
+      const dec = await decodeWwise(r.wav);  // a format only the browser reads
+      const ch = Math.min(2, dec.numberOfChannels), f = ch === 2 ? new Float32Array(dec.length * 2) : dec.getChannelData(0);
+      if (ch === 2) {
+        const a = dec.getChannelData(0), b = dec.getChannelData(1);
+        for (let i = 0; i < dec.length; i++) { f[2 * i] = a[i]; f[2 * i + 1] = b[i]; }
+      }
+      await awCall({ op: 'put', key, data: f, ch });
+      return { key, length: dec.length, channels: ch };
     },
     async piece(src, from, to, tail) { const key = mk(); await awCall({ op: 'piece', key, src, from, to, tail }); return key; },
     async lag(dry, wet) { return (await awCall({ op: 'lag', dry, wet, rate: WWISE_SR })).lag; },
     async rms(key) { return (await awCall({ op: 'rms', key })).db; },
-    async mix(parts, len) { return (await awCall({ op: 'mix', parts, len })).out; },
+    async mix(parts, len) { const r = await awCall({ op: 'mix', parts, len }); return r.out2 ? [r.out, r.out2] : [r.out]; },
     release() { if (keys.length && _awWorker) _awWorker.postMessage({ op: 'drop', keys: keys.splice(0) }); },
   };
 }
 function localSampleBank() {
-  const m = new Map();
-  const mk = f32 => { const k = `l${m.size}`; m.set(k, f32); return k; };
+  const m = new Map();  // key → the channels' arrays (1 or 2)
+  const mk = chs => { const k = `l${m.size}`; m.set(k, chs); return k; };
   return {
     local: true,
-    async put(f32) { return mk(f32); },
-    async wav16(key) { return perfTask('wwise:wav16', () => wav16Bytes(m.get(key), WWISE_SR)); },
-    async wet(data) { const f = (await decodeWwise(data)).getChannelData(0); return { key: mk(f), length: f.length }; },
+    async put(f32) { return mk([f32]); },
+    async wav16(key) { return perfTask('wwise:wav16', () => wav16Bytes(m.get(key)[0], WWISE_SR)); },
+    async wet(data) {
+      const dec = await decodeWwise(data), channels = Math.min(2, dec.numberOfChannels);
+      return { key: mk(Array.from({ length: channels }, (_, c) => dec.getChannelData(c))), length: dec.length, channels };
+    },
     async piece(src, from, to, tail) {
       const piece = new Float32Array(to - from + tail);
-      perfTask('wwise:piece', () => piece.set(m.get(src).subarray(from, to)));
-      return mk(piece);
+      perfTask('wwise:piece', () => piece.set(m.get(src)[0].subarray(from, to)));
+      return mk([piece]);
     },
-    async lag(dry, wet) { return perfTask('wwise:lag', () => renderLagSamples(m.get(dry), m.get(wet))); },
-    async rms(key) { return perfTask('wwise:rms', () => rmsDbOf(m.get(key))); },
+    async lag(dry, wet) {
+      const w = m.get(wet);
+      return perfTask('wwise:lag', () => renderLagSamples(m.get(dry)[0], w.length === 1 ? w[0] : w));
+    },
+    async rms(key) { return perfTask('wwise:rms', () => rmsDbOfChannels(m.get(key))); },
     async mix(parts, len) {
-      const out = new Float32Array(len);
+      const outs = Array.from({ length: parts.some(p => m.get(p.key).length === 2) ? 2 : 1 }, () => new Float32Array(len));
       perfTask('wwise:mix', () => {
         for (const p of parts) {
-          const x = m.get(p.key), n = x.length - p.from;
-          for (let i = 0; i < n; i++) out[p.at + i] += x[p.from + i] * p.gain;
+          const x = m.get(p.key), n = x[0].length - p.from;
+          for (let c = 0; c < outs.length; c++) {
+            const src = x[Math.min(c, x.length - 1)], out = outs[c];
+            for (let i = 0; i < n; i++) out[p.at + i] += src[p.from + i] * p.gain;
+          }
         }
       });
-      return out;
+      return outs;
     },
     release() { m.clear(); },
   };
@@ -13705,13 +13755,17 @@ async function withSampleBank(build) {
   const local = localSampleBank();
   try { return await build(local); } finally { local.release(); }
 }
-// A mono AudioBuffer of the samples the bank mixed, filled in pieces (a 40 MB copy in one
-// go froze the score for a frame or two).
-async function bufferOfSamples(samples) {
-  const out = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate: WWISE_SR });
-  for (let at = 0; at < samples.length; at += SAMPLE_CHUNK) {
-    out.copyToChannel(samples.subarray(at, at + SAMPLE_CHUNK), 0, at);
-    if (at + SAMPLE_CHUNK < samples.length) await yieldToMain();
+// An AudioBuffer of the channels the bank mixed (one array, or two), filled in pieces (a 40 MB
+// copy in one go froze the score for a frame or two).
+async function bufferOfSamples(channels) {
+  const length = channels[0].length;
+  const out = new AudioBuffer({ length, numberOfChannels: channels.length, sampleRate: WWISE_SR });
+  for (let c = 0; c < channels.length; c++) {
+    const samples = channels[c];
+    for (let at = 0; at < length; at += SAMPLE_CHUNK) {
+      out.copyToChannel(samples.subarray(at, at + SAMPLE_CHUNK), c, at);
+      if (at + SAMPLE_CHUNK < length || c + 1 < channels.length) await yieldToMain();
+    }
   }
   return out;
 }
@@ -13754,6 +13808,116 @@ function wwiseScoreBuffer(kind, events) {
   return wwiseTracks.get(sig);
 }
 
+// How loud the score layers (the rendered notes and the player's DI) sit over
+// the recording. The tone cards' "Ouvir" level (PREVIEW_LOUDNESS_DB, a dense
+// strummed phrase) left a score of sparse notes ~10 dB under a mastered song,
+// even with the slider at its end. So at "Notas" = 1 a layer's ACTIVE RMS (the
+// blocks above -60 dB) is the recording's active RMS minus SCORE_BUS.belowDb (before the bus);
+// with no recording to read, SCORE_FIXED_REF_DB. Applied when the layer starts
+// and when its slider moves, never baked into the cached buffer (the cache and
+// its signatures stay as they were).
+const SCORE_FIXED_REF_DB = -14, ACTIVE_FLOOR_DB = -60, ACTIVE_BLOCK = 2048;
+const activeRmsCache = new WeakMap();  // AudioBuffer → dB, or null when nothing sounds
+function activeRmsDb(buffer) {
+  if (!buffer) return null;
+  if (activeRmsCache.has(buffer)) return activeRmsCache.get(buffer);
+  // Strided: ~2000 blocks over the whole buffer, every channel's power averaged.
+  const n = buffer.length, chs = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) chs.push(buffer.getChannelData(c));
+  const blocks = Math.max(1, Math.min(2000, Math.floor(n / ACTIVE_BLOCK)));
+  const span = Math.max(0, n - ACTIVE_BLOCK), floor = Math.pow(10, ACTIVE_FLOOR_DB / 10);
+  let sum = 0, count = 0;
+  for (let b = 0; b < blocks; b++) {
+    const from = blocks > 1 ? Math.floor(span * b / (blocks - 1)) : 0, to = Math.min(n, from + ACTIVE_BLOCK);
+    let p = 0;
+    for (const d of chs) { let q = 0; for (let i = from; i < to; i++) q += d[i] * d[i]; p += q; }
+    p /= chs.length * Math.max(1, to - from);
+    if (p > floor) { sum += p; count++; }
+  }
+  const db = count ? 10 * Math.log10(sum / count) : null;
+  activeRmsCache.set(buffer, db);
+  return db;
+}
+// The two multipliers (1 = leave it) that bring `layerBuffer` to the reference above, one on
+// each side of its compressor: `pre` puts the layer at the same level whatever tone and
+// recording it has (so the compressor always works at one operating point), `post` takes that
+// to the recording-relative level.
+function scoreLayerLevels(layerBuffer) {
+  const own = activeRmsDb(layerBuffer);
+  if (own == null) return { pre: 1, post: 1 };
+  const rec = activeRmsDb(playBuffer);
+  const target = rec == null ? SCORE_FIXED_REF_DB : rec - SCORE_BUS.belowDb;
+  const k = db => Math.pow(10, Math.max(-40, Math.min(40, db)) / 20);
+  return { pre: k(SCORE_BUS.refDb - own), post: k(target - SCORE_BUS.refDb) };
+}
+function scoreLayerLevel(layerBuffer) {
+  const l = scoreLayerLevels(layerBuffer);
+  return l.pre * l.post;
+}
+// How the layers reach the speakers, so the higher "Notas" range keeps raising the loudness
+// instead of hitting a wall. The notes' peaks sit ~14 dB over their average, so a layer is
+//   source → pre → compressor → post → slider → [shared: soft compressor → limiter → stop]
+// the first compressor takes the peaks down BEFORE the slider (so the average can come up with
+// it), the shared soft compressor makes the slider's upper range give less and less, the limiter
+// holds what is left and the stop (a hard clip at clipDb) catches what a limiter overshoots.
+// Every stage's make-up gain is the compressor's own (Chromium adds 0.6 × the reduction it would
+// make at full scale), taken back here so `gainDb` alone says how much each stage adds.
+// Each DynamicsCompressorNode also adds ~6 ms of look-ahead: SCORE_BUS_LAG_S, the delay of a
+// layer's three stages, measured offline with an impulse, is subtracted from where the layers start.
+// The settings are one object so the offline measurements run the same chain.
+const SCORE_BUS = {
+  comp: { threshold: -30, knee: 10, ratio: 4, attack: 0.003, release: 0.15, gainDb: 0 },
+  soft: { threshold: -18, knee: 20, ratio: 2.5, attack: 0.005, release: 0.2, gainDb: 0 },
+  limit: { threshold: -6, knee: 0, ratio: 20, attack: 0.001, release: 0.1, gainDb: 0 },
+  driveDb: 8,  // into the stop: what the limiter holds is pushed this far into it (a little saturation)
+  clipDb: -1,
+  // the layer's active level going into its compressor, whatever the tone or the recording
+  refDb: -20,
+  // "Notas" 1: the layer's active level this far under the recording, as it leaves its compressor
+  // (measured on the 3.5-min test project with a mastered-loud recording: "Notas" 1 / 2 / 3 / 4 → -4.3 / +0.3 / +2.4 / +3.6 dB
+  // against the recording, layer peaks ≤ -1 dBFS)
+  belowDb: -4,
+  lagS: 0.018,
+};
+const SCORE_BUS_LAG_S = SCORE_BUS.lagS;
+function dynamicsStage(ctx, s) {
+  const c = ctx.createDynamicsCompressor(), back = ctx.createGain();
+  c.threshold.value = s.threshold; c.knee.value = s.knee; c.ratio.value = s.ratio;
+  c.attack.value = s.attack; c.release.value = s.release;
+  const autoDb = s.threshold < 0 ? -0.6 * s.threshold * (1 - 1 / s.ratio) : 0;  // Chromium's make-up
+  back.gain.value = Math.pow(10, (s.gainDb - autoDb) / 20);
+  c.connect(back);
+  return { input: c, output: back };
+}
+// The shared stages on any context (the page's, or an offline one to measure it); returns their input.
+function buildScoreBus(ctx, destination) {
+  const soft = dynamicsStage(ctx, SCORE_BUS.soft), lim = dynamicsStage(ctx, SCORE_BUS.limit), clip = ctx.createWaveShaper();
+  const drive = ctx.createGain();
+  drive.gain.value = Math.pow(10, SCORE_BUS.driveDb / 20);
+  // inputs past ±1 take the curve's ends: a hard stop at clipDb
+  const n = 2049, c = Math.pow(10, SCORE_BUS.clipDb / 20), curve = new Float32Array(n);
+  for (let k = 0; k < n; k++) curve[k] = Math.max(-c, Math.min(c, (k / (n - 1)) * 2 - 1));
+  clip.curve = curve;
+  soft.output.connect(lim.input); lim.output.connect(drive); drive.connect(clip); clip.connect(destination);
+  return soft.input;
+}
+// One layer's path into `busIn`: returns its three gains (before the compressor, after it, the slider).
+function connectScoreLayer(ctx, src, busIn) {
+  const pre = ctx.createGain(), comp = dynamicsStage(ctx, SCORE_BUS.comp), post = ctx.createGain(), slider = ctx.createGain();
+  src.connect(pre); pre.connect(comp.input); comp.output.connect(post); post.connect(slider); slider.connect(busIn);
+  return { pre, post, slider };
+}
+function setScoreLayerLevels(chain, buffer) {
+  const l = buffer ? scoreLayerLevels(buffer) : { pre: 1, post: 1 };
+  chain.pre.gain.value = l.pre; chain.post.gain.value = l.post;
+}
+let scoreBusNode = null, scoreBusCtx = null;
+function scoreBus() {
+  if (scoreBusNode && scoreBusCtx === audioCtx) return scoreBusNode;
+  scoreBusNode = buildScoreBus(audioCtx, audioCtx.destination); scoreBusCtx = audioCtx;
+  return scoreBusNode;
+}
+
 // A layer rendered through the game's tones over the recording: one buffer,
 // in the recording's clock, played as a second source beside the music from
 // the same instant. `wanted()` says whether it should sound at all;
@@ -13769,10 +13933,13 @@ function wwiseScoreBuffer(kind, events) {
 function makeRenderedLayer({ wanted, signature, build, gainOf, offsetOf = () => 0, onStart = null }) {
   let cur = null;   // {sig, buffer}
   let busy = null;  // the signature being rendered
-  let src = null, gain = null, timer = null;
+  let src = null, gain = null, chain = null, timer = null;
   const layer = {
     get src() { return src; },
-    setGain() { if (gain) gain.gain.value = gainOf(); },
+    get buffer() { return cur ? cur.buffer : null; },
+    totalGain() { return cur ? gainOf() * scoreLayerLevel(cur.buffer) : gainOf(); },
+    // the live volume is the slider's gain (after the compressor); the level is the layer's own
+    setGain() { if (gain) { gain.gain.value = gainOf(); setScoreLayerLevels(chain, cur && cur.buffer); } },
     async refresh() {
       if (!wanted()) { layer.stop(); return; }
       const s = signature();
@@ -13805,19 +13972,23 @@ function makeRenderedLayer({ wanted, signature, build, gainOf, offsetOf = () => 
       const s = audioCtx.createBufferSource();
       s.buffer = cur.buffer;
       s.playbackRate.value = playbackRate;
-      const g = audioCtx.createGain();
+      const ch = connectScoreLayer(audioCtx, s, scoreBus()), g = ch.slider;
+      setScoreLayerLevels(ch, cur.buffer);
       g.gain.value = gainOf();
-      s.connect(g); g.connect(audioCtx.destination);
-      if (pos < off) s.start(audioCtx.currentTime + (off - pos) / playbackRate, 0);
-      else s.start(audioCtx.currentTime, pos - off);
-      src = s; gain = g;
+      // the limiter delays by SCORE_BUS_LAG_S: start that much further in
+      if (pos < off) {
+        const wait = (off - pos) / playbackRate - SCORE_BUS_LAG_S;
+        s.start(audioCtx.currentTime + Math.max(0, wait), wait < 0 ? -wait * playbackRate : 0);
+      } else s.start(audioCtx.currentTime, pos - off + SCORE_BUS_LAG_S * playbackRate);
+      src = s; gain = g; chain = ch;
       if (onStart) onStart();
     },
     stop() {
       if (!src) return;
       try { src.stop(); } catch { /* already stopped */ }
       try { gain.disconnect(); } catch { /* gone */ }
-      src = null; gain = null;
+      try { src.disconnect(); } catch { /* gone */ }
+      src = null; gain = null; chain = null;
     },
   };
   return layer;
@@ -13927,7 +14098,7 @@ const diLayer = makeRenderedLayer({
     const parts = diToneParts(kind);
     const cuts = parts.slice(1).map(p => Math.round((p.start - diOffset) * 1000));
     const sig = hashText(JSON.stringify([which, entry.name, entry.data.byteLength, cuts,
-      parts.map(p => [p.tone ? wwiseToneJson(p.tone) : '', p.tone ? p.tone.volume : 0])]));
+      parts.map(p => [p.tone ? wwiseToneJson(p.tone) : '', p.tone ? p.tone.volume : 0])])) + stereoTag();
     return { sig, input: { which, entry, parts } };
   },
   build: diTrackBuffer,
@@ -13970,7 +14141,7 @@ function setDiOffset(v) {
   try {
     on.checked = localStorage.getItem('rf-di-track') === '1';
     const v = parseFloat(localStorage.getItem('rf-di-volume'));
-    if (isFinite(v)) { diTrackVol = Math.min(2, Math.max(0, v)); vol.value = String(diTrackVol); }
+    if (isFinite(v)) { diTrackVol = Math.min(4, Math.max(0, v)); vol.value = String(diTrackVol); }
   } catch { /* storage blocked */ }
   on.addEventListener('change', () => { saveLocal('rf-di-track', on.checked ? '1' : '0'); refreshDiTrack(); });
   vol.addEventListener('input', () => {
@@ -15234,7 +15405,7 @@ function playArrangementPreview() {
     const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
     osc.frequency.value = hz;
     g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, tickGain), start + 0.005);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, Math.min(tickGain, TICK_PLAIN_MAX_GAIN)), start + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     osc.connect(g); g.connect(audioCtx.destination);
     osc.start(start); osc.stop(start + dur + 0.02);

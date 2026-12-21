@@ -9,6 +9,7 @@
 'use strict';
 
 const store = new Map();  // key -> Float32Array (the samples the page handed over, or made here)
+const chans = new Map();  // key -> 2 when the array holds a stereo render, L R interleaved (absent: mono)
 
 // 16-bit mono WAV of `samples` (floats, -1..1) at `rate`.
 function wav16(samples, rate) {
@@ -22,8 +23,10 @@ function wav16(samples, rate) {
   return buf;
 }
 
-// The samples of a mono 32-bit float WAV at `rate` (what the server's render is),
-// or null for any other format: the page then decodes it with the browser.
+// The samples of a 32-bit float WAV of 1 or 2 channels at `rate` (what the server's render is;
+// two channels stay interleaved, L R L R…) as {data, ch}, or null for any other format: the page
+// then decodes it with the browser. A view of the bytes it was handed (they are ours: transferred),
+// not a copy, when the samples sit on a 4-byte boundary.
 function parseWavF32(buf, rate) {
   const v = new DataView(buf);
   if (buf.byteLength < 44 || v.getUint32(0, false) !== 0x52494646 || v.getUint32(8, false) !== 0x57415645) return null;
@@ -33,9 +36,10 @@ function parseWavF32(buf, rate) {
     if (id === 0x666d7420) {  // "fmt "
       fmt = { tag: v.getUint16(body, true), ch: v.getUint16(body + 2, true), rate: v.getUint32(body + 4, true), bits: v.getUint16(body + 14, true) };
     } else if (id === 0x64617461) {  // "data"
-      if (!fmt || fmt.tag !== 3 || fmt.bits !== 32 || fmt.ch !== 1 || fmt.rate !== rate) return null;
-      const bytes = Math.min(size, buf.byteLength - body) & ~3;
-      return new Float32Array(buf.slice(body, body + bytes));
+      if (!fmt || fmt.tag !== 3 || fmt.bits !== 32 || (fmt.ch !== 1 && fmt.ch !== 2) || fmt.rate !== rate) return null;
+      const bytes = Math.min(size, buf.byteLength - body) & ~(4 * fmt.ch - 1);
+      const data = body % 4 === 0 ? new Float32Array(buf, body, bytes / 4) : new Float32Array(buf.slice(body, body + bytes));
+      return { data, ch: fmt.ch };
     }
     off = body + size + (size & 1);
   }
@@ -46,21 +50,22 @@ function parseWavF32(buf, rate) {
 // lines up the attacks (positive changes of a 1 ms peak envelope) of `wet` with
 // those of `dry`, over their first 30 s. See renderLagSamples in app.js.
 const WWISE_LAG_MAX_MS = 80;
-function attackEnvelope(x, bins, per) {
-  const out = new Float32Array(bins);
+// `ch` channels interleaved in `x`; the peak of a bin is over all of them
+function attackEnvelope(x, bins, per, ch = 1) {
+  const out = new Float32Array(bins), frames = x.length / ch;
   let prev = 0;
   for (let k = 0; k < bins; k++) {
     let m = 0;
-    for (let i = k * per, e = Math.min(x.length, i + per); i < e; i++) { const v = Math.abs(x[i]); if (v > m) m = v; }
+    for (let i = k * per * ch, e = Math.min(frames, k * per + per) * ch; i < e; i++) { const v = Math.abs(x[i]); if (v > m) m = v; }
     out[k] = Math.max(0, m - prev); prev = m;
   }
   return out;
 }
-function lagSamples(dry, wet, sr) {
+function lagSamples(dry, wet, sr, wetCh = 1) {
   const per = Math.round(sr / 1000);
-  const bins = Math.floor(Math.min(dry.length, wet.length, 30 * sr) / per) - WWISE_LAG_MAX_MS;
+  const bins = Math.floor(Math.min(dry.length, wet.length / wetCh, 30 * sr) / per) - WWISE_LAG_MAX_MS;
   if (bins < 100) return 0;
-  const ed = attackEnvelope(dry, bins + WWISE_LAG_MAX_MS, per), ew = attackEnvelope(wet, bins + WWISE_LAG_MAX_MS, per);
+  const ed = attackEnvelope(dry, bins + WWISE_LAG_MAX_MS, per), ew = attackEnvelope(wet, bins + WWISE_LAG_MAX_MS, per, wetCh);
   let best = 0, lag = 0;
   for (let L = 0; L <= WWISE_LAG_MAX_MS; L++) {
     let acc = 0;
@@ -79,14 +84,14 @@ self.onmessage = e => {
   const m = e.data, reply = { id: m.id }, transfer = [];
   try {
     switch (m.op) {
-      case 'put': store.set(m.key, m.data); break;
+      case 'put': store.set(m.key, m.data); if (m.ch === 2) chans.set(m.key, 2); break;
       case 'alloc': store.set(m.key, new Float32Array(m.length)); break;
       case 'fill': store.get(m.key).set(m.data, m.at); break;  // one chunk of a long array, sent in pieces
       case 'wav16': reply.wav = wav16(store.get(m.key), m.rate); transfer.push(reply.wav); break;
       case 'wet': {
         const s = parseWavF32(m.wav, m.rate);
         reply.ok = !!s;
-        if (s) { store.set(m.key, s); reply.length = s.length; }
+        if (s) { store.set(m.key, s.data); if (s.ch === 2) chans.set(m.key, 2); reply.length = s.data.length / s.ch; reply.channels = s.ch; }
         else { reply.wav = m.wav; transfer.push(m.wav); }  // not ours to read: handed back untouched
         break;
       }
@@ -96,18 +101,28 @@ self.onmessage = e => {
         store.set(m.key, piece);
         break;
       }
-      case 'lag': reply.lag = lagSamples(store.get(m.dry), store.get(m.wet), m.rate); break;
+      case 'lag': reply.lag = lagSamples(store.get(m.dry), store.get(m.wet), m.rate, chans.get(m.wet) || 1); break;
       case 'rms': reply.db = rmsDb(store.get(m.key)); break;
-      case 'mix': {  // each part: samples [from, end) of `key`, times `gain`, added at `at`
-        const out = new Float32Array(m.len);
+      case 'mix': {  // each part: frames [from, end) of `key`, times `gain`, added at `at`
+        // One output array, or two (L = out, R = out2) when any part is stereo: a mono part goes
+        // into both equally. Handed over, not copied.
+        const stereo = m.parts.some(p => chans.get(p.key) === 2);
+        const out = new Float32Array(m.len), out2 = stereo ? new Float32Array(m.len) : null;
         for (const p of m.parts) {
-          const x = store.get(p.key), n = x.length - p.from;
-          for (let i = 0; i < n; i++) out[p.at + i] += x[p.from + i] * p.gain;
+          const x = store.get(p.key);
+          if (chans.get(p.key) === 2) {
+            const n = x.length / 2 - p.from;
+            for (let i = 0, j = 2 * p.from; i < n; i++, j += 2) { out[p.at + i] += x[j] * p.gain; out2[p.at + i] += x[j + 1] * p.gain; }
+          } else {
+            const n = x.length - p.from;
+            for (let i = 0; i < n; i++) { const v = x[p.from + i] * p.gain; out[p.at + i] += v; if (out2) out2[p.at + i] += v; }
+          }
         }
         reply.out = out; transfer.push(out.buffer);
+        if (out2) { reply.out2 = out2; transfer.push(out2.buffer); }
         break;
       }
-      case 'drop': for (const k of m.keys) store.delete(k); break;
+      case 'drop': for (const k of m.keys) { store.delete(k); chans.delete(k); } break;
       default: reply.error = 'unknown op';
     }
   } catch (err) { reply.error = String((err && err.message) || err); }

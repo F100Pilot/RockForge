@@ -1352,12 +1352,12 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
                 <div class="dd-menu dd-panel right" id="audioMenu" hidden>
                   <div class="dd-cap">Volume</div>
                   <label class="pv-field">Música <input type="range" id="musicVolume" min="0" max="1" step="0.05" value="1"></label>
-                  <label class="pv-field">Notas <input type="range" id="tickVolume" min="0" max="2" step="0.05" value="1"></label>
+                  <label class="pv-field">Notas <input type="range" id="tickVolume" min="0" max="4" step="0.05" value="1"></label>
                   <label class="check"><input type="checkbox" id="syncTick" checked> Tique por nota</label>
                   <div class="only-wwise">
                     <label class="check"><input type="checkbox" id="diTrackOn"> A minha guitarra (DI) pelo tom</label>
                     <label class="pv-field">Começa em (s) <input type="number" id="diOffset" min="0" step="0.1" value="0" style="width:5.5rem"> <button type="button" id="diOffsetCursor" class="secondary">= cursor</button></label>
-                    <label class="pv-field">A minha guitarra <input type="range" id="diVolume" min="0" max="2" step="0.05" value="1"></label>
+                    <label class="pv-field">A minha guitarra <input type="range" id="diVolume" min="0" max="4" step="0.05" value="1"></label>
                   </div>
                   <label class="pv-field" data-adv>Metrónomo <input type="range" id="metroVolume" min="0" max="2" step="0.05" value="1"></label>
                   <label class="check" data-adv title="Um clique em cada tempo da partitura, como está desenhada (com as correções por aplicar); o 1.º tempo de cada compasso mais agudo. Ouve-se se a grelha de compassos bate com a música, e nas Barras de áudio aparece a faixa do metrónomo, para comparar cada tempo com os ataques (da bateria, por exemplo)"><input type="checkbox" id="syncMetro"> Clique em cada tempo</label>
@@ -2248,6 +2248,11 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
           </label>
           <label class="check"><input type="checkbox" id="sShowFps"> Mostrar fps enquanto a música toca</label>
           <div class="pv-card-desc">«Máximo do ecrã» segue a frequência do teu ecrã (60, 120, 144 Hz…; num ecrã de menos de 60 Hz, essa). 60 ou 30 poupam o processador. «Mostrar fps» põe num canto um quadro com as imagens por segundo, a pior imagem dos últimos 5 s, quantas passaram do limite e a última tarefa longa — para me mandares o número se a imagem travar. Guarda-se logo, sem «Guardar».</div>
+        </div>
+        <div class="pv-card pv-card-lg" data-adv>
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Som dos tons no Wwise</div>
+          <label class="check"><input type="checkbox" id="sWwiseStereo"> Som estéreo nos tons (Wwise)</label>
+          <div class="pv-card-desc">O eco e a reverb do jogo fazem largura; em mono perde-se e o som fica mais artificial. Ligado, os tons tocados pelo Wwise saem em estéreo (gasta mais memória e tempo no primeiro render); desligado, em mono. Aplica-se aos próximos renders.</div>
         </div>
         <div class="pv-card pv-card-lg" id="aboutCard">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Sobre o RockForge</div>

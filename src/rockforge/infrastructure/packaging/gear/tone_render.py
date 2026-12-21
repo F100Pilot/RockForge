@@ -329,9 +329,36 @@ def tone_chain(tone: dict[str, Any], game_folder: Path, root: Path, cache: Path)
 
 
 # ── float WAV, which Python's wave module does not write ────────────────────────
-def write_f32(path: Path, samples: w.Samples, rate: int = w.SAMPLE_RATE) -> None:
-    arr = w.samples_array(samples)
-    data = w.little_endian_bytes(arr)
+def _interleave_f32(left: w.Samples, right: w.Samples) -> bytes:
+    """Two channels of 32-bit floats as one little-endian (L, R, L, R, ...) byte string."""
+    if len(left) != len(right):
+        raise ValueError("the two channels differ in length")
+    np = w._numpy()
+    if np is not None:
+        pair = np.empty((len(left), 2), dtype="<f4")
+        pair[:, 0] = w._view(np, left)
+        pair[:, 1] = w._view(np, right)
+        return bytes(pair.tobytes())
+    out = array.array("f", bytes(len(left) * 8))
+    out[0::2] = w.samples_array(left)
+    out[1::2] = w.samples_array(right)
+    return w.little_endian_bytes(out)
+
+
+def write_f32(
+    path: Path,
+    samples: w.Samples,
+    rate: int = w.SAMPLE_RATE,
+    right: w.Samples | None = None,
+) -> None:
+    """A 32-bit float WAV: ``samples`` as its one channel, or (``right`` given) as
+    the left of a stereo one; the header says which."""
+    if right is None:
+        data = w.little_endian_bytes(w.samples_array(samples))
+        n = 1
+    else:
+        data = _interleave_f32(samples, right)
+        n = 2
     head = struct.pack(
         "<4sI4s4sIHHIIHH4sI",
         b"RIFF",
@@ -340,10 +367,10 @@ def write_f32(path: Path, samples: w.Samples, rate: int = w.SAMPLE_RATE) -> None
         b"fmt ",
         16,
         3,
-        1,
+        n,
         rate,
-        rate * 4,
-        4,
+        rate * 4 * n,
+        4 * n,
         32,
         b"data",
         len(data),
@@ -353,7 +380,8 @@ def write_f32(path: Path, samples: w.Samples, rate: int = w.SAMPLE_RATE) -> None
         f.write(data)
 
 
-def read_f32(data: bytes) -> Sequence[float]:
+def read_f32(data: bytes, channel: int = 0) -> Sequence[float]:
+    """One channel (the first) of a WAV, 32-bit float or 16-bit."""
     pos, fmt, channels, bits, body = 12, 1, 1, 16, b""
     while pos + 8 <= len(data):
         tag = data[pos : pos + 4]
@@ -368,9 +396,9 @@ def read_f32(data: bytes) -> Sequence[float]:
         vals.frombytes(body[: len(body) // 4 * 4])
         if sys.byteorder == "big":
             vals.byteswap()
-        return vals[::channels]
+        return vals[channel::channels]
     if bits == 16:
-        return w.pcm16_to_float(body, channels)
+        return w.pcm16_to_float(body, channels, channel)
     raise w.WwiseRenderError("a WAV this reader does not know")
 
 
@@ -432,10 +460,31 @@ def render_tone(
     cabinet_ir: Any = None,
     progress: Callable[[int, int], None] | None = None,
 ) -> tuple[Sequence[float], list[str]]:
+    """``render_tone_channels``' first channel (the mono render)."""
+    channels, skipped = render_tone_channels(
+        tone, dry, game_folder, root, cache, cabinet_ir, progress
+    )
+    return channels[0], skipped
+
+
+def render_tone_channels(
+    tone: dict[str, Any],
+    dry: w.Samples,
+    game_folder: Path,
+    root: Path,
+    cache: Path,
+    cabinet_ir: Any = None,
+    progress: Callable[[int, int], None] | None = None,
+    stereo: bool = False,
+) -> tuple[list[w.Samples], list[str]]:
     """``dry`` (the preview's notes, at its own level) through the tone as the
-    game plays it. ``cabinet_ir(key)`` → (ir samples, level dB) or None.
-    ``progress(done, total)`` is called as each step ends: a Wwise run (two
-    effects) or the cabinet."""
+    game plays it, as a list of channels. ``cabinet_ir(key)`` → (ir samples,
+    level dB) or None. ``progress(done, total)`` is called as each step ends: a
+    Wwise run (two effects) or the cabinet.
+
+    The effects before the cabinet and the cabinet are mono. ``stereo``: the
+    effects after it (delay, reverb, chamber, chorus: the width the game has) run
+    in stereo, so two channels come back; with none after it, one."""
     chain = tone_chain(tone, game_folder, root, cache)
     total = w.passes_for(chain.before) + w.passes_for(chain.after) + (1 if chain.cabinet else 0)
     done = 0
@@ -461,19 +510,24 @@ def render_tone(
             else:
                 chain.skipped.append(f"{chain.cabinet}: no impulse response in the game")
             step()
+        if chain.after and stereo:
+            pair = w.render_chain(root, work / "after", chain.after, samples, step, stereo=True)
+            return [pair[0], pair[1]], chain.skipped
         if chain.after:
             samples = w.render_chain(root, work / "after", chain.after, samples, step)
-    return samples, chain.skipped
+    return [samples], chain.skipped
 
 
-def tone_key(tone: dict[str, Any], phrase: str) -> str:
+def tone_key(tone: dict[str, Any], phrase: str, stereo: bool = False) -> str:
     """What a render is kept under: the tone's gear and knobs, and which phrase
     played it (the notes themselves differ a little every time: the pluck is
-    noise)."""
+    noise); a stereo render has its own."""
     import hashlib
 
     gear = {k: tone.get(k) for k in ("amp", "cabinet", "pre", "post", "racks")}
     h = hashlib.sha1(json.dumps(gear, sort_keys=True).encode())
     h.update(phrase.encode())
     h.update(b"v2")
+    if stereo:
+        h.update(b"stereo")
     return h.hexdigest()
