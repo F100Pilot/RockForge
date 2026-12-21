@@ -443,6 +443,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0435](#fix-0435) | BUG-0444 | unreleased | passed | automated |
 | [FIX-0436](#fix-0436) | BUG-0445 | unreleased | passed | automated |
 | [FIX-0437](#fix-0437) | BUG-0446 | unreleased | passed | automated |
+| [FIX-0438](#fix-0438) | BUG-0447 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9620,3 +9621,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: only times within 1 ms of the ends change. |
+
+## FIX-0438
+
+**Bugs:** [BUG-0447](bugs/viewer.md#bug-0447)
+
+**Root cause:** See the bug.
+
+**Solution:** The preview starts at the first note from the cursor, moves the cursor, plays the notes where the score shows them with the ticks' voice, and is renamed 'Só as notas'.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 57839c50752b0241a480bbaa2b01e77f96159f60 |
+| Components | web/app.js; web/index.html |
+| Tests | — |
+| Manual checks | 2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): the first note 0.1 s after the click, the cursor moving, stop, a seek, Play, past the last note, the natural end; no page errors. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low: browser-only; Play and seeks now stop the preview. |

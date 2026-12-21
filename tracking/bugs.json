@@ -22116,6 +22116,53 @@
      "note": "automated tests"
     }
    ]
+  },
+  {
+   "id": "BUG-0447",
+   "title": "The preview button under the score seemed to do nothing",
+   "detected": "2026-12-21",
+   "reported_by": "the maintainer (screenshot)",
+   "found_in_version": "0.12.0-beta.20",
+   "found_in_build": "pending",
+   "module": "viewer",
+   "description": "Pressing 'pré-visualizar' gave no sound and no movement.",
+   "steps": [
+    "Open a song with an intro.",
+    "Press the preview button under the score."
+   ],
+   "expected": "The track's notes are heard.",
+   "observed": "Nothing is heard (the button's label had already changed and come back, so the click did run).",
+   "severity": "Low",
+   "priority": "P3",
+   "status": "Verified",
+   "root_cause": "Read in the code, not reproduced on the user's song: it played from second 0 at the notes' own times, so an intro was silence, with the cursor still; a second click stopped it; and with the Notes volume at 0 it was silent throughout.",
+   "fixes": [
+    "FIX-0438"
+   ],
+   "verified_by": "Claude (AI coding assistant)",
+   "verification": "2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): the first note 0.1 s after the click, the cursor moving, stop, a seek, Play, past the last note, the natural end; no page errors.",
+   "evidence": [
+    "2026-12-21: the user's screenshot shows the label the button only gets after a preview was stopped or ended."
+   ],
+   "resolved": "2026-12-21",
+   "closed": "pending",
+   "history": [
+    {
+     "date": "2026-12-21",
+     "status": "Open",
+     "note": "reported"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Fixed",
+     "note": "see FIX-0438"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Verified",
+     "note": "manual check"
+    }
+   ]
   }
  ]
 }

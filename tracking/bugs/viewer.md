@@ -2038,3 +2038,46 @@ In the project page, with a tone chosen in Testar tom, moving the Notas volume s
 
 - 2026-12-20 — Open: reported
 - 2026-12-20 — Fixed: fixed with tests and a browser check
+
+## BUG-0447
+
+**The preview button under the score seemed to do nothing**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (screenshot) |
+| Found in | 0.12.0-beta.20 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+Pressing 'pré-visualizar' gave no sound and no movement.
+
+**Steps to reproduce:** 
+
+1. Open a song with an intro.
+2. Press the preview button under the score.
+
+**Expected:** The track's notes are heard.
+
+**Observed:** Nothing is heard (the button's label had already changed and come back, so the click did run).
+
+**Root cause:** Read in the code, not reproduced on the user's song: it played from second 0 at the notes' own times, so an intro was silence, with the cursor still; a second click stopped it; and with the Notes volume at 0 it was silent throughout.
+
+**Fixes:** [FIX-0438](../FIX_LOG.md#fix-0438) (unreleased)
+
+**Verified:** 2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): the first note 0.1 s after the click, the cursor moving, stop, a seek, Play, past the last note, the natural end; no page errors. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the user's screenshot shows the label the button only gets after a preview was stopped or ended.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0438
+- 2026-12-21 — Verified: manual check

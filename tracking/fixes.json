@@ -11119,6 +11119,31 @@
    "test_result": "passed",
    "regression_risk": "Low: only times within 1 ms of the ends change.",
    "validation": "automated"
+  },
+  {
+   "id": "FIX-0438",
+   "bugs": [
+    "BUG-0447"
+   ],
+   "date": "2026-12-21",
+   "author": "Claude (AI coding assistant), on the maintainer's request",
+   "root_cause": "See the bug.",
+   "solution": "The preview starts at the first note from the cursor, moves the cursor, plays the notes where the score shows them with the ticks' voice, and is renamed 'Só as notas'.",
+   "components": [
+    "web/app.js",
+    "web/index.html"
+   ],
+   "commits": [
+    "57839c50752b0241a480bbaa2b01e77f96159f60"
+   ],
+   "version": "unreleased",
+   "tests": [],
+   "manual_checks": [
+    "2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): the first note 0.1 s after the click, the cursor moving, stop, a seek, Play, past the last note, the natural end; no page errors."
+   ],
+   "test_result": "not run",
+   "regression_risk": "Low: browser-only; Play and seeks now stop the preview.",
+   "validation": "manual"
   }
  ]
 }
