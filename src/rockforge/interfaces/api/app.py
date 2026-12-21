@@ -517,6 +517,8 @@ def _check_imported_params(params: dict[str, object]) -> None:
                 "marked_attacks"):
         if params.get(key) is not None and not isinstance(params[key], dict):
             raise bad(key, "um objeto")
+    if params.get("lyrics_language") not in (None, "", "pt", "en", "es", "fr", "de", "it"):
+        raise bad("lyrics_language", "um idioma da lista")
     if params.get("bass_reference") not in (None, "auto", "a220", "a440"):
         raise bad("bass_reference", "auto, a220 ou a440")
     if "sync_anchor_stages" in params and not anchors_ok(params["sync_anchor_stages"]):

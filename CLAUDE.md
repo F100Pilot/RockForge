@@ -3285,6 +3285,51 @@ tested, `whisperx.align` itself is not). TESTING.md §7c-bis. Guarded by
 `test_lyrics_lookup_returns_the_lrclib_candidates` and
 `test_lrc_text_becomes_the_editors_words_with_the_offset`.
 
+### Lyrics from a YouTube video's subtitles (`youtube_lyrics.py`)
+
+"podem existir no youtube … pelo nome da musica ou o link … do songsterr" (2026-12-21).
+`GET /jobs/{id}/youtube-lyrics/search?q=` (yt-dlp `ytsearch6:` with `--flat-playlist -J`;
+the query defaults to artist + title + "lyrics"; the project's own `youtube_video` first,
+`project_video`) and `POST /jobs/{id}/youtube-lyrics {video, language}` → the editor's rows
+(`events`, recording clock, `kind` manual|auto, `same_video_as_recording` = the project's
+video). Nothing is stored: the page fills the editor like LRCLIB's «Usar», pending until
+rebuild, `follow_chart` false. `pick_track` reads the video's `-J` info: subtitles written by
+people first (in the chosen language, else the first), then the automatic captions of the
+video's own language (`-orig`), else those in the chosen one — never a machine translation
+read as another language. `parse_vtt`: only an EMPTY line ends a cue (YouTube's automatic
+captions put a one-space line between the time and the words); a cue with `<time>` word tags
+keeps only its last line and its word times; a line equal to the one just kept is a repeat;
+written captions join their lines; `[Music]`/♪/(applause) dropped, HTML entities decoded.
+`lines_to_events` times each word by its tag, else spreads a line up to the next one (≤ 8 s).
+yt-dlp runs as in `youtube_audio` (subprocess, no stdin, only an 11-character id, the files
+read from a temporary folder of ours); 503 without it, 404 no subtitles, 502 a refusal. UI:
+«Procurar nas legendas do YouTube» on the Letra page (`#lyricsYtSearch`, ⓘ `lyrics-youtube`).
+Guarded by `test_youtube_lyrics.py` (written and rolling captions, the track rule, the
+commands — the rolling rules mutation-checked) and
+`test_lyrics_come_from_a_youtube_videos_subtitles`; with Playwright (YouTube faked, PT 1440 /
+EN 760 px). **Never run against YouTube from here.**
+
+**The language WhisperX transcribes in** (BUG-0438…, the user's log: an English song on the
+GPU came out "nn", Norwegian Nynorsk, whose alignment model is gone from Hugging Face, so every
+attempt failed and the page said "extra not installed"). WhisperX guesses from the FIRST 30 s,
+an instrumental intro on a vocal stem; `_whisperx_runner.transcribe` now guesses on the loudest
+30 s (`loudest_window_start` over per-second energies, `model.detect_language`) and passes the
+language to `transcribe`, or takes `--language` (`params["lyrics_language"]`, the Letra page's
+«Idioma da letra» `#lyricsLanguage`, "" = Automático, set by `/detect-lyrics`'s
+`chosen_language`, portable in `.rfproj`; for an alignment it wins over `guess_language`). A
+language with no alignment model gives the words spread over each segment
+(`unaligned_segments_to_events`; `known_line_segments` for known lines) with a `notice:`. A
+non-GPU error exits `NOT_GPU_EXIT` (3, `is_gpu_error` reads the message): the worker stops
+the ladder there (`WHISPERX_NOT_GPU_EXIT`), logs the runner's `language:`/`notice:`/`error:`
+lines (`_runner_notes`) and stores `params["lyrics_reason"]`; `/lyrics` answers `language`
+and `reason`, and the page says «a deteção falhou: {reason}» (`lyricsStatusText`) — the
+"extra not installed" line only for `reason == "missing"`. Guarded by the language, fallback
+and exit tests in `test_lyrics_transcribe.py`,
+`test_a_failure_that_is_not_the_gpus_is_not_retried_and_says_why`,
+`test_the_chosen_language_reaches_the_runner` and
+`test_the_chosen_lyrics_language_and_a_failures_reason_are_kept` (the slice, the exit code and
+the ladder stop mutation-checked). Not run with a real WhisperX here.
+
 ### The UI says when the server is gone (`getJSON` + the offline banner)
 
 The app deliberately shuts itself down when the tab closes

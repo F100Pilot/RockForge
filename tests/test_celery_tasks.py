@@ -594,6 +594,70 @@ def test_an_alignment_request_is_used_once_even_when_it_fails(db) -> None:
     assert "lyrics_align" not in job.params
 
 
+class _VocalsSeparator:
+    def separate_vocals(self, audio: Path, workdir: Path) -> Path:
+        return workdir / "vocals.wav"
+
+
+def _fake_whisperx(monkeypatch, *, runner_exit: int, stderr: str, events: str = "[]"):
+    """The task with a WhisperX that exists and a runner that ends ``runner_exit``;
+    returns the runner command lines it was asked to run."""
+    import subprocess as sp
+    from types import SimpleNamespace
+
+    calls: list[list[str]] = []
+
+    def run(args, **kwargs):  # type: ignore[no-untyped-def]
+        if "-c" in args:  # the availability check
+            return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+        calls.append(list(args))
+        if runner_exit == 0:
+            Path(args[args.index("--output") + 1]).write_text(events, encoding="utf-8")
+        return SimpleNamespace(returncode=runner_exit, stdout="", stderr=stderr)
+
+    monkeypatch.setattr(sp, "run", run)
+    monkeypatch.setattr(ca, "_resolve_device", lambda wanted: "cuda")
+    monkeypatch.setattr(ca, "_build_detection",
+                        lambda device: (_FakeNormalizer(), _VocalsSeparator()))
+    marked: list[bool] = []
+    monkeypatch.setattr(ca, "_mark_cuda_broken", lambda: marked.append(True))
+    return calls, marked
+
+
+def test_a_failure_that_is_not_the_gpus_is_not_retried_and_says_why(db, monkeypatch) -> None:
+    """The user's log: a song in English guessed as Nynorsk, whose alignment model
+    is gone. That is not the GPU's fault — retrying it on another compute type
+    and on the CPU only failed again, minutes later, and the page blamed a
+    missing extra."""
+    calls, marked = _fake_whisperx(
+        monkeypatch, runner_exit=ca.WHISPERX_NOT_GPU_EXIT,
+        stderr="language: nn (detected)\nerror: ValueError: no alignment model\n",
+    )
+    job_id = _job(db)
+    ca.detect_lyrics(job_id)
+    job = _reload(db, job_id)
+    assert len(calls) == 1
+    assert not marked
+    assert job.params["lyrics_status"] == "unavailable"
+    assert job.params["lyrics_reason"] == "ValueError: no alignment model"
+    assert any("language: nn (detected)" in line for line in job.params["lyrics_log"])
+    assert not any("GPU transcription crashed" in line for line in job.params["lyrics_log"])
+
+
+def test_the_chosen_language_reaches_the_runner(db, monkeypatch) -> None:
+    calls, _marked = _fake_whisperx(
+        monkeypatch, runner_exit=0, stderr="language: en (chosen)\n",
+        events='[{"time": 1.0, "length": 0.3, "lyric": "hi+"}]',
+    )
+    job_id = _job(db, params={"lyrics_language": "en", "lyrics_reason": "old"})
+    ca.detect_lyrics(job_id)
+    job = _reload(db, job_id)
+    assert calls[0][-2:] == ["--language", "en"]
+    assert job.params["lyrics_status"] == "ready"
+    assert "lyrics_reason" not in job.params
+    assert any("language: en (chosen)" in line for line in job.params["lyrics_log"])
+
+
 def test_a_gp8_file_synced_in_guitar_pro_is_recognised(tmp_path) -> None:
     """The build marks a file that carries its own Guitar Pro 8 sync points, so
     the checklist stops asking "confirmaste a sincronização?" about it."""

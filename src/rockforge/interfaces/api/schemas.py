@@ -881,6 +881,11 @@ class LyricsOut(BaseModel):
     # The rows move with the chart's sync corrections (timed on the score) —
     # see _lyrics_follow_chart.
     follow_chart: bool = False
+    #: The «Idioma da letra» chosen ("" = Automático).
+    language: str = ""
+    #: Why the last detection ended "unavailable": "missing" (no WhisperX) or
+    #: the error, redacted; "" otherwise.
+    reason: str = ""
 
 
 MAX_YEAR = 9999
@@ -1038,6 +1043,37 @@ class DetectLyricsIn(BaseModel):
     align_lines: list[AlignLineIn] = Field(default_factory=list, max_length=2000)
     #: WhisperX alignment-model language; guessed from the words when omitted.
     language: str | None = Field(default=None, pattern=r"^[a-z]{2,3}$")
+    #: The page's «Idioma da letra»: "" = Automático (detected), else the
+    #: language WhisperX transcribes and aligns in; None leaves it as it was.
+    chosen_language: Literal["", "pt", "en", "es", "fr", "de", "it"] | None = None
+
+
+class YouTubeVideoOut(BaseModel):
+    id: str
+    title: str
+    channel: str
+    duration: float | None = None
+    #: The video the project already knows (Songsterr's or the wizard's).
+    project_video: bool = False
+
+
+class YouTubeVideosOut(BaseModel):
+    videos: list[YouTubeVideoOut]
+    query: str
+
+
+class YouTubeLyricsIn(BaseModel):
+    video: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
+    language: Literal["", "pt", "en", "es", "fr", "de", "it"] = ""
+
+
+class YouTubeLyricsOut(BaseModel):
+    events: list[LyricEventOut]
+    #: "manual" (written by people) or "auto" (YouTube's automatic captions).
+    kind: str
+    language: str
+    #: The project's recording came from this video, so the times already fit.
+    same_video_as_recording: bool
 
 
 class LyricsCandidateOut(BaseModel):

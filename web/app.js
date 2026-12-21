@@ -2675,6 +2675,12 @@ const INFO = {
       T('<p><strong>Sincronizar com a gravação</strong> usa o WhisperX para medir na voz da <em>tua</em> gravação o tempo de <em>cada palavra</em> da letra que está no editor — as palavras ficam as certas, só os tempos são medidos. Numa letra só texto procura na música inteira (menos fiável). Precisa dos extras <code>[ml,lyrics]</code> e demora alguns minutos.</p>') +
       T('<p>A letra fica pendente até "Aplicar e reconstruir". Remixes de fãs e músicas feitas por IA raramente estão no LRCLIB — aí usa "Detetar letra" ou escreve-a no editor.</p>')
   },
+  'lyrics-youtube': {
+    title: T('A letra nas legendas do YouTube'),
+    body: T('<p>Muitos vídeos de uma música trazem a letra nas <strong>legendas</strong>. Primeiro aparece o vídeo do projeto (o do Songsterr ou o de onde veio o áudio), depois os que o YouTube encontra pelo nome da música. <strong>Usar</strong> põe a letra no editor, cada palavra no tempo das legendas.</p>') +
+      T('<p>As legendas escritas por pessoas são preferidas às <strong>automáticas</strong>, que o YouTube faz a ouvir o vídeo e podem ter palavras erradas. Com um <strong>Idioma da letra</strong> escolhido, são lidas as desse idioma.</p>') +
+      T('<p>Os tempos são os do vídeo escolhido: se a tua gravação é o áudio desse vídeo, já batem; senão, usa <strong>1ª palavra = cursor</strong> ou <strong>Sincronizar com a gravação</strong>. Precisa do yt-dlp (o mesmo que descarrega o áudio). A letra fica pendente até "Aplicar e reconstruir".</p>')
+  },
   'songsterr-import': {
     title: T('Importar a tab do Songsterr'),
     body: T('<p>Em vez de um ficheiro Guitar Pro, cola o link da música no <strong>Songsterr</strong>. O RockForge descarrega as pistas da tab e cria com elas um ficheiro Guitar Pro 5, que segue o caminho normal (escolhes as pistas no passo 2).</p>') +
@@ -9467,6 +9473,13 @@ const LYRICS_STATUS_LABEL = {
   ready: T('deteção concluída'), empty: T('nenhuma letra detetada'),
   unavailable: T('deteção indisponível (extra "lyrics" não instalado)'),
 };
+// The status line, with the real reason when a detection failed: "unavailable"
+// is also what a failure on an installed WhisperX ends in.
+function lyricsStatusText(body) {
+  if (body.status === 'unavailable' && body.reason && body.reason !== 'missing')
+    return T('a deteção falhou: {reason}', { reason: body.reason });
+  return LYRICS_STATUS_LABEL[body.status] || '';
+}
 // Stage start/end percentages and expected duration (ms) for smooth interpolation.
 const LYRICS_STAGES = {
   detecting:    { start: 0.02, end: 0.08, dur: 60000 },
@@ -9626,13 +9639,14 @@ async function loadLyrics(id) {
   resetLyricFollow();
   renderLyricsRows();
   updatePendingChangesInfo();
-  document.getElementById('lyricsInfo').textContent = LYRICS_STATUS_LABEL[body.status] || '';
+  document.getElementById('lyricsInfo').textContent = lyricsStatusText(body);
+  document.getElementById('lyricsLanguage').value = body.language || '';
   updateLyricsProgress(body.status, body.log);
   clearInterval(lyricsPollTimer);
   if (LYRICS_DETECTING_STATUSES.has(body.status)) {
     const startedAt = Date.now();
     lyricsPollTimer = pollJob('lyrics', b => {
-      let label = LYRICS_STATUS_LABEL[b.status] || '';
+      let label = lyricsStatusText(b);
       const elapsed = Date.now() - _lyricsStatusSince;
       const stuckMs = LYRICS_STUCK_MS[b.status] || 8*60*1000;
       const isStuck = LYRICS_DETECTING_STATUSES.has(b.status) && elapsed > stuckMs;
@@ -9662,7 +9676,10 @@ async function loadLyrics(id) {
 
 async function detectLyrics() {
   if (!selectedJob) return;
-  if (!await fetchOrToast(`/jobs/${selectedJob.id}/detect-lyrics`, { method: 'POST' })) return;
+  if (!await fetchOrToast(`/jobs/${selectedJob.id}/detect-lyrics`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chosen_language: document.getElementById('lyricsLanguage').value }),
+  })) return;
   toast(T('A detetar letra… (pode demorar)'), 'ok');
   await loadLyrics(selectedJob.id);
 }
@@ -9803,6 +9820,86 @@ async function useLyricsCandidate(c) {
   redrawScore();
   document.getElementById('lyricsSearchInfo').textContent =
     T('Letra carregada com os tempos do LRCLIB. Ouve-a na partitura: se estiver adiantada ou atrasada, usa "1ª palavra = cursor"; se sair do tempo a meio, "Sincronizar com a gravação".');
+  toast(T('Letra carregada — "Aplicar e reconstruir" para a incluir.'), 'ok');
+}
+
+// ── Lyrics from a YouTube video's subtitles ─────────────────────────────────
+// The project's own video first (its Songsterr times or its downloaded audio
+// came from it, so its subtitles' times fit the recording), then a search by
+// the song's name. Written subtitles are preferred to automatic ones.
+let lyricsVideos = [];
+function renderYoutubeVideos() {
+  const el = document.getElementById('lyricsYtResults');
+  el.replaceChildren();
+  for (const v of lyricsVideos) {
+    const card = document.createElement('div');
+    card.className = 'lyr-card';
+    const body = document.createElement('div');
+    body.className = 'lyr-body';
+    const title = document.createElement('b');
+    title.textContent = v.title || T('O vídeo do projeto ({id})', { id: v.id });
+    const meta = document.createElement('span');
+    meta.className = 'lyr-meta';
+    meta.textContent = [v.project_video && v.title ? T('o vídeo do projeto') : '', v.channel,
+      v.duration ? fmtClock(v.duration) : ''].filter(Boolean).join(' · ');
+    body.append(title, meta);
+    const acts = document.createElement('div');
+    acts.className = 'lyr-acts';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'secondary'; b.textContent = T('Usar');
+    b.addEventListener('click', () => useYoutubeLyrics(v, b));
+    acts.append(b);
+    card.append(body, acts);
+    el.append(card);
+  }
+}
+
+document.getElementById('lyricsYtSearch').addEventListener('click', async () => {
+  if (!selectedJob) return;
+  const info = document.getElementById('lyricsYtInfo');
+  const btn = document.getElementById('lyricsYtSearch');
+  btn.disabled = true;
+  info.textContent = T('A procurar no YouTube…');
+  try {
+    const r = await getJSON(`/jobs/${selectedJob.id}/youtube-lyrics/search`);
+    lyricsVideos = r.videos || [];
+    info.textContent = lyricsVideos.length
+      ? T('{n} vídeo(s) para "{query}" — escolhe um com a letra nas legendas.', { n: lyricsVideos.length, query: r.query })
+      : T('Nenhum vídeo encontrado para "{query}".', { query: r.query });
+  } catch (err) {
+    lyricsVideos = [];
+    info.textContent = T('Não consegui procurar no YouTube ({err}).', { err: err.message });
+  } finally {
+    btn.disabled = false;
+  }
+  renderYoutubeVideos();
+});
+
+async function useYoutubeLyrics(v, button) {
+  if (lyricsEvents.length && !(await confirmModal(T('Substituir a letra que está no editor por esta?')))) return;
+  const info = document.getElementById('lyricsYtInfo');
+  button.disabled = true;
+  info.textContent = T('A ler as legendas do vídeo…');
+  let r;
+  try {
+    r = await getJSON(`/jobs/${selectedJob.id}/youtube-lyrics`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ video: v.id, language: document.getElementById('lyricsLanguage').value }),
+    });
+  } catch (err) {
+    info.textContent = T('Não foi possível usar as legendas deste vídeo: {err}', { err: err.message });
+    return;
+  } finally {
+    button.disabled = false;
+  }
+  lyricsEvents = eventsToRows(r.events);
+  setLyricsFollowChart(false);  // timed to a video, not to the score
+  renderLyricsRows();
+  redrawScore();
+  const kind = r.kind === 'auto' ? T('legendas automáticas (podem ter erros)') : T('legendas escritas');
+  info.textContent = r.same_video_as_recording
+    ? T('Letra carregada das {kind} do vídeo da tua gravação — os tempos já devem bater.', { kind })
+    : T('Letra carregada das {kind}. Os tempos são os desse vídeo: ouve-a na partitura e usa "1ª palavra = cursor", ou "Sincronizar com a gravação".', { kind });
   toast(T('Letra carregada — "Aplicar e reconstruir" para a incluir.'), 'ok');
 }
 
@@ -9977,7 +10074,8 @@ async function alignLyrics(lines, what) {
   try {
     await getJSON(`/jobs/${selectedJob.id}/detect-lyrics`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ align_lines: lines }),
+      body: JSON.stringify({ align_lines: lines,
+        chosen_language: document.getElementById('lyricsLanguage').value }),
     });
   } catch (err) {
     toast(T('Não foi possível sincronizar: {err}', { err: err.message }));

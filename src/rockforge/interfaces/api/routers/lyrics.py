@@ -21,6 +21,10 @@ from rockforge.interfaces.api.schemas import (
     LyricsParseOut,
     VocalLineOut,
     VocalNoteOut,
+    YouTubeLyricsIn,
+    YouTubeLyricsOut,
+    YouTubeVideoOut,
+    YouTubeVideosOut,
 )
 
 router = APIRouter()
@@ -48,6 +52,8 @@ def detect_lyrics_endpoint(job_id: str, payload: DetectLyricsIn | None = None) -
         params = dict(job.params or {})
         params["lyrics_status"] = "detecting"
         params.pop("lyrics_align", None)
+        if payload is not None and payload.chosen_language is not None:
+            params["lyrics_language"] = payload.chosen_language
         lines = [ln for ln in (payload.align_lines if payload else []) if ln.text.strip()]
         if lines:
             from rockforge.infrastructure.lyrics_lookup import guess_language
@@ -56,6 +62,7 @@ def detect_lyrics_endpoint(job_id: str, payload: DetectLyricsIn | None = None) -
             params["lyrics_align"] = {
                 "lines": [{"time": ln.time, "text": ln.text.strip()} for ln in lines],
                 "language": payload.language
+                or str(params.get("lyrics_language") or "")
                 or guess_language(" ".join(ln.text for ln in lines)),
             }
         job.params = params
@@ -85,6 +92,66 @@ def lyrics_lookup(title: str = "", artist: str = "", duration: float = 0.0) -> L
         candidates=[LyricsCandidateOut(**vars(c)) for c in found],
         searched_title=search_title(title),
         searched_artist=primary_artist(artist),
+    )
+
+
+def _youtube_http_error(exc: Exception) -> HTTPException:
+    from rockforge.infrastructure.youtube_audio import YtDlpMissingError
+    from rockforge.infrastructure.youtube_lyrics import NoSubtitlesError
+
+    if isinstance(exc, YtDlpMissingError):
+        return HTTPException(503, str(exc))
+    if isinstance(exc, NoSubtitlesError):
+        return HTTPException(404, str(exc))
+    return HTTPException(502, str(exc))
+
+
+@router.get("/jobs/{job_id}/youtube-lyrics/search", response_model=YouTubeVideosOut)
+def youtube_lyrics_search(job_id: str, q: str = "") -> YouTubeVideosOut:
+    """YouTube videos whose subtitles may hold the lyrics: the project's own
+    video first (the one its Songsterr times or download came from), then a
+    search by ``q`` — the artist and title when empty. Nothing is stored."""
+    from rockforge.infrastructure import youtube_lyrics
+    from rockforge.infrastructure.youtube_audio import YouTubeAudioError
+
+    with api._session_factory() as session:
+        job = api._job_or_404(session, job_id)
+        own = str((job.params or {}).get("youtube_video") or "")
+        query = q.strip() or f"{job.artist or ''} {job.title or ''} lyrics".strip()
+    try:
+        found = youtube_lyrics.search(query)
+    except YouTubeAudioError as exc:
+        raise _youtube_http_error(exc) from exc
+    videos = [YouTubeVideoOut(id=v.id, title=v.title, channel=v.channel,
+                              duration=v.duration, project_video=v.id == own)
+              for v in found]
+    if own and not any(v.project_video for v in videos):
+        videos.insert(0, YouTubeVideoOut(id=own, title="", channel="", project_video=True))
+    videos.sort(key=lambda v: not v.project_video)
+    return YouTubeVideosOut(videos=videos, query=query)
+
+
+@router.post("/jobs/{job_id}/youtube-lyrics", response_model=YouTubeLyricsOut)
+def youtube_lyrics_fetch(job_id: str, payload: YouTubeLyricsIn) -> YouTubeLyricsOut:
+    """One video's subtitles as the editor's rows (recording clock). Nothing is
+    stored: the editor fills itself, like LRCLIB's «Usar»."""
+    from rockforge.infrastructure import youtube_lyrics
+    from rockforge.infrastructure.youtube_audio import YouTubeAudioError
+
+    with api._session_factory() as session:
+        job = api._job_or_404(session, job_id)
+        params = job.params or {}
+        own = str(params.get("youtube_video") or "")
+        language = payload.language or str(params.get("lyrics_language") or "")
+    try:
+        subs = youtube_lyrics.fetch(payload.video, language)
+    except YouTubeAudioError as exc:
+        raise _youtube_http_error(exc) from exc
+    return YouTubeLyricsOut(
+        events=[LyricEventOut(time=float(e["time"]), length=float(e["length"]),
+                              lyric=str(e["lyric"])) for e in subs.events],
+        kind=subs.kind, language=subs.language,
+        same_video_as_recording=bool(own) and own == payload.video,
     )
 
 
@@ -149,6 +216,8 @@ def get_lyrics(job_id: str) -> LyricsOut:
         return LyricsOut(
             status=status, events=events, log=[str(line) for line in log],
             follow_chart=_lyrics_follow_chart(params),
+            language=str(params.get("lyrics_language") or ""),
+            reason=str(params.get("lyrics_reason") or "") if status == "unavailable" else "",
         )
 
 

@@ -8,6 +8,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Novidades
 
+- **A letra a partir das legendas do YouTube:** na página Letra, «Procurar nas legendas do YouTube» mostra o vídeo do projeto (o do Songsterr, ou o de onde veio o áudio) e os que o YouTube encontra pelo nome da música; «Usar» põe a letra no editor com os tempos das legendas, preferindo as escritas por pessoas às automáticas. Precisa do yt-dlp, o mesmo que descarrega o áudio.
+- **Idioma da letra:** ao lado de «Detetar letra na gravação», escolhe o idioma ou deixa em «Automático».
 - **Os fps (Definições → Mostrar fps) passam para o painel lateral do projeto**, por baixo de Exportar, num pequeno mostrador com as imagens por segundo, um gráfico das últimas imagens, a pior imagem e as que passaram do limite. Antes ficavam num quadro em cima do botão Definições.
 - **Uma guitarra sintética mais real à entrada do Wwise:** as notas que entram nos efeitos do jogo passam a ter palheta (ponto e força variáveis, um clique no ataque), a subida de afinação de uma corda acabada de tocar, a cor de um pickup de ponte e pequenas variações entre cordas; os acordes passam a ser rasgados. Em Definições → Geral (Avançado), «Guitarra sintética»: Realista (por defeito) ou Simples, para comparares.
 
@@ -41,6 +43,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **A deteção da letra já não falha numa introdução sem voz:** o WhisperX adivinhava o idioma pelos primeiros 30 segundos da voz isolada, e numa introdução instrumental podia achar, por exemplo, que uma música em inglês era norueguesa, que já não tem modelo para acertar as palavras. Passa a adivinhar no trecho onde mais se canta; quando não há modelo para o idioma, a letra vem na mesma, com as palavras repartidas por cada linha. Um erro que não é da GPU já não é repetido noutra precisão nem na CPU, e a página diz o motivo verdadeiro em vez de «extra "lyrics" não instalado».
 - **A deteção da letra volta a usar a GPU**: o WhisperX que o RockForge instala precisa do cuDNN 8 e o PyTorch para CUDA só traz o 9, por isso a transcrição na GPU rebentava sempre e passava para o processador. O `start.bat` e os componentes extra instalam agora o cuDNN 8 quando há placa NVIDIA (cerca de 690 MB), e se a GPU voltar a falhar o registo da deteção diz porquê. Depois de instalado, reativa a GPU em Definições.
 - **Importar PSARC sem o vgmstream** já pede a gravação numa janela com o botão «Escolher a gravação»: antes só aparecia uma mensagem e a escolha do ficheiro não abria.
 - **Importar do Songsterr voltou a funcionar** depois de o Songsterr passar a recusar («Access declined», 403) os pedidos do RockForge: o RockForge pede como a ferramenta guitar-pro-youtube-sync pede agora, e manda o código da revisão ao pedir os tempos dos vídeos. Se o Songsterr ainda recusar, abre-se uma janela do Songsterr e a importação continua por ela, como na verificação de pessoa.

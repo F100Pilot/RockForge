@@ -847,7 +847,13 @@ A letra pode vir:
 - **do ficheiro GP** (ou do Songsterr): cada sílaba na sua nota, e segue as tuas correções de
   sincronização;
 - **do LRCLIB**: **Procurar letra online** → **Usar** numa letra com tempos;
-- **da gravação**: **Detetar letra na gravação** (WhisperX; experimental, demora minutos);
+- **das legendas do YouTube**: **Procurar nas legendas do YouTube** mostra primeiro o vídeo do
+  projeto (o do Songsterr, ou o de onde veio o áudio) e depois os que o YouTube encontra pelo
+  nome da música → **Usar**. As legendas escritas por pessoas são preferidas às automáticas;
+  os tempos são os desse vídeo;
+- **da gravação**: **Detetar letra na gravação** (WhisperX; experimental, demora minutos). O
+  **Idioma da letra** ao lado fica em **Automático** (adivinhado no trecho onde mais se canta);
+  escolhe o idioma se a deteção o adivinhar mal;
 - de um ficheiro LRC/UltraStar, ou escrita à mão.
 
 **Acertar à gravação:** se a letra está toda adiantada ou atrasada, **1ª palavra = cursor** ou

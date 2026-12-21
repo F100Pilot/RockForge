@@ -205,3 +205,110 @@ def test_on_windows_the_cudnn_folder_is_added_both_ways(tmp_path, monkeypatch) -
     want = str(tmp_path / "nvidia" / "cudnn" / "bin")
     assert runner._add_cuda_dll_dirs() == [want] and added == [want]
     assert os.environ["PATH"].split(os.pathsep)[0] == want
+
+
+def test_the_language_is_guessed_on_the_loudest_30_seconds() -> None:
+    """The user's song came out "nn": Whisper guessed on the first 30 s of the
+    vocal stem, an instrumental intro."""
+    from rockforge.infrastructure.lyrics import _whisperx_runner as runner
+
+    intro = [0.0] * 40
+    singing = [1.0] * 30
+    assert runner.loudest_window_start(intro + singing + [0.1] * 20) == 40
+    assert runner.loudest_window_start([1.0] * 10) == 0
+    assert runner.loudest_window_start([0.0] * 5 + [2.0] + [0.0] * 60, window=3) == 3
+
+
+def _fake_whisperx_module(monkeypatch, *, align_error: Exception | None = None):
+    import sys
+    from types import SimpleNamespace
+
+    seen: dict = {}
+
+    class Model:
+        def detect_language(self, audio):  # type: ignore[no-untyped-def]
+            seen["detected_on"] = audio
+            return "en"
+
+        def transcribe(self, audio, batch_size, language):  # type: ignore[no-untyped-def]
+            seen["language"] = language
+            return {"language": language,
+                    "segments": [{"start": 10.0, "end": 12.0, "text": "hello there"}]}
+
+    def load_align_model(language_code, device):  # type: ignore[no-untyped-def]
+        if align_error is not None:
+            raise align_error
+        return ("model", "meta")
+
+    def align(segments, model, meta, audio, device):  # type: ignore[no-untyped-def]
+        return {"segments": [{"words": [{"word": "hello", "start": 10.0, "end": 10.4},
+                                        {"word": "there", "start": 10.5, "end": 11.0}]}]}
+
+    fake = SimpleNamespace(load_model=lambda *a, **k: Model(), load_audio=lambda p: "AUDIO",
+                           load_align_model=load_align_model, align=align)
+    monkeypatch.setitem(sys.modules, "whisperx", fake)
+    return seen
+
+
+def test_the_guess_is_made_on_the_loudest_slice_unless_a_language_is_chosen(monkeypatch) -> None:
+    from rockforge.infrastructure.lyrics import _whisperx_runner as runner
+
+    seen = _fake_whisperx_module(monkeypatch)
+    monkeypatch.setattr(runner, "vocals_has_signal", lambda *a: True)
+    monkeypatch.setattr(runner, "_loudest_slice", lambda audio: "LOUDEST")
+    events = runner.transcribe("v.wav", "small", "cpu")
+    assert seen["detected_on"] == "LOUDEST" and seen["language"] == "en"
+    assert [e["lyric"] for e in events] == ["hello", "there+"]
+
+    seen.clear()
+    runner.transcribe("v.wav", "small", "cpu", language="pt")
+    assert "detected_on" not in seen and seen["language"] == "pt"
+
+
+def test_a_language_without_an_alignment_model_still_gives_the_words(monkeypatch) -> None:
+    from rockforge.infrastructure.lyrics import _whisperx_runner as runner
+
+    _fake_whisperx_module(monkeypatch, align_error=ValueError('align_model "x" could not be found'))
+    monkeypatch.setattr(runner, "vocals_has_signal", lambda *a: True)
+    monkeypatch.setattr(runner, "_loudest_slice", lambda audio: audio)
+    events = runner.transcribe("v.wav", "small", "cpu")
+    assert [(e["time"], e["lyric"]) for e in events] == [(10.0, "hello"), (11.0, "there+")]
+
+    _fake_whisperx_module(monkeypatch, align_error=RuntimeError("CUDA error: out of memory"))
+    with pytest.raises(RuntimeError):
+        runner.transcribe("v.wav", "small", "cuda")
+
+
+def test_known_lines_with_no_alignment_model_keep_their_own_times() -> None:
+    from rockforge.infrastructure.lyrics import _whisperx_runner as runner
+
+    segs = runner.known_line_segments(
+        [{"time": 20.0, "text": "b c"}, {"time": 5.0, "text": "a"}], duration=60.0)
+    assert segs == [{"start": 5.0, "end": 17.0, "text": "a"},
+                    {"start": 20.0, "end": 32.0, "text": "b c"}]
+    events = runner.unaligned_segments_to_events(segs)
+    assert [(e["time"], e["lyric"]) for e in events] == [(5.0, "a+"), (20.0, "b"), (26.0, "c+")]
+
+
+def test_a_failure_that_is_not_the_gpus_exits_with_its_own_code(monkeypatch, tmp_path) -> None:
+    """The worker retries a GPU crash on another compute type and on the CPU; a
+    language with no alignment model would only fail again, so it says so."""
+    import sys
+
+    from rockforge.infrastructure.lyrics import _whisperx_runner as runner
+
+    def boom(*a, **k):  # type: ignore[no-untyped-def]
+        raise ValueError("no alignment model")
+
+    monkeypatch.setattr(runner, "transcribe", boom)
+    monkeypatch.setattr(sys, "argv", ["r", "--vocals", "v", "--output", str(tmp_path / "o")])
+    with pytest.raises(SystemExit) as exit_:
+        runner.main()
+    assert exit_.value.code == runner.NOT_GPU_EXIT
+
+    def cuda(*a, **k):  # type: ignore[no-untyped-def]
+        raise RuntimeError("CUDA error: an illegal memory access")
+
+    monkeypatch.setattr(runner, "transcribe", cuda)
+    with pytest.raises(RuntimeError):
+        runner.main()

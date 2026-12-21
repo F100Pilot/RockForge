@@ -3575,7 +3575,8 @@ def test_lyrics_default_status_none(client: TestClient) -> None:
     job = _create_job(client)
     r = client.get(f"/jobs/{job['id']}/lyrics")
     assert r.status_code == 200
-    assert r.json() == {"status": "none", "events": [], "log": [], "follow_chart": False}
+    assert r.json() == {"status": "none", "events": [], "log": [], "follow_chart": False,
+                        "language": "", "reason": ""}
 
 
 def test_lyrics_falls_back_to_supplied_lrc_text(client: TestClient) -> None:
@@ -3634,6 +3635,73 @@ def test_detect_lyrics_can_align_known_lyrics_instead_of_transcribing(
     bad = client.post(f"/jobs/{job['id']}/detect-lyrics",
                       json={"align_lines": [{"text": "x"}], "language": "Portuguese!"})
     assert bad.status_code == 422
+
+
+def test_the_chosen_lyrics_language_and_a_failures_reason_are_kept(client: TestClient) -> None:
+    """The page blamed a missing extra for every failed detection; the user's had
+    an English song guessed as Norwegian, with WhisperX installed."""
+    import rockforge.interfaces.api.app as app_module
+
+    job = _create_job(client)
+    r = client.post(f"/jobs/{job['id']}/detect-lyrics", json={"chosen_language": "en"})
+    assert r.status_code == 202, r.text
+    with app_module._session_factory() as session:
+        row = session.get(app_module.Job, job["id"])
+        assert row.params["lyrics_language"] == "en"
+        row.params = {**row.params, "lyrics_status": "unavailable",
+                      "lyrics_reason": "ValueError: no alignment model"}
+        session.commit()
+    body = client.get(f"/jobs/{job['id']}/lyrics").json()
+    assert body["language"] == "en" and body["reason"] == "ValueError: no alignment model"
+    client.post(f"/jobs/{job['id']}/detect-lyrics")  # untouched when not sent
+    with app_module._session_factory() as session:
+        assert session.get(app_module.Job, job["id"]).params["lyrics_language"] == "en"
+    bad = client.post(f"/jobs/{job['id']}/detect-lyrics", json={"chosen_language": "nn"})
+    assert bad.status_code == 422
+
+
+def test_lyrics_come_from_a_youtube_videos_subtitles(client: TestClient, monkeypatch) -> None:
+    import rockforge.interfaces.api.app as app_module
+    from rockforge.infrastructure import youtube_lyrics as yl
+
+    job = _create_job(client)
+    with app_module._session_factory() as session:
+        row = session.get(app_module.Job, job["id"])
+        row.params = {**(row.params or {}), "youtube_video": "aaaaaaaaaaa"}
+        session.commit()
+    asked: list[str] = []
+
+    def search(q: str):  # noqa: ANN202
+        asked.append(q)
+        return [yl.Video("bbbbbbbbbbb", "Song (Lyrics)", "Band", 200.0)]
+
+    monkeypatch.setattr(yl, "search", search)
+    body = client.get(f"/jobs/{job['id']}/youtube-lyrics/search").json()
+    assert [v["id"] for v in body["videos"]] == ["aaaaaaaaaaa", "bbbbbbbbbbb"]
+    assert body["videos"][0]["project_video"] and asked[0].endswith("lyrics")
+
+    monkeypatch.setattr(yl, "fetch", lambda vid, lang: yl.Subtitles(
+        [{"time": 1.0, "length": 0.5, "lyric": "hi+"}], "auto", "en"))
+    r = client.post(f"/jobs/{job['id']}/youtube-lyrics", json={"video": "aaaaaaaaaaa"})
+    assert r.status_code == 200, r.text
+    assert r.json()["same_video_as_recording"] and r.json()["events"][0]["lyric"] == "hi+"
+    r = client.post(f"/jobs/{job['id']}/youtube-lyrics", json={"video": "bbbbbbbbbbb"})
+    assert r.json()["same_video_as_recording"] is False
+    assert client.post(f"/jobs/{job['id']}/youtube-lyrics",
+                       json={"video": "../etc"}).status_code == 422
+
+    def none(vid: str, lang: str):  # noqa: ANN202
+        raise yl.NoSubtitlesError("este vídeo não tem legendas")
+
+    monkeypatch.setattr(yl, "fetch", none)
+    assert client.post(f"/jobs/{job['id']}/youtube-lyrics",
+                       json={"video": "bbbbbbbbbbb"}).status_code == 404
+
+    def missing(q: str):  # noqa: ANN202
+        raise yl.YtDlpMissingError("o yt-dlp não está instalado")
+
+    monkeypatch.setattr(yl, "search", missing)
+    assert client.get(f"/jobs/{job['id']}/youtube-lyrics/search").status_code == 503
 
 
 def test_lyrics_lookup_returns_the_lrclib_candidates(client: TestClient, monkeypatch) -> None:

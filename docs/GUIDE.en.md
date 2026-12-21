@@ -844,8 +844,13 @@ Lyrics can come:
 - **from the GP file** (or Songsterr): each syllable on its note, following your sync
   corrections;
 - **from LRCLIB**: **Search lyrics online** → **Use** on lyrics with timings;
+- **from YouTube's subtitles**: **Search YouTube's subtitles** lists the project's video first
+  (Songsterr's, or the one the audio came from), then those YouTube finds by the song's name →
+  **Use**. Subtitles written by people are preferred to automatic ones; the times are that
+  video's;
 - **from the recording**: **Detect lyrics in the recording** (WhisperX; experimental, takes
-  minutes);
+  minutes). **Lyrics language** beside it stays on **Automatic** (guessed where the singing is
+  loudest); choose the language if detection guesses it wrong;
 - from an LRC/UltraStar file, or typed by hand.
 
 **Line up with the recording:** if the lyrics are all early or late, **1st word = cursor** or −/+.

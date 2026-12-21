@@ -592,6 +592,7 @@ def _whisperx_command(
     device: str,
     compute_type: str,
     align_json: Path | None = None,
+    language: str = "",
 ) -> list[str]:
     """The runner invocation — transcription, or alignment of KNOWN lyrics when
     ``align_json`` names the lines to place (``/detect-lyrics`` with
@@ -606,7 +607,21 @@ def _whisperx_command(
     ]
     if align_json is not None:
         cmd += ["--align-json", str(align_json)]
+    if language:
+        cmd += ["--language", language]
     return cmd
+
+
+# The runner's exit code for a failure that is not the GPU's
+# (_whisperx_runner.NOT_GPU_EXIT): retrying it elsewhere would fail the same way.
+WHISPERX_NOT_GPU_EXIT = 3
+
+
+def _runner_notes(stderr: str | None) -> list[str]:
+    """The runner's ``language:``/``notice:``/``error:`` lines, for the lyrics log."""
+    keep = ("language:", "notice:", "error:")
+    return [ln.strip()[:400] for ln in (stderr or "").splitlines()
+            if ln.strip().startswith(keep)]
 
 
 @celery_app.task(name="rockforge.detect_lyrics", time_limit=3600, soft_time_limit=3540)
@@ -633,6 +648,7 @@ def detect_lyrics(job_id: str) -> None:
         params = dict(job.params or {})
         warnings = list(job.warnings or [])
         params["lyrics_log"] = []
+        params.pop("lyrics_reason", None)
         _log_lyrics_stage(params, "lyric detection started")
 
         def _commit_params() -> None:
@@ -707,6 +723,7 @@ def detect_lyrics(job_id: str) -> None:
                     else _mlpy.missing_message(tr("A deteção de letra", "Lyric detection"))
                 )
                 params["lyrics_status"] = "unavailable"
+                params["lyrics_reason"] = "missing"
                 _log_lyrics_stage(params, "whisperx is not installed — aborting")
             else:
                 # whisperx_ok implies the check ran, which implies an interpreter.
@@ -765,6 +782,7 @@ def detect_lyrics(job_id: str) -> None:
                             _python, runner, vocals_stem, events_json,
                             model=settings.whisper_model, device=dev,
                             compute_type=compute, align_json=align_json,
+                            language=str(params.get("lyrics_language") or ""),
                         ),
                         capture_output=True, text=True,
                         stdin=_sp.DEVNULL, timeout=WHISPERX_TIMEOUT_S,
@@ -793,8 +811,14 @@ def detect_lyrics(job_id: str) -> None:
                         )
                         _commit_params()
                     proc = _run_whisperx(dev, compute)
+                    for note in _runner_notes(proc.stderr):
+                        _log_lyrics_stage(params, note)
                     if proc.returncode == 0:
                         used = (dev, compute)
+                        break
+                    if proc.returncode == WHISPERX_NOT_GPU_EXIT:
+                        # Not the GPU's fault: another compute type or the CPU
+                        # would fail the same way, minutes later.
                         break
                     if dev == "cuda":
                         # Native GPU crash (e.g. cuDNN/ctranslate2 mismatch).
@@ -808,6 +832,9 @@ def detect_lyrics(job_id: str) -> None:
 
                 assert proc is not None
                 if proc.returncode != 0:
+                    errors = [n for n in _runner_notes(proc.stderr) if n.startswith("error:")]
+                    if errors:
+                        raise RuntimeError(errors[-1].removeprefix("error:").strip())
                     tail = (proc.stderr or "").strip()[-600:]
                     raise RuntimeError(
                         f"whisperx exited {proc.returncode}: {tail or '(no stderr output)'}"
@@ -850,6 +877,9 @@ def detect_lyrics(job_id: str) -> None:
                 )
         except Exception as exc:  # never crash the job over lyric detection
             params["lyrics_status"] = "unavailable"
+            from rockforge.app_logging import redact
+
+            params["lyrics_reason"] = redact(str(exc) or type(exc).__name__)[:300]
             warnings.append(f"lyric detection failed: {type(exc).__name__}: {exc}")
             _log_lyrics_stage(params, f"failed: {type(exc).__name__}: {exc}")
         # One request, one run: a later plain "Detetar letra" must transcribe.

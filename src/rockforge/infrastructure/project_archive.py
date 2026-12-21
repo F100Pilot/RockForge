@@ -68,6 +68,7 @@ PORTABLE_KEYS = frozenset({
     "tones", "tone_base", "tone_names", "tone_changes", "arrangement_tones", "tone_swaps",
     "detected_tones",
     "lrc_text", "lyrics_events", "lyrics_follow_chart", "gp_has_lyrics", "vocal_melody",
+    "lyrics_language",
     "section_overrides", "note_overrides", "hand_positions", "marked_attacks",
 })
 # Keys the importer sets itself (files of this machine), statuses kept only
@@ -83,7 +84,7 @@ HANDLED_KEYS = frozenset({
     *FINISHED_STATUSES,
     "installed_psarc", "installed_from", "corrected_gp", "rebuilt_from",
     "psarc_has_audio", "wem_error",
-    "lyrics_log", "tone_detection_log", "stems_log", "lyrics_align",
+    "lyrics_log", "tone_detection_log", "stems_log", "lyrics_align", "lyrics_reason",
 })
 
 

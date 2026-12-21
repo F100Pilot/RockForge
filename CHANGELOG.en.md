@@ -8,6 +8,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **Lyrics from YouTube's subtitles:** on the Lyrics page, "Search YouTube's subtitles" lists the project's video (Songsterr's, or the one the audio came from) and those YouTube finds by the song's name; "Use" puts the lyrics in the editor with the subtitles' times, preferring subtitles written by people to automatic ones. Needs yt-dlp, the same that downloads the audio.
+- **Lyrics language:** beside "Detect lyrics in the recording", choose the language or leave it on "Automatic".
 - **The fps readout (Settings → Show fps) moves into the project's side panel**, under Export, as a small gauge with the frames per second, a graph of the last frames, the worst frame and those over the limit. It used to be a box over the Settings button.
 - **A more real synthetic guitar into Wwise:** the notes that enter the game's effects now have a pick (varying point and strength, a click at the attack), the pitch rise of a freshly plucked string, the colour of a bridge pickup and small differences between strings; chords are strummed. In Settings → General (Advanced), "Synthetic guitar": Realistic (default) or Simple, to compare.
 
@@ -41,6 +43,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **Lyric detection no longer fails on an intro with no singing:** WhisperX guessed the language from the first 30 seconds of the isolated vocals, and on an instrumental intro it could take a song in English for Norwegian, which no longer has a model to place the words. It now guesses where the singing is loudest; when the language has no such model, the lyrics still come, the words spread over each line. An error that is not the GPU's is no longer retried at another precision or on the CPU, and the page gives the real reason instead of '"lyrics" extra not installed'.
 - **Lyric detection uses the GPU again**: the WhisperX RockForge installs needs cuDNN 8 and the CUDA PyTorch brings only 9, so GPU transcription always crashed and fell back to the processor. `start.bat` and the extra components now install cuDNN 8 when there is an NVIDIA card (about 690 MB), and if the GPU fails again the detection log says why. Once installed, reactivate the GPU in Settings.
 - **Importing a PSARC without vgmstream** now asks for the recording in a dialog with a "Choose the recording" button: before, only a message showed and the file picker never opened.
 - **Importing from Songsterr works again** after Songsterr started refusing RockForge's requests ("Access declined", 403): RockForge asks the way the guitar-pro-youtube-sync tool now asks, and sends the revision's token when asking for the video times. If Songsterr still refuses, a Songsterr window opens and the import carries on through it, as for the person check.

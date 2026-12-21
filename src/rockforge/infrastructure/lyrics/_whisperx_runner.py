@@ -109,7 +109,62 @@ LINE_MAX_WORDS = 7
 ALIGN_MARGIN_S = 1.5
 ALIGN_LAST_LINE_S = 12.0
 
+# Whisper guesses the language from 30 s of audio. WhisperX hands it the FIRST
+# 30 s, which on an isolated vocal stem is often an instrumental intro, near
+# silence — a song in English came out "nn" (Norwegian Nynorsk), whose
+# alignment model is no longer on Hugging Face. The guess is made on the
+# loudest 30 s instead.
+LANGUAGE_WINDOW_S = 30
+# Exit code for a failure that is not the GPU's (a language without an
+# alignment model, a bad file…): the worker must not retry it on another
+# compute type or on the CPU, where it would fail the same way.
+NOT_GPU_EXIT = 3
+_GPU_WORDS = ("cuda", "cudnn", "cublas", "out of memory", "ctranslate2", "nccl")
+
 Event = dict[str, Any]  # {"time": float, "length": float, "lyric": str}
+
+
+def loudest_window_start(energies: list[float], window: int = LANGUAGE_WINDOW_S) -> int:
+    """The second where the ``window`` seconds with the most energy start.
+
+    ``energies`` holds one value per second; a song shorter than the window
+    starts at 0."""
+    n = len(energies)
+    if n <= window:
+        return 0
+    total = sum(energies[:window])
+    best, best_at = total, 0
+    for i in range(1, n - window + 1):
+        total += energies[i + window - 1] - energies[i - 1]
+        if total > best:
+            best, best_at = total, i
+    return best_at
+
+
+def is_gpu_error(exc: BaseException) -> bool:
+    """Whether a Python error in the runner may be the GPU's fault."""
+    text = f"{type(exc).__name__}: {exc}".lower()
+    return any(w in text for w in _GPU_WORDS)
+
+
+def unaligned_segments_to_events(segments: list[dict[str, Any]]) -> list[Event]:
+    """Vocal events when no alignment model exists for the language: each
+    segment's words spread evenly over the segment, the last one ending the
+    line. Rougher than aligned words, but the lyrics are there to correct."""
+    events: list[Event] = []
+    for seg in segments:
+        words = str(seg.get("text") or "").split()
+        if not words or seg.get("start") is None:
+            continue
+        start = float(seg["start"])
+        end = float(seg["end"]) if seg.get("end") is not None else start
+        step = max(0.1, (end - start) / len(words)) if end > start else DEFAULT_WORD_LENGTH_S
+        length = min(MAX_WORD_LENGTH_S, step)
+        line: list[Event] = [{"time": start + i * step, "length": length, "lyric": w}
+                             for i, w in enumerate(words)]
+        line[-1] = {**line[-1], "lyric": f"{line[-1]['lyric']}+"}
+        events.extend(line)
+    return events
 
 
 def vocals_has_signal(path: str, threshold: float = DEFAULT_RMS_THRESHOLD) -> bool:
@@ -210,6 +265,23 @@ def alignment_segments(lines: list[dict[str, Any]], duration: float) -> list[dic
     return [s for s in segs if s["end"] > s["start"]]
 
 
+def known_line_segments(lines: list[dict[str, Any]], duration: float) -> list[dict[str, Any]]:
+    """Known lyric lines at their own times (no alignment margin): each runs to
+    the next line, at most ``ALIGN_LAST_LINE_S``; untimed lyrics are one segment."""
+    texts = [(ln.get("time"), str(ln.get("text") or "").strip()) for ln in lines]
+    texts = [(t, x) for t, x in texts if x]
+    if any(not isinstance(t, (int, float)) for t, _x in texts):
+        return [{"start": 0.0, "end": duration, "text": " ".join(x for _t, x in texts)}]
+    timed = sorted((float(t), x) for t, x in texts)  # type: ignore[arg-type]
+    segs: list[dict[str, Any]] = []
+    for i, (t, x) in enumerate(timed):
+        end = t + ALIGN_LAST_LINE_S
+        if i + 1 < len(timed):
+            end = min(end, timed[i + 1][0])
+        segs.append({"start": t, "end": min(duration, end), "text": x})
+    return segs
+
+
 def aligned_lines_to_events(
     segments: list[dict[str, Any]], *, one_line_per_segment: bool
 ) -> list[Event]:
@@ -273,6 +345,7 @@ def _versions() -> str:
 
 
 def transcribe(vocals: str, model_size: str, device: str, compute_type: str | None = None,
+               language: str = "",
                min_word_score: float = DEFAULT_MIN_WORD_SCORE,
                rms_threshold: float = DEFAULT_RMS_THRESHOLD) -> list[Event]:
     if not vocals_has_signal(vocals, rms_threshold):
@@ -284,15 +357,46 @@ def transcribe(vocals: str, model_size: str, device: str, compute_type: str | No
     _stage(f"loading the transcription model ({compute_type})")
     model = whisperx.load_model(model_size, device, compute_type=compute_type)
     audio = whisperx.load_audio(str(vocals))
+    if language:
+        print(f"language: {language} (chosen)", file=sys.stderr, flush=True)
+    else:
+        _stage("detecting the language on the loudest 30 s")
+        language = str(model.detect_language(_loudest_slice(audio)))
+        print(f"language: {language} (detected)", file=sys.stderr, flush=True)
     _stage("transcribing")
-    result = model.transcribe(audio, batch_size=8)
-    _stage("loading the alignment model")
-    align_model, align_meta = whisperx.load_align_model(
-        language_code=result["language"], device=device
-    )
+    result = model.transcribe(audio, batch_size=8, language=language)
+    segments = list(result["segments"])
+    aligner = _load_aligner(whisperx, str(result.get("language") or language), device)
+    if aligner is None:
+        return unaligned_segments_to_events(segments)
     _stage("aligning")
-    aligned = whisperx.align(result["segments"], align_model, align_meta, audio, device)
+    aligned = whisperx.align(segments, aligner[0], aligner[1], audio, device)
     return segments_to_events(aligned["segments"], min_word_score)
+
+
+def _loudest_slice(audio: Any) -> Any:
+    """The loudest ``LANGUAGE_WINDOW_S`` of 16 kHz audio (numpy), for the guess."""
+    import numpy as np
+
+    sr = 16000  # whisperx.load_audio resamples to 16 kHz
+    seconds = len(audio) // sr
+    energies = [float(np.mean(np.square(audio[i * sr:(i + 1) * sr]))) for i in range(seconds)]
+    start = loudest_window_start(energies) * sr
+    return audio[start:start + LANGUAGE_WINDOW_S * sr]
+
+
+def _load_aligner(whisperx: Any, language: str, device: str) -> tuple[Any, Any] | None:
+    """The language's alignment model, or None (said on stderr) when there is none."""
+    _stage("loading the alignment model")
+    try:
+        return whisperx.load_align_model(language_code=language, device=device)  # type: ignore[no-any-return]
+    except Exception as exc:  # noqa: BLE001 - a GPU error is raised again below
+        if is_gpu_error(exc):
+            raise
+        print(f"notice: no alignment model for language '{language}' ({exc}); "
+              "the words are spread evenly over each line instead",
+              file=sys.stderr, flush=True)
+        return None
 
 
 def align(vocals: str, lines: list[dict[str, Any]], language: str, device: str,
@@ -308,10 +412,11 @@ def align(vocals: str, lines: list[dict[str, Any]], language: str, device: str,
     segments = alignment_segments(lines, duration)
     if not segments:
         return []
-    _stage("loading the alignment model")
-    align_model, align_meta = whisperx.load_align_model(language_code=language, device=device)
+    aligner = _load_aligner(whisperx, language, device)
+    if aligner is None:
+        return unaligned_segments_to_events(known_line_segments(lines, duration))
     _stage("aligning")
-    aligned = whisperx.align(segments, align_model, align_meta, audio, device)
+    aligned = whisperx.align(segments, aligner[0], aligner[1], audio, device)
     return aligned_lines_to_events(aligned["segments"], one_line_per_segment=len(segments) > 1)
 
 
@@ -325,6 +430,7 @@ def main() -> None:
     # Align KNOWN lyrics instead of transcribing: a JSON file of
     # {"lines": [{"time", "text"}], "language": "pt"}.
     parser.add_argument("--align-json", default="")
+    parser.add_argument("--language", default="")  # "" → detect
     args = parser.parse_args()
 
     # Must happen BEFORE whisperx/ctranslate2 load their CUDA libs (below).
@@ -338,12 +444,22 @@ def main() -> None:
 
     from pathlib import Path
 
-    if args.align_json:
-        spec = json.loads(Path(args.align_json).read_text(encoding="utf-8"))
-        result = align(args.vocals, list(spec.get("lines") or []),
-                       str(spec.get("language") or "en"), args.device)
-    else:
-        result = transcribe(args.vocals, args.model, args.device, args.compute_type or None)
+    try:
+        if args.align_json:
+            spec = json.loads(Path(args.align_json).read_text(encoding="utf-8"))
+            result = align(args.vocals, list(spec.get("lines") or []),
+                           str(args.language or spec.get("language") or "en"), args.device)
+        else:
+            result = transcribe(args.vocals, args.model, args.device,
+                                args.compute_type or None, args.language)
+    except Exception as exc:
+        if is_gpu_error(exc):
+            raise
+        import traceback
+
+        traceback.print_exc()
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+        sys.exit(NOT_GPU_EXIT)
     Path(args.output).write_text(
         json.dumps(result, ensure_ascii=False), encoding="utf-8"
     )
