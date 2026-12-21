@@ -3324,7 +3324,7 @@ The song list showed «Que N▯o Aprendeu a Morrer», and the lyrics the same bo
 | Build / commit | _pending_ |
 | Severity | Medium |
 | Priority | P2 |
-| Status | Fixed |
+| Status | Verified |
 
 A run of the same power chord, each sustained to a little before the next one, showed its tails past the next chord in game, while RockForge's score showed a gap.
 
@@ -3338,9 +3338,9 @@ A run of the same power chord, each sustained to a little before the next one, s
 
 **Root cause:** Every chord of a chug kept its notated length as a sustain; the game's own charts give a repeated chord none (0 of 82 829 empty frames, 105 of 20 711 chords followed by themselves, in the user's two official packs). Why the game draws such tails long was not established.
 
-**Fixes:** [FIX-0434](../FIX_LOG.md#fix-0434) (unreleased)
+**Fixes:** [FIX-0434](../FIX_LOG.md#fix-0434) (0.12.0-beta.20)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** 2026-12-21: the user rebuilt the project and played it in game: 'Já funciona'. (by the maintainer (user))
 
 **Resolved:** 2026-12-21 · **Closed:** _pending_
 
@@ -3352,3 +3352,4 @@ A run of the same power chord, each sustained to a little before the next one, s
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0434
+- 2026-12-21 — Verified: confirmed by the user in game

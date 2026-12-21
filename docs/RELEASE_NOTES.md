@@ -1,13 +1,13 @@
-## RockForge 0.12.0 beta 19
+## RockForge 0.12.0 beta 20
 
-### New
+### Fixes
 
-- **Settings → Software checks by itself what used to stay "cannot be checked here":** it asks the AI features' Python whether PyTorch is the GPU build and which card it sees; asks yt-dlp itself whether it has YouTube's challenge solver; and looks for Rocksmith in the Windows registry and the folders of every drive too, to see whether the CDLC patch is there. "Check again" asks once more. Only what still gives no answer (the game on another computer, say) stays "cannot be checked here".
+- **Repeated chords (a power chord played several times in a row, say) no longer have a tail.** In game the tails ran past the next chord, even at 100 %. The game's own charts give these chords no sustain, and RockForge now does the same. A chord that needs its tail (vibrato, bend, slide, let ring) keeps it. Projects already made need a rebuild.
 
 ---
 
-## RockForge 0.12.0 beta 19
+## RockForge 0.12.0 beta 20
 
-### Novidades
+### Correções
 
-- **Definições → Software verifica sozinho o que antes ficava «não verificável aqui»:** pergunta ao Python das funcionalidades de IA se o PyTorch é a versão para GPU e que placa vê; pergunta ao próprio yt-dlp se tem o solucionador do YouTube; e procura o Rocksmith também no registo do Windows e nas pastas de cada disco, para ver se o patch dos CDLC está lá. «Verificar de novo» repete as perguntas. Só fica «não verificável» o que mesmo assim não responde (por exemplo, o jogo noutro computador).
+- **Os acordes repetidos (por exemplo, um power chord tocado várias vezes seguidas) deixaram de ter cauda.** No jogo, as caudas passavam o acorde seguinte, mesmo a 100 %. Os ficheiros oficiais do jogo não dão duração a estes acordes, e o RockForge passa a fazer o mesmo. Um acorde que precise da cauda (vibrato, bend, slide, deixar soar) mantém-na. Os projetos já criados precisam de ser reconstruídos.
