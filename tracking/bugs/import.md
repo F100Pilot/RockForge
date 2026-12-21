@@ -3014,7 +3014,7 @@ Only a message showed; nothing was imported.
 
 **Root cause:** A file picker opened after a network wait has no user click left, so the browser blocks it.
 
-**Fixes:** [FIX-0426](../FIX_LOG.md#fix-0426) (unreleased)
+**Fixes:** [FIX-0426](../FIX_LOG.md#fix-0426) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -3056,7 +3056,7 @@ Importing a published Songsterr tab answered 'o Songsterr recusou (403): Access 
 
 **Root cause:** Songsterr changed what it answers (mid-December 2026): requests' default User-Agent gets a 403 'Access declined' and a browser's User-Agent the 429 check, while RockForge asked with exactly those two; the video points now want the revision's token (X-Sr-Token). And the Songsterr window opened only for a 429 challenge.
 
-**Fixes:** [FIX-0429](../FIX_LOG.md#fix-0429) (unreleased)
+**Fixes:** [FIX-0429](../FIX_LOG.md#fix-0429) (0.12.0-beta.18)
 
 **Verified:** 2026-12-21: the user imported the tab that had failed (Songsterr s8563050) and it worked. (by the maintainer (user))
 

@@ -1145,7 +1145,7 @@ The user's Lead (Marshall Plexi, Germanium Drive, Mod Delay, Studio EQ, Studio C
 
 **Root cause:** The WaveShaper cut its input at +-1 before the distortion curve while the game puts +12 dB in front of its distortions; the tone's Volume was never applied; the notes went in far hotter than a guitar through the game's cable; the output's safety clip had no oversampling; the Mod Delay's depth is a share of a 360 ms delay.
 
-**Fixes:** [FIX-0427](../FIX_LOG.md#fix-0427) (unreleased)
+**Fixes:** [FIX-0427](../FIX_LOG.md#fix-0427) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -1187,7 +1187,7 @@ Recordings of Listen: the Lead sat at -5 dBFS without moving (a wall of sound), 
 
 **Root cause:** The Volume is DLC Builder's scale (stored negated, higher = louder) and was taken off as a cut; and the game's clean and distorted gear differ by 20-25 dB on synthesized notes, because the absolute level of a guitar through the game's cable is unknown.
 
-**Fixes:** [FIX-0428](../FIX_LOG.md#fix-0428) (unreleased)
+**Fixes:** [FIX-0428](../FIX_LOG.md#fix-0428) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 

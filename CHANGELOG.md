@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 18] — 2026-12-21
+
 ### Novidades
 
 - **A letra a partir das legendas do YouTube:** na página Letra, «Procurar nas legendas do YouTube» mostra o vídeo do projeto (o do Songsterr, ou o de onde veio o áudio) e os que o YouTube encontra pelo nome da música; «Usar» põe a letra no editor com os tempos das legendas, preferindo as escritas por pessoas às automáticas. Precisa do yt-dlp, o mesmo que descarrega o áudio.

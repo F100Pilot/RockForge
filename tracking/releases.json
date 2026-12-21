@@ -969,6 +969,48 @@
       "approved_by": "the maintainer (asked for the release)",
       "upgrade": "Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.",
       "exceptions": []
+    },
+    {
+      "version": "0.12.0-beta.18",
+      "status": "Beta",
+      "created": "2026-12-21",
+      "published": "pending",
+      "commit": "pending",
+      "build": "GitHub Actions release workflow",
+      "artifacts": [],
+      "goal": "Lyrics from YouTube, game tones through Wwise, PSARC import and the fixes since beta 17",
+      "features": [
+        "Lyrics from YouTube's subtitles",
+        "Lyrics language",
+        "The fps readout (Settings → Show fps) moves into the project's side panel",
+        "A more real synthetic guitar into Wwise",
+        "The tones' Wwise sound has width, and the notes can be heard over the recording",
+        "The score plays without stutters",
+        "The Wwise render is much faster, and you can compare the sound",
+        "The audio bars no longer fail for lack of memory",
+        "With Wwise: your DI recording plays the whole song, and the auto wahs move",
+        "3D highway: the guitar neck stands upright behind the strings",
+        "The `.exe` installs vgmstream too",
+        "`start.bat` installs vgmstream by itself",
+        "Importing a PSARC",
+        "Hear a tone through its gear",
+        "Tones with your game's own values",
+        "The pedals' effects come from your game too",
+        "Your game's cabinets",
+        "Wahs, auto-filters, noise gate and octave pedals from your game",
+        "Levels closer to the game",
+        "Game tones less distorted and no longer metallic; the Notes volume works again with a tone",
+        "Every tone plays at the same loudness in the preview, and the in-game Volume counts the right way",
+        "Listen in the game's Wwise",
+        "With Wwise 2013 installed, tones are heard only through the game",
+        "Cabinet sound"
+      ],
+      "improvements": [],
+      "breaking": [],
+      "tests": "CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow",
+      "approved_by": "the maintainer (asked for the release)",
+      "upgrade": "Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.",
+      "exceptions": []
     }
   ]
 }

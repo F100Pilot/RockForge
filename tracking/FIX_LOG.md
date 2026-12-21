@@ -427,18 +427,18 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0419](#fix-0419) | BUG-0420 | 0.12.0-beta.17 | passed | automated |
 | [FIX-0420](#fix-0420) | BUG-0421 | 0.12.0-beta.17 | passed | automated |
 | [FIX-0421](#fix-0421) | BUG-0422 | 0.12.0-beta.17 | passed | automated |
-| [FIX-0422](#fix-0422) | BUG-0423 | unreleased | passed | automated |
-| [FIX-0423](#fix-0423) | BUG-0424, BUG-0425, BUG-0426, BUG-0427 | unreleased | passed | automated |
-| [FIX-0424](#fix-0424) | BUG-0428 | unreleased | passed | automated |
-| [FIX-0425](#fix-0425) | BUG-0429, BUG-0430 | unreleased | passed | automated |
-| [FIX-0426](#fix-0426) | BUG-0431, BUG-0432 | unreleased | not run | manual |
-| [FIX-0427](#fix-0427) | BUG-0433, BUG-0434 | unreleased | passed | automated |
-| [FIX-0428](#fix-0428) | BUG-0435 | unreleased | passed | automated |
-| [FIX-0429](#fix-0429) | BUG-0436 | unreleased | passed | confirmed by user |
-| [FIX-0430](#fix-0430) | BUG-0437 | unreleased | passed | confirmed by user |
-| [FIX-0431](#fix-0431) | BUG-0438, BUG-0439, BUG-0440 | unreleased | passed | automated |
-| [FIX-0432](#fix-0432) | BUG-0441 | unreleased | passed | automated |
-| [FIX-0433](#fix-0433) | BUG-0442 | unreleased | passed | manual |
+| [FIX-0422](#fix-0422) | BUG-0423 | 0.12.0-beta.18 | passed | automated |
+| [FIX-0423](#fix-0423) | BUG-0424, BUG-0425, BUG-0426, BUG-0427 | 0.12.0-beta.18 | passed | automated |
+| [FIX-0424](#fix-0424) | BUG-0428 | 0.12.0-beta.18 | passed | automated |
+| [FIX-0425](#fix-0425) | BUG-0429, BUG-0430 | 0.12.0-beta.18 | passed | automated |
+| [FIX-0426](#fix-0426) | BUG-0431, BUG-0432 | 0.12.0-beta.18 | not run | manual |
+| [FIX-0427](#fix-0427) | BUG-0433, BUG-0434 | 0.12.0-beta.18 | passed | automated |
+| [FIX-0428](#fix-0428) | BUG-0435 | 0.12.0-beta.18 | passed | automated |
+| [FIX-0429](#fix-0429) | BUG-0436 | 0.12.0-beta.18 | passed | confirmed by user |
+| [FIX-0430](#fix-0430) | BUG-0437 | 0.12.0-beta.18 | passed | confirmed by user |
+| [FIX-0431](#fix-0431) | BUG-0438, BUG-0439, BUG-0440 | 0.12.0-beta.18 | passed | automated |
+| [FIX-0432](#fix-0432) | BUG-0441 | 0.12.0-beta.18 | passed | automated |
+| [FIX-0433](#fix-0433) | BUG-0442 | 0.12.0-beta.18 | passed | manual |
 
 ## FIX-0001
 
@@ -9293,7 +9293,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-20 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | cafc6d3606d2811aa0d1ec06e275e3d42282ada8 |
 | Components | src/rockforge/infrastructure/packaging/psarc/sng_model.py; src/rockforge/infrastructure/packaging/psarc/sng_build.py; src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/infrastructure/packaging/psarc/verify.py |
 | Tests | tests/test_psarc_sng.py::test_a_hand_shape_ends_where_the_last_instants_longest_note_ends; tests/test_psarc_sng.py::test_a_hand_shape_whose_last_note_rings_past_it_ends_at_its_end; tests/test_psarc_sng.py::test_an_anchor_ending_on_an_unpitched_slide_ends_at_its_attack |
@@ -9314,7 +9314,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-20 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | e6ee46bdc54df2451c19b77c2e6c68f76e43e88b |
 | Components | src/rockforge/domain/music.py; src/rockforge/infrastructure/gpimport/parser.py; src/rockforge/infrastructure/gpimport/gpif_parser.py; src/rockforge/infrastructure/packaging/psarc/sng_model.py; src/rockforge/infrastructure/packaging/psarc/sng_build.py; src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/infrastructure/rsxml/writer.py; src/rockforge/infrastructure/rsxml/reader.py |
 | Tests | tests/test_gp_import.py::test_a_ghost_note_and_a_wide_vibrato_are_read_from_gp5; tests/test_gpif_import.py::test_a_ghost_note_and_a_wide_vibrato_are_read_from_gp7; tests/test_psarc_sng.py::test_ghost_notes_taps_fingers_and_vibrato_reach_the_sng_as_in_the_games_charts; tests/test_psarc_sng.py::test_a_fast_chug_is_drawn_as_the_games_own_charts_draw_it; tests/test_psarc_sng.py::test_every_level_shows_the_first_chord_of_a_run_in_full; tests/test_rsxml_writer.py::test_ghost_notes_taps_and_vibrato_are_written_as_the_game_reads_them; tests/test_rsxml_writer.py::test_repeated_chords_are_never_high_density |
@@ -9335,7 +9335,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-20 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | af8f053d72358fa609b126f2f8f5cb2d558b4aed |
 | Components | src/rockforge/config.py; src/rockforge/interfaces/api/app.py; src/rockforge/interfaces/api/schemas.py; web/app.js; web/i18n-en.js |
 | Tests | tests/test_work_dir_default.py; tests/test_api.py::test_a_project_whose_folder_was_emptied_says_its_files_are_missing |
@@ -9356,7 +9356,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-20 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | efaef158dbedf576566e1eba254ebe3c5b83b6c6 |
 | Components | src/rockforge/infrastructure/gpexport/arrangement_writer.py |
 | Tests | tests/test_psarc_import.py::test_a_note_a_hair_before_a_bar_line_is_written_on_it_not_a_step_early; tests/test_psarc_import.py::test_the_guitar_pro_file_puts_every_note_back_where_the_psarc_played_it |
@@ -9377,7 +9377,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-20 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | 761ca0e3e9afcf7b0d831baaf771f312c086d780 |
 | Components | web/app.js |
 | Tests | — |
@@ -9398,7 +9398,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-20 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | 896083541a1506872d5eaf9179ad326c4b179dfa |
 | Components | web/tone-chain.js; web/app.js |
 | Tests | tests/web/tone-chain.test.js |
@@ -9419,7 +9419,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-20 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | 5be54fe6bb208b78310e017080817587d11f1c62 |
 | Components | web/tone-chain.js; web/app.js |
 | Tests | tests/web/tone-chain.test.js |
@@ -9440,7 +9440,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | beb750a44df8fd5969c3f1008aad660f133f539a; aba58c4a40b8bdbc0b36a0fbfb0a52e26dd08116 |
 | Components | src/rockforge/infrastructure/songsterr.py; src/rockforge/infrastructure/songsterr_browser.py |
 | Tests | tests/test_songsterr_browser.py::test_a_tab_refused_to_programs_is_asked_through_the_songsterr_window; tests/test_songsterr_browser.py::test_an_unpublished_tab_never_opens_a_window; tests/test_songsterr.py::test_the_access_declined_to_requests_default_client_is_not_met; tests/test_songsterr.py::test_x_gate_challenge_counts_as_the_check; tests/test_songsterr.py::test_the_video_points_are_asked_with_the_revisions_token; tests/test_songsterr.py::test_an_expired_token_reads_meta_again_once; tests/test_songsterr.py::test_a_redirected_video_points_request_is_an_error; tests/test_songsterr_browser.py::test_a_part_distribution_refusing_never_opens_a_window |
@@ -9461,7 +9461,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | 5f7974e649dee8712ff32536e9b3bedf20fcb103; 0af73dcd3fa606db914545e7fbf6eb9df01dd95c |
 | Components | src/rockforge/infrastructure/components.py; src/rockforge/infrastructure/lyrics/_whisperx_runner.py; src/rockforge/interfaces/worker/celery_app.py; start.bat |
 | Tests | tests/test_device_resolution.py::test_a_gpu_crash_logs_the_end_of_what_the_runner_said; tests/test_components.py::test_the_install_puts_a_private_python_the_packages_and_deno_in_place; tests/test_lyrics_transcribe.py::test_on_windows_the_cudnn_folder_is_added_both_ways; tests/test_lyrics_transcribe.py::test_the_cudnn_folders_go_first_in_path_and_cudnn_8_is_reported; tests/test_device_resolution.py::test_the_library_lines_stay_in_the_log_however_long_the_output |
@@ -9482,7 +9482,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | 118886060683a0e682f52ac992f606c40d4c3edb |
 | Components | src/rockforge/infrastructure/lyrics/_whisperx_runner.py; src/rockforge/interfaces/worker/celery_app.py; src/rockforge/interfaces/api/routers/lyrics.py; web/app.js |
 | Tests | tests/test_lyrics_transcribe.py::test_the_language_is_guessed_on_the_loudest_30_seconds; tests/test_lyrics_transcribe.py::test_the_guess_is_made_on_the_loudest_slice_unless_a_language_is_chosen; tests/test_lyrics_transcribe.py::test_a_language_without_an_alignment_model_still_gives_the_words; tests/test_lyrics_transcribe.py::test_a_failure_that_is_not_the_gpus_exits_with_its_own_code; tests/test_celery_tasks.py::test_a_failure_that_is_not_the_gpus_is_not_retried_and_says_why; tests/test_celery_tasks.py::test_the_chosen_language_reaches_the_runner; tests/test_api.py::test_the_chosen_lyrics_language_and_a_failures_reason_are_kept |
@@ -9503,7 +9503,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | 59f90a6b503a915e4a89de99313c90158eec98ca |
 | Components | src/rockforge/domain/game_text.py; src/rockforge/infrastructure/packaging/psarc/packer.py; src/rockforge/infrastructure/packaging/psarc/xml_package.py; src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py; src/rockforge/application/gp_pipeline.py |
 | Tests | tests/test_game_text.py; tests/test_gp_pipeline.py::test_a_name_the_games_font_cannot_draw_is_said |
@@ -9524,7 +9524,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.18 |
 | Commits | e8333147e83dc8f1badbc9bd8f4d728db33b6cf6 |
 | Components | web/app.js; web/i18n-en.js |
 | Tests | tests/test_i18n.py |

@@ -2621,7 +2621,7 @@ The default work folder was ~/Downloads/RockForge. The user's Downloads was empt
 
 **Root cause:** config.work_dir defaulted to Downloads; JobOut reported bundle_available/psarc_available from the database paths, never checking the disk.
 
-**Fixes:** [FIX-0424](../FIX_LOG.md#fix-0424) (unreleased)
+**Fixes:** [FIX-0424](../FIX_LOG.md#fix-0424) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -2662,7 +2662,7 @@ DELETE answered 409 forever.
 
 **Root cause:** Under Celery nothing marks an interrupted detection as ended, and the delete button never sent force.
 
-**Fixes:** [FIX-0426](../FIX_LOG.md#fix-0426) (unreleased)
+**Fixes:** [FIX-0426](../FIX_LOG.md#fix-0426) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -2703,7 +2703,7 @@ Requirements that cannot be checked from this process (found = None, e.g. the CD
 
 **Root cause:** The label did not say what the state means.
 
-**Fixes:** [FIX-0433](../FIX_LOG.md#fix-0433) (unreleased)
+**Fixes:** [FIX-0433](../FIX_LOG.md#fix-0433) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 

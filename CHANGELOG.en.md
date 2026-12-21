@@ -6,6 +6,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.12.0 beta 18] — 2026-12-21
+
 ### New
 
 - **Lyrics from YouTube's subtitles:** on the Lyrics page, "Search YouTube's subtitles" lists the project's video (Songsterr's, or the one the audio came from) and those YouTube finds by the song's name; "Use" puts the lyrics in the editor with the subtitles' times, preferring subtitles written by people to automatic ones. Needs yt-dlp, the same that downloads the audio.

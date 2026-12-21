@@ -1354,7 +1354,7 @@ The lyrics log showed 'GPU transcription crashed (exit 3221226505)' with compute
 
 **Root cause:** whisperx 3.3.1 (the <3.4 pin) requires ctranslate2<4.5.0; ctranslate2 4.4 loads cuDNN 8 (CTranslate2 4.5.0 moved to cuDNN 9 and dropped 8), and torch 2.4.1 cu121 brings only cuDNN 9, so ctranslate2 could not load its library whatever the compute type.
 
-**Fixes:** [FIX-0430](../FIX_LOG.md#fix-0430) (unreleased)
+**Fixes:** [FIX-0430](../FIX_LOG.md#fix-0430) (0.12.0-beta.18)
 
 **Verified:** 2026-12-21: the user ran lyric detection again after the fix: 'já funciona na GPU'. (by the maintainer (user))
 
@@ -1400,7 +1400,7 @@ WhisperX guessed 'nn' (Norwegian Nynorsk) for a song in English; its alignment m
 
 **Root cause:** WhisperX detects the language on the first 30 s of the audio, which on a vocal stem with an intro is near silence; a missing alignment model was fatal.
 
-**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (unreleased)
+**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (0.12.0-beta.18)
 
 **Verified:** 2026-12-21: the user ran lyric detection again after the fix: 'já funciona na GPU'. (by the maintainer (user))
 
@@ -1443,7 +1443,7 @@ The alignment-model ValueError (exit 1) was logged as 'GPU transcription crashed
 
 **Root cause:** The worker treated every non-zero exit of a GPU attempt as a GPU crash.
 
-**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (unreleased)
+**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -1485,7 +1485,7 @@ Any detection ending 'unavailable' showed 'deteção indisponível (extra "lyric
 
 **Root cause:** web/app.js mapped the status 'unavailable' to one fixed text; the reason was only in the log.
 
-**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (unreleased)
+**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 

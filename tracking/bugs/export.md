@@ -330,7 +330,7 @@ A note written a hair before a bar line (float rounding) came out a sixteenth ea
 
 **Root cause:** arrangement_writer clamped a tick that rounded to the bar's end to the bar's last subdivision instead of moving it to the next bar's first tick.
 
-**Fixes:** [FIX-0425](../FIX_LOG.md#fix-0425) (unreleased)
+**Fixes:** [FIX-0425](../FIX_LOG.md#fix-0425) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -372,7 +372,7 @@ The Guitar Pro export failed on a chart with such a bend.
 
 **Root cause:** _bend_shape assumed a curve starting at the attack; a single point at the note's end (how a plain rise is written) found no pair to cut at the figure's end and raised StopIteration.
 
-**Fixes:** [FIX-0425](../FIX_LOG.md#fix-0425) (unreleased)
+**Fixes:** [FIX-0425](../FIX_LOG.md#fix-0425) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 

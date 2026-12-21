@@ -432,23 +432,23 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0420](bugs/psarc.md#bug-0420) | read_sng lost its place on an SNG with PhraseExtraInfo entries (read as 12 bytes, they are 16) | psarc | Low | P3 | Fixed | 0.12.0-beta.16 | 0.12.0-beta.17 |
 | [BUG-0421](bugs/psarc.md#bug-0421) | Chords of a PSARC built from Rocksmith XMLs were drawn as empty frames | psarc | High | P1 | Verified | 0.12.0-beta.16 | 0.12.0-beta.17 |
 | [BUG-0422](bugs/psarc.md#bug-0422) | Notes of a PSARC carried no fret numbers as the game numbers them | psarc | Low | P3 | Verified | 0.12.0-beta.16 | 0.12.0-beta.17 |
-| [BUG-0423](bugs/psarc.md#bug-0423) | Hand-shape and anchor last note times differed from the game's own charts | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0424](bugs/psarc.md#bug-0424) | Guitar Pro ghost notes were played and scored like any other note | psarc | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0425](bugs/psarc.md#bug-0425) | Taps lacked RIGHT_HAND and fingered notes LEFT_HAND | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0426](bugs/psarc.md#bug-0426) | Vibrato depth was fixed, and 1 through the XML | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0427](bugs/psarc.md#bug-0427) | Repeated chords were HIGH DENSITY where the game's charts draw empty frames | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0428](bugs/app.md#bug-0428) | Projects were kept in Downloads, which Windows or the user can empty; a project whose files are gone showed Ready to play and opened an empty page | app | High | P1 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0429](bugs/export.md#bug-0429) | A note just before a bar line was exported to Guitar Pro a subdivision early | export | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0430](bugs/export.md#bug-0430) | A bend with a single point at the note's end made the Guitar Pro export fail | export | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0431](bugs/import.md#bug-0431) | The PSARC import's file picker for the recording never opened without vgmstream | import | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0432](bugs/app.md#bug-0432) | A project with a detection left stuck by an earlier session could not be deleted | app | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0433](bugs/tones.md#bug-0433) | A tone from the game sounded far too distorted and metallic in Listen | tones | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0434](bugs/viewer.md#bug-0434) | With a tone chosen in Testar tom, the Notas volume barely changed the notes' level | viewer | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0435](bugs/tones.md#bug-0435) | In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter | tones | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0436](bugs/import.md#bug-0436) | Songsterr import refused with 403 "Access declined" and no way through it from RockForge | import | High | P2 | Verified | 0.12.0-beta.17 | — |
-| [BUG-0437](bugs/lyrics.md#bug-0437) | Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU | lyrics | Medium | P2 | Verified | 0.12.0-beta.17 | — |
-| [BUG-0438](bugs/lyrics.md#bug-0438) | Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model | lyrics | High | P1 | Verified | 0.12.0-beta.17 | — |
-| [BUG-0439](bugs/lyrics.md#bug-0439) | A lyric-detection error that is not the GPU's was retried as a GPU crash | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0440](bugs/lyrics.md#bug-0440) | The Letra page said the lyrics extra was not installed for every failed detection | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0441](bugs/psarc.md#bug-0441) | Titles and lyrics with ã, õ or Í showed a box in the game | psarc | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0442](bugs/app.md#bug-0442) | Settings → Software's 'to confirm' state read as an error | app | Low | P3 | Fixed | 0.12.0-beta.17 | — |
+| [BUG-0423](bugs/psarc.md#bug-0423) | Hand-shape and anchor last note times differed from the game's own charts | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0424](bugs/psarc.md#bug-0424) | Guitar Pro ghost notes were played and scored like any other note | psarc | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0425](bugs/psarc.md#bug-0425) | Taps lacked RIGHT_HAND and fingered notes LEFT_HAND | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0426](bugs/psarc.md#bug-0426) | Vibrato depth was fixed, and 1 through the XML | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0427](bugs/psarc.md#bug-0427) | Repeated chords were HIGH DENSITY where the game's charts draw empty frames | psarc | Low | P3 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0428](bugs/app.md#bug-0428) | Projects were kept in Downloads, which Windows or the user can empty; a project whose files are gone showed Ready to play and opened an empty page | app | High | P1 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0429](bugs/export.md#bug-0429) | A note just before a bar line was exported to Guitar Pro a subdivision early | export | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0430](bugs/export.md#bug-0430) | A bend with a single point at the note's end made the Guitar Pro export fail | export | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0431](bugs/import.md#bug-0431) | The PSARC import's file picker for the recording never opened without vgmstream | import | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0432](bugs/app.md#bug-0432) | A project with a detection left stuck by an earlier session could not be deleted | app | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0433](bugs/tones.md#bug-0433) | A tone from the game sounded far too distorted and metallic in Listen | tones | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0434](bugs/viewer.md#bug-0434) | With a tone chosen in Testar tom, the Notas volume barely changed the notes' level | viewer | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0435](bugs/tones.md#bug-0435) | In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter | tones | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0436](bugs/import.md#bug-0436) | Songsterr import refused with 403 "Access declined" and no way through it from RockForge | import | High | P2 | Verified | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0437](bugs/lyrics.md#bug-0437) | Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU | lyrics | Medium | P2 | Verified | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0438](bugs/lyrics.md#bug-0438) | Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model | lyrics | High | P1 | Verified | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0439](bugs/lyrics.md#bug-0439) | A lyric-detection error that is not the GPU's was retried as a GPU crash | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0440](bugs/lyrics.md#bug-0440) | The Letra page said the lyrics extra was not installed for every failed detection | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0441](bugs/psarc.md#bug-0441) | Titles and lyrics with ã, õ or Í showed a box in the game | psarc | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
+| [BUG-0442](bugs/app.md#bug-0442) | Settings → Software's 'to confirm' state read as an error | app | Low | P3 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |

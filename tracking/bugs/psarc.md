@@ -3111,7 +3111,7 @@ A hand shape's LastNoteTime came from the last note in the list only, so an open
 
 **Root cause:** sng_build and xml_to_sng followed DLC Builder's convertHandshape (the last note in the list, -1 when it reaches the shape's end) and convertAnchor (an unpitched slide ends where its sustain ends); the game's own charts take the last instant's notes together, write the shape's end (or a Child's time) and end an anchor at an unpitched slide's attack.
 
-**Fixes:** [FIX-0422](../FIX_LOG.md#fix-0422) (unreleased)
+**Fixes:** [FIX-0422](../FIX_LOG.md#fix-0422) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -3148,7 +3148,7 @@ A ghost note "(5)" (GP3-5 ghostNote, GPIF AntiAccent Normal, Songsterr ghost) wa
 
 **Root cause:** Both parsers dropped the ghost flag; the domain had no IGNORE technique.
 
-**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (unreleased)
+**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -3185,7 +3185,7 @@ The native SNG set TAP without the RIGHT_HAND bit the game's own taps carry (1,0
 
 **Root cause:** sng_model had no constant for the two bits; xml_to_sng set them, sng_build never did.
 
-**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (unreleased)
+**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -3222,7 +3222,7 @@ The native SNG wrote vibrato 80 for every vibrato and the XML wrote vibrato="1",
 
 **Root cause:** The writer treated vibrato as a flag; the parsers ignored the wide marking.
 
-**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (unreleased)
+**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -3259,7 +3259,7 @@ PSARCs built from Guitar Pro drew every chord whole and marked fast repeats HIGH
 
 **Root cause:** The native path kept ChordPanel on every chord and set HIGH DENSITY by a 0.35 s rule (BUG-0112's fix); the XML writer wrote highDensity.
 
-**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (unreleased)
+**Fixes:** [FIX-0423](../FIX_LOG.md#fix-0423) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 
@@ -3297,7 +3297,7 @@ The song list showed «Que N▯o Aprendeu a Morrer», and the lyrics the same bo
 
 **Root cause:** Rocksmith's font (the 192-character table in vocals_symbols.bin) has no ã, õ, Ã, Õ, Í; the PSARC carried the text as written.
 
-**Fixes:** [FIX-0432](../FIX_LOG.md#fix-0432) (unreleased)
+**Fixes:** [FIX-0432](../FIX_LOG.md#fix-0432) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 

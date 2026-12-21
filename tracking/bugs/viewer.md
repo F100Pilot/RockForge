@@ -2024,7 +2024,7 @@ In the project page, with a tone chosen in Testar tom, moving the Notas volume s
 
 **Root cause:** The slider scaled the level going into the tone's chain, which a distorted tone squashes back to the same output.
 
-**Fixes:** [FIX-0427](../FIX_LOG.md#fix-0427) (unreleased)
+**Fixes:** [FIX-0427](../FIX_LOG.md#fix-0427) (0.12.0-beta.18)
 
 **Verified:** _pending_ (by _pending_)
 

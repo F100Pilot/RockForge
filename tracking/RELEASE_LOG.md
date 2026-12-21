@@ -4,6 +4,75 @@
 
 Every version, newest first. What a version fixed and the bugs it still carried come from the bug and fix registers. Process: [docs/RELEASE_PROCESS.md](../docs/RELEASE_PROCESS.md).
 
+## 0.12.0-beta.18
+
+| | |
+|---|---|
+| Status | Beta |
+| Created | 2026-12-21 |
+| Published | _pending_ |
+| Commit | _pending_ |
+| Build | GitHub Actions release workflow |
+| Artifacts | — |
+| Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
+| Approved by | the maintainer (asked for the release) |
+
+**Goal:** Lyrics from YouTube, game tones through Wwise, PSARC import and the fixes since beta 17
+
+**New:**
+
+- Lyrics from YouTube's subtitles
+- Lyrics language
+- The fps readout (Settings → Show fps) moves into the project's side panel
+- A more real synthetic guitar into Wwise
+- The tones' Wwise sound has width, and the notes can be heard over the recording
+- The score plays without stutters
+- The Wwise render is much faster, and you can compare the sound
+- The audio bars no longer fail for lack of memory
+- With Wwise: your DI recording plays the whole song, and the auto wahs move
+- 3D highway: the guitar neck stands upright behind the strings
+- The `.exe` installs vgmstream too
+- `start.bat` installs vgmstream by itself
+- Importing a PSARC
+- Hear a tone through its gear
+- Tones with your game's own values
+- The pedals' effects come from your game too
+- Your game's cabinets
+- Wahs, auto-filters, noise gate and octave pedals from your game
+- Levels closer to the game
+- Game tones less distorted and no longer metallic; the Notes volume works again with a tone
+- Every tone plays at the same loudness in the preview, and the in-game Volume counts the right way
+- Listen in the game's Wwise
+- With Wwise 2013 installed, tones are heard only through the game
+- Cabinet sound
+
+**Bugs fixed:** 
+
+- [BUG-0423](bugs/psarc.md#bug-0423) Hand-shape and anchor last note times differed from the game's own charts
+- [BUG-0424](bugs/psarc.md#bug-0424) Guitar Pro ghost notes were played and scored like any other note
+- [BUG-0425](bugs/psarc.md#bug-0425) Taps lacked RIGHT_HAND and fingered notes LEFT_HAND
+- [BUG-0426](bugs/psarc.md#bug-0426) Vibrato depth was fixed, and 1 through the XML
+- [BUG-0427](bugs/psarc.md#bug-0427) Repeated chords were HIGH DENSITY where the game's charts draw empty frames
+- [BUG-0428](bugs/app.md#bug-0428) Projects were kept in Downloads, which Windows or the user can empty; a project whose files are gone showed Ready to play and opened an empty page
+- [BUG-0429](bugs/export.md#bug-0429) A note just before a bar line was exported to Guitar Pro a subdivision early
+- [BUG-0430](bugs/export.md#bug-0430) A bend with a single point at the note's end made the Guitar Pro export fail
+- [BUG-0431](bugs/import.md#bug-0431) The PSARC import's file picker for the recording never opened without vgmstream
+- [BUG-0432](bugs/app.md#bug-0432) A project with a detection left stuck by an earlier session could not be deleted
+- [BUG-0433](bugs/tones.md#bug-0433) A tone from the game sounded far too distorted and metallic in Listen
+- [BUG-0434](bugs/viewer.md#bug-0434) With a tone chosen in Testar tom, the Notas volume barely changed the notes' level
+- [BUG-0435](bugs/tones.md#bug-0435) In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter
+- [BUG-0436](bugs/import.md#bug-0436) Songsterr import refused with 403 "Access declined" and no way through it from RockForge
+- [BUG-0437](bugs/lyrics.md#bug-0437) Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU
+- [BUG-0438](bugs/lyrics.md#bug-0438) Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model
+- [BUG-0439](bugs/lyrics.md#bug-0439) A lyric-detection error that is not the GPU's was retried as a GPU crash
+- [BUG-0440](bugs/lyrics.md#bug-0440) The Letra page said the lyrics extra was not installed for every failed detection
+- [BUG-0441](bugs/psarc.md#bug-0441) Titles and lyrics with ã, õ or Í showed a box in the game
+- [BUG-0442](bugs/app.md#bug-0442) Settings → Software's 'to confirm' state read as an error
+
+**Known bugs it carried:** —
+
+**Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
+
 ## 0.12.0-beta.17
 
 | | |
