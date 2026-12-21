@@ -21889,6 +21889,47 @@
      "note": "see FIX-0432"
     }
    ]
+  },
+  {
+   "id": "BUG-0442",
+   "title": "Settings → Software's 'to confirm' state read as an error",
+   "detected": "2026-12-21",
+   "reported_by": "a user on the CustomsForge RockForge thread (2026-12-11)",
+   "found_in_version": "0.12.0-beta.17",
+   "found_in_build": "pending",
+   "module": "app",
+   "description": "Requirements that cannot be checked from this process (found = None, e.g. the CDLC patch with no game folder known) showed 'Por confirmar'/'to confirm' beside install commands, and a user asked for help thinking it was a fault.",
+   "steps": [
+    "Open Definições → Software on a machine where the game folder is not known."
+   ],
+   "expected": "The state says it is not an error.",
+   "observed": "'N to confirm', read as a problem.",
+   "severity": "Low",
+   "priority": "P3",
+   "status": "Fixed",
+   "root_cause": "The label did not say what the state means.",
+   "fixes": [
+    "FIX-0433"
+   ],
+   "verified_by": "pending",
+   "verification": "pending",
+   "evidence": [
+    "2026-12-11: the CustomsForge thread, 'i have problem help me please' with a screenshot of the two 'to confirm' statuses; another user answered they are not errors."
+   ],
+   "resolved": "2026-12-21",
+   "closed": "pending",
+   "history": [
+    {
+     "date": "2026-12-21",
+     "status": "Open",
+     "note": "reported"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Fixed",
+     "note": "see FIX-0433"
+    }
+   ]
   }
  ]
 }

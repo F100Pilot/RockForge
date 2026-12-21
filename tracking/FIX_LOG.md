@@ -438,6 +438,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0430](#fix-0430) | BUG-0437 | unreleased | passed | confirmed by user |
 | [FIX-0431](#fix-0431) | BUG-0438, BUG-0439, BUG-0440 | unreleased | passed | automated |
 | [FIX-0432](#fix-0432) | BUG-0441 | unreleased | passed | automated |
+| [FIX-0433](#fix-0433) | BUG-0442 | unreleased | passed | manual |
 
 ## FIX-0001
 
@@ -9510,3 +9511,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: only the PSARC's displayed text changes; the song key is unchanged. Not seen in game. |
+
+## FIX-0433
+
+**Bugs:** [BUG-0442](bugs/app.md#bug-0442)
+
+**Root cause:** See the bug.
+
+**Solution:** The state is 'Não verificável aqui' / 'Cannot be checked here', each such row says 'Não é um erro: …', and the summary chip carries the same as its title.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | e8333147e83dc8f1badbc9bd8f4d728db33b6cf6 |
+| Components | web/app.js; web/i18n-en.js |
+| Tests | tests/test_i18n.py |
+| Manual checks | 2026-12-21: Definições → Software with Playwright (PT 1440 / EN 760 px, a faked /system-check with one unknown row): the new label, the 'not an error' line and the chip's title, no horizontal scroll, no page errors. |
+| Test result | passed |
+| Validation | manual |
+| Regression risk | Low: text only. |

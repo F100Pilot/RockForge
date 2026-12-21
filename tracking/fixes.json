@@ -10983,6 +10983,33 @@
    "test_result": "passed",
    "regression_risk": "Low: only the PSARC's displayed text changes; the song key is unchanged. Not seen in game.",
    "validation": "automated"
+  },
+  {
+   "id": "FIX-0433",
+   "bugs": [
+    "BUG-0442"
+   ],
+   "date": "2026-12-21",
+   "author": "Claude (AI coding assistant), on the maintainer's request",
+   "root_cause": "See the bug.",
+   "solution": "The state is 'Não verificável aqui' / 'Cannot be checked here', each such row says 'Não é um erro: …', and the summary chip carries the same as its title.",
+   "components": [
+    "web/app.js",
+    "web/i18n-en.js"
+   ],
+   "commits": [
+    "e8333147e83dc8f1badbc9bd8f4d728db33b6cf6"
+   ],
+   "version": "unreleased",
+   "tests": [
+    "tests/test_i18n.py"
+   ],
+   "manual_checks": [
+    "2026-12-21: Definições → Software with Playwright (PT 1440 / EN 760 px, a faked /system-check with one unknown row): the new label, the 'not an error' line and the chip's title, no horizontal scroll, no page errors."
+   ],
+   "test_result": "passed",
+   "regression_risk": "Low: text only.",
+   "validation": "manual"
   }
  ]
 }

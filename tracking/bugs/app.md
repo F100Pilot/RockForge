@@ -2676,3 +2676,44 @@ DELETE answered 409 forever.
 
 - 2026-12-20 — Open: reported by the maintainer
 - 2026-12-20 — Fixed: fixed; checked with Playwright
+
+## BUG-0442
+
+**Settings → Software's 'to confirm' state read as an error**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | a user on the CustomsForge RockForge thread (2026-12-11) |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Fixed |
+
+Requirements that cannot be checked from this process (found = None, e.g. the CDLC patch with no game folder known) showed 'Por confirmar'/'to confirm' beside install commands, and a user asked for help thinking it was a fault.
+
+**Steps to reproduce:** 
+
+1. Open Definições → Software on a machine where the game folder is not known.
+
+**Expected:** The state says it is not an error.
+
+**Observed:** 'N to confirm', read as a problem.
+
+**Root cause:** The label did not say what the state means.
+
+**Fixes:** [FIX-0433](../FIX_LOG.md#fix-0433) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-11: the CustomsForge thread, 'i have problem help me please' with a screenshot of the two 'to confirm' statuses; another user answered they are not errors.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0433

@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 156 | 65 | 220 |
+| 157 | 65 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -451,3 +451,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0439](bugs/lyrics.md#bug-0439) | A lyric-detection error that is not the GPU's was retried as a GPU crash | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0440](bugs/lyrics.md#bug-0440) | The Letra page said the lyrics extra was not installed for every failed detection | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0441](bugs/psarc.md#bug-0441) | Titles and lyrics with ã, õ or Í showed a box in the game | psarc | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
+| [BUG-0442](bugs/app.md#bug-0442) | Settings → Software's 'to confirm' state read as an error | app | Low | P3 | Fixed | 0.12.0-beta.17 | — |
