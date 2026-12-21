@@ -51,12 +51,15 @@ class SongsterrError(IngestionError):
     """Songsterr could not be reached, or answered in a shape we do not know."""
 
     def __init__(self, message: str, status: int | None = None,
-                 challenge: bool = False) -> None:
+                 challenge: bool = False, blocked: bool = False) -> None:
         super().__init__(message)
         #: The HTTP status when the failure was an HTTP answer (403, 404…).
         self.status = status
         #: Songsterr asked for its "are you a person" check (429).
         self.challenge = challenge
+        #: Songsterr refused the program with a 403 that is not one of its
+        #: final refusals ("Access declined"): a page in a window may get through.
+        self.blocked = blocked
 
 
 @dataclass(frozen=True)
@@ -270,7 +273,8 @@ def _http_get_json(url: str) -> Any:
             response = retry
     if response.status_code >= 400:
         raise SongsterrError(_refusal(response, url), response.status_code,
-                             challenge=_is_challenge(response))
+                             challenge=_is_challenge(response),
+                             blocked=response.status_code == 403 and _blocked(response))
     try:
         return response.json()
     except ValueError as exc:
@@ -482,8 +486,9 @@ def asked_through_a_browser_when_challenged(
     song: str, *, open_session: Callable[[str], Any] | None = None,
 ) -> Iterator[Callable[[str], Any]]:
     """A ``get_json`` for ``fetch_tab``/``fetch_song``: asked as usual until
-    Songsterr answers its check; then a Songsterr window opens
-    (``songsterr_browser``), the user passes the check there, and the rest is
+    Songsterr answers its check or refuses the program (a non-final 403);
+    then a Songsterr window opens (``songsterr_browser``), the user passes the
+    check there, and the rest is
     asked by that page. Without a window to open, the check's own message."""
     from rockforge.infrastructure import songsterr_browser as sb
 
@@ -513,7 +518,10 @@ def asked_through_a_browser_when_challenged(
         try:
             return _http_get_json(url)
         except SongsterrError as exc:
-            if not exc.challenge:
+            # The check (429) or a refusal of programs (a 403 "Access declined",
+            # 2026-12-21, refused both ways): a Songsterr page in a window may
+            # get through where no program does.
+            if not (exc.challenge or exc.blocked):
                 raise
             opener = open_session or _open_window
             if open_session is None and not sb.available():

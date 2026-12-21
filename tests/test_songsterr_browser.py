@@ -148,6 +148,50 @@ def test_no_window_opens_when_songsterr_answers(monkeypatch: pytest.MonkeyPatch)
         assert gj(songsterr.BASE_URL + "/api/meta/42") == {"ok": 1}
 
 
+def _declined_requests(monkeypatch: pytest.MonkeyPatch, code: str = "") -> None:
+    import requests
+
+    body = {"reason": "Access declined"}
+    if code:
+        body["code"] = code
+    monkeypatch.setattr(requests, "get", lambda *_a, **_k: _Answer(403, body))
+    monkeypatch.setattr(sb.time, "sleep", lambda _s: None)
+
+
+def test_a_tab_refused_to_programs_is_asked_through_the_songsterr_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 2026-12-21: "o Songsterr recusou (403): Access declined" both ways.
+    _declined_requests(monkeypatch)
+    meta = songsterr.BASE_URL + "/api/meta/8563050"
+
+    class Refusing(_Session):
+        def fetch(self, url: str) -> dict[str, Any]:
+            if self.checks:  # the page is refused until the user gets past it
+                self.checks -= 1
+                self.asked.append(url)
+                return {"status": 403, "text": '{"reason":"Access declined"}'}
+            return super().fetch(url)
+
+    session = Refusing({meta: {"revisionId": 7}}, checks=1)
+    opened: list[str] = []
+    with songsterr.asked_through_a_browser_when_challenged(
+            "8563050", open_session=lambda p: opened.append(p) or session) as get_json:
+        assert get_json(meta) == {"revisionId": 7}
+    assert opened and session.asked == [meta, meta] and session.closed
+
+
+def test_an_unpublished_tab_never_opens_a_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    _declined_requests(monkeypatch, code="ERR_UNPUBLISHED")
+
+    def never(_p: str) -> Any:
+        raise AssertionError("no window")
+
+    with pytest.raises(SongsterrError, match="não está publicada"), \
+            songsterr.asked_through_a_browser_when_challenged("42", open_session=never) as gj:
+        gj(songsterr.BASE_URL + "/api/meta/42")
+
+
 FAKE_WEBVIEW = textwrap.dedent('''
     import json, re, threading
 

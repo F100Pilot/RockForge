@@ -2,7 +2,8 @@
 
 Songsterr can answer its API with 429 ``challenge_required`` (2026-12-14): a
 check a browser passes by running Songsterr's page, which no program asking the
-API directly can pass. So, when that happens, RockForge opens Songsterr in a
+API directly can pass — and a 403 "Access declined" refusing programs
+(2026-12-21) is treated the same. So, when that happens, RockForge opens Songsterr in a
 window of its own (pywebview, the ``[desktop]`` extra — the same webview the
 ``.exe``'s main window uses), the user passes the check there, and every later
 request of that import is made BY THAT PAGE (``fetch`` in the page, with its
@@ -208,7 +209,8 @@ def wait_until_passed(session: BrowserSession, probe_url: str,
     end = time.monotonic() + deadline_s
     while True:
         answer = session.fetch(probe_url)
-        if "status" in answer and not is_challenge(answer["status"], answer["text"]):
+        if "status" in answer and not is_challenge(answer["status"], answer["text"]) \
+                and not is_refused(answer["status"], answer["text"]):
             return answer
         if time.monotonic() > end:
             raise BrowserClosed("timeout")
@@ -217,6 +219,12 @@ def wait_until_passed(session: BrowserSession, probe_url: str,
 
 def is_challenge(status: int, text: str) -> bool:
     return status == 429 and "challenge_required" in text
+
+
+def is_refused(status: int, text: str) -> bool:
+    """A 403 the user may get past in the window (a login, a protection page) —
+    never Songsterr's final "this tab is unpublished"."""
+    return status == 403 and "ERR_UNPUBLISHED" not in text
 
 
 if __name__ == "__main__":
