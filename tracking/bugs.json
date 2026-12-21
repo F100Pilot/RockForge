@@ -22002,7 +22002,8 @@
    "verified_by": "Claude (AI coding assistant)",
    "verification": "2026-12-21: the tests listed in FIX-0435 pass and fail with the fix removed; not tried on a real song.",
    "evidence": [
-    "2026-12-21: planTaps dropped the pending corrections inside the aligned span."
+    "2026-12-21: planTaps dropped the pending corrections inside the aligned span.",
+    "2026-12-21: the maintainer tried the automatic sync on two real songs and found it much better (no per-bar figures)."
    ],
    "resolved": "2026-12-21",
    "closed": "pending",
@@ -22048,7 +22049,8 @@
    "verified_by": "Claude (AI coding assistant)",
    "verification": "2026-12-21: the tests listed in FIX-0436 pass and fail with the fix removed; not tried on a real song.",
    "evidence": [
-    "2026-12-21: 36 other synthesized songs: 8 bars over 50 ms at 48 states, 0 at 100 and 200."
+    "2026-12-21: 36 other synthesized songs: 8 bars over 50 ms at 48 states, 0 at 100 and 200.",
+    "2026-12-21: the maintainer tried the automatic sync on two real songs and found it much better (no per-bar figures)."
    ],
    "resolved": "2026-12-21",
    "closed": "pending",

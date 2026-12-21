@@ -55,6 +55,10 @@ Pedido (2026-10-17): colar texto (ex.: do ChatGPT) com os tons da música e onde
 com os settings, e o RockForge aplica-os; e, se possível, perguntar a uma IA e ela trabalha o
 resultado e aplica-o. As duas opções coexistem; o utilizador escolhe.
 
+## Next release (asked by the maintainer, 2026-12-21)
+
+- [ ] The release notes lead with the automatic sync improvements (hand corrections respected, fewer slips after a rest, the first beat keeps its correction); tried on two real songs, much better.
+
 ## Fase 1 — base comum (sem IA)
 - [x] Formato "plano de tons" v1 (JSON): `tones` [{name, descrição, amp {nome, knobs}, coluna,
       pedais pré/pós, racks, volume}], `changes` [{pista: Lead/Rhythm/…/todas, em: compasso N |

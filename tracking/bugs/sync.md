@@ -2188,6 +2188,7 @@ audio_clock mapped each span between neighbouring points; two points at the same
 **Evidence:**
 
 - 2026-12-21: planTaps dropped the pending corrections inside the aligned span.
+- 2026-12-21: the maintainer tried the automatic sync on two real songs and found it much better (no per-bar figures).
 
 **History:**
 
@@ -2230,6 +2231,7 @@ With no drums and rests in the chart, bars could come out more than half a secon
 **Evidence:**
 
 - 2026-12-21: 36 other synthesized songs: 8 bars over 50 ms at 48 states, 0 at 100 and 200.
+- 2026-12-21: the maintainer tried the automatic sync on two real songs and found it much better (no per-bar figures).
 
 **History:**
 
