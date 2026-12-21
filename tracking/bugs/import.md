@@ -3028,3 +3028,46 @@ Only a message showed; nothing was imported.
 
 - 2026-12-20 — Open: reported by the maintainer
 - 2026-12-20 — Fixed: fixed; checked with Playwright
+
+## BUG-0436
+
+**Songsterr import refused with 403 "Access declined" and no way through it from RockForge**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (screenshot) |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | High |
+| Priority | P2 |
+| Status | Fixed |
+
+Importing a published Songsterr tab answered 'o Songsterr recusou (403): Access declined' on /api/meta, after asking with a browser's headers and again with requests' defaults. The Songsterr window opened only for a 429 challenge, so a 403 refusing programs had no way through.
+
+**Steps to reproduce:** 
+
+1. Paste a Songsterr tab link in step 1 of Novo projeto.
+2. Press Importar.
+
+**Expected:** The tab is imported, through the Songsterr window when Songsterr refuses programs.
+
+**Observed:** The import stops with the 403 message.
+
+**Root cause:** Songsterr changed what it answers (mid-December 2026): requests' default User-Agent gets a 403 'Access declined' and a browser's User-Agent the 429 check, while RockForge asked with exactly those two; the video points now want the revision's token (X-Sr-Token). And the Songsterr window opened only for a 429 challenge.
+
+**Fixes:** [FIX-0429](../FIX_LOG.md#fix-0429) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the user's screenshot of the refusal on /api/meta/8563050. Whether the page's own fetch gets past it was not seen (songsterr.com is blocked here).
+- 2026-12-21: teaqu/guitar-pro-youtube-sync read on GitHub: 01c85fd (v1.2.4, 2026-12-17, 'Fix Songsterr 429 errors by sending a generic client User-Agent') and 1d45ccc (v1.2.5, 2026-12-20, 'Send the revision token when requesting Songsterr video timing').
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: a non-final 403 also opens the Songsterr window

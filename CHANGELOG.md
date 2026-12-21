@@ -28,6 +28,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 ### Correções
 
 - **Importar PSARC sem o vgmstream** já pede a gravação numa janela com o botão «Escolher a gravação»: antes só aparecia uma mensagem e a escolha do ficheiro não abria.
+- **Importar do Songsterr voltou a funcionar** depois de o Songsterr passar a recusar («Access declined», 403) os pedidos do RockForge: o RockForge pede como a ferramenta guitar-pro-youtube-sync pede agora, e manda o código da revisão ao pedir os tempos dos vídeos. Se o Songsterr ainda recusar, abre-se uma janela do Songsterr e a importação continua por ela, como na verificação de pessoa.
 - **Um projeto com uma deteção presa de uma sessão anterior já se apaga**: o RockForge diz porquê e oferece «Apagar mesmo assim».
 
 - **«Paga-me um café» e «Dar uma estrela» voltaram à barra de cima da página inicial**, à vista, em vez de dentro do menu Mais.

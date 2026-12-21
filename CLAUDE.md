@@ -245,8 +245,8 @@ re-inverting the dependency.
    "perfectly", and the opposite of the automatic estimators that were removed
    (see below). `infrastructure/songsterr.py` fetches ONLY those times
    (`/api/meta/{id}` → `revisionId`, then `/api/video-points/{id}/{rev}/list`),
-   with **`requests` and a browser's headers — the reference tool's exact
-   client since its 403 fix** (see the 403 note below), ordering the videos the way that
+   with **`requests` and the reference tool's own headers** (a plain client
+   User-Agent since 2026-12-21, see the 403 note below), ordering the videos the way that
    tool picks them. The recording has to be **that same YouTube video's audio**
    — Songsterr's own audio is a different recording and does NOT match the
    times (the user plays it in sync with the tab on Songsterr, so it is the
@@ -4395,7 +4395,24 @@ dfb48c2 ("Fix Songsterr 403 errors by sending browser-like headers", v1.1.9,
 `python-requests` User-Agent with a 403); `BROWSER_HEADERS` is that same
 User-Agent/`Accept`/`Accept-Language`. Until then it was a bare
 `requests.get`, and RockForge did the same (`requests` is a core dependency;
-`types-requests` in `[dev]` for mypy). Guarded by
+`types-requests` in `[dev]` for mypy). **Superseded 2026-12-21** ("Access
+declined" again, on a published tab; the user pointed at the reference tool):
+its v1.2.4 (01c85fd, 2026-12-17) found a browser's User-Agent now meets the 429
+check, python-requests' the 403, and a plain identifier answered, so
+`_http_get_json` asks with `CLIENT_HEADERS` (`User-Agent: HTTP-Client/1.0`, the
+same Accept/Accept-Language) first and `BROWSER_HEADERS` as the one retry (the
+requests-default retry is gone — it was the 403); a 429 with `X-Gate: challenge`
+is the check too. Its v1.2.5 (1d45ccc, 2026-12-20) asks the video points with
+`X-Sr-Token: <meta dataToken>`, redirects not followed (a 3xx is an error), and on
+`X-Sr-Dt: expired` reads meta again once (`SongsterrError.expired`,
+`_token_headers`); a `get_json` takes optional headers, which the Songsterr window's
+in-page `fetch` passes too. Guarded by
+`test_the_access_declined_to_requests_default_client_is_not_met`,
+`test_x_gate_challenge_counts_as_the_check`,
+`test_the_video_points_are_asked_with_the_revisions_token`,
+`test_an_expired_token_reads_meta_again_once` and
+`test_a_redirected_video_points_request_is_an_error` (each rule mutation-checked).
+Earlier guards:
 `test_songsterr_is_asked_as_a_browser_asks`. Songsterr's TLS trust is
 requests' own (certifi), not `_https.ssl_context()` — the same as the
 reference tool (`REQUESTS_CA_BUNDLE` points it at another bundle).
@@ -4472,6 +4489,14 @@ page cannot ask; the window closed; no window; none opened when Songsterr
 answers — and the real child process over its socket with a fake `webview`).
 **Never run against Songsterr or a real pywebview window from here**: whether
 the page's own `fetch` passes after the check is the user's test.
+**A 403 refused both ways opens the window too** (2026-12-21, "Access declined" on a
+published tab): `SongsterrError.blocked` (a 403 `_blocked` would ask again, never
+`ERR_UNPUBLISHED`) takes the same path as a challenge, and `wait_until_passed` keeps
+asking while the page is refused (`is_refused`). Guarded by
+`test_a_tab_refused_to_programs_is_asked_through_the_songsterr_window` and
+`test_an_unpublished_tab_never_opens_a_window` (both rules mutation-checked).
+Only a refusal on songsterr.com opens it: a CloudFront part's 403 is "not on this
+distribution" (`test_a_part_distribution_refusing_never_opens_a_window`).
 
 ### Automatic tone detection (`/jobs/{id}/detect-tones`)
 

@@ -28,6 +28,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 ### Fixes
 
 - **Importing a PSARC without vgmstream** now asks for the recording in a dialog with a "Choose the recording" button: before, only a message showed and the file picker never opened.
+- **Importing from Songsterr works again** after Songsterr started refusing RockForge's requests ("Access declined", 403): RockForge asks the way the guitar-pro-youtube-sync tool now asks, and sends the revision's token when asking for the video times. If Songsterr still refuses, a Songsterr window opens and the import carries on through it, as for the person check.
 - **A project with a detection left stuck by an earlier session can be deleted**: RockForge says why and offers "Delete anyway".
 
 - **"Buy me a coffee" and "Give it a star" are back in the home page's top bar**, in sight, instead of inside the More menu.

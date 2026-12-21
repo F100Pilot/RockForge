@@ -434,6 +434,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0426](#fix-0426) | BUG-0431, BUG-0432 | unreleased | not run | manual |
 | [FIX-0427](#fix-0427) | BUG-0433, BUG-0434 | unreleased | passed | automated |
 | [FIX-0428](#fix-0428) | BUG-0435 | unreleased | passed | automated |
+| [FIX-0429](#fix-0429) | BUG-0436 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9422,3 +9423,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Medium: every tone's preview level changes; the absolute loudness difference between tones is no longer heard. |
+
+## FIX-0429
+
+**Bugs:** [BUG-0436](bugs/import.md#bug-0436)
+
+**Root cause:** See the bug.
+
+**Solution:** Songsterr's API is asked with a plain client User-Agent (HTTP-Client/1.0) first and a browser's headers as the one retry, as the reference tool does since its v1.2.4; a 429 with X-Gate: challenge is the check; the video points carry X-Sr-Token from meta's dataToken (no redirects, an expired token re-reads meta once), as its v1.2.5. A non-final 403 on songsterr.com refused both ways opens the Songsterr window, whose in-page fetch also carries the token; a CloudFront part's 403 never does.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | beb750a44df8fd5969c3f1008aad660f133f539a; aba58c4a40b8bdbc0b36a0fbfb0a52e26dd08116 |
+| Components | src/rockforge/infrastructure/songsterr.py; src/rockforge/infrastructure/songsterr_browser.py |
+| Tests | tests/test_songsterr_browser.py::test_a_tab_refused_to_programs_is_asked_through_the_songsterr_window; tests/test_songsterr_browser.py::test_an_unpublished_tab_never_opens_a_window; tests/test_songsterr.py::test_the_access_declined_to_requests_default_client_is_not_met; tests/test_songsterr.py::test_x_gate_challenge_counts_as_the_check; tests/test_songsterr.py::test_the_video_points_are_asked_with_the_revisions_token; tests/test_songsterr.py::test_an_expired_token_reads_meta_again_once; tests/test_songsterr.py::test_a_redirected_video_points_request_is_an_error; tests/test_songsterr_browser.py::test_a_part_distribution_refusing_never_opens_a_window |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: only a refusal that used to end the import now opens a window. |
