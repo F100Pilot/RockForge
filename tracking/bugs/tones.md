@@ -1244,3 +1244,45 @@ The delay the effects add was measured on each stretch between tone changes by i
 - 2026-12-21 — Open: found
 - 2026-12-21 — Fixed: see FIX-0440
 - 2026-12-21 — Verified: manual check
+
+## BUG-0450
+
+**The Wwise render never got past 0 of 3 tracks and Play stayed grey**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (screenshot) |
+| Found in | 0.12.0-beta.20 |
+| Build / commit | a897505 |
+| Severity | High |
+| Priority | P1 |
+| Status | Fixed |
+
+Opening a 5-minute song with three tracks, Play stayed grey at 0 of 3 tracks and never advanced. Introduced on main after beta 20 with the render of every chart ahead; in no published version.
+
+**Steps to reproduce:** 
+
+1. With Wwise 2013 and a tone in Testar tom, started with start.bat, open a project with three tracks and several tones.
+
+**Expected:** The tracks get ready and Play comes back.
+
+**Observed:** 0 of 3 for minutes.
+
+**Root cause:** Reproduced here: every tone of two charts was requested at once, which took all six connections the browser opens to a server; the heartbeat could not go out and the 15 s watchdog shut the server down. Not proven on the maintainer's PC, where two WwiseCLI at once, or a WwiseCLI whose time limit could not end it, may have played a part; all three are gone.
+
+**Fixes:** [FIX-0441](../FIX_LOG.md#fix-0441) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the maintainer's screenshot at 0 of 3.
+- 2026-12-21: Playwright, an invented 5-minute project of three charts and four tones, a fake Wwise, the 15 s watchdog on. Before: 8 requests at once, no heartbeat got through, 0 of 3 for 28 s, the server gone. After: never more than one request, 13 heartbeats in 46 s, Play free after 16 s, a chart picked midway goes first, all three ready, the server still up. Not run with a real Wwise.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0441; to be confirmed with a real Wwise

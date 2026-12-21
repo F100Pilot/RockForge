@@ -31,6 +31,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0447](bugs/viewer.md#bug-0447) The preview button under the score seemed to do nothing (Low, now Verified)
 - [BUG-0448](bugs/viewer.md#bug-0448) Choosing a position on the song's bar left the score where it was (Low, now Verified)
 - [BUG-0449](bugs/tones.md#bug-0449) Notes of a stretch between tone changes up to 40 ms off in the Wwise sound (Medium, now Verified)
+- [BUG-0450](bugs/tones.md#bug-0450) The Wwise render never got past 0 of 3 tracks and Play stayed grey (High, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

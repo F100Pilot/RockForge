@@ -22259,6 +22259,48 @@
      "note": "manual check"
     }
    ]
+  },
+  {
+   "id": "BUG-0450",
+   "title": "The Wwise render never got past 0 of 3 tracks and Play stayed grey",
+   "detected": "2026-12-21",
+   "reported_by": "the maintainer (screenshot)",
+   "found_in_version": "0.12.0-beta.20",
+   "found_in_build": "a897505",
+   "module": "tones",
+   "description": "Opening a 5-minute song with three tracks, Play stayed grey at 0 of 3 tracks and never advanced. Introduced on main after beta 20 with the render of every chart ahead; in no published version.",
+   "steps": [
+    "With Wwise 2013 and a tone in Testar tom, started with start.bat, open a project with three tracks and several tones."
+   ],
+   "expected": "The tracks get ready and Play comes back.",
+   "observed": "0 of 3 for minutes.",
+   "severity": "High",
+   "priority": "P1",
+   "status": "Fixed",
+   "root_cause": "Reproduced here: every tone of two charts was requested at once, which took all six connections the browser opens to a server; the heartbeat could not go out and the 15 s watchdog shut the server down. Not proven on the maintainer's PC, where two WwiseCLI at once, or a WwiseCLI whose time limit could not end it, may have played a part; all three are gone.",
+   "fixes": [
+    "FIX-0441"
+   ],
+   "verified_by": "pending",
+   "verification": "pending",
+   "evidence": [
+    "2026-12-21: the maintainer's screenshot at 0 of 3.",
+    "2026-12-21: Playwright, an invented 5-minute project of three charts and four tones, a fake Wwise, the 15 s watchdog on. Before: 8 requests at once, no heartbeat got through, 0 of 3 for 28 s, the server gone. After: never more than one request, 13 heartbeats in 46 s, Play free after 16 s, a chart picked midway goes first, all three ready, the server still up. Not run with a real Wwise."
+   ],
+   "resolved": "2026-12-21",
+   "closed": "pending",
+   "history": [
+    {
+     "date": "2026-12-21",
+     "status": "Open",
+     "note": "reported"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Fixed",
+     "note": "see FIX-0441; to be confirmed with a real Wwise"
+    }
+   ]
   }
  ]
 }

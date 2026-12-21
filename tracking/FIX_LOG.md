@@ -446,6 +446,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0438](#fix-0438) | BUG-0447 | unreleased | not run | manual |
 | [FIX-0439](#fix-0439) | BUG-0448 | unreleased | not run | manual |
 | [FIX-0440](#fix-0440) | BUG-0449 | unreleased | not run | manual |
+| [FIX-0441](#fix-0441) | BUG-0450 | unreleased | passed | pending |
 
 ## FIX-0001
 
@@ -9686,3 +9687,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Medium: how every Wwise score render is put together. |
+
+## FIX-0441
+
+**Bugs:** [BUG-0450](bugs/tones.md#bug-0450)
+
+**Root cause:** See the bug.
+
+**Solution:** One render request at a time from the page and one render at a time on the server; the server does not shut down while one runs; a stuck WwiseCLI is stopped with its children and tried once more; Play waits only for the track on screen; each render is logged.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 2d003fbbbbfaf5972151edb59ae6b4dc760c225f |
+| Components | web/app.js; src/rockforge/interfaces/api/routers/settings.py; src/rockforge/interfaces/api/app.py; src/rockforge/infrastructure/packaging/gear/wwise2013.py |
+| Tests | tests/test_api.py::test_tones_render_one_at_a_time_and_the_same_one_only_once; tests/test_wwise2013.py::test_a_stuck_wwise_is_stopped_with_its_children_and_tried_again; tests/test_wwise2013.py::test_a_wwise_stuck_twice_is_an_error_with_what_it_said; tests/test_wwise2013.py::test_a_longer_song_gives_wwise_longer |
+| Manual checks | 2026-12-21: Playwright, an invented 5-minute project of three charts and four tones, a fake Wwise, the 15 s watchdog on. Before: 8 requests at once, no heartbeat got through, 0 of 3 for 28 s, the server gone. After: never more than one request, 13 heartbeats in 46 s, Play free after 16 s, a chart picked midway goes first, all three ready, the server still up. Not run with a real Wwise. |
+| Test result | passed |
+| Validation | _pending_ |
+| Regression risk | Medium: how the Wwise renders are asked for and run. |
