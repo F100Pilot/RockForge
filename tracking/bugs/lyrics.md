@@ -1365,8 +1365,135 @@ The lyrics log showed 'GPU transcription crashed (exit 3221226505)' with compute
 - 2026-12-21: the user's screenshot of the lyrics log.
 - whisperx 3.3.1 requires_dist on PyPI: ctranslate2<4.5.0; CTranslate2 CHANGELOG v4.5.0: 'now supports CUDNN 9 and is no longer compatible with CUDNN 8'. The missing DLL itself was not seen: the crash output was not logged until this fix.
 - 2026-12-21: after the first fix the user's log showed 'Could not locate cudnn_ops_infer64_8.dll' at the transcribing stage (ctranslate2's cudnn64_8.dll loads its parts through PATH).
+- 2026-12-21: after the second fix the user's log showed 'cuDNN 8: …nvidia\cudnn\bin' and the float16 run transcribing on the GPU; it then failed on the alignment model (BUG-0438), so the whole run on the GPU is still to be seen.
 
 **History:**
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: cuDNN 8 installed beside the cu121 PyTorch; the crash output logged
+
+## BUG-0438
+
+**Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (lyrics log and a screenshot) |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | High |
+| Priority | P1 |
+| Status | Fixed |
+
+WhisperX guessed 'nn' (Norwegian Nynorsk) for a song in English; its alignment model no longer exists, so the detection failed after the transcription had worked.
+
+**Steps to reproduce:** 
+
+1. A song whose vocal stem starts with an instrumental intro, [lyrics] installed.
+2. Letra → Detetar letra na gravação.
+
+**Expected:** The lyrics are transcribed in the song's language and placed word by word.
+
+**Observed:** ValueError from load_align_model; no lyrics.
+
+**Root cause:** WhisperX detects the language on the first 30 s of the audio, which on a vocal stem with an intro is near silence; a missing alignment model was fatal.
+
+**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the user's lyrics log: 'The chosen align_model "NbAiLab/nb-wav2vec2-1b-nynorsk" could not be found', then a retry with int8_float16, then on the CPU; the page said 'deteção indisponível (extra "lyrics" não instalado)'.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0431
+
+## BUG-0439
+
+**A lyric-detection error that is not the GPU's was retried as a GPU crash**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (lyrics log and a screenshot) |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+The alignment-model ValueError (exit 1) was logged as 'GPU transcription crashed' and retried with int8_float16 and on the CPU, which can only fail the same way, minutes later.
+
+**Steps to reproduce:** 
+
+1. A song whose vocal stem starts with an instrumental intro, [lyrics] installed.
+2. Letra → Detetar letra na gravação.
+
+**Expected:** A non-GPU error ends the run with its reason.
+
+**Observed:** Two more attempts, the last minutes long on the CPU (the bar stopped at 98 %).
+
+**Root cause:** The worker treated every non-zero exit of a GPU attempt as a GPU crash.
+
+**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the user's lyrics log: 'The chosen align_model "NbAiLab/nb-wav2vec2-1b-nynorsk" could not be found', then a retry with int8_float16, then on the CPU; the page said 'deteção indisponível (extra "lyrics" não instalado)'.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0431
+
+## BUG-0440
+
+**The Letra page said the lyrics extra was not installed for every failed detection**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (lyrics log and a screenshot) |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+Any detection ending 'unavailable' showed 'deteção indisponível (extra "lyrics" não instalado)', also when WhisperX was installed and failed for another reason.
+
+**Steps to reproduce:** 
+
+1. A song whose vocal stem starts with an instrumental intro, [lyrics] installed.
+2. Letra → Detetar letra na gravação.
+
+**Expected:** The page says why the detection failed.
+
+**Observed:** A wrong reason that sends the user to reinstall.
+
+**Root cause:** web/app.js mapped the status 'unavailable' to one fixed text; the reason was only in the log.
+
+**Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the user's lyrics log: 'The chosen align_model "NbAiLab/nb-wav2vec2-1b-nynorsk" could not be found', then a retry with int8_float16, then on the CPU; the page said 'deteção indisponível (extra "lyrics" não instalado)'.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0431

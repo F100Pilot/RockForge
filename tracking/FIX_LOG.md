@@ -436,6 +436,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0428](#fix-0428) | BUG-0435 | unreleased | passed | automated |
 | [FIX-0429](#fix-0429) | BUG-0436 | unreleased | passed | confirmed by user |
 | [FIX-0430](#fix-0430) | BUG-0437 | unreleased | passed | automated |
+| [FIX-0431](#fix-0431) | BUG-0438, BUG-0439, BUG-0440 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9466,3 +9467,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: one more package (~690 MB) on PCs with an NVIDIA card; nothing changes elsewhere. Not run on a GPU here. |
+
+## FIX-0431
+
+**Bugs:** [BUG-0438](bugs/lyrics.md#bug-0438), [BUG-0439](bugs/lyrics.md#bug-0439), [BUG-0440](bugs/lyrics.md#bug-0440)
+
+**Root cause:** See the bugs.
+
+**Solution:** The WhisperX runner guesses the language on the loudest 30 s (loudest_window_start, model.detect_language) or takes the chosen one (--language, the Letra page's «Idioma da letra», params lyrics_language); a language with no alignment model gives the words spread over each line instead of failing; a non-GPU error exits 3, which the worker does not retry; the runner's language/notice/error lines go into the log and the reason into params lyrics_reason, which /lyrics answers and the page shows.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 118886060683a0e682f52ac992f606c40d4c3edb |
+| Components | src/rockforge/infrastructure/lyrics/_whisperx_runner.py; src/rockforge/interfaces/worker/celery_app.py; src/rockforge/interfaces/api/routers/lyrics.py; web/app.js |
+| Tests | tests/test_lyrics_transcribe.py::test_the_language_is_guessed_on_the_loudest_30_seconds; tests/test_lyrics_transcribe.py::test_the_guess_is_made_on_the_loudest_slice_unless_a_language_is_chosen; tests/test_lyrics_transcribe.py::test_a_language_without_an_alignment_model_still_gives_the_words; tests/test_lyrics_transcribe.py::test_a_failure_that_is_not_the_gpus_exits_with_its_own_code; tests/test_celery_tasks.py::test_a_failure_that_is_not_the_gpus_is_not_retried_and_says_why; tests/test_celery_tasks.py::test_the_chosen_language_reaches_the_runner; tests/test_api.py::test_the_chosen_lyrics_language_and_a_failures_reason_are_kept |
+| Manual checks | 2026-12-21: the Letra page with Playwright (PT 1440 / EN 760 px): the failure's reason shown, the language picker kept, no page errors. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: a guessed language can still be wrong (then choose it); not run with a real WhisperX here. |
