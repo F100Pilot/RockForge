@@ -950,7 +950,7 @@
     },
     {
       "version": "0.12.0-beta.17",
-      "status": "Beta",
+      "status": "Superseded",
       "created": "2026-12-19",
       "published": "2026-12-19",
       "commit": "pending",
@@ -974,10 +974,12 @@
       "version": "0.12.0-beta.18",
       "status": "Beta",
       "created": "2026-12-21",
-      "published": "pending",
-      "commit": "pending",
+      "published": "2026-12-21",
+      "commit": "aa3d51869515c1d01db50080aca2bc2cc164cf43",
       "build": "GitHub Actions release workflow",
-      "artifacts": [],
+      "artifacts": [
+        "https://github.com/F100Pilot/RockForge/releases/tag/v0.12.0-beta.18"
+      ],
       "goal": "Lyrics from YouTube, game tones through Wwise, PSARC import and the fixes since beta 17",
       "features": [
         "Lyrics from YouTube's subtitles",
