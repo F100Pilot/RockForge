@@ -159,3 +159,49 @@ def test_aligned_known_lyrics_keep_every_word_and_their_lines() -> None:
     ], one_line_per_segment=True)
     assert [(e.lyric, round(e.time, 2)) for e in events] == [
         ("hello", 10.0), ("99", 10.4), ("friends+", 11.0), ("again+", 12.2)]
+
+
+def test_the_cudnn_folders_go_first_in_path_and_cudnn_8_is_reported(tmp_path) -> None:
+    """cudnn64_8.dll loads its parts with a plain LoadLibrary, which reads PATH and
+    not the add_dll_directory folders (the user's log: "Could not locate
+    cudnn_ops_infer64_8.dll" with the wheel in place), so the folders go in PATH too."""
+    import os
+
+    from rockforge.infrastructure.lyrics import _whisperx_runner as runner
+
+    sep = os.pathsep
+    assert runner.prepend_path(["a", "b"], sep.join(["c", "a", "", "d"])) == sep.join(
+        ["a", "b", "c", "d"])
+    assert runner.prepend_path([], "c") == "c"
+    cudnn = tmp_path / "cudnn" / "bin"
+    cudnn.mkdir(parents=True)
+    assert "not found" in runner.cudnn8_report([str(cudnn)])
+    (cudnn / "cudnn_ops_infer64_8.dll").write_bytes(b"")
+    assert runner.cudnn8_report([str(tmp_path), str(cudnn)]) == f"cuDNN 8: {cudnn}"
+
+
+def test_on_windows_the_cudnn_folder_is_added_both_ways(tmp_path, monkeypatch) -> None:
+    import importlib.util
+    import os
+    from types import SimpleNamespace
+
+    from rockforge.infrastructure.lyrics import _whisperx_runner as runner
+
+    (tmp_path / "nvidia" / "cudnn" / "bin").mkdir(parents=True)
+    added: list[str] = []
+    monkeypatch.setattr(runner.sys, "platform", "win32")
+    monkeypatch.setattr(os, "add_dll_directory", added.append, raising=False)
+    monkeypatch.setenv("PATH", "C:/other")
+    real = importlib.util.find_spec
+
+    def fake(name: str, *a: object) -> object:
+        if name == "nvidia.cudnn":
+            return SimpleNamespace(submodule_search_locations=[str(tmp_path / "nvidia" / "cudnn")])
+        if name in ("torch", "nvidia.cublas"):
+            return None
+        return real(name, *a)
+
+    monkeypatch.setattr(importlib.util, "find_spec", fake)
+    want = str(tmp_path / "nvidia" / "cudnn" / "bin")
+    assert runner._add_cuda_dll_dirs() == [want] and added == [want]
+    assert os.environ["PATH"].split(os.pathsep)[0] == want

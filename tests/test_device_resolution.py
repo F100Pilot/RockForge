@@ -152,3 +152,18 @@ def test_a_gpu_crash_logs_the_end_of_what_the_runner_said() -> None:
     long = "x" * 2000 + "\nlast line"
     cut = _crash_tail(long)
     assert cut.endswith("last line") and len(cut) < 700
+
+
+def test_the_library_lines_stay_in_the_log_however_long_the_output() -> None:
+    """The user's first log lost the versions line behind a long pyannote warning."""
+    from rockforge.interfaces.worker.celery_app import _crash_tail
+
+    out = ("CUDA DLL dirs added: ['C:/x/torch/lib']\n"
+           "versions: ctranslate2 4.4.0, torch 2.4.1+cu121\n"
+           "cuDNN 8: not found (pip install nvidia-cudnn-cu12==8.9.7.29)\n"
+           + "warning line\n" * 200
+           + "Could not locate cudnn_ops_infer64_8.dll.\n")
+    tail = _crash_tail(out)
+    assert "versions: ctranslate2 4.4.0" in tail and "cuDNN 8: not found" in tail
+    assert "CUDA DLL dirs added" in tail and tail.rstrip().endswith("cudnn_ops_infer64_8.dll.")
+    assert len(tail) < 900

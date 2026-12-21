@@ -150,10 +150,15 @@ def _crash_tail(stderr: str | None, limit: int = 600) -> str:
     text = redact((stderr or "").strip())
     if not text:
         return " (no output)"
+    # What says which libraries were there goes first, wherever it was printed:
+    # a long warning before the crash would otherwise push it out of the tail.
+    keys = ("CUDA DLL dirs added", "versions:", "cuDNN 8:")
+    head = [ln for ln in text.splitlines() if ln.startswith(keys)]
+    text = "\n".join(ln for ln in text.splitlines() if not ln.startswith(keys))
     tail = text[-limit:]
     if len(text) > limit:
         tail = "…" + tail[tail.find("\n") + 1:] if "\n" in tail else "…" + tail
-    return " Output:\n" + tail
+    return " Output:\n" + "\n".join([*head, tail] if tail else head)
 
 
 def _whisperx_attempts(device: str, configured: str) -> list[tuple[str, str]]:

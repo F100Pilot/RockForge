@@ -3052,7 +3052,16 @@ the runner prints `versions:` (ctranslate2, torch, torch's cuDNN) and a `stage:`
 line before each stage, so the next crash says where and why. Guarded by
 `test_a_gpu_crash_logs_the_end_of_what_the_runner_said` and the cuDNN line of
 `test_the_install_puts_a_private_python_the_packages_and_deno_in_place`
-(mutation-checked). **Not run on a GPU from here** — the user's test.
+(mutation-checked). **Not run on a GPU from here** — the user's test. **The first try still failed on the user's PC** ("Could not locate
+cudnn_ops_infer64_8.dll"): cuDNN 8's own `cudnn64_8.dll` (ctranslate2 < 4.5 ships it)
+loads its parts with a plain `LoadLibrary`, which reads `PATH` and never the
+`os.add_dll_directory` folders — so `_add_cuda_dll_dirs` now also puts its folders
+first in `PATH` (`prepend_path`), the runner prints `cuDNN 8: <folder>` or "not
+found" (`cudnn8_report`), and `_crash_tail` keeps the `CUDA DLL dirs added` /
+`versions:` / `cuDNN 8:` lines ahead of the tail (a long pyannote warning had pushed
+them out). Guarded by `test_on_windows_the_cudnn_folder_is_added_both_ways`
+(mutation-checked), `test_the_cudnn_folders_go_first_in_path_and_cudnn_8_is_reported`
+and `test_the_library_lines_stay_in_the_log_however_long_the_output`.
 
 **GPU crash → CPU fallback (WHOLE ML stack, not just WhisperX).** Both Demucs
 (torch) and WhisperX (faster-whisper/ctranslate2) can crash natively on GPU

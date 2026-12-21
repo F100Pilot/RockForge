@@ -59,7 +59,29 @@ def _add_cuda_dll_dirs() -> list[str]:
                 added.append(str(d))
             except OSError:
                 pass
+    # cuDNN 8's own cudnn64_8.dll (ctranslate2 < 4.5 ships it) loads its parts
+    # (cudnn_ops_infer64_8.dll…) with a plain LoadLibrary, which never looks in
+    # the add_dll_directory folders, only in PATH: "Could not locate
+    # cudnn_ops_infer64_8.dll" with the nvidia-cudnn-cu12 8 wheel installed.
+    os.environ["PATH"] = prepend_path(added, os.environ.get("PATH", ""))
     return added
+
+
+def prepend_path(dirs: list[str], path: str) -> str:
+    """``dirs`` first in a PATH string, in their order, each once."""
+    rest = [p for p in path.split(os.pathsep) if p and p not in dirs]
+    return os.pathsep.join([*dirs, *rest])
+
+
+def cudnn8_report(dirs: list[str]) -> str:
+    """Where cuDNN 8's operations library is, or that it is missing — ctranslate2
+    below 4.5 cannot run on the GPU without it."""
+    from pathlib import Path
+
+    for d in dirs:
+        if (Path(d) / "cudnn_ops_infer64_8.dll").is_file():
+            return f"cuDNN 8: {d}"
+    return "cuDNN 8: not found (pip install nvidia-cudnn-cu12==8.9.7.29)"
 
 
 # ---------------------------------------------------------------------------
@@ -311,6 +333,8 @@ def main() -> None:
         if added:
             print(f"CUDA DLL dirs added: {added}", file=sys.stderr)
         print(f"versions: {_versions()}", file=sys.stderr, flush=True)
+        if sys.platform == "win32":
+            print(cudnn8_report(added), file=sys.stderr, flush=True)
 
     from pathlib import Path
 
