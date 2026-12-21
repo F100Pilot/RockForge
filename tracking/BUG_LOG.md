@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 157 | 66 | 220 |
+| 157 | 69 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -453,3 +453,6 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0441](bugs/psarc.md#bug-0441) | Titles and lyrics with ã, õ or Í showed a box in the game | psarc | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
 | [BUG-0442](bugs/app.md#bug-0442) | Settings → Software's 'to confirm' state read as an error | app | Low | P3 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
 | [BUG-0443](bugs/psarc.md#bug-0443) | Repeated chords' tails ran past the next chord in game | psarc | Medium | P2 | Verified | 0.12.0-beta.19 | 0.12.0-beta.20 |
+| [BUG-0444](bugs/sync.md#bug-0444) | The automatic sync moved the bars already put right by hand | sync | Medium | P2 | Verified | 0.12.0-beta.20 | — |
+| [BUG-0445](bugs/sync.md#bug-0445) | The automatic sync slipped whole subdivisions after a rest | sync | Medium | P2 | Verified | 0.12.0-beta.20 | — |
+| [BUG-0446](bugs/sync.md#bug-0446) | The first beat could lose the correction placed on it | sync | Medium | P2 | Verified | 0.12.0-beta.20 | — |

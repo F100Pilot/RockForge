@@ -2151,3 +2151,131 @@ audio_clock mapped each span between neighbouring points; two points at the same
 - 2026-11-04 — Triaged: code review 2026-11-04; FIX-0399 (7453c7a)
 - 2026-11-04 — In Progress: code review 2026-11-04; FIX-0399 (7453c7a)
 - 2026-11-04 — Fixed: code review 2026-11-04; FIX-0399 (7453c7a)
+
+## BUG-0444
+
+**The automatic sync moved the bars already put right by hand**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer's request, found by Claude while improving the automatic sync |
+| Found in | 0.12.0-beta.20 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+'Sincronizar automaticamente' re-aligned every bar, the ones the user had just corrected included.
+
+**Steps to reproduce:** 
+
+1. Correct a bar by hand, without rebuilding.
+2. Press 'Detetar e alinhar'.
+
+**Expected:** The corrected bar stays where the user put it.
+
+**Observed:** It is moved with the rest.
+
+**Root cause:** The search and the plan had no notion of a point that must not move.
+
+**Fixes:** [FIX-0435](../FIX_LOG.md#fix-0435) (unreleased)
+
+**Verified:** 2026-12-21: the tests listed in FIX-0435 pass and fail with the fix removed; not tried on a real song. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: planTaps dropped the pending corrections inside the aligned span.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0435
+- 2026-12-21 — Verified: automated tests
+
+## BUG-0445
+
+**The automatic sync slipped whole subdivisions after a rest**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer's request, found by Claude while improving the automatic sync |
+| Found in | 0.12.0-beta.20 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+With no drums and rests in the chart, bars could come out more than half a second off while looking supported.
+
+**Steps to reproduce:** 
+
+1. Run align_beats on tests/test_beat_align.py's synthesized recording, seed 5, drift 0.10, no drums.
+
+**Expected:** Every bar with notes within 50 ms.
+
+**Observed:** 46 of 64 bars off, up to 573 ms.
+
+**Root cause:** The beam kept 48 states per beat, and the right path was dropped through a silent rest.
+
+**Fixes:** [FIX-0436](../FIX_LOG.md#fix-0436) (unreleased)
+
+**Verified:** 2026-12-21: the tests listed in FIX-0436 pass and fail with the fix removed; not tried on a real song. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: 36 other synthesized songs: 8 bars over 50 ms at 48 states, 0 at 100 and 200.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0436
+- 2026-12-21 — Verified: automated tests
+
+## BUG-0446
+
+**The first beat could lose the correction placed on it**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer's request, found by Claude while improving the automatic sync |
+| Found in | 0.12.0-beta.20 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+With two or more corrections, a time a hair before the first one was left out: the first beat of a chart following the main one jumped back, and a rebuild could do the same.
+
+**Steps to reproduce:** 
+
+1. Two charts, one set as the main chart.
+2. Shift the main chart's start, then add another correction on it.
+
+**Expected:** The other chart's start keeps the shift.
+
+**Observed:** Its first beat goes back by the whole shift (0.3 s in the check).
+
+**Root cause:** The multi-point warp is identity outside its range, and rounding (a bisected inverse; the XML's millisecond times) put the first beat just outside.
+
+**Fixes:** [FIX-0437](../FIX_LOG.md#fix-0437) (unreleased)
+
+**Verified:** 2026-12-21: the tests listed in FIX-0437 pass and fail with the fix removed; not tried on a real song. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: Playwright, bars 1-4 of the following chart up to 0.3 s off before, 0 after.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0437
+- 2026-12-21 — Verified: automated tests

@@ -440,6 +440,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0432](#fix-0432) | BUG-0441 | 0.12.0-beta.18 | passed | automated |
 | [FIX-0433](#fix-0433) | BUG-0442 | 0.12.0-beta.18 | passed | manual |
 | [FIX-0434](#fix-0434) | BUG-0443 | 0.12.0-beta.20 | passed | confirmed by user |
+| [FIX-0435](#fix-0435) | BUG-0444 | unreleased | passed | automated |
+| [FIX-0436](#fix-0436) | BUG-0445 | unreleased | passed | automated |
+| [FIX-0437](#fix-0437) | BUG-0446 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9554,3 +9557,66 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | confirmed by user |
 | Regression risk | Low: only repeated chords lose their tail; a chord needing it keeps it. |
+
+## FIX-0435
+
+**Bugs:** [BUG-0444](bugs/sync.md#bug-0444)
+
+**Root cause:** See the bug.
+
+**Solution:** align_beats keeps the instants in `held` and aligns between them; the viewer sends the user's pending corrections (not its own earlier ones) and keeps them verbatim; a checkbox switches it off.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 8e52074d4237d770fa45f9968ee0a7cdb6756cb9 |
+| Components | src/rockforge/infrastructure/_librosa_runner.py; src/rockforge/interfaces/api/schemas.py; web/app.js |
+| Tests | tests/test_beat_align.py; tests/test_api.py |
+| Manual checks | 2026-12-21: Playwright on the example project, the server's answer faked (PT 1440 / EN 760 px): hand corrections unmoved, a second run free to move its own, undo, draft, checkbox off. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: with one or no pending correction the search is as before. |
+
+## FIX-0436
+
+**Bugs:** [BUG-0445](bugs/sync.md#bug-0445)
+
+**Root cause:** See the bug.
+
+**Solution:** ALIGN_BEAM 48 -> 200.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 8e52074d4237d770fa45f9968ee0a7cdb6756cb9 |
+| Components | src/rockforge/infrastructure/_librosa_runner.py |
+| Tests | tests/test_beat_align.py |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: a wider search; about one second more per song. |
+
+## FIX-0437
+
+**Bugs:** [BUG-0446](bugs/sync.md#bug-0446)
+
+**Root cause:** See the bug.
+
+**Solution:** A time within 1 ms of either end counts as on it, in the viewer and in the build.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 8e52074d4237d770fa45f9968ee0a7cdb6756cb9 |
+| Components | web/app.js; src/rockforge/application/gp_pipeline.py |
+| Tests | tests/test_gp_pipeline.py |
+| Manual checks | 2026-12-21: Playwright: the following chart equals the main one at every bar. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: only times within 1 ms of the ends change. |

@@ -23,7 +23,11 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 
 - [BUG-0443](bugs/psarc.md#bug-0443) Repeated chords' tails ran past the next chord in game
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0444](bugs/sync.md#bug-0444) The automatic sync moved the bars already put right by hand (Medium, now Verified)
+- [BUG-0445](bugs/sync.md#bug-0445) The automatic sync slipped whole subdivisions after a rest (Medium, now Verified)
+- [BUG-0446](bugs/sync.md#bug-0446) The first beat could lose the correction placed on it (Medium, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
