@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from typing import Any
 
 
@@ -169,7 +170,8 @@ ALIGN_HOP_S = 0.01           # the onset envelope's frame, in seconds
 ALIGN_RATIO = (0.80, 1.25)   # a beat may last this much less/more than shown now
 ALIGN_SMOOTH = 0.03          # a 3 % tempo change from one beat to the next costs
                              # as much as one note landing on a full attack
-ALIGN_BEAM = 48              # states kept per beat
+ALIGN_BEAM = 200             # states kept per beat: with 48 the right path was dropped
+                             # through a silent rest and a whole subdivision slipped
 ALIGN_START_S = 0.25         # the first beat is searched this far around where it shows
 ALIGN_GAP_BEATS = 4          # beats without a note before one that is flagged to check
 ALIGN_BEAT_WEIGHT = 0.35     # an attack on a beat with no note of the chart still counts a little
@@ -245,6 +247,7 @@ def align_beats(
     *,
     beam: int = ALIGN_BEAM,
     start_window: float = ALIGN_START_S,
+    held: Sequence[float] = (),
 ) -> dict[str, object]:
     """Move each chart beat (``beats``, seconds of the recording as the chart
     shows them now, ascending) to where the recording plays it, given the
@@ -252,7 +255,12 @@ def align_beats(
     chart's note onsets ``notes`` (same clock). Returns the new beat times,
     each beat's ``support`` (how strongly the notes after it land on attacks,
     0..1.5, None for a beat with no note) and the mean note evidence before
-    and after, so the caller can say when nothing improved."""
+    and after, so the caller can say when nothing improved.
+
+    ``held`` are instants (same clock) the user already put right by hand:
+    the beat there does not move, and the beats between two of them are
+    aligned between those two ends. One that falls inside a beat holds the
+    beats on both sides of it."""
     import bisect
     import math
 
@@ -286,34 +294,54 @@ def align_beats(
     def beat_gain(i: int, t: float) -> float:
         return ev(t) * (on_beat[i] + ALIGN_BEAT_WEIGHT)
 
+    fixed: set[int] = set()
+    for t in held:
+        k = bisect.bisect_right(beats, t) - 1
+        if k >= 0 and t - beats[k] < 0.02:
+            fixed.add(k)
+        elif k + 1 < n and beats[k + 1] - t < 0.02:
+            fixed.add(k + 1)
+        elif 0 <= k < n - 1:
+            fixed.update((k, k + 1))
+    ahead: list[int | None] = [None] * n  # the next fixed beat, this one included
+    for i in range(n - 1, -1, -1):
+        ahead[i] = i if i in fixed else ahead[i + 1] if i + 1 < n else None
+    lo_r, hi_r = ALIGN_RATIO
+
+    def places(i: int, first: float, last: float) -> list[float]:
+        """Where beat ``i`` may go in [first, last]: any frame, as long as the
+        next fixed beat can still be met with beats of an allowed length."""
+        j = ahead[i]
+        if j == i:
+            return [beats[i]]
+        if j is not None:
+            left = beats[j] - beats[i]
+            first, last = max(first, beats[j] - left * hi_r), min(last, beats[j] - left * lo_r)
+        return [f * hop for f in range(math.ceil(first / hop), math.floor(last / hop) + 1)]
+
     # A state: (score, time of this beat, stretch of the segment that led here,
     # index of the parent state in the previous beat's list).
-    frames0 = range(
-        max(0, math.ceil((beats[0] - start_window) / hop)),
-        math.floor((beats[0] + start_window) / hop) + 1,
-    )
     states = [
-        (beat_gain(0, f * hop) - ((f * hop - beats[0]) / start_window) ** 2, f * hop, 1.0, -1)
-        for f in frames0
+        (beat_gain(0, t) - ((t - beats[0]) / start_window) ** 2, t, 1.0, -1)
+        for t in places(0, max(0.0, beats[0] - start_window), beats[0] + start_window)
     ] or [(0.0, beats[0], 1.0, -1)]
     states.sort(key=lambda s: -s[0])
     states = states[:beam]
     history = [states]
-    lo_r, hi_r = ALIGN_RATIO
     for i in range(n - 1):
         d = beats[i + 1] - beats[i]
         fracs = seg[i]
         best: dict[tuple[int, int], tuple[float, float, float, int]] = {}
         for p, (score, t, s, _) in enumerate(states):
-            f_lo = math.ceil((t + d * lo_r) / hop)
-            f_hi = math.floor((t + d * hi_r) / hop)
-            for f in range(f_lo, f_hi + 1):
-                t2 = f * hop
+            for t2 in places(i + 1, t + d * lo_r, t + d * hi_r):
                 r = (t2 - t) / d
-                sc = score + beat_gain(i + 1, t2) - (math.log(r / s) / ALIGN_SMOOTH) ** 2
+                # A hand-placed beat is where the chart's shown tempo breaks,
+                # so the stretch on its two sides has no reason to agree.
+                bend = 0.0 if i in fixed else math.log(r / s) / ALIGN_SMOOTH
+                sc = score + beat_gain(i + 1, t2) - bend ** 2
                 for frac in fracs:
                     sc += ev(t + frac * (t2 - t))
-                key = (f, round(math.log(r) / 0.01))
+                key = (round(t2 / hop), round(math.log(r) / 0.01))
                 old = best.get(key)
                 if old is None or sc > old[0]:
                     best[key] = (sc, t2, r, p)
@@ -530,12 +558,14 @@ def onset_levels(audio: str, separated: bool = False) -> dict[str, object]:
 
 def beat_align(audio: str, spec_path: str) -> dict[str, object]:
     """``align_beats`` on ``audio``, with the beats and notes read from a JSON
-    file (``{"beats": [...], "notes": [...]}``) — too long for a command line."""
+    file (``{"beats": [...], "notes": [...], "held": [...]}``) — too long for a
+    command line."""
     with open(spec_path, encoding="utf-8") as fh:
         spec = json.load(fh)
     env, hop = onset_envelope(audio)
     result = align_beats(env, hop, [float(x) for x in spec["beats"]],
-                         [float(x) for x in spec.get("notes", [])])
+                         [float(x) for x in spec.get("notes", [])],
+                         held=[float(x) for x in spec.get("held", [])])
     result["duration"] = round(len(env) * hop, 3)
     return result
 

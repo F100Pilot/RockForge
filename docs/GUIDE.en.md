@@ -561,6 +561,12 @@ change over the song. **It can get it wrong** — use it like this:
    notes did not match what is heard — confirm them and correct them with **Fix from here** or
    by dragging notes.
 
+**The corrections you already made by hand stay where you put them**, and only the bars between
+them are aligned. So if a place comes out wrong, correct it by hand and press **Detect and align**
+again: the rest is aligned around that correction. Those still pending count, not those you already
+applied with a rebuild; and the start on its own does not count, it is only the starting point. To
+start from scratch, untick **Keep the corrections I already made by hand**.
+
 It all stays as corrections in step 3 (one Ctrl+Z undoes it all) until **Apply and rebuild**.
 It needs the audio analysis (the ML extra, or the extra components in the `.exe`).
 

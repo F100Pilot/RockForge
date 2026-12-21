@@ -491,6 +491,8 @@ class DetectBeatSyncIn(BaseModel):
 
     beats: list[Finite] = Field(min_length=2, max_length=20000)
     notes: list[Finite] = Field(default_factory=list, max_length=200000)
+    # Instants the user already put right by hand: the beats there stay put.
+    held: list[Finite] = Field(default_factory=list, max_length=20000)
 
 
 class DetectBeatSyncOut(BaseModel):

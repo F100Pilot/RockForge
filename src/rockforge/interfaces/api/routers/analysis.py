@@ -111,7 +111,9 @@ def detect_beat_sync(job_id: str, payload: DetectBeatSyncIn) -> DetectBeatSyncOu
     from rockforge.infrastructure.rhythm.librosa_adapter import align_to_recording
 
     try:
-        result = align_to_recording(src, list(payload.beats), list(payload.notes))
+        result = align_to_recording(
+            src, list(payload.beats), list(payload.notes), list(payload.held)
+        )
     except ImportError as exc:
         raise api._ml_extra_missing("automatic sync", exc) from exc
     except Exception as exc:

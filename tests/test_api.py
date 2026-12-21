@@ -2756,8 +2756,8 @@ def test_automatic_sync_aligns_the_beats_the_viewer_sends(
 
     seen: dict[str, object] = {}
 
-    def _fake(src, beats, notes):
-        seen.update(src=src, beats=beats, notes=notes)
+    def _fake(src, beats, notes, held):
+        seen.update(src=src, beats=beats, notes=notes, held=held)
         return {
             "times": [b * 1.02 for b in beats], "support": [0.9, None, 1.1],
             "after_gap": [2], "evidence_before": 0.4, "evidence_after": 1.0,
@@ -2768,13 +2768,14 @@ def test_automatic_sync_aligns_the_beats_the_viewer_sends(
     job = _gp_job(client, tmp_path)
     r = client.post(
         f"/jobs/{job['id']}/detect-beat-sync",
-        json={"beats": [1.0, 1.5, 2.0], "notes": [1.0, 1.25, 2.0]},
+        json={"beats": [1.0, 1.5, 2.0], "notes": [1.0, 1.25, 2.0], "held": [1.5]},
     )
     assert r.status_code == 200, r.text
     out = r.json()
     assert out["times"] == pytest.approx([1.02, 1.53, 2.04])
     assert out["support"] == [0.9, None, 1.1] and out["after_gap"] == [2]
     assert seen["beats"] == [1.0, 1.5, 2.0] and seen["notes"] == [1.0, 1.25, 2.0]
+    assert seen["held"] == [1.5]  # what the user put right by hand
     seen.clear()
     bad = client.post(f"/jobs/{job['id']}/detect-beat-sync", json={"beats": [1.0, 0.5]})
     assert bad.status_code == 422 and not seen

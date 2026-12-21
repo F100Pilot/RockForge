@@ -110,6 +110,61 @@ def test_the_beats_right_after_a_rest_are_named_to_check() -> None:
     assert all(res["support"][i] is None for i in range(48, 56))
 
 
+def _through(times: list[float], shown: list[float], true: list[float],
+             held: list[int]) -> list[float]:
+    """``times`` as the viewer shows them once the beats ``held`` were put
+    right by hand: straight lines between those points, a shift outside."""
+    pts = [(shown[i], true[i]) for i in held]
+
+    def at(t: float) -> float:
+        for (a, b), (c, d) in zip(pts, pts[1:], strict=False):
+            if a <= t <= c:
+                return b + (d - b) * (t - a) / (c - a)
+        a, b = pts[0] if t < pts[0][0] else pts[-1]
+        return t + b - a
+
+    return [at(t) for t in times]
+
+
+def test_what_was_put_right_by_hand_does_not_move() -> None:
+    """The beats the user corrected stay to the last digit — even where the
+    recording has something louder beside them — and the bars between them are
+    aligned as well as before, also with no drums and a tempo swinging 10 %."""
+    held = [0, 60, 120]
+    for seed in (100, 103):
+        env, hop, shown, notes, true = _recording(seed, drift=0.10, drums=0.0, bars=48)
+        true[60] += 0.004  # off the 10 ms frames the search moves on
+        beats, struck = (_through(x, shown, true, held) for x in (shown, notes))
+        res = align_beats(env, hop, beats, struck, held=[true[i] for i in held])
+        assert [res["times"][i] for i in held] == [round(true[i], 4) for i in held]
+        assert max(_bar_errors(res, true)) < 0.05
+
+
+def test_a_wrong_place_chosen_by_hand_is_still_the_users() -> None:
+    env, hop, shown, notes, true = _recording(1, drift=0.0, scale=1.0, bars=16)
+    shown = [t + 0.2 for t in shown]
+    notes = [t + 0.2 for t in notes]
+    beats = _through(shown, shown, [*shown[:32], shown[32] + 0.1, *shown[33:]], [0, 32, 64])
+    struck = _through(notes, shown, [*shown[:32], shown[32] + 0.1, *shown[33:]], [0, 32, 64])
+    res = align_beats(env, hop, beats, struck, held=[beats[32]])
+    assert res["times"][32] == round(beats[32], 4)
+    assert align_beats(env, hop, beats, struck)["times"][32] != round(beats[32], 4)
+
+
+def test_a_correction_inside_a_beat_holds_the_beats_around_it() -> None:
+    env, hop, shown, notes, true = _recording(2, drift=0.0, bars=16)
+    res = align_beats(env, hop, shown, notes, held=[shown[20] + 0.25])
+    assert res["times"][20:22] == [shown[20], shown[21]]
+    assert res["times"][19] != shown[19]
+
+
+def test_no_bar_slips_through_a_rest_with_no_drums() -> None:
+    """Seed 5: 46 of the 64 bars came out up to 573 ms off, looking supported,
+    while the search kept only 48 states per beat."""
+    env, hop, shown, notes, true = _recording(5, drift=0.10, drums=0.0)
+    assert max(_bar_errors(align_beats(env, hop, shown, notes), true)) < 0.05
+
+
 def test_a_single_beat_cannot_be_aligned() -> None:
     with pytest.raises(ValueError):
         align_beats([0.0] * 100, 0.01, [0.5], [0.5])

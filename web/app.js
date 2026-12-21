@@ -2567,7 +2567,7 @@ const INFO = {
   },
   'beat-sync': {
     title: T('Sincronizar automaticamente (experimental)'),
-    body: T('<p><b>Experimental — pode errar.</b> Para uma tab que não bate certo com a gravação porque o andamento da gravação varia: a gravação é analisada, e cada tempo da partitura é levado para onde as notas desse tempo soam — mantendo os tempos todos, pela ordem, e deixando o andamento mudar devagar. Como a partitura diz quantos tempos há, não pode ler a música ao dobro ou a metade.</p><p><b>Antes:</b> acerta o início do compasso de onde partes (Passo 1, ou "= cursor"), com uns décimos de segundo de folga, e o andamento aproximado. <b>Depois:</b> ouve. Os compassos onde as notas não bateram com o que se ouve ficam de fora (seguem os vizinhos) e aparecem em "Verifica de ouvido", com os primeiros a seguir a uma pausa — sem som, nada segura o andamento, e aí o alinhamento pode escorregar um tempo inteiro.</p><p>Tudo fica como correções pendentes (Passo 3), desfaz-se de uma vez com Ctrl+Z e só vai para o PSARC com "Aplicar e reconstruir". Precisa da análise de áudio (o extra [ml], ou os componentes extra no .exe). Testado em gravações sintéticas, ainda não em músicas reais — diz-nos como correu.</p>')
+    body: T('<p><b>Experimental — pode errar.</b> Para uma tab que não bate certo com a gravação porque o andamento da gravação varia: a gravação é analisada, e cada tempo da partitura é levado para onde as notas desse tempo soam — mantendo os tempos todos, pela ordem, e deixando o andamento mudar devagar. Como a partitura diz quantos tempos há, não pode ler a música ao dobro ou a metade.</p><p><b>Antes:</b> acerta o início do compasso de onde partes (Passo 1, ou "= cursor"), com uns décimos de segundo de folga, e o andamento aproximado. <b>Depois:</b> ouve. Os compassos onde as notas não bateram com o que se ouve ficam de fora (seguem os vizinhos) e aparecem em "Verifica de ouvido", com os primeiros a seguir a uma pausa — sem som, nada segura o andamento, e aí o alinhamento pode escorregar um tempo inteiro.</p><p><b>As correções que já fizeste à mão</b> e ainda estão pendentes ficam onde as puseste, e só os compassos entre elas são alinhados (o início sozinho não conta: é o ponto de partida, afinado até um quarto de segundo). Se a primeira tentativa falhar num sítio, corrige-o à mão e carrega outra vez: o resto alinha-se à volta dessa correção. As que já foram aplicadas com uma reconstrução não contam. Para recomeçar do zero, desliga "Manter as correções que já fiz à mão".</p><p>Tudo fica como correções pendentes (Passo 3), desfaz-se de uma vez com Ctrl+Z e só vai para o PSARC com "Aplicar e reconstruir". Precisa da análise de áudio (o extra [ml], ou os componentes extra no .exe). Testado em gravações sintéticas, ainda não em músicas reais — diz-nos como correu.</p>')
   },
   'pair': {
     title: T('Duas pistas'),
@@ -3843,6 +3843,7 @@ async function loadArrangements(id) {
   if (staleFor(id)) return;
   arrangements = fetched;
   hw3dForgetSng();
+  autoPlacedByKind = {};
   syncAnchorsByKind = {};  // fresh pending corrections per arrangement
   tempoScaleByKind = {};
   resetLyricFollow();
@@ -4642,6 +4643,21 @@ window.showArr = showArr;
 // syncAnchors is a reference into syncAnchorsByKind for the current tab.
 let syncAnchors = [];
 let syncAnchorsByKind = {};  // kind -> pending [(chartTime, correctedTime), ...]
+// kind -> origins of the pending corrections "Sincronizar automaticamente" put
+// there. Any other pending correction is the user's, and the automatic sync
+// keeps it where it is; one of its own may move the next time it runs.
+let autoPlacedByKind = {};
+const AUTO_PLACED_EPS = 0.05;  // setAnchor's own "same place"
+function isAutoPlaced(kind, origin) {
+  return (autoPlacedByKind[kind] || []).some(o => Math.abs(o - origin) < AUTO_PLACED_EPS);
+}
+// The user put these corrections of the chart on screen somewhere.
+function placedByHand(...origins) {
+  const list = autoPlacedByKind[currentKind()];
+  if (!list) return;
+  autoPlacedByKind[currentKind()] =
+    list.filter(o => !origins.some(h => Math.abs(o - h) < AUTO_PLACED_EPS));
+}
 let tempoScaleByKind = {};   // kind -> pending tempoScaleLive (null = use builtScale)
 // selectedTimes: chart times (g.time) of note-groups currently selected for
 // a multi-note excerpt drag.
@@ -5210,6 +5226,14 @@ function mainSyncFollow() {
     if (kind === syncMain) continue;
     const list = syncAnchorsByKind[kind] || (syncAnchorsByKind[kind] = []);
     const next = followAnchors(i, list, delta, kinks, shift);
+    // What reaches this chart from the main one's automatic sync is automatic
+    // here too; what reaches it from a hand correction there is the user's.
+    if ((autoPlacedByKind[syncMain] || []).length) {
+      const byHand = now.anchors.filter(([o]) => !isAutoPlaced(syncMain, o));
+      const added = next.filter(([o, t]) => !list.some(([x]) => Math.abs(x - o) < AUTO_PLACED_EPS)
+        && !byHand.some(([, x]) => Math.abs(x - t) < 1e-3));
+      autoPlacedByKind[kind] = [...(autoPlacedByKind[kind] || []), ...added.map(([o]) => o)];
+    }
     list.splice(0, list.length, ...next);  // in place: syncAnchors may BE this array
   }
   renderAnchorsList();
@@ -5594,6 +5618,7 @@ function setBarsTempo(fromM, toM, bpm) {
   });
   // In place: syncAnchors IS this arrangement's entry in syncAnchorsByKind.
   syncAnchors.splice(0, syncAnchors.length, ...plan.anchors);
+  placedByHand(previewScale(span.startT), previewScale(span.endT));
   renderAnchorsList();
   updatePendingChangesInfo();
   showArr(currentArr);
@@ -5690,6 +5715,7 @@ function applyTaps() {
     tailO: previewScale(songEndChartTime(a)),
   });
   syncAnchors.splice(0, syncAnchors.length, ...plan);
+  placedByHand(...times.map((_, i) => previewScale(tapState.grid[i])));
   renderAnchorsList();
   updatePendingChangesInfo();
   showArr(currentArr);
@@ -5817,8 +5843,21 @@ function fillTapBars() {
 // planTaps, so it previews, rides "Aplicar e reconstruir" and is ONE undo step.
 // Bars whose notes did not land on attacks are left out (the warp interpolates
 // across them) and listed, with the first bars after a rest, to check by ear.
+// The corrections the user already made (handHeld) do not move: the server
+// aligns the bars between them, and they go into the plan as they are.
 const AUTO_SYNC_MIN_SUPPORT = 0.5;  // mean attack strength under a bar's notes to trust it
 let autoSyncBusy = false;
+
+// The pending corrections of the chart the automatic sync must keep: the
+// user's own (never its previous run's), from `fromO` on. A lone one is the
+// "Início", only asked to be about right, so it stays the start of the search;
+// one at or past the last note only carries the tail along.
+function handHeld(a, base, fromO) {
+  if (base.length < 2 || document.getElementById('autoSyncKeep')?.checked === false) return [];
+  const lastO = previewScale(Math.max(...(a.notes || []).map(n => n.time)));
+  return base.filter(([o]) => o > fromO - AUTO_PLACED_EPS && o < lastO - AUTO_PLACED_EPS
+    && !isAutoPlaced(a.kind, o));
+}
 
 async function runAutoSync() {
   const a = arrangements[currentArr];
@@ -5835,6 +5874,7 @@ async function runAutoSync() {
   const rec = t => warp(previewScale(t)) - off;
   const noteTimes = [...new Set((a.notes || []).map(n => n.time))]
     .filter(t => t >= grid[0] - 1e-6).sort((x, y) => x - y);
+  const hand = handHeld(a, base, previewScale(grid[0]));
   autoSyncBusy = true;
   btn.disabled = true;
   status.textContent = T('A analisar a gravação… (pode demorar um minuto)');
@@ -5843,7 +5883,9 @@ async function runAutoSync() {
   try {
     res = await getJSON(`/jobs/${selectedJob.id}/detect-beat-sync`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ beats: grid.map(rec), notes: noteTimes.map(rec) }),
+      body: JSON.stringify({
+        beats: grid.map(rec), notes: noteTimes.map(rec), held: hand.map(([, d]) => d - off),
+      }),
     });
   } catch (e) {
     status.textContent = T('Não foi possível analisar: {msg}', { msg: e.message });
@@ -5877,15 +5919,19 @@ async function runAutoSync() {
     }
     prev = { i };
   });
-  if (!points.length || res.evidence_after <= res.evidence_before * 1.02) {
+  const moved = points.filter(([o]) => !hand.some(([h]) => Math.abs(h - o) < AUTO_PLACED_EPS));
+  if (!moved.length || res.evidence_after <= res.evidence_before * 1.02) {
     status.textContent = T('Não encontrei um alinhamento melhor do que o atual — nada foi mudado.');
     return;
   }
   const plan = planTaps(base, warp, {
-    points,
+    points: [...moved, ...hand].sort((x, y) => x[0] - y[0]),
     songStartO: previewScale((a.beats || [])[0] ?? grid[0]),
     tailO: previewScale(songEndChartTime(a)),
   });
+  // Whatever is not a correction of the user's left as it was is this run's.
+  autoPlacedByKind[kind] = plan.filter(([o, d]) => !base.some(([bo, bd]) =>
+    bo === o && Math.abs(bd - d) < 1e-6 && !isAutoPlaced(kind, bo))).map(([o]) => o);
   syncAnchors.splice(0, syncAnchors.length, ...plan);
   renderAnchorsList();
   updatePendingChangesInfo();
@@ -5893,8 +5939,10 @@ async function runAutoSync() {
   notePendingChange();
   const lo = Math.min(...bpms), hi = Math.max(...bpms);
   status.textContent = T('{n} compassos alinhados (♩ entre {lo} e {hi}). Ouve o resultado — um Ctrl+Z desfaz tudo; fica pendente até "Aplicar e reconstruir".', {
-    n: points.length, lo: bpms.length ? lo.toFixed(1) : '—', hi: bpms.length ? hi.toFixed(1) : '—',
+    n: moved.length, lo: bpms.length ? lo.toFixed(1) : '—', hi: bpms.length ? hi.toFixed(1) : '—',
   });
+  if (hand.length === 1) status.textContent += ' ' + T('A correção que já tinhas feito à mão ficou onde estava.');
+  else if (hand.length) status.textContent += ' ' + T('As {n} correções que já tinhas feito à mão ficaram onde estavam.', { n: hand.length });
   renderAutoSyncCheck([...check].sort((x, y) => x - y));
 }
 
@@ -7213,7 +7261,7 @@ function renderAnchorsList() {
   el.querySelectorAll('.anchor-edit').forEach(inp => inp.addEventListener('change', () => {
     const i = parseInt(inp.dataset.i, 10);
     const v = parseFloat(inp.value);
-    if (!isNaN(v)) syncAnchors[i][1] = v;
+    if (!isNaN(v)) { syncAnchors[i][1] = v; placedByHand(syncAnchors[i][0]); }
     renderAnchorsList();  // a typed value can create/clear a crossing — re-flag
     showArr(currentArr);
     updatePendingChangesInfo();
@@ -7320,6 +7368,7 @@ async function applyAllNow(opts = {}) {
   stopPendingHistory();
   // Every chart's pending sync was sent (other_sync), so all of it is built.
   for (const list of Object.values(syncAnchorsByKind)) list.length = 0;
+  autoPlacedByKind = {};
   syncAnchors.length = 0;
   tempoScaleByKind = {};
   resetMainFollow();
@@ -11621,6 +11670,11 @@ function pendingSnapshot() {
   for (const [kind, list] of Object.entries(syncAnchorsByKind)) {
     if (list.length) anchors[kind] = list.map(pt => pt.slice());
   }
+  const auto = {};  // which of them the automatic sync placed
+  for (const [kind, list] of Object.entries(anchors)) {
+    const own = list.map(([o]) => o).filter(o => isAutoPlaced(kind, o));
+    if (own.length) auto[kind] = own;
+  }
   return {
     offset: offsetLive,
     cents: centOffsetLive,
@@ -11630,7 +11684,7 @@ function pendingSnapshot() {
     dd: document.getElementById('ddChk').checked,
     smooth: document.getElementById('smoothBarChk').checked,
     backing: document.getElementById('backingSel').value,
-    tempo, anchors,
+    tempo, anchors, auto,
     notes: JSON.parse(JSON.stringify(noteOverridesByKind)),
     fhp: JSON.parse(JSON.stringify(fhpByKind)),
     lyrics: lyricsEvents.map(r => ({ time: r.time, length: r.length, lyric: r.lyric, lineBreak: !!r.lineBreak })),
@@ -11659,6 +11713,7 @@ function restorePending(snap) {
     renderBackingInfo();
     tempoScaleByKind = { ...snap.tempo };
     syncAnchorsByKind = {};
+    autoPlacedByKind = JSON.parse(JSON.stringify(snap.auto || {}));
     for (const [kind, list] of Object.entries(snap.anchors)) syncAnchorsByKind[kind] = list.map(pt => pt.slice());
     const a = arrangements[currentArr];
     if (a) {
@@ -11847,6 +11902,10 @@ document.addEventListener('keydown', e => {
 // everywhere; with two or more anchors (an excerpt drag), notes outside the
 // anchor range are left untouched (identity) — only the excerpt between the
 // first and last anchor is rigidly shifted/stretched.
+// A time this close outside the first or last correction is on it: a map taken
+// back through another lands a hair off, and lost the whole correction there.
+// The build does the same (_build_time_warp).
+const WARP_EDGE_S = 0.001;
 function buildTimeWarp(anchors) {
   if (!anchors.length) return t => t;
   const pts = [...anchors].sort((a, b) => a[0] - b[0]);
@@ -11855,8 +11914,7 @@ function buildTimeWarp(anchors) {
       const [x0, y0] = pts[0];
       return t + (y0 - x0);
     }
-    if (t < pts[0][0]) return t;
-    if (t > pts[pts.length - 1][0]) return t;
+    if (t < pts[0][0] - WARP_EDGE_S || t > pts[pts.length - 1][0] + WARP_EDGE_S) return t;
     // Binary search for the bracketing pair. This runs for every note, beat,
     // bar and grid point on every redraw AND every playhead frame, so a linear
     // scan made the whole viewer slow down in proportion to how many drift
@@ -11964,6 +12022,7 @@ function setAnchor(origT, newT) {
   // internally (here and in the backend), so this changes no timing — only what
   // the user is shown, and the numbering that follows from it.
   syncAnchors.sort((a, b) => a[0] - b[0]);
+  placedByHand(origT);
 }
 
 // A tool that adds an anchor beside others must pin both ends of the chart:
@@ -12658,6 +12717,7 @@ function updateSelectionInfo() {
       }
       if (Math.abs(bd.target - bd.shown) <= 0.003) return;
       syncAnchors.splice(0, syncAnchors.length, ...bd.plan);
+      placedByHand(bd.origin);
       renderAnchorsList();
       updatePendingChangesInfo();
       showArr(currentArr);
@@ -12748,6 +12808,7 @@ function updateSelectionInfo() {
           nextO: after.length ? previewScale(Math.min(...after)) : null,
         });
         syncAnchors.splice(0, syncAnchors.length, ...plan);
+        placedByHand(dStart, dEnd);
         renderAnchorsList();
         updatePendingChangesInfo();
         showArr(currentArr);
@@ -16714,6 +16775,7 @@ function planStartShift(anchors, warp, origT, target, span) {
 function shiftTrackStart(origT, target) {
   const plan = planStartShift(syncAnchors, buildTimeWarp(syncAnchors), origT, target, chartSpan(currentArr));
   syncAnchors.splice(0, syncAnchors.length, ...plan);
+  placedByHand(origT);
 }
 function setTrackStart(v) {
   const chartT = currentArrFirstNoteTime();

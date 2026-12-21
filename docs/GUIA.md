@@ -564,6 +564,12 @@ deixando o andamento mudar ao longo da música. **Pode errar** — usa-o assim:
    ou onde as notas não bateram com o que se ouve — confirma-os e corrige com **Corrigir daqui**
    ou arrastando notas.
 
+**As correções que já fizeste à mão ficam onde as puseste** e só os compassos entre elas são
+alinhados. Por isso, se um sítio sair mal, corrige-o à mão e carrega outra vez em **Detetar e
+alinhar**: o resto alinha-se à volta dessa correção. Contam as que ainda estão pendentes, não as
+que já aplicaste com uma reconstrução; e o início sozinho não conta, é só o ponto de partida. Para
+recomeçar do zero, desliga **Manter as correções que já fiz à mão**.
+
 Fica tudo como correções no passo 3 (um Ctrl+Z desfaz tudo) até **Aplicar e reconstruir**.
 Precisa da análise de áudio (o extra de ML, ou os componentes extra no `.exe`).
 

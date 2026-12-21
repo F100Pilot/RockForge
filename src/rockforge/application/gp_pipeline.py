@@ -538,6 +538,11 @@ _MUTE_TECHNIQUES = frozenset(
 )
 
 
+# The viewer reads the chart's times from the built XML, to the millisecond, so a
+# correction placed on the first (or last) beat may sit a hair past the real one.
+_WARP_EDGE_S = 0.001
+
+
 def _build_time_warp(anchors: list[tuple[float, float]]) -> Callable[[float], float]:
     """Piecewise-linear remap built from (chart_time, corrected_time) points.
 
@@ -545,7 +550,8 @@ def _build_time_warp(anchors: list[tuple[float, float]]) -> Callable[[float], fl
     song's lead-in is off by X"). With two or more anchors (an excerpt drag),
     notes outside the anchor range are left untouched (identity) — only the
     excerpt between the first and last anchor is rigidly shifted/stretched;
-    notes before/after it keep their original position.
+    notes before/after it keep their original position. One within
+    ``_WARP_EDGE_S`` of either end is on it.
     """
     if not anchors:
         return lambda t: t
@@ -555,12 +561,11 @@ def _build_time_warp(anchors: list[tuple[float, float]]) -> Callable[[float], fl
         if len(pts) == 1:
             x0, y0 = pts[0]
             return t + (y0 - x0)
-        if t < pts[0][0]:
+        if t < pts[0][0] - _WARP_EDGE_S or t > pts[-1][0] + _WARP_EDGE_S:
             return t
-        if t > pts[-1][0]:
-            return t
+        inside = min(max(t, pts[0][0]), pts[-1][0])
         (x0, y0), (x1, y1) = next(
-            (a, b) for a, b in zip(pts, pts[1:], strict=False) if a[0] <= t <= b[0]
+            (a, b) for a, b in zip(pts, pts[1:], strict=False) if a[0] <= inside <= b[0]
         )
         if x1 == x0:
             return t + (y0 - x0)

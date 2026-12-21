@@ -1167,3 +1167,14 @@ def test_a_name_the_games_font_cannot_draw_is_said(
     clean = make_use_case().run(
         spec, SongMetadata(title="Two", artist="Tracks"), tmp_path / "w2")
     assert not any("font cannot draw" in w for w in clean.warnings)
+
+
+def test_a_beat_a_hair_outside_the_corrections_keeps_them() -> None:
+    """The viewer pins the first beat at the time the built XML gives it, to
+    the millisecond; the real beat may come up to half of one earlier."""
+    from rockforge.application.gp_pipeline import _build_time_warp
+
+    warp = _build_time_warp([(2.001, 2.301), (10.0, 10.3)])
+    assert warp(2.0006) == pytest.approx(2.3006)
+    assert warp(10.0004) == pytest.approx(10.3004)
+    assert warp(1.99) == 1.99 and warp(10.01) == 10.01

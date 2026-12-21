@@ -1053,7 +1053,7 @@ It is built to avoid the two measured failures of the removed tools:
   beats?" but "how must each of the chart's OWN beats move so its notes land
   on attacks heard in the recording?" — the number and order of beats is
   fixed by the chart. `_librosa_runner.align_beats` (plain Python, no numpy,
-  so CI tests it): a beam search (48 states) over the beats, each beat
+  so CI tests it): a beam search (`ALIGN_BEAM` = 200 states; 48 until 2026-12-21, see below) over the beats, each beat
   allowed 0.80-1.25× its current length, scored by the onset envelope
   (librosa `onset_strength`, 10 ms, scaled by its 95th percentile, widened a
   frame) at every note's position inside its beat, a little at the beat
@@ -1070,6 +1070,8 @@ It is built to avoid the two measured failures of the removed tools:
   tempo, and the measurements below show that is exactly where a whole
   subdivision can slip while looking supported) under "Verifica de ouvido".
   No improvement in mean note evidence = nothing applied.
+
+**The user's own corrections do not move** (2026-12-21, "respeitar as correções feitas à mão"; BUG-0444). `held` (`DetectBeatSyncIn.held`, seconds in the same shown clock — the beats already carry the pending corrections, so a hand correction is simply a time that must not move): `align_beats` keeps the beat there exactly, `places()` limits every other beat to where the next held one can still be reached at 0.80-1.25×, a held point inside a beat holds both beats around it, and leaving a held beat costs no smoothness. Viewer: `handHeld` sends the chart's pending anchors that are the user's when there is more than one (a lone one is the "Início", the start of the search; one at or past the last note only carries the tail), and puts them into the plan verbatim. `autoPlacedByKind` (chart → origins) remembers which anchors a previous automatic run placed, so a second run may move those; **a tool that puts an anchor somewhere the user chose must call `placedByHand(origin)`** (`setAnchor` does; the plan-splicing tools do it themselves), it is in `pendingSnapshot` (`auto`) for undo and drafts, and `mainSyncFollow` carries it to the followed charts. `#autoSyncKeep` ("Manter as correções que já fiz à mão", on) switches it off. Corrections a rebuild already applied are not known to it. **The beam** (BUG-0445): with 48 states the right path was dropped through a silent rest and a whole subdivision slipped, looking supported (seed 5 with no drums: 46 of 64 bars, up to 573 ms). Over 36 more synthesized songs (±6/±10 %, with and without drums): 8 bars over 50 ms at 48 states, 0 at 100 and 200, with or without `held`; about 1.5 s per 48-bar song instead of 0.4 s. Guarded by `test_what_was_put_right_by_hand_does_not_move`, `test_a_wrong_place_chosen_by_hand_is_still_the_users`, `test_a_correction_inside_a_beat_holds_the_beats_around_it`, `test_no_bar_slips_through_a_rest_with_no_drums` (four mutations caught) and `held` in `test_automatic_sync_aligns_the_beats_the_viewer_sends`; the viewer with Playwright on the example project, the server's answer faked (PT 1440 / EN 760 px).
 
 Plumbing: `POST /jobs/{id}/detect-beat-sync` (`DetectBeatSyncIn`: beats ≥ 2,
 increasing, and note onsets, in seconds of the recording as the viewer shows
@@ -1960,6 +1962,9 @@ and `_build_time_warp` remaps notes, beats, sections and lyrics
 - **Two-or-more anchors** (excerpt drag) rigidly shift/stretch only the
   excerpt between the first and last anchor; everything before/after is left
   untouched (identity) so unrelated parts of the song don't move.
+  A time within 1 ms outside either end counts as ON it (`_WARP_EDGE_S` / the
+  viewer's `WARP_EDGE_S`, BUG-0446): the viewer's times are the XML's, rounded to
+  the millisecond, so a pin on the first beat could sit just past the real one.
 
 `GpJobSpec.sync_anchor_stages: list[list[tuple[float, float]]]` is a list of
 correction *rounds*, applied in order. Each round's anchors are expressed in
