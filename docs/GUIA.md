@@ -318,7 +318,8 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
 - **Modo ▾**: o que acontece ao clicar numa nota (ver secções 6 e 7). **Notas ▾**: copiar,
   colar, apagar, desfazer, limpar edições. **Encaixar**: a grelha para onde as notas arrastadas
   saltam (compasso, tempo, ½, ¼, tercina, ou o cursor).
-- **A partitura:** o eixo é o tempo da gravação. Clicar no fundo move o cursor. Os compassos
+- **A partitura:** o eixo é o tempo da gravação. Clicar no fundo move o cursor. Escolher uma
+  posição na barra da música leva também a partitura para essa parte. Os compassos
   têm número; um compasso a âmbar tem o andamento alterado pelas tuas correções.
 - **Só as notas** toca as notas da pista sem a gravação, a partir do cursor (na primeira nota que houver), nos
   sítios onde a partitura as mostra. Carrega outra vez para parar; o cursor fica onde paraste.

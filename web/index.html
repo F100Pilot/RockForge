@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
   :root {
+    color-scheme:dark; accent-color:#ff7a45;
     --bg:#0f1014; --panel:#1a1c23; --panel-2:#20222b; --line:#2e313c;
     --accent:#ff7a45; --accent-soft:#ff7a4522;
     --ok:#5fbf6e; --warn:#e0b341; --err:#e06363;
@@ -14,6 +15,17 @@
     --radius:12px; --shadow:0 8px 24px rgba(0,0,0,.35);
   }
   * { box-sizing:border-box; }
+  /* Scrollbars, one look everywhere. Chromium ignores ::-webkit-scrollbar once
+     scrollbar-width/-color is set, so those are only for browsers without it. */
+  ::-webkit-scrollbar { width:12px; height:12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background:transparent; }
+  ::-webkit-scrollbar-button { display:none; }
+  ::-webkit-scrollbar-thumb { background:#3d414e; border:3px solid transparent; background-clip:padding-box; border-radius:999px; min-width:40px; min-height:40px; }
+  ::-webkit-scrollbar-thumb:hover { background-color:#5d6272; }
+  ::-webkit-scrollbar-thumb:active { background-color:var(--accent); }
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width:thin; scrollbar-color:#3d414e transparent; }
+  }
   /* `hidden` always wins, even over a component's own display rule. */
   [hidden] { display:none !important; }
   body {
@@ -174,6 +186,8 @@
   #alignLine { position:absolute; top:0; bottom:0; width:0; border-left:1px dashed rgba(255,255,255,.55); pointer-events:none; }
   .levels-source { max-width:15rem; }
   #tabwrap { overflow-x:auto; background:#0f1013; border:1px solid var(--line); border-radius:8px; margin-top:.5rem; }
+  #tabwrap::-webkit-scrollbar { height:16px; }
+  #tabwrap::-webkit-scrollbar-thumb { border-width:4px; }
   /* Shift+click / drag-select on the score must not trigger the browser's own
      text selection over the SVG's <text> labels (techniques, tuning, bars). */
   #tabsvg { user-select:none; -webkit-user-select:none; -moz-user-select:none; }
@@ -775,6 +789,8 @@ kbd { display:inline-block; min-width:1.5em; padding:.08em .45em; border:1px sol
    the score (centre, scrolls) and the sync inspector (right, scrolls). */
 .project-view { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; background:var(--bg); }
 .project-view[hidden] { display:none; }
+/* The page behind a full-screen view does not scroll (a second scrollbar beside the view's own). */
+body:has(> .project-view:not([hidden])) { overflow:hidden; }
 .pv-top { flex-shrink:0; display:flex; align-items:center; gap:.75rem; min-height:4.25rem; padding:.5rem 1.1rem;
   border-bottom:1px solid #22242c; background:#121318; }
 /* The head keeps room for its own buttons (Editar info, Versão anterior): the
@@ -949,7 +965,18 @@ button.pv-wide { display:flex; align-items:center; justify-content:center; gap:.
 .pv-transport { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
 #playBtn { width:3.2rem; height:3.2rem; border-radius:999px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
 #playBtn .ic { width:1.45rem; height:1.45rem; margin:0; }
-#seekBar { flex:1; min-width:10rem; accent-color:var(--accent); }
+#seekBar { flex:1; min-width:10rem; height:1.5rem; padding:0; border:0; background:none; appearance:none; -webkit-appearance:none; cursor:pointer; --p:0; }
+/* The fill ends under the middle of the thumb (14px wide). */
+#seekBar::-webkit-slider-runnable-track { height:6px; border-radius:999px;
+  background:linear-gradient(var(--accent), var(--accent)) 0 / calc(7px + (100% - 14px) * var(--p)) 100% no-repeat, #353945; }
+#seekBar::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; margin-top:-4px; border-radius:50%; background:var(--accent); transition:box-shadow .15s; }
+#seekBar::-moz-range-track { height:6px; border-radius:999px; background:#353945; }
+#seekBar::-moz-range-progress { height:6px; border-radius:999px; background:var(--accent); }
+#seekBar::-moz-range-thumb { width:14px; height:14px; border:0; border-radius:50%; background:var(--accent); }
+#seekBar:focus { outline:none; }
+#seekBar:hover::-webkit-slider-thumb { box-shadow:0 0 0 5px var(--accent-soft); }
+#seekBar:focus-visible::-webkit-slider-thumb { box-shadow:0 0 0 4px #ff7a4566; }
+#seekBar:focus-visible::-moz-range-thumb { box-shadow:0 0 0 4px #ff7a4566; }
 .pv-time { font-size:.9rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .pv-live-bpm { font-weight:700; color:#b58cff; white-space:nowrap; }
 .pv-live-tone { font-weight:700; color:#e0a54a; white-space:nowrap; display:inline-flex; align-items:center; gap:.3rem; }

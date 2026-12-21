@@ -12,6 +12,11 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 - **O alinhamento automático falha menos depois de uma pausa.** Em músicas de teste sem bateria e com pausas, alguns compassos escorregavam mais de meio segundo; agora ficam no sítio. A análise demora mais cerca de um segundo por música. Testado só em músicas sintetizadas.
 - **O início da música já não perde a correção.** Com várias correções, o primeiro tempo podia ficar de fora por menos de um milésimo de segundo e voltar ao sítio antigo; acontecia nas pistas que seguem a «Pista principal» e podia acontecer na reconstrução.
 - **O botão «pré-visualizar», por baixo da partitura, passa a chamar-se «Só as notas» e responde logo.** Tocava desde o início da música, com o silêncio todo da introdução e o cursor parado, e parecia não fazer nada. Agora começa na primeira nota a partir do cursor, com o cursor a andar e o som de corda das outras notas.
+- **Escolher uma posição na barra da música leva a partitura até lá.** Com a música parada, o cursor mudava de sítio mas a partitura ficava onde estava, e tinhas de o ir procurar. Agora acompanha enquanto arrastas e fica com o cursor ao centro.
+
+### Alterações
+
+- **Barras de deslocamento com o aspeto da aplicação.** As da partitura, das páginas e das listas eram as brancas do Windows; agora são escuras, finas e arredondadas. A barra da música também ficou mais limpa, e um projeto aberto já não mostra uma segunda barra vertical ao lado.
 
 ## [0.12.0 beta 20] — 2026-12-21
 

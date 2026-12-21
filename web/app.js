@@ -5323,8 +5323,7 @@ function goToBar(measure) {
   if (chartT == null) return;
   const displayT = arrangementDisplayTime(currentArr, chartT);
   audioSeek(Math.max(0, displayT - viewOrigin));
-  const wrap = document.getElementById('tabwrap');
-  wrap.scrollLeft = Math.max(0, timeToX(displayT) - wrap.clientWidth / 2);
+  centreScoreOn(displayT);
   const barSel = document.getElementById('barSyncBar');
   if ([...barSel.options].some(o => o.value === String(measure))) {
     barSel.value = String(measure);
@@ -6154,8 +6153,7 @@ function goToAttackDiff(dir) {
     : attackDiffs.findLast(d => d < now - 0.02);
   if (t == null) { toast(T('Sem diferenças nesse sentido.')); return; }
   audioSeek(Math.max(0, t - viewOrigin));
-  const wrap = document.getElementById('tabwrap');
-  wrap.scrollLeft = Math.max(0, timeToX(t) - wrap.clientWidth / 2);
+  centreScoreOn(t);
 }
 
 // ── "Acertar pelos ataques": the start set from the recording's attacks ─────
@@ -6482,8 +6480,7 @@ function goToMarkedDiff(dir) {
   const t = dir > 0 ? markedDiffs.find(d => d > now + 0.02) : markedDiffs.findLast(d => d < now - 0.02);
   if (t == null) { toast(T('Sem diferenças nesse sentido.')); return; }
   audioSeek(Math.max(0, t - viewOrigin));
-  const wrap = document.getElementById('tabwrap');
-  wrap.scrollLeft = Math.max(0, timeToX(t) - wrap.clientWidth / 2);
+  centreScoreOn(t);
 }
 
 // The taps as chart times (the clock the notes and the snap grid are in),
@@ -15876,12 +15873,11 @@ function playArrangementPreview() {
     }
     if (previewClock(p) >= end) stopArrangementPreview(true);
   };
-  const wrap = document.getElementById('tabwrap');
   const follow = () => {
     if (arrPreview !== p) return;
     const vt = previewClock(p);
     seekPreview(vt - playheadDisplay(0));
-    wrap.scrollLeft = Math.max(0, timeToX(vt) - (_wrapHalf || wrap.clientWidth / 2));
+    centreScoreOn(vt);
     p.raf = requestAnimationFrame(follow);
   };
   schedule();
@@ -16421,6 +16417,17 @@ function seekPreview(t) {
   if (hw3dDiff) hw3dDiffCursor(vt);
 }
 
+// Scroll the score so display time vt is in the middle (the ends stay at the ends).
+function centreScoreOn(vt) {
+  _tabwrapEl.scrollLeft = Math.max(0, timeToX(vt) - (_wrapHalf || _tabwrapEl.clientWidth / 2));
+}
+
+// The played part of the seek bar is drawn by its CSS from --p.
+function paintSeekBar(bar) {
+  const max = parseFloat(bar.max) || 0;
+  bar.style.setProperty('--p', max ? (parseFloat(bar.value) / max).toFixed(4) : '0');
+}
+
 // m:ss, whole seconds cut (a player's clock). The ONE way a length reads: the
 // LRCLIB cards rounded, so a 196.9 s recording read 3:17 there and 3:16 under
 // the score.
@@ -16449,7 +16456,7 @@ function updateTransportUI(fromFrame = false) {
     const max = dur || 0;
     if (max !== _barMax) { bar.max = max; _barMax = max; }
     const now = performance.now();
-    if (!seekDragging && (!fromFrame || now - _barWriteAt >= 100)) { bar.value = Math.min(t, dur || t); _barWriteAt = now; }
+    if (!seekDragging && (!fromFrame || now - _barWriteAt >= 100)) { bar.value = Math.min(t, dur || t); paintSeekBar(bar); _barWriteAt = now; }
   }
   if (lbl) {
     const txt = `${fmtClock(t)} / ${fmtClock(dur)}`;
@@ -17829,12 +17836,16 @@ document.getElementById('seekBar').addEventListener('input', e => {
   const t = parseFloat(e.target.value) || 0;
   pausedAt = t;
   seekPreview(t);
+  centreScoreOn(playheadDisplay(t));  // the score follows: the cursor may have left the view
+  paintSeekBar(e.target);
   const lbl = document.getElementById('timeLabel');
   if (lbl) lbl.textContent = `${fmtClock(t)} / ${fmtClock(audioDuration())}`;
 });
 document.getElementById('seekBar').addEventListener('change', e => {
   seekDragging = false;
-  audioSeek(parseFloat(e.target.value) || 0);
+  const t = parseFloat(e.target.value) || 0;
+  audioSeek(t);
+  centreScoreOn(playheadDisplay(t));
   if (seekWasPlaying) audioPlay();
   seekWasPlaying = false;
 });

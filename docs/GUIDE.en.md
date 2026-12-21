@@ -318,6 +318,7 @@ They stay pending as before; Undo goes back to the built version.
   delete, undo, clear edits. **Snap**: the grid dragged notes jump to (bar, beat, ½, ¼,
   triplet, or the cursor).
 - **The score:** the axis is the recording's time. Clicking the background moves the cursor.
+  Choosing a position on the song's bar takes the score to that part too.
   Bars are numbered; an amber bar has its tempo changed by your corrections.
 - **Notes only** plays the track's notes without the recording, from the cursor (at the first note there is),
   where the score shows them. Press again to stop; the cursor stays where you stopped.

@@ -12,6 +12,11 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 - **The automatic alignment fails less after a rest.** In test songs with no drums and with rests, some bars slipped by more than half a second; now they stay in place. The analysis takes about one second longer per song. Tested on synthesized songs only.
 - **The start of the song no longer loses its correction.** With several corrections, the first beat could fall outside them by less than a thousandth of a second and go back to its old place; it happened on the tracks that follow the "Main track" and could happen in the rebuild.
 - **The "preview" button under the score is now called "Notes only" and answers at once.** It played from the start of the song, with all of the intro's silence and the cursor standing still, and seemed to do nothing. Now it starts at the first note from the cursor, with the cursor moving and the same plucked-string sound as the other notes.
+- **Choosing a position on the song's bar takes the score there.** With the music stopped, the cursor moved but the score stayed where it was, and you had to go and find it. Now it follows while you drag and ends with the cursor in the middle.
+
+### Changes
+
+- **Scrollbars that match the app.** Those of the score, the pages and the lists were Windows' white ones; now they are dark, thin and rounded. The song's bar is cleaner too, and an open project no longer shows a second vertical bar beside it.
 
 ## [0.12.0 beta 20] — 2026-12-21
 
