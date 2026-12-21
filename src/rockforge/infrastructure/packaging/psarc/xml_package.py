@@ -22,6 +22,7 @@ from pathlib import Path
 
 from rockforge import i18n
 from rockforge.domain.arrangement import ArrangementKind
+from rockforge.domain.game_text import game_text
 from rockforge.infrastructure.packaging.gear.default_tones import default_tone
 from rockforge.infrastructure.packaging.psarc import (
     container,
@@ -166,9 +167,9 @@ def _manifest(chart: InstrumentalXml, model: SngModel, song_key: str, asset: str
     tuning = {f"string{i}": chart.tuning[i] for i in range(6)}
     common: dict[str, object] = {
         "AlbumArt": f"urn:image:dds:album_{key_lower}",
-        "AlbumName": album, "AlbumNameSort": chart.album_sort or album,
+        "AlbumName": album, "AlbumNameSort": game_text(chart.album_sort) or album,
         "ArrangementName": name,
-        "ArtistName": artist, "ArtistNameSort": chart.artist_sort or artist,
+        "ArtistName": artist, "ArtistNameSort": game_text(chart.artist_sort) or artist,
         "CentOffset": chart.cent_offset,
         "DLC": True, "DLCKey": song_key,
         "DNA_Chords": 0, "DNA_Riffs": 0, "DNA_Solo": 0,
@@ -184,7 +185,7 @@ def _manifest(chart: InstrumentalXml, model: SngModel, song_key: str, asset: str
         "SongDiffEasy": diff["SongDiffEasy"], "SongDiffMed": diff["SongDiffMed"],
         "SongDiffHard": diff["SongDiffHard"], "SongDifficulty": diff["SongDifficulty"],
         "SongKey": song_key, "SongLength": song_length,
-        "SongName": title, "SongNameSort": chart.title_sort or title,
+        "SongName": title, "SongNameSort": game_text(chart.title_sort) or title,
         "SongYear": year,
         "Tuning": tuning,
     }
@@ -255,6 +256,8 @@ def build_xml_psarc(
     year = year or first.year
     song_key = manifest.song_key_from_title(artist, title)
     key_lower = song_key.lower()
+    # What the game shows, in characters its font has (domain.game_text).
+    title, artist, album = game_text(title), game_text(artist), game_text(album)
     gear = tone_gear or {}
     warnings: list[str] = []
 

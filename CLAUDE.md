@@ -6015,6 +6015,23 @@ bytes). Rebuilding DLC Builder's own 324 "Pride" syllables through
 `test_vocals_sng_carries_the_lyric_font_symbol_atlas` /
 `test_instrument_sng_has_no_vocals_symbol_block`.
 
+**The game's font has 192 characters, and the PSARC only uses those**
+(`domain/game_text.py`, 2026-12-21: «Que N▯o Aprendeu a Morrer» in the song list and the
+lyrics). That table IS the font's charset: ASCII, À-Ä, á â à ä, ç, é ê, ó ô ö, ú, ñ, Ì Î,
+’ „ … € ™ and a few more — but no ã õ Ã Õ Í. `GAME_CHARS` is the table written out (a test
+holds it equal to `vocals_symbols.bin`); `game_text` keeps a character in it, maps a few
+typographic marks (curly quotes, dashes, odd spaces), else drops the accents the font lacks
+by NFKD (ã→a, Í→I), else "?". The native packer passes the title, artist, album and every
+lyric of the SNGs/manifests through it (`_for_game`/`_vocals_for_game`), and so does the
+XML→PSARC path (`xml_package`, `vocals_to_sng`); the song KEY is still made from the
+original (the song keeps its identity and progress), and the XML, `.rs2dlc` and the app
+keep the original text (DLC Builder can build a font of its own). `gp_pipeline` warns with
+each replaced character (`missing_chars`). The user chose the plain letter over a custom
+font for both names and lyrics. Guarded by `test_game_text.py` (the table, the mappings,
+the packed manifest and vocals SNG against the bundle's XML — the decomposition rule and
+the packer wiring mutation-checked) and
+`test_a_name_the_games_font_cannot_draw_is_said`. Not seen in game from here.
+
 What is intentionally absent (these are correct given the domain model, not
 defects):
 - **Simplified DDC (Dynamic Difficulty)** — **working in game as of

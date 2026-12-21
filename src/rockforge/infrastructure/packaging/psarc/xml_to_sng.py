@@ -22,6 +22,7 @@ import struct
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from rockforge.domain.game_text import game_text
 from rockforge.infrastructure.packaging.psarc.sng_model import (
     LAST_CONVERSION,
     SngAnchor,
@@ -663,6 +664,7 @@ def vocals_to_sng(vocals: Sequence[XmlVocal]) -> SngModel:
     empty = SngMetadata(max_score=0.0, first_beat_length=0.0, capo_fret=255,
                         last_conversion="", part=0, string_count=0, tuning=())
     return SngModel(metadata=empty, vocals=[
-        SngVocal(time=ms_to_sec(v.time), note=v.note, length=ms_to_sec(v.length), lyric=v.lyric)
+        SngVocal(time=ms_to_sec(v.time), note=v.note, length=ms_to_sec(v.length),
+                lyric=game_text(v.lyric))
         for v in vocals
     ])

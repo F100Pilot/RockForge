@@ -36,6 +36,7 @@ additive, never a replacement for the DLC Builder import path.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 import shutil
@@ -45,6 +46,7 @@ from pathlib import Path
 from rockforge.application.ports import PackagingResult, VocalEvent
 from rockforge.domain.arrangement import Arrangement
 from rockforge.domain.errors import PackagingError
+from rockforge.domain.game_text import game_text
 from rockforge.infrastructure.normalize.loudness import calculate_volume
 from rockforge.infrastructure.packaging.dlcbuilder import build_project_metadata
 from rockforge.infrastructure.packaging.psarc import container, gamedata, manifest, sng, soundbank
@@ -159,7 +161,8 @@ class NativePsarcPacker:
         psarc_error: str | None = None
         try:
             psarc_path = self._build_psarc(
-                arrangements, audio, audio_dest, out_dir, vocals, cover_art_dest,
+                _for_game(arrangements), audio, audio_dest, out_dir,
+                _vocals_for_game(vocals), cover_art_dest,
                 wem_path, song_key, key_lower, meta.song_length, dynamic_difficulty,
             )
         except Exception as exc:  # noqa: BLE001 — never let the .psarc sink the bundle
@@ -357,3 +360,21 @@ class NativePsarcPacker:
         psarc_path = out_dir / f"{song_key}_p.psarc"
         psarc_path.write_bytes(psarc_bytes)
         return psarc_path
+
+
+def _for_game(arrangements: list[Arrangement]) -> list[Arrangement]:
+    """The arrangements with their names in characters the game's font has
+    (``domain.game_text``). The XML and the .rs2dlc keep the originals."""
+    out = []
+    for arr in arrangements:
+        meta = arr.metadata
+        out.append(dataclasses.replace(arr, metadata=dataclasses.replace(
+            meta, title=game_text(meta.title), artist=game_text(meta.artist),
+            album=game_text(meta.album))))
+    return out
+
+
+def _vocals_for_game(vocals: list[VocalEvent] | None) -> list[VocalEvent] | None:
+    if not vocals:
+        return vocals
+    return [dataclasses.replace(v, lyric=game_text(v.lyric)) for v in vocals]

@@ -1154,3 +1154,16 @@ def test_a_track_with_its_own_tones_switches_alone(two_track_gp5: Path, tmp_path
     assert [t.get("name") for t in lead.findall("tones/tone")] == ["solo"]
     assert rhythm.findtext("tonebase") == "crunch"
     assert rhythm.findall("tones/tone") == [] and not rhythm.findtext("tonea")
+
+
+def test_a_name_the_games_font_cannot_draw_is_said(
+    two_track_gp5: Path, tmp_path: Path
+) -> None:
+    spec = GpJobSpec(gp_path=two_track_gp5, audio_source="x.wav", lead_track=0)
+    result = make_use_case().run(
+        spec, SongMetadata(title="Não Sei", artist="Leões"), tmp_path / "w")
+    said = [w for w in result.warnings if "font cannot draw" in w]
+    assert said and "'ã'" in said[0] and "'õ'" in said[0] and "'a'" in said[0]
+    clean = make_use_case().run(
+        spec, SongMetadata(title="Two", artist="Tracks"), tmp_path / "w2")
+    assert not any("font cannot draw" in w for w in clean.warnings)

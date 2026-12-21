@@ -43,6 +43,9 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **Os títulos e as letras com «ã», «õ» ou «Í» já não aparecem com um quadrado no jogo:** a letra do Rocksmith não tem essas letras, por isso no `.psarc` passam a ir sem o acento («Não» → «Nao») — no nome da música, do artista, do álbum e na letra. O RockForge e os ficheiros do DLC Builder guardam o texto original, e a construção avisa quais letras foram trocadas. Reconstrói o projeto para o PSARC levar a correção.
+
+
 - **A deteção da letra já não falha numa introdução sem voz:** o WhisperX adivinhava o idioma pelos primeiros 30 segundos da voz isolada, e numa introdução instrumental podia achar, por exemplo, que uma música em inglês era norueguesa, que já não tem modelo para acertar as palavras. Passa a adivinhar no trecho onde mais se canta; quando não há modelo para o idioma, a letra vem na mesma, com as palavras repartidas por cada linha. Um erro que não é da GPU já não é repetido noutra precisão nem na CPU, e a página diz o motivo verdadeiro em vez de «extra "lyrics" não instalado».
 - **A deteção da letra volta a usar a GPU**: o WhisperX que o RockForge instala precisa do cuDNN 8 e o PyTorch para CUDA só traz o 9, por isso a transcrição na GPU rebentava sempre e passava para o processador. O `start.bat` e os componentes extra instalam agora o cuDNN 8 quando há placa NVIDIA (cerca de 690 MB), e se a GPU voltar a falhar o registo da deteção diz porquê. Depois de instalado, reativa a GPU em Definições.
 - **Importar PSARC sem o vgmstream** já pede a gravação numa janela com o botão «Escolher a gravação»: antes só aparecia uma mensagem e a escolha do ficheiro não abria.

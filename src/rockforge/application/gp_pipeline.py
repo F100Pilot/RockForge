@@ -44,6 +44,7 @@ from rockforge.domain.arrangement import (
 )
 from rockforge.domain.bar_edits import BarEdit, edit_grid
 from rockforge.domain.errors import IngestionError
+from rockforge.domain.game_text import missing_chars
 from rockforge.domain.hand import HandPosition, notes_outside
 from rockforge.domain.music import (
     BASS_LOW_TUNING_LIMIT,
@@ -1282,6 +1283,16 @@ class GenerateFromGpUseCase:
             )
 
         vocals = enforce_max_line_words(vocals)  # cap long lyric lines in-game
+        unshown = missing_chars(" ".join(
+            [metadata.title, metadata.artist, metadata.album, *(v.lyric for v in vocals)]))
+        if unshown:
+            warnings.append(
+                "the game's font cannot draw "
+                + ", ".join(f"'{c}'" for c, _r in unshown)
+                + " — in the .psarc they are written as "
+                + ", ".join(f"'{r}'" for _c, r in unshown)
+                + " (the name and the lyrics keep them here and in the DLC Builder files)"
+            )
 
         stage("package")
         packaging = self.packager.package(

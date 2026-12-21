@@ -43,6 +43,9 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **Titles and lyrics with "ã", "õ" or "Í" no longer show a box in the game:** Rocksmith's font does not have those letters, so in the `.psarc` they now go without the accent ("Não" → "Nao") — in the song, artist and album names and in the lyrics. RockForge and the DLC Builder files keep the original text, and the build warns which letters were replaced. Rebuild the project for the PSARC to carry the fix.
+
+
 - **Lyric detection no longer fails on an intro with no singing:** WhisperX guessed the language from the first 30 seconds of the isolated vocals, and on an instrumental intro it could take a song in English for Norwegian, which no longer has a model to place the words. It now guesses where the singing is loudest; when the language has no such model, the lyrics still come, the words spread over each line. An error that is not the GPU's is no longer retried at another precision or on the CPU, and the page gives the real reason instead of '"lyrics" extra not installed'.
 - **Lyric detection uses the GPU again**: the WhisperX RockForge installs needs cuDNN 8 and the CUDA PyTorch brings only 9, so GPU transcription always crashed and fell back to the processor. `start.bat` and the extra components now install cuDNN 8 when there is an NVIDIA card (about 690 MB), and if the GPU fails again the detection log says why. Once installed, reactivate the GPU in Settings.
 - **Importing a PSARC without vgmstream** now asks for the recording in a dialog with a "Choose the recording" button: before, only a message showed and the file picker never opened.
