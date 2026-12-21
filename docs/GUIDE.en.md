@@ -311,7 +311,10 @@ They stay pending as before; Undo goes back to the built version.
     separated stems. The "guitar" stem holds every guitar: Lead and Rhythm cannot be separated
     from the recording;
   - **Preview tone**: hear the notes with the character of one of your tones (an approximation —
-    the real sound only exists in the game).
+    the real sound only exists in the game). With Wwise 2013 the sound goes through the game's
+    effects: when the project opens, Play is grey until every track is ready, and says how many
+    are. To play at once, untick **Notes**. After you edit, Play stays available and you hear the
+    plain sound until the new render is done.
 - **Track tabs:** named as the game names them (LEAD, RHYTHM, COMBO, LEAD 2…), with the number of
   notes (n) and chords (c). They turn **green** when you mark the track as synced.
 - **Mode ▾**: what clicking a note does (see sections 6 and 7). **Notes ▾**: copy, paste,

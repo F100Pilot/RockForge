@@ -101,6 +101,21 @@ self.onmessage = e => {
         store.set(m.key, piece);
         break;
       }
+      case 'join': {  // the arrays of m.keys one after the other
+        const parts = m.keys.map(k => store.get(k)), all = new Float32Array(parts.reduce((n, x) => n + x.length, 0));
+        let at = 0;
+        for (const x of parts) { all.set(x, at); at += x.length; }
+        store.set(m.key, all);
+        break;
+      }
+      case 'cut': {  // frames [from, from + n) of src as an array of its own: a view, not a copy
+        const src = store.get(m.src), ch = chans.get(m.src) || 1;
+        const cut = src.subarray(m.from * ch, (m.from + m.n) * ch);
+        store.set(m.key, cut);
+        if (ch === 2) chans.set(m.key, 2);
+        reply.length = cut.length / ch;
+        break;
+      }
       case 'lag': reply.lag = lagSamples(store.get(m.dry), store.get(m.wet), m.rate, chans.get(m.wet) || 1); break;
       case 'rms': reply.db = rmsDb(store.get(m.key)); break;
       case 'mix': {  // each part: frames [from, end) of `key`, times `gain`, added at `at`

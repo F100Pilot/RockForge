@@ -292,6 +292,123 @@ def test_a_cabinets_impulse_response_comes_from_the_players_game_only(
     assert asked == ["Cab_Test_57_Cone", "Cab_Other"]  # the bad key never reached the reader
 
 
+def _tone_render_setup(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake):
+    """A Wwise 2013 and a game that are "here", ``fake`` as the render and a queue of
+    two; returns ask(client, key) → the response of one /tone-render."""
+    import io
+    import json
+    import wave
+
+    from rockforge.infrastructure.packaging.gear import tone_render, wwise2013
+    from rockforge.interfaces.api.routers import settings as settings_router
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(48000)
+        f.writeframes(b"\x00\x10" * 480)
+    tone = json.dumps({"amp": {"key": "Amp_A", "knobs": {}}, "cabinet": {"key": "Cab_A"}})
+    monkeypatch.setattr(wwise2013, "find_wwise2013", lambda *a: tmp_path / "wwise")
+    monkeypatch.setattr(settings_router, "_game_with_gears", lambda: tmp_path)
+    monkeypatch.setattr(settings_router, "_renders", settings_router.RenderQueue(2))
+    monkeypatch.setattr(tone_render, "render_tone", fake)
+
+    def ask(client: TestClient, key: str):
+        return client.post(
+            "/tone-render",
+            data={"tone": tone, "phrase": "custom", "key": key},
+            files={"dry": ("dry.wav", buf.getvalue(), "audio/wav")},
+        )
+
+    return ask
+
+
+def test_two_tones_render_side_by_side_and_the_same_one_only_once(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    both = threading.Barrier(2, timeout=10)  # passes only with two renders at once
+    lock = threading.Lock()
+    now = peak = 0
+    calls = 0
+    states: list[dict] = []
+
+    def fake(t, samples, game, root, cache, cabinet_ir, progress=None):
+        nonlocal now, peak, calls
+        with lock:
+            now, calls = now + 1, calls + 1
+            peak = max(peak, now)
+            first_two = calls <= 2
+        progress(1, 3)
+        if first_two:
+            both.wait()
+            states.append(client.get("/tone-render/progress").json())
+            both.wait()
+            time.sleep(0.1)
+        with lock:
+            now -= 1
+        return list(samples), []
+
+    ask = _tone_render_setup(monkeypatch, tmp_path, fake)
+    with ThreadPoolExecutor(6) as pool:
+        got = list(pool.map(lambda k: ask(client, k), ["a", "b", "c", "a", "b", "c"]))
+    assert [r.status_code for r in got] == [200] * 6
+    assert peak == 2  # never a third beside them
+    assert calls == 3  # a second request for a render finds it kept
+    assert states[0]["active"] and (states[0]["done"], states[0]["total"]) == (2, 6)
+    assert states[0]["waiting"] >= 1
+    assert client.get("/tone-render/progress").json() == {
+        "active": False, "done": 0, "total": 0, "waiting": 0,
+    }
+
+
+def test_a_render_that_fails_beside_another_is_tried_again_alone(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from rockforge.infrastructure.packaging.gear.wwise2013 import WwiseRenderError
+
+    both = threading.Barrier(2, timeout=10)
+    lock = threading.Lock()
+    running: list[int] = []
+    seen: list[int] = []  # how many ran when each render started
+    always_fails = False
+
+    def fake(t, samples, game, root, cache, cabinet_ir, progress=None):
+        with lock:
+            running.append(1)
+            n = len(seen)
+            seen.append(len(running))
+        try:
+            if always_fails:
+                raise WwiseRenderError("no licence")
+            if n < 2 and both.wait() == 0:
+                raise WwiseRenderError("the project is locked")
+            time.sleep(0.2)
+            return list(samples), []
+        finally:
+            with lock:
+                running.pop()
+
+    ask = _tone_render_setup(monkeypatch, tmp_path, fake)
+    with ThreadPoolExecutor(2) as pool:
+        got = list(pool.map(lambda k: ask(client, k), ["a", "b"]))
+    assert [r.status_code for r in got] == [200, 200]
+    assert len(seen) == 3 and seen[2] == 1  # the retry, with nothing beside it
+
+    always_fails = True
+    alone = ask(client, "c")  # nothing ran beside it: once, and the reason
+    assert alone.status_code == 502 and "no licence" in alone.json()["detail"]
+    assert len(seen) == 4
+
+
 def test_a_tone_is_rendered_by_the_players_wwise_and_kept(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

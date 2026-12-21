@@ -39,6 +39,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import wave
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
@@ -451,6 +452,11 @@ def convolve_cabinet(
     return read_f32(out.read_bytes())
 
 
+# Renders may run side by side, each in its own work folder; what they share is
+# ``cache``, where a plug-in's layout is learned (a Wwise run in one folder).
+_CHAIN_LOCK = threading.Lock()
+
+
 def render_tone(
     tone: dict[str, Any],
     dry: w.Samples,
@@ -485,7 +491,8 @@ def render_tone_channels(
     The effects before the cabinet and the cabinet are mono. ``stereo``: the
     effects after it (delay, reverb, chamber, chorus: the width the game has) run
     in stereo, so two channels come back; with none after it, one."""
-    chain = tone_chain(tone, game_folder, root, cache)
+    with _CHAIN_LOCK:
+        chain = tone_chain(tone, game_folder, root, cache)
     total = w.passes_for(chain.before) + w.passes_for(chain.after) + (1 if chain.cabinet else 0)
     done = 0
 

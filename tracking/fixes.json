@@ -11168,6 +11168,31 @@
    "test_result": "not run",
    "regression_risk": "Low: browser-only.",
    "validation": "manual"
+  },
+  {
+   "id": "FIX-0440",
+   "bugs": [
+    "BUG-0449"
+   ],
+   "date": "2026-12-21",
+   "author": "Claude (AI coding assistant), on the maintainer's request",
+   "root_cause": "See the bug.",
+   "solution": "All the parts in one tone are rendered in one go behind the Ouvir phrase, and the delay is measured once, over all of it.",
+   "components": [
+    "web/app.js",
+    "web/audio-worker.js"
+   ],
+   "commits": [
+    "SHA"
+   ],
+   "version": "unreleased",
+   "tests": [],
+   "manual_checks": [
+    "2026-12-21: Playwright on an invented two-chart, two-tone project against a fake Wwise that delays by 240 samples: the old page read 2064 samples on one of 14 renders and drew its notes at 17.98 / 19.96 / 21.96 s instead of 18 / 20 / 22; now all four renders read 240 and every note sits on its time. Not heard with a real Wwise."
+   ],
+   "test_result": "not run",
+   "regression_risk": "Medium: how every Wwise score render is put together.",
+   "validation": "manual"
   }
  ]
 }

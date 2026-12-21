@@ -981,6 +981,8 @@ button.pv-wide { display:flex; align-items:center; justify-content:center; gap:.
 .pv-more > .pv-card + .pv-card { margin-top:.75rem; }
 .pv-transport { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
 #playBtn { width:3.2rem; height:3.2rem; border-radius:999px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+#playBtn:disabled { background:#3a3d48; color:#8b8f9b; cursor:progress; position:relative; opacity:1; filter:none; }
+#playBtn:disabled::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:2px solid transparent; border-top-color:var(--accent); animation:bp-spin 1s linear infinite; }
 #playBtn .ic { width:1.45rem; height:1.45rem; margin:0; }
 #seekBar { flex:1; min-width:10rem; height:1.5rem; padding:0; border:0; background:none; appearance:none; -webkit-appearance:none; cursor:pointer; --p:0; }
 /* The fill ends under the middle of the thumb (14px wide). */

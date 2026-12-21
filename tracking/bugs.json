@@ -22212,6 +22212,53 @@
      "note": "manual check"
     }
    ]
+  },
+  {
+   "id": "BUG-0449",
+   "title": "Notes of a stretch between tone changes up to 40 ms off in the Wwise sound",
+   "detected": "2026-12-21",
+   "reported_by": "Claude (AI coding assistant), while making the render faster",
+   "found_in_version": "0.12.0-beta.20",
+   "found_in_build": "pending",
+   "module": "tones",
+   "description": "The delay the effects add was measured on each stretch between tone changes by itself; on a short one of evenly spaced notes it could be misread and the stretch sounded early.",
+   "steps": [
+    "Open a project with several tone changes, with Wwise 2013 installed and a tone in Testar tom.",
+    "Listen to the notes over the recording."
+   ],
+   "expected": "Every note sounds where it is drawn.",
+   "observed": "The notes of some stretches sound up to 40 ms early.",
+   "severity": "Medium",
+   "priority": "P2",
+   "status": "Verified",
+   "root_cause": "renderLagSamples ran on every part: few attacks, evenly spaced, let a later lag win.",
+   "fixes": [
+    "FIX-0440"
+   ],
+   "verified_by": "Claude (AI coding assistant)",
+   "verification": "2026-12-21: Playwright on an invented two-chart, two-tone project against a fake Wwise that delays by 240 samples: the old page read 2064 samples on one of 14 renders and drew its notes at 17.98 / 19.96 / 21.96 s instead of 18 / 20 / 22; now all four renders read 240 and every note sits on its time. Not heard with a real Wwise.",
+   "evidence": [
+    "2026-12-21: reproduced on the invented project (lags 240 and 2064 for the same delay)."
+   ],
+   "resolved": "2026-12-21",
+   "closed": "pending",
+   "history": [
+    {
+     "date": "2026-12-21",
+     "status": "Open",
+     "note": "found"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Fixed",
+     "note": "see FIX-0440"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Verified",
+     "note": "manual check"
+    }
+   ]
   }
  ]
 }

@@ -8,6 +8,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **Notas até 40 ms adiantadas ou atrasadas no som do Wwise.** O atraso que os efeitos acrescentam era medido em cada troço entre trocas de tom, e num troço curto podia sair errado. Agora mede-se uma vez por tom.
 - **«Sincronizar automaticamente» respeita as correções que já fizeste à mão.** Antes, voltava a mexer em todos os compassos, incluindo os que já tinhas acertado. Agora esses ficam onde os puseste e só os compassos entre eles são alinhados. Se um sítio sair mal, corrige-o e carrega outra vez. Contam as correções ainda pendentes, não as que já aplicaste com uma reconstrução. Para recomeçar do zero, desliga «Manter as correções que já fiz à mão».
 - **O alinhamento automático falha menos depois de uma pausa.** Em músicas de teste sem bateria e com pausas, alguns compassos escorregavam mais de meio segundo; agora ficam no sítio. A análise demora mais cerca de um segundo por música. Testado só em músicas sintetizadas.
 - **O início da música já não perde a correção.** Com várias correções, o primeiro tempo podia ficar de fora por menos de um milésimo de segundo e voltar ao sítio antigo; acontecia nas pistas que seguem a «Pista principal» e podia acontecer na reconstrução.
@@ -16,6 +17,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Alterações
 
+- **Os tons no Wwise ficam prontos mais cedo.** O render começa ao abrir o projeto, sem esperar pela gravação, e trata de todas as pistas, não só da que está no ecrã. Cada tom passa a ser um só render, por muitas trocas que a música tenha, e correm dois ao mesmo tempo (um, em computadores com menos de 4 núcleos).
+- **O Play espera pelos tons.** Se estiver escolhido um tom em «Testar tom», o Play fica cinzento ao abrir o projeto até o Wwise acabar todas as pistas, e diz quantas já estão. Volta a esperar se mudares o tom a ouvir. Depois de editares notas ou a sincronização, o Play continua disponível e ouves o som simples até o novo render acabar. Se um render falhar, ou se desligares «Notas», o Play fica logo disponível.
 - **O painel ao lado da partitura pode ser recolhido.** A seta no topo de Sincronização, Secções e Letra reduz o painel a uma tira estreita e a partitura fica com o espaço. Carrega na seta ou num dos separadores para o voltar a abrir; a escolha fica guardada.
 - **Barras de deslocamento com o aspeto da aplicação.** As da partitura, das páginas e das listas eram as brancas do Windows; agora são escuras, finas e arredondadas. A barra da música também ficou mais limpa, e um projeto aberto já não mostra uma segunda barra vertical ao lado.
 
