@@ -1286,3 +1286,45 @@ Opening a 5-minute song with three tracks, Play stayed grey at 0 of 3 tracks and
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0441; to be confirmed with a real Wwise
+
+## BUG-0451
+
+**Play stayed grey: the notes for the Wwise render took minutes to prepare**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (diagnostic report) |
+| Found in | 0.12.0-beta.20 |
+| Build / commit | e63573e |
+| Severity | High |
+| Priority | P1 |
+| Status | Fixed |
+
+The page stayed at 'A preparar esta pista no Wwise' and the log showed no render at all. The slowness was already in the published version, where it only made the render start late.
+
+**Steps to reproduce:** 
+
+1. With Wwise 2013, open a long song with many notes in one tone.
+
+**Expected:** The render starts within seconds.
+
+**Observed:** Nothing reaches the server for minutes.
+
+**Root cause:** The dry notes of a part were scheduled in one OfflineAudioContext, which goes through every note for every block of 128 samples: the time grows with the square of the part's length (120 s of notes: 26 s).
+
+**Fixes:** [FIX-0442](../FIX_LOG.md#fix-0442) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the maintainer's report, with no 'tone render' line in rockforge.log.
+- 2026-12-21: Playwright with a fake Wwise, an invented 5-minute project of three charts of 3000 notes in one tone: before, still 'A preparar esta pista no Wwise' after 40 s with no request sent (what the maintainer saw); after, the request goes out at 4.8 s and Play is free at 8.5 s. The samples compared with the old way: equal, but for four notes one sample apart. Not run with a real Wwise.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0442; to be confirmed with a real Wwise

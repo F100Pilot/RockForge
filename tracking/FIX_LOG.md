@@ -447,6 +447,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0439](#fix-0439) | BUG-0448 | unreleased | not run | manual |
 | [FIX-0440](#fix-0440) | BUG-0449 | unreleased | not run | manual |
 | [FIX-0441](#fix-0441) | BUG-0450 | unreleased | passed | pending |
+| [FIX-0442](#fix-0442) | BUG-0451 | unreleased | not run | pending |
 
 ## FIX-0001
 
@@ -9708,3 +9709,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | _pending_ |
 | Regression risk | Medium: how the Wwise renders are asked for and run. |
+
+## FIX-0442
+
+**Bugs:** [BUG-0451](bugs/tones.md#bug-0451)
+
+**Root cause:** See the bug.
+
+**Solution:** The dry notes are rendered in windows of 4 s, each in a context of its own, and added up.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | a07e27d98725fa0e73f7f5cd4a7180d325881a2a |
+| Components | web/app.js |
+| Tests | — |
+| Manual checks | 2026-12-21: Playwright with a fake Wwise, an invented 5-minute project of three charts of 3000 notes in one tone: before, still 'A preparar esta pista no Wwise' after 40 s with no request sent (what the maintainer saw); after, the request goes out at 4.8 s and Play is free at 8.5 s. The samples compared with the old way: equal, but for four notes one sample apart. Not run with a real Wwise. |
+| Test result | not run |
+| Validation | _pending_ |
+| Regression risk | Low: the samples were compared with the old ones. |

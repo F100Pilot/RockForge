@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 158 | 72 | 220 |
+| 159 | 72 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -460,3 +460,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0448](bugs/viewer.md#bug-0448) | Choosing a position on the song's bar left the score where it was | viewer | Low | P3 | Verified | 0.12.0-beta.20 | — |
 | [BUG-0449](bugs/tones.md#bug-0449) | Notes of a stretch between tone changes up to 40 ms off in the Wwise sound | tones | Medium | P2 | Verified | 0.12.0-beta.20 | — |
 | [BUG-0450](bugs/tones.md#bug-0450) | The Wwise render never got past 0 of 3 tracks and Play stayed grey | tones | High | P1 | Fixed | 0.12.0-beta.20 | — |
+| [BUG-0451](bugs/tones.md#bug-0451) | Play stayed grey: the notes for the Wwise render took minutes to prepare | tones | High | P1 | Fixed | 0.12.0-beta.20 | — |
