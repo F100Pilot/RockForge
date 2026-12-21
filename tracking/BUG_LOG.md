@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 153 | 63 | 220 |
+| 154 | 63 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -446,3 +446,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0434](bugs/viewer.md#bug-0434) | With a tone chosen in Testar tom, the Notas volume barely changed the notes' level | viewer | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0435](bugs/tones.md#bug-0435) | In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter | tones | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0436](bugs/import.md#bug-0436) | Songsterr import refused with 403 "Access declined" and no way through it from RockForge | import | High | P2 | Verified | 0.12.0-beta.17 | — |
+| [BUG-0437](bugs/lyrics.md#bug-0437) | Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | — |

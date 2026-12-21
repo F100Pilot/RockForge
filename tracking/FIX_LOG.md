@@ -435,6 +435,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0427](#fix-0427) | BUG-0433, BUG-0434 | unreleased | passed | automated |
 | [FIX-0428](#fix-0428) | BUG-0435 | unreleased | passed | automated |
 | [FIX-0429](#fix-0429) | BUG-0436 | unreleased | passed | confirmed by user |
+| [FIX-0430](#fix-0430) | BUG-0437 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9444,3 +9445,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | confirmed by user |
 | Regression risk | Low: only a refusal that used to end the import now opens a window. |
+
+## FIX-0430
+
+**Bugs:** [BUG-0437](bugs/lyrics.md#bug-0437)
+
+**Root cause:** See the bug.
+
+**Solution:** nvidia-cudnn-cu12==8.9.7.29 installed only with an NVIDIA driver: components.CUDNN8 after the cu121 PyTorch, and a warn-only start.bat step while ctranslate2 < 4.5 lacks cudnn_ops_infer64_8.dll; the WhisperX runner already adds nvidia/cudnn/bin to the DLL path. A GPU crash logs the end of the runner's stderr (_crash_tail, redacted), and the runner prints its versions and a marker before each stage.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 5f7974e649dee8712ff32536e9b3bedf20fcb103 |
+| Components | src/rockforge/infrastructure/components.py; src/rockforge/infrastructure/lyrics/_whisperx_runner.py; src/rockforge/interfaces/worker/celery_app.py; start.bat |
+| Tests | tests/test_device_resolution.py::test_a_gpu_crash_logs_the_end_of_what_the_runner_said; tests/test_components.py::test_the_install_puts_a_private_python_the_packages_and_deno_in_place |
+| Manual checks | 2026-12-21: the start.bat check run with fake ctranslate2 4.4 / 4.5 and a fake cudnn 8 folder: needed only for 4.4 without cuDNN 8. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: one more package (~690 MB) on PCs with an NVIDIA card; nothing changes elsewhere. Not run on a GPU here. |

@@ -21666,6 +21666,49 @@
      "note": "confirmed by the user"
     }
    ]
+  },
+  {
+   "id": "BUG-0437",
+   "title": "Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU",
+   "detected": "2026-12-21",
+   "reported_by": "the maintainer (screenshot of the lyrics log)",
+   "found_in_version": "0.12.0-beta.17",
+   "found_in_build": "pending",
+   "module": "lyrics",
+   "description": "The lyrics log showed 'GPU transcription crashed (exit 3221226505)' with compute_type float16, then int8_float16, then a retry on the CPU. The crash's own output was never logged.",
+   "steps": [
+    "A PC with an NVIDIA card, the CUDA PyTorch (cu121) and the [lyrics] extra.",
+    "Letra → Detetar letra."
+   ],
+   "expected": "WhisperX transcribes on the GPU.",
+   "observed": "Both GPU attempts aborted natively; the run finished on the CPU and the GPU was marked broken.",
+   "severity": "Medium",
+   "priority": "P2",
+   "status": "Fixed",
+   "root_cause": "whisperx 3.3.1 (the <3.4 pin) requires ctranslate2<4.5.0; ctranslate2 4.4 loads cuDNN 8 (CTranslate2 4.5.0 moved to cuDNN 9 and dropped 8), and torch 2.4.1 cu121 brings only cuDNN 9, so ctranslate2 could not load its library whatever the compute type.",
+   "fixes": [
+    "FIX-0430"
+   ],
+   "verified_by": "pending",
+   "verification": "pending",
+   "evidence": [
+    "2026-12-21: the user's screenshot of the lyrics log.",
+    "whisperx 3.3.1 requires_dist on PyPI: ctranslate2<4.5.0; CTranslate2 CHANGELOG v4.5.0: 'now supports CUDNN 9 and is no longer compatible with CUDNN 8'. The missing DLL itself was not seen: the crash output was not logged until this fix."
+   ],
+   "resolved": "2026-12-21",
+   "closed": "pending",
+   "history": [
+    {
+     "date": "2026-12-21",
+     "status": "Open",
+     "note": "reported"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Fixed",
+     "note": "cuDNN 8 installed beside the cu121 PyTorch; the crash output logged"
+    }
+   ]
   }
  ]
 }
