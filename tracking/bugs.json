@@ -21693,7 +21693,8 @@
    "verification": "pending",
    "evidence": [
     "2026-12-21: the user's screenshot of the lyrics log.",
-    "whisperx 3.3.1 requires_dist on PyPI: ctranslate2<4.5.0; CTranslate2 CHANGELOG v4.5.0: 'now supports CUDNN 9 and is no longer compatible with CUDNN 8'. The missing DLL itself was not seen: the crash output was not logged until this fix."
+    "whisperx 3.3.1 requires_dist on PyPI: ctranslate2<4.5.0; CTranslate2 CHANGELOG v4.5.0: 'now supports CUDNN 9 and is no longer compatible with CUDNN 8'. The missing DLL itself was not seen: the crash output was not logged until this fix.",
+    "2026-12-21: after the first fix the user's log showed 'Could not locate cudnn_ops_infer64_8.dll' at the transcribing stage (ctranslate2's cudnn64_8.dll loads its parts through PATH)."
    ],
    "resolved": "2026-12-21",
    "closed": "pending",

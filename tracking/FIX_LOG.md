@@ -9452,16 +9452,16 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 
 **Root cause:** See the bug.
 
-**Solution:** nvidia-cudnn-cu12==8.9.7.29 installed only with an NVIDIA driver: components.CUDNN8 after the cu121 PyTorch, and a warn-only start.bat step while ctranslate2 < 4.5 lacks cudnn_ops_infer64_8.dll; the WhisperX runner already adds nvidia/cudnn/bin to the DLL path. A GPU crash logs the end of the runner's stderr (_crash_tail, redacted), and the runner prints its versions and a marker before each stage.
+**Solution:** nvidia-cudnn-cu12==8.9.7.29 installed only with an NVIDIA driver: components.CUDNN8 after the cu121 PyTorch, and a warn-only start.bat step while ctranslate2 < 4.5 lacks cudnn_ops_infer64_8.dll; the WhisperX runner already adds nvidia/cudnn/bin to the DLL path. A GPU crash logs the end of the runner's stderr (_crash_tail, redacted), and the runner prints its versions and a marker before each stage. The first try still failed ('Could not locate cudnn_ops_infer64_8.dll'): cudnn64_8.dll loads its parts through PATH only, so the runner now also puts its DLL folders first in PATH and reports where cuDNN 8 is; the log keeps those lines ahead of the tail.
 
 | | |
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
 | Version | unreleased |
-| Commits | 5f7974e649dee8712ff32536e9b3bedf20fcb103 |
+| Commits | 5f7974e649dee8712ff32536e9b3bedf20fcb103; 0af73dcd3fa606db914545e7fbf6eb9df01dd95c |
 | Components | src/rockforge/infrastructure/components.py; src/rockforge/infrastructure/lyrics/_whisperx_runner.py; src/rockforge/interfaces/worker/celery_app.py; start.bat |
-| Tests | tests/test_device_resolution.py::test_a_gpu_crash_logs_the_end_of_what_the_runner_said; tests/test_components.py::test_the_install_puts_a_private_python_the_packages_and_deno_in_place |
+| Tests | tests/test_device_resolution.py::test_a_gpu_crash_logs_the_end_of_what_the_runner_said; tests/test_components.py::test_the_install_puts_a_private_python_the_packages_and_deno_in_place; tests/test_lyrics_transcribe.py::test_on_windows_the_cudnn_folder_is_added_both_ways; tests/test_lyrics_transcribe.py::test_the_cudnn_folders_go_first_in_path_and_cudnn_8_is_reported; tests/test_device_resolution.py::test_the_library_lines_stay_in_the_log_however_long_the_output |
 | Manual checks | 2026-12-21: the start.bat check run with fake ctranslate2 4.4 / 4.5 and a fake cudnn 8 folder: needed only for 4.4 without cuDNN 8. |
 | Test result | passed |
 | Validation | automated |
