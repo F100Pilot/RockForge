@@ -43,6 +43,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **Settings → Software no longer looks like it shows an error when it does not:** the "to confirm" state is now "Cannot be checked here", with the line "Not an error: RockForge cannot see this from here. If that part works, ignore it." A user asked for help because of it, with everything installed.
+
 - **Titles and lyrics with "ã", "õ" or "Í" no longer show a box in the game:** Rocksmith's font does not have those letters, so in the `.psarc` they now go without the accent ("Não" → "Nao") — in the song, artist and album names and in the lyrics. RockForge and the DLC Builder files keep the original text, and the build warns which letters were replaced. Rebuild the project for the PSARC to carry the fix.
 
 

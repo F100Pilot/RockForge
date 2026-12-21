@@ -43,6 +43,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **Definições → Software já não parece mostrar um erro quando não é:** o estado «por confirmar» passou a «Não verificável aqui», com a frase «Não é um erro: o RockForge não consegue ver isto a partir daqui. Se essa parte funciona, ignora.» Um utilizador pediu ajuda por causa dele, com tudo instalado.
+
 - **Os títulos e as letras com «ã», «õ» ou «Í» já não aparecem com um quadrado no jogo:** a letra do Rocksmith não tem essas letras, por isso no `.psarc` passam a ir sem o acento («Não» → «Nao») — no nome da música, do artista, do álbum e na letra. O RockForge e os ficheiros do DLC Builder guardam o texto original, e a construção avisa quais letras foram trocadas. Reconstrói o projeto para o PSARC levar a correção.
 
 

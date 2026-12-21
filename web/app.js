@@ -1211,7 +1211,7 @@ function fillSettings(s) {
 const SYS_STATE = {
   true: { cls: 'ok', ico: 'check', label: () => T('Instalado') },
   false: { cls: 'err', ico: 'x', label: () => T('Em falta') },
-  null: { cls: 'unk', ico: 'info', label: () => T('Por confirmar') },
+  null: { cls: 'unk', ico: 'info', label: () => T('Não verificável aqui') },
 };
 
 function renderSystemCheck(data) {
@@ -1223,8 +1223,13 @@ function renderSystemCheck(data) {
     // Only spell out the cost and the fix for what is actually missing or
     // unknown — a wall of install commands next to every ✅ is noise.
     const gap = r.found !== true;
+    // "Cannot be checked here" read as an error to users on the forum, who
+    // asked for help with everything installed: say plainly that it is not one.
+    const unknown = r.found !== true && r.found !== false
+      ? `<div class="set-req-text"><b>${T('Não é um erro:')}</b> ${T('o RockForge não consegue ver isto a partir daqui. Se essa parte funciona, ignora.')}</div>`
+      : '';
     const why = gap
-      ? `<div class="set-req-text"><b>${T('Sem ele:')}</b> ${esc(r.without_it)}</div>` +
+      ? unknown + `<div class="set-req-text"><b>${T('Sem ele:')}</b> ${esc(r.without_it)}</div>` +
         `<div class="set-code"><code>${esc(r.install)}</code>` +
         `<button type="button" data-copy="${esc(r.install)}" title="${T('Copiar')}" aria-label="${T('Copiar')}">${icon('copy')}</button></div>`
       : '';
@@ -1243,11 +1248,13 @@ function renderSystemCheck(data) {
     : '';
   el.innerHTML = banner + rows.join('');
   const count = v => reqs.filter(r => r.found === v).length;
-  const chip = (cls, ico, text) => `<span class="pv-chip ${cls}">${icon(ico)}${text}</span>`;
+  const chip = (cls, ico, text, title = '') =>
+    `<span class="pv-chip ${cls}"${title ? ` title="${esc(title)}"` : ''}>${icon(ico)}${text}</span>`;
   const summary = [];
   if (count(true)) summary.push(chip('ok', 'check', T('{n} instaladas', { n: count(true) })));
   if (count(false)) summary.push(chip('err', 'x', T('{n} em falta', { n: count(false) })));
-  if (count(null)) summary.push(chip('unk', 'info', T('{n} por confirmar', { n: count(null) })));
+  if (count(null)) summary.push(chip('unk', 'info', T('{n} não verificáveis aqui', { n: count(null) }),
+    T('Não é um erro: o RockForge não consegue ver estas a partir daqui. Se essas partes funcionam, ignora.')));
   document.getElementById('sysSummary').innerHTML = summary.join('');
   document.getElementById('sysRailDot').hidden = !missing.length;
 }
