@@ -8047,13 +8047,14 @@ const wwiseRenders = new Map();  // request signature → Promise<{data, skipped
 // its steps (a Wwise run of two effects, the cabinet) is read every 0.6 s and
 // shown as a bar; `renderPart` says which tone of the score it is when there
 // are several. Nothing shows for a render the server already has.
+let wwiseStep = null;  // the step of the render running: {step, total}
 let renderWatchers = 0, renderTimer = null, renderPart = null;
 function watchRender() {
   renderWatchers++;
   if (!renderTimer) renderTimer = setInterval(pollRender, 600);
   return () => {
     if (--renderWatchers > 0) return;
-    clearInterval(renderTimer); renderTimer = null;
+    clearInterval(renderTimer); renderTimer = null; wwiseStep = null;
     document.getElementById('renderProgress').hidden = true;
   };
 }
@@ -8063,7 +8064,9 @@ async function pollRender() {
   const box = document.getElementById('renderProgress');
   if (!renderWatchers || !st || !st.active || !st.total) { if (!box.hidden) box.hidden = true; return; }
   const step = Math.min(st.total, st.done + 1);
-  const text = wwiseWait ? wwiseWaitText() : renderPart && renderPart.parts > 1
+  wwiseStep = { step, total: st.total };
+  if (playWaitsForWwise()) updatePlayBtn();
+  const text = playWaitsForWwise() ? wwiseWaitText() : renderPart && renderPart.parts > 1
     ? T('A renderizar a partitura no Wwise — tom {part} de {parts}, passo {step} de {total}', { ...renderPart, step, total: st.total })
     : T('A renderizar no Wwise — passo {step} de {total}', { step, total: st.total });
   // Only what changed is written (a poll every 0.6 s that finds the same step touches nothing).
@@ -8094,11 +8097,34 @@ function wwiseToneJson(tone) {
 // pluck is noise, never the same bytes) or 'custom' (kept by its bytes).
 // `take`: the caller keeps the answer's bytes (and may hand them over to a worker, which
 // empties them here), so it is not kept for a next request.
-function wwiseRender(tone, dry, phrase, sig, take = false) {
+// One request at a time: the server renders one after the other, and requests
+// waiting there hold the browser's connections to it (six in all). With all six
+// taken the page's own heartbeat could not go out, and the server, thinking the
+// page gone, shut itself down in the middle. `first` goes before the others (the
+// chart on screen, a tone's "Ouvir"); `stale`: no longer wanted, dropped here.
+const wwiseLine = [];
+let wwiseBusy = false;
+function wwiseTurn(run, { first = () => true, stale = () => false } = {}) {
+  return new Promise((resolve, reject) => {
+    wwiseLine.push({ run, first, stale, resolve, reject });
+    wwiseNext();
+  });
+}
+async function wwiseNext() {
+  if (wwiseBusy || !wwiseLine.length) return;
+  const at = wwiseLine.findIndex(x => x.first());
+  const [x] = wwiseLine.splice(Math.max(0, at), 1);
+  wwiseBusy = true;
+  try {
+    if (x.stale()) throw staleRender();
+    x.resolve(await x.run());
+  } catch (err) { x.reject(err); } finally { wwiseBusy = false; wwiseNext(); }
+}
+function wwiseRender(tone, dry, phrase, sig, take = false, turn = undefined) {
   const stereo = wwiseStereo;
   const key = `${phrase}|${sig}|${wwiseToneJson(tone)}${stereo ? '|st' : ''}`;
   if (!wwiseRenders.has(key)) {
-    const job = (async () => {
+    const job = wwiseTurn(async () => {
       const form = new FormData();
       form.append('tone', wwiseToneJson(tone));
       form.append('phrase', phrase);
@@ -8119,7 +8145,7 @@ function wwiseRender(tone, dry, phrase, sig, take = false) {
       try { skipped = JSON.parse(r.headers.get('X-Render-Skipped') || '[]'); } catch { /* none */ }
       const channels = parseInt(r.headers.get('X-Render-Channels') || '1', 10) === 2 ? 2 : 1;
       return { data: await r.arrayBuffer(), skipped, channels };
-    })();
+    }, turn);
     job.catch(() => wwiseRenders.delete(key));
     wwiseRenders.set(key, job);
     while (wwiseRenders.size > 48) wwiseRenders.delete(wwiseRenders.keys().next().value);
@@ -14277,22 +14303,26 @@ function wwiseRenderFailed(err) {
   if (!again) toast(T('O render no Wwise falhou: {msg}', { msg }));
 }
 function staleRender() { return Object.assign(new Error('another project'), { stale: true }); }
-async function renderToneParts(tone, parts, bank, job) {
-  const real = parts[0].real, kind = isBassToneDict(tone) ? 'bass' : 'guitar';
+async function renderToneParts(tone, parts, bank, job, kind, heard) {
+  const real = parts[0].real, which = isBassToneDict(tone) ? 'bass' : 'guitar';
   const phrase = await synthPhrase(tone, real);
-  const items = [{ sig: `phrase-${kind}`, key: await bank.put(phrase), n: phrase.length }];
+  const items = [{ sig: `phrase-${which}`, key: await bank.put(phrase), n: phrase.length }];
   for (const p of parts) {
     const dry = await renderPartDry(p);
     items.push({ part: p, sig: p.sig, key: await bank.put(dry), n: dry.length });
   }
   const placed = [], skipped = [];
   let level = null;
-  for (const run of batchLengths(items.map(x => x.n), WWISE_BATCH_S * WWISE_SR)) {
-    if (staleFor(job)) throw staleRender();  // the project was left: what has not gone out stays here
+  const runs = batchLengths(items.map(x => x.n), WWISE_BATCH_S * WWISE_SR);
+  heard.total += runs.length - 1;
+  const turn = { first: () => currentKind() === kind, stale: () => staleFor(job) };
+  for (const run of runs) {
     const here = run.map(i => items[i]), dry = await bank.join(here.map(x => x.key));
     // named by what is in it: the server keeps the render under this
     const sig = `tone:${here.map(x => x.sig).join(',')}${voiceTag(real, parts[0].bass)}`;
-    const got = await wwiseRender(tone, () => bank.wav16(dry), 'custom', sig, true);
+    const got = await wwiseRender(tone, () => bank.wav16(dry), 'custom', sig, true, turn);
+    heard.done++;
+    updatePlayBtn();
     skipped.push(...got.skipped);
     const wet = await bank.wet(got.data), lag = await bank.lag(dry, wet.key);
     let at = 0;
@@ -14307,7 +14337,8 @@ async function renderToneParts(tone, parts, bank, job) {
 }
 // The parts of a score, rendered (a tone at a time, side by side) and mixed: all
 // the sample work in `bank`.
-async function wwiseScoreBuild(parts, bank, job) {
+const chartTones = new Map();  // chart → {done, total}: the tones of its last render
+async function wwiseScoreBuild(parts, bank, job, kind) {
   const byTone = new Map(), placed = [];
   for (const p of parts) {
     if (!p.tone) {
@@ -14320,7 +14351,9 @@ async function wwiseScoreBuild(parts, bank, job) {
     byTone.get(k).push(p);
   }
   const skippedAll = new Set();
-  const done = await Promise.all([...byTone.values()].map(ps => renderToneParts(ps[0].tone, ps, bank, job)));
+  const heard = { done: 0, total: byTone.size };
+  chartTones.set(kind, heard);
+  const done = await Promise.all([...byTone.values()].map(ps => renderToneParts(ps[0].tone, ps, bank, job, kind, heard)));
   for (const r of done) { placed.push(...r.placed); r.skipped.forEach(x => skippedAll.add(x)); }
   const len = Math.max(...placed.map(x => x.at + x.n));
   const out = await bufferOfSamples(await bank.mix(placed, len));
@@ -14345,7 +14378,7 @@ function wwiseScoreBuffer(kind, events) {
   console.info(`[wwise] render kind=${kind} parts=${parts.length} sig=${sig} cached=${!!had}`);
   if (had) { wwiseTracks.delete(sig); wwiseTracks.set(sig, had); return had; }  // used now: the last to go
   const project = selectedJob && selectedJob.id;
-  const job = withSampleBank(bank => wwiseScoreBuild(parts, bank, project));
+  const job = withSampleBank(bank => wwiseScoreBuild(parts, bank, project, kind));
   wwiseTracks.set(sig, job);
   job.then(b => {
     wwiseTrackBytes.set(sig, b.length * b.numberOfChannels * 4);
@@ -14354,14 +14387,15 @@ function wwiseScoreBuffer(kind, events) {
   return job;
 }
 
-// ── Every chart's track ahead, and Play waiting for them ──
+// ── Every chart's track ahead, and Play waiting for the one on screen ──
 // As soon as a project's charts and tones are here (the recording is not needed),
-// every chart is rendered, the one on screen first. Until they are all ready Play
-// is grey: that is for opening a project and for choosing what is heard (Testar
-// tom, Notas, the stereo, the synthetic guitar), never for an edit, after which the
-// plain voice sounds until the new render is there. A render that fails counts as
-// done, so Play always comes back.
-let wwiseWait = null;       // {done, total} while Play waits
+// every chart is rendered, the one on screen first, then the others behind it.
+// Play is grey until the chart on screen is ready (another chart, not ready yet:
+// it goes first and Play waits for it). That is for opening a project and for
+// choosing what is heard (Testar tom, Notas, the stereo, the synthetic guitar),
+// never for an edit, after which the plain voice sounds until the new render is
+// there. A render that fails counts as ready, so Play always comes back.
+let wwiseWait = null;       // {started, ready: the charts (indexes)} while there are charts to render
 let wwiseWaitSeq = 0;
 let tonesReadyFor = null;   // the project whose tones are loaded
 function chartTrackEvents(idx) {
@@ -14369,33 +14403,42 @@ function chartTrackEvents(idx) {
   const origin = playheadDisplay(0);
   return chartNoteEvents(arrangements[idx], t => arrangementDisplayTime(idx, t) - origin);
 }
-function stopWwiseWait() { wwiseWaitSeq++; wwiseWait = null; updatePlayBtn(); }
+function stopWwiseWait() { wwiseWaitSeq++; wwiseWait = null; chartTones.clear(); updatePlayBtn(); }
+async function renderChartAhead(idx, wait) {
+  if (wait.started.has(idx)) return;
+  wait.started.add(idx);
+  try {
+    const events = chartTrackEvents(idx);
+    if (events.length) await wwiseScoreBuffer(arrangements[idx].kind, events);
+  } catch (err) {
+    if (wwiseWait === wait) wwiseRenderFailed(err);
+  }
+  wait.ready.add(idx);
+  if (wwiseWait === wait) updatePlayBtn();
+}
+function renderChartOnScreen() { if (wwiseWait) renderChartAhead(currentArr, wwiseWait); }
 async function renderAllCharts() {
   const seq = ++wwiseWaitSeq, id = selectedJob && selectedJob.id;
   if (!id || tonesReadyFor !== id || !arrangements.length || !wwiseScoreOn()
       || !document.getElementById('syncTick')?.checked) { wwiseWait = null; updatePlayBtn(); return; }
-  const todo = arrangements.map((_, i) => i).sort((a, b) => (b === currentArr) - (a === currentArr) || a - b);
-  const mine = () => seq === wwiseWaitSeq && !staleFor(id);
-  wwiseWait = { done: 0, total: todo.length };
+  const wait = wwiseWait = { started: new Set(), ready: new Set() };
   updatePlayBtn();
-  const next = async () => {
-    while (mine() && todo.length) {
-      const idx = todo.shift();
-      try {
-        const events = chartTrackEvents(idx);
-        if (events.length) await wwiseScoreBuffer(arrangements[idx].kind, events);
-      } catch (err) {
-        if (mine()) wwiseRenderFailed(err);
-      }
-      if (mine()) { wwiseWait.done++; updatePlayBtn(); }
-    }
-  };
-  await Promise.all([next(), next()]);  // the server runs two at a time
-  if (mine()) stopWwiseWait();
+  const mine = () => seq === wwiseWaitSeq && !staleFor(id);
+  while (mine() && wait.ready.size < arrangements.length) {
+    const todo = arrangements.map((_, i) => i).filter(i => !wait.started.has(i));
+    if (!todo.length) break;  // the ones left were asked for from their tab
+    await renderChartAhead(todo.includes(currentArr) ? currentArr : todo[0], wait);
+  }
 }
-function playWaitsForWwise() { return !!wwiseWait && !audioIsPlaying(); }
+function playWaitsForWwise() {
+  return !!wwiseWait && !wwiseWait.ready.has(currentArr) && !audioIsPlaying();
+}
 function wwiseWaitText() {
-  return T('A preparar os tons no Wwise: {done} de {total} pistas prontas', { done: wwiseWait.done, total: wwiseWait.total });
+  const tones = chartTones.get(currentKind()), step = wwiseStep;
+  if (!tones || !wwiseWait.started.has(currentArr)) return T('A preparar esta pista no Wwise');
+  const part = Math.min(tones.total, tones.done + 1);
+  if (!step) return T('A preparar esta pista no Wwise: tom {part} de {parts}', { part, parts: tones.total });
+  return T('A preparar esta pista no Wwise: tom {part} de {parts}, passo {step} de {total}', { part, parts: tones.total, ...step });
 }
 // For what starts the music other than the button: says why it does not, and true.
 function refusePlayForWwise() {
@@ -16654,7 +16697,11 @@ function noteSoundChanged(a, notes, ov) {
   syncDiControls();
   if (wwiseScoreOn()) scheduleTickTrackRefresh();  // anything drawn anew may move a tick
   if (diTrackWanted()) scheduleDiTrackRefresh();   // ...or a change of tone
-  if (a !== shownNotesArr && shownNotesArr) tickLayer.refresh();  // another chart: its track is ready, or on its way
+  if (a !== shownNotesArr && shownNotesArr) {  // another chart: its track is ready, or goes first now
+    tickLayer.refresh();
+    renderChartOnScreen();
+    updatePlayBtn();
+  }
   const changed = a !== shownNotesArr || notes !== shownNotes;
   shownNotes = notes; shownNotesArr = a;
   if (changed && audioIsPlaying()) syncResetPointer();

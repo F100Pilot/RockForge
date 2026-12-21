@@ -57,6 +57,7 @@ read that way, here and in the preview).
 from __future__ import annotations
 
 import array
+import contextlib
 import functools
 import hashlib
 import json
@@ -65,9 +66,12 @@ import math
 import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
+import tempfile
+import time
 import uuid
 import wave
 from collections.abc import Callable, Sequence
@@ -83,7 +87,7 @@ SCHEMA = 62
 SAMPLE_RATE = 48000
 EFFECTS_PER_PASS = 2  # + a Gain in front and one behind: the four slots of a sound
 GAIN_PLUGIN = (0, 139)  # Wwise Gain
-CLI_TIMEOUT_S = 300
+CLI_TIMEOUT_S = 45.0
 TYPE_FORMAT = {"int32": "i", "Uint32": "I", "Real32": "f", "bool": "B"}
 
 
@@ -550,21 +554,65 @@ def write_project(root: Path, effects: list[Effect], render: bool = True) -> Pat
     return wproj
 
 
-def _run_cli(root: Path, wproj: Path) -> str:
-    cli = root / CLI_RELATIVE
-    try:
-        proc = subprocess.run(
-            [str(cli), str(wproj), "-GenerateSoundBanks", "-Platform", "Windows"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            stdin=subprocess.DEVNULL,
-            timeout=CLI_TIMEOUT_S,
+def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
+    """``proc`` and whatever it started (a child left behind would keep its files)."""
+    if sys.platform == "win32":
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            subprocess.run(
+                ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=15,
+            )
+    else:
+        with contextlib.suppress(OSError):
+            os.killpg(proc.pid, signal.SIGKILL)  # its own group: start_new_session
+    with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+        proc.kill()
+        proc.wait(10)
+
+
+def _run_cli(root: Path, wproj: Path, audio_s: float = 0.0) -> str:
+    """One WwiseCLI run; what it printed. A run takes about a second (1.1 s for 205 s
+    of audio): one still going after CLI_TIMEOUT_S and a fifth of the audio is
+    stuck, so it is stopped and tried once more. What it prints goes to a file:
+    with a pipe, a child of it holding the pipe would keep us waiting for ever."""
+    command = [str(root / CLI_RELATIVE), str(wproj), "-GenerateSoundBanks", "-Platform", "Windows"]
+    limit = CLI_TIMEOUT_S + audio_s / 5
+    said = ""
+    for attempt in (1, 2):
+        started = time.monotonic()
+        with tempfile.TemporaryFile() as out:
+            try:
+                proc = subprocess.Popen(
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=out,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=sys.platform != "win32",
+                )
+            except OSError as exc:
+                raise WwiseRenderError(f"WwiseCLI did not run: {exc}") from exc
+            try:
+                proc.wait(limit)
+                stuck = False
+            except subprocess.TimeoutExpired:
+                stuck = True
+                _kill_tree(proc)
+            out.seek(0)
+            said = out.read().decode("utf-8", "replace")
+        took = time.monotonic() - started
+        if not stuck:
+            log.info("WwiseCLI: %.1f s for %.0f s of audio", took, audio_s)
+            return said
+        log.warning(
+            "WwiseCLI stuck: stopped after %.0f s (try %d of 2). It said: %s",
+            took, attempt, said.strip()[-400:] or "nothing",
         )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise WwiseRenderError(f"WwiseCLI did not run: {exc}") from exc
-    return (proc.stdout or "") + (proc.stderr or "")
+    raise WwiseRenderError(
+        f"WwiseCLI did not finish in {limit:.0f} s, twice. {said.strip()[-300:]}".strip()
+    )
 
 
 # ── audio in and out ────────────────────────────────────────────────────────────
@@ -811,7 +859,7 @@ def render_pass(
             write_wav16(wav, left, in_scale, channels=2)
         else:
             write_wav16(wav, left, in_scale, right=right)
-        out = _run_cli(root, wproj)
+        out = _run_cli(root, wproj, len(left) / SAMPLE_RATE)
         wems = sorted((workdir / ".cache" / "Windows" / "SFX").glob("Input_*.wem"))
         if not wems:
             raise WwiseRenderError(

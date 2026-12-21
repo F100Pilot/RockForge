@@ -12,6 +12,7 @@ import os
 import re
 import struct
 import threading
+import time
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
@@ -405,75 +406,54 @@ def gear_ir(key: str) -> Response:
 
 
 class RenderQueue:
-    """Who may render now. Each render has a work folder of its own, so ``slots``
-    run at once; two requests for the same render (``key``) take turns, so the
-    second finds it kept. Two WwiseCLI at once is not something Wwise promises: a
-    render that failed beside another is tried again ``alone``."""
+    """One render at a time (two WwiseCLI at once is not something Wwise promises);
+    a second request for the same one waits like the others and finds it kept.
+    ``state`` is what the page's progress bar reads: the steps of the one running
+    (a Wwise run, the cabinet) and how many wait."""
 
-    def __init__(self, slots: int):
-        self.slots = slots
-        self._cond = threading.Condition()
-        self._running: dict[str, list[int]] = {}  # key -> [done, total], its own steps
-        self._company: set[str] = set()  # the running ones that had another beside them
-        self._waiting = 0
-        self._alone_waiting = 0
-        self._alone = False
-
-    def _may_start(self, key: str, alone: bool) -> bool:
-        if key in self._running or self._alone:
-            return False
-        if alone:
-            return not self._running
-        return not self._alone_waiting and len(self._running) < self.slots
+    def __init__(self) -> None:
+        self._turn = threading.Lock()
+        self._lock = threading.Lock()  # of what follows
+        self._running = False
+        self._done = self._total = self._waiting = 0
 
     @contextlib.contextmanager
-    def turn(self, key: str, alone: bool = False) -> Iterator[None]:
-        with self._cond:
+    def turn(self) -> Iterator[None]:
+        with self._lock:
             self._waiting += 1
-            self._alone_waiting += alone
-            try:
-                self._cond.wait_for(lambda: self._may_start(key, alone))
-            finally:
+        with self._turn:
+            with self._lock:
                 self._waiting -= 1
-                self._alone_waiting -= alone
-            self._running[key] = [0, 0]
-            self._alone = alone
-            self._company.discard(key)
-            if len(self._running) > 1:
-                self._company.update(self._running)
-        try:
-            yield
-        finally:
-            with self._cond:
-                del self._running[key]
-                if alone:
-                    self._alone = False
-                self._cond.notify_all()
+                self._running, self._done, self._total = True, 0, 0
+            try:
+                yield
+            finally:
+                with self._lock:
+                    self._running, self._done, self._total = False, 0, 0
 
-    def had_company(self, key: str) -> bool:
-        """Whether the last render of ``key`` ran beside another."""
-        with self._cond:
-            return key in self._company
-
-    def report(self, key: str, done: int, total: int) -> None:
-        with self._cond:
-            if key in self._running:
-                self._running[key] = [done, total]
+    def report(self, done: int, total: int) -> None:
+        with self._lock:
+            self._done, self._total = done, total
 
     def state(self) -> dict[str, int | bool]:
-        """The steps (a Wwise run, the cabinet) of what runs now, added up."""
-        with self._cond:
-            steps = list(self._running.values())
+        with self._lock:
             return {
-                "active": bool(steps),
-                "done": sum(d for d, _ in steps),
-                "total": sum(t for _, t in steps),
+                "active": self._running,
+                "done": self._done,
+                "total": self._total,
                 "waiting": self._waiting,
             }
 
 
-_renders = RenderQueue(2 if (os.cpu_count() or 1) >= 4 else 1)
-_cabinet_lock = threading.Lock()  # the impulse responses are kept in one folder
+_renders = RenderQueue()
+
+
+def renders_in_flight() -> bool:
+    """Whether a tone is being rendered, or waits to be: this process does it."""
+    state = _renders.state()
+    return bool(state["active"] or state["waiting"])
+
+
 TONE_RENDER_MAX_BYTES = 48 * 1024 * 1024  # 16-bit mono at 48 kHz: a chart of ~8 minutes
 TONE_RENDER_KEEP_BYTES = 1536 * 1024 * 1024  # the renders kept, oldest used dropped past this
 _RENDER_KEY = re.compile(r"[A-Za-z0-9:_-]{1,128}")
@@ -505,7 +485,7 @@ def tone_render_available() -> dict[str, Any]:
 
 @router.get("/tone-render/progress")
 def tone_render_progress() -> dict[str, int | bool]:
-    """Where the renders now running are: ``done`` of ``total`` steps (``active``
+    """Where the render now running is: ``done`` of ``total`` steps (``active``
     false: none running)."""
     return _renders.state()
 
@@ -576,52 +556,43 @@ def tone_render(
     note = kept.with_suffix(".json")
     if not (kept.is_file() and note.is_file()):
         def cabinet_ir(key: str) -> tuple[Sequence[float], float] | None:
-            with _cabinet_lock:
-                found = gear_banks.cabinet_ir_for(game, key, work / "gear_ir")
+            found = gear_banks.cabinet_ir_for(game, key, work / "gear_ir")
             return (tr.read_wav16(found[0]), found[1]) if found else None
 
         def render() -> tuple[list[Sequence[float]], list[str]]:
-            def report(done: int, total: int) -> None:
-                _renders.report(kept.name, done, total)
-
             cache = work / "wwise2013"
             if want_stereo:
                 return tr.render_tone_channels(
-                    tone_dict, samples, game, root, cache, cabinet_ir, report, stereo=True
+                    tone_dict, samples, game, root, cache, cabinet_ir, _renders.report, stereo=True
                 )
             mono, skipped = tr.render_tone(
-                tone_dict, samples, game, root, cache, cabinet_ir, report
+                tone_dict, samples, game, root, cache, cabinet_ir, _renders.report
             )
             return [mono], skipped
 
-        def render_and_keep(alone: bool) -> None:
-            with _renders.turn(kept.name, alone):
-                if kept.is_file() and note.is_file():  # the same render, while this one waited
-                    return
-                out, skipped = render()
+        with _renders.turn():
+            if not (kept.is_file() and note.is_file()):  # the same render may have waited here
+                started = time.monotonic()
+                amp = (tone_dict.get("amp") or {}).get("key")
+                what = f"{amp}, {len(samples) / 48000:.0f} s of audio"
+                log.info("tone render: %s", what)
+                try:
+                    out, skipped = render()
+                except (WwiseRenderError, OSError, ValueError) as exc:
+                    took = time.monotonic() - started
+                    log.warning("tone render failed after %.0f s: %s: %s", took, what, exc)
+                    raise HTTPException(
+                        502,
+                        i18n.tr(
+                            "o Wwise não o conseguiu renderizar: {err}",
+                            "Wwise could not render it: {err}",
+                        ).format(err=exc),
+                    ) from exc
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 tr.write_f32(kept, out[0], right=out[1] if len(out) > 1 else None)
                 note.write_text(json.dumps(skipped), encoding="utf-8")
                 _prune_tone_renders(kept.parent)
-
-        failures = (WwiseRenderError, OSError, ValueError)
-        try:
-            try:
-                render_and_keep(alone=False)
-            except failures as exc:
-                if not _renders.had_company(kept.name):
-                    raise
-                log.info("tone render failed beside another, once more alone: %s", exc)
-                render_and_keep(alone=True)
-        except failures as exc:
-            log.info("tone render failed: %s", exc)
-            raise HTTPException(
-                502,
-                i18n.tr(
-                    "o Wwise não o conseguiu renderizar: {err}",
-                    "Wwise could not render it: {err}",
-                ).format(err=exc),
-            ) from exc
+                log.info("tone render done in %.0f s: %s", time.monotonic() - started, what)
     skipped = json.loads(note.read_text(encoding="utf-8"))
     os.utime(kept)  # used now: the last to be dropped
     body = kept.read_bytes()

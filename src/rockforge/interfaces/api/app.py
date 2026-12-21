@@ -106,10 +106,15 @@ def _should_shutdown(
 def _work_in_flight() -> bool:
     """Whether killing this process right now would destroy running work.
 
-    Only true for the in-process worker. Under Celery the worker is a SEPARATE
-    process that survives the API exiting, and a job left at RUNNING there is a
+    A tone being rendered by the player's Wwise runs in this process whatever
+    the worker. A build only with the in-process worker: under Celery that is
+    a SEPARATE process that survives the API exiting, and a job left at RUNNING there is a
     stale row from a dead worker — waiting on it would hang shutdown forever.
     """
+    from rockforge.interfaces.api.routers.settings import renders_in_flight
+
+    if renders_in_flight():
+        return True
     if settings.worker_mode != "inprocess":
         return False
     from rockforge.infrastructure import components

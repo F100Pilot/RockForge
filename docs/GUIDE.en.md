@@ -312,8 +312,8 @@ They stay pending as before; Undo goes back to the built version.
     from the recording;
   - **Preview tone**: hear the notes with the character of one of your tones (an approximation —
     the real sound only exists in the game). With Wwise 2013 the sound goes through the game's
-    effects: when the project opens, Play is grey until every track is ready, and says how many
-    are. To play at once, untick **Notes**. After you edit, Play stays available and you hear the
+    effects: when the project opens, Play is grey until the track on screen is ready, and says
+    which tone and step it is on (the other tracks go on behind it). To play at once, untick **Notes**. After you edit, Play stays available and you hear the
     plain sound until the new render is done.
 - **Track tabs:** named as the game names them (LEAD, RHYTHM, COMBO, LEAD 2…), with the number of
   notes (n) and chords (c). They turn **green** when you mark the track as synced.

@@ -294,7 +294,7 @@ def test_a_cabinets_impulse_response_comes_from_the_players_game_only(
 
 def _tone_render_setup(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake):
     """A Wwise 2013 and a game that are "here", ``fake`` as the render and a queue of
-    two; returns ask(client, key) → the response of one /tone-render."""
+    its own; returns ask(client, key) → the response of one /tone-render."""
     import io
     import json
     import wave
@@ -311,7 +311,7 @@ def _tone_render_setup(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake):
     tone = json.dumps({"amp": {"key": "Amp_A", "knobs": {}}, "cabinet": {"key": "Cab_A"}})
     monkeypatch.setattr(wwise2013, "find_wwise2013", lambda *a: tmp_path / "wwise")
     monkeypatch.setattr(settings_router, "_game_with_gears", lambda: tmp_path)
-    monkeypatch.setattr(settings_router, "_renders", settings_router.RenderQueue(2))
+    monkeypatch.setattr(settings_router, "_renders", settings_router.RenderQueue())
     monkeypatch.setattr(tone_render, "render_tone", fake)
 
     def ask(client: TestClient, key: str):
@@ -324,89 +324,69 @@ def _tone_render_setup(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake):
     return ask
 
 
-def test_two_tones_render_side_by_side_and_the_same_one_only_once(
+def test_tones_render_one_at_a_time_and_the_same_one_only_once(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """Two WwiseCLI at once is not something Wwise promises. While one runs or waits
+    the server must not shut down: the page's connections may all be waiting on it."""
     import threading
     import time
     from concurrent.futures import ThreadPoolExecutor
 
-    both = threading.Barrier(2, timeout=10)  # passes only with two renders at once
+    from rockforge.interfaces.api import app as app_module
+    from rockforge.interfaces.api.routers import settings as settings_router
+
     lock = threading.Lock()
-    now = peak = 0
-    calls = 0
-    states: list[dict] = []
+    now = peak = calls = 0
+    waited: list[int] = []
+    busy: list[bool] = []
 
     def fake(t, samples, game, root, cache, cabinet_ir, progress=None):
         nonlocal now, peak, calls
         with lock:
             now, calls = now + 1, calls + 1
             peak = max(peak, now)
-            first_two = calls <= 2
         progress(1, 3)
-        if first_two:
-            both.wait()
-            states.append(client.get("/tone-render/progress").json())
-            both.wait()
-            time.sleep(0.1)
+        time.sleep(0.15)
+        state = settings_router._renders.state()
+        assert state["active"] and (state["done"], state["total"]) == (1, 3)
+        waited.append(int(state["waiting"]))
+        busy.append(app_module._work_in_flight())
         with lock:
             now -= 1
         return list(samples), []
 
     ask = _tone_render_setup(monkeypatch, tmp_path, fake)
-    with ThreadPoolExecutor(6) as pool:
-        got = list(pool.map(lambda k: ask(client, k), ["a", "b", "c", "a", "b", "c"]))
-    assert [r.status_code for r in got] == [200] * 6
-    assert peak == 2  # never a third beside them
-    assert calls == 3  # a second request for a render finds it kept
-    assert states[0]["active"] and (states[0]["done"], states[0]["total"]) == (2, 6)
-    assert states[0]["waiting"] >= 1
+    monkeypatch.setattr(app_module.settings, "worker_mode", "celery")  # in-process either way
+    assert app_module._work_in_flight() is False
+    with ThreadPoolExecutor(4) as pool:
+        got = list(pool.map(lambda k: ask(client, k), ["a", "b", "a", "b"]))
+    assert [r.status_code for r in got] == [200] * 4
+    assert (peak, calls) == (1, 2)
+    assert max(waited) >= 1 and all(busy)
+    assert app_module._work_in_flight() is False
     assert client.get("/tone-render/progress").json() == {
         "active": False, "done": 0, "total": 0, "waiting": 0,
     }
 
 
-def test_a_render_that_fails_beside_another_is_tried_again_alone(
+def test_a_render_that_fails_says_why_and_lets_the_next_one_in(
     client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    import threading
-    import time
-    from concurrent.futures import ThreadPoolExecutor
-
     from rockforge.infrastructure.packaging.gear.wwise2013 import WwiseRenderError
 
-    both = threading.Barrier(2, timeout=10)
-    lock = threading.Lock()
-    running: list[int] = []
-    seen: list[int] = []  # how many ran when each render started
-    always_fails = False
+    fail = [True, False]
 
     def fake(t, samples, game, root, cache, cabinet_ir, progress=None):
-        with lock:
-            running.append(1)
-            n = len(seen)
-            seen.append(len(running))
-        try:
-            if always_fails:
-                raise WwiseRenderError("no licence")
-            if n < 2 and both.wait() == 0:
-                raise WwiseRenderError("the project is locked")
-            time.sleep(0.2)
-            return list(samples), []
-        finally:
-            with lock:
-                running.pop()
+        if fail.pop(0):
+            raise WwiseRenderError("WwiseCLI did not finish")
+        return list(samples), []
 
     ask = _tone_render_setup(monkeypatch, tmp_path, fake)
-    with ThreadPoolExecutor(2) as pool:
-        got = list(pool.map(lambda k: ask(client, k), ["a", "b"]))
-    assert [r.status_code for r in got] == [200, 200]
-    assert len(seen) == 3 and seen[2] == 1  # the retry, with nothing beside it
-
-    always_fails = True
-    alone = ask(client, "c")  # nothing ran beside it: once, and the reason
-    assert alone.status_code == 502 and "no licence" in alone.json()["detail"]
-    assert len(seen) == 4
+    bad = ask(client, "a")
+    assert bad.status_code == 502 and "WwiseCLI did not finish" in bad.json()["detail"]
+    assert client.get("/tone-render/progress").json()["active"] is False
+    assert ask(client, "a").status_code == 200  # nothing was kept of the failure
 
 
 def test_a_tone_is_rendered_by_the_players_wwise_and_kept(

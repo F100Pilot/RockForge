@@ -9,6 +9,8 @@ import array
 import math
 import re
 import struct
+import sys
+import time
 import wave
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
@@ -266,7 +268,7 @@ def fake_wwise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     w.load_plugins.cache_clear()
     seen: list[list[float]] = []
 
-    def run(_root: Path, wproj: Path) -> str:
+    def run(_root: Path, wproj: Path, audio_s=0.0) -> str:
         amh = (wproj.parent / "Actor-Mixer Hierarchy" / "Default Work Unit.wwu").read_text(
             encoding="utf-8"
         )
@@ -515,7 +517,7 @@ def _level_wwise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     w.load_plugins.cache_clear()
     seen: list[float] = []
 
-    def run(_root: Path, wproj: Path) -> str:
+    def run(_root: Path, wproj: Path, audio_s=0.0) -> str:
         amh = (wproj.parent / "Actor-Mixer Hierarchy" / "Default Work Unit.wwu").read_text(
             encoding="utf-8"
         )
@@ -961,7 +963,7 @@ def stereo_wwise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     w.load_plugins.cache_clear()
     seen: list[dict[str, Any]] = []
 
-    def run(_root: Path, wproj: Path) -> str:
+    def run(_root: Path, wproj: Path, audio_s=0.0) -> str:
         amh = (wproj.parent / "Actor-Mixer Hierarchy" / "Default Work Unit.wwu").read_text(
             encoding="utf-8"
         )
@@ -1100,3 +1102,53 @@ def test_a_render_in_stereo_runs_only_what_follows_the_cabinet_in_stereo(
     calls.clear()
     chans, _ = render(stereo=True)
     assert [list(c) for c in chans] == [[0.125]] and [c[2] for c in calls] == [False]
+
+
+# ── a WwiseCLI that gets stuck ─────────────────────────────────────────────────
+def _fake_cli(tmp_path: Path, script: str) -> Path:
+    cli = tmp_path / w.CLI_RELATIVE
+    cli.parent.mkdir(parents=True)
+    cli.write_text(f"#!/bin/sh\ncd {tmp_path}\n{script}\n")
+    cli.chmod(0o755)
+    return tmp_path
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake CLI is a shell script")
+def test_a_stuck_wwise_is_stopped_with_its_children_and_tried_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first run leaves a child holding its output and never ends; the second works."""
+    monkeypatch.setattr(w, "CLI_TIMEOUT_S", 0.5)
+    root = _fake_cli(
+        tmp_path,
+        "echo x >> runs\n"
+        "if [ $(wc -l < runs) = 1 ]; then sleep 30 & echo $! > child; wait; fi\necho done",
+    )
+    started = time.monotonic()
+    assert w._run_cli(root, tmp_path / "p.wproj").strip() == "done"
+    assert time.monotonic() - started < 5
+    assert (tmp_path / "runs").read_text().count("x") == 2
+    child = int((tmp_path / "child").read_text())
+    stat = Path(f"/proc/{child}/stat")
+    time.sleep(0.2)
+    assert not stat.exists() or stat.read_text().split(") ")[1][0] == "Z"  # not running
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake CLI is a shell script")
+def test_a_wwise_stuck_twice_is_an_error_with_what_it_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(w, "CLI_TIMEOUT_S", 0.3)
+    root = _fake_cli(tmp_path, "echo x >> runs\necho Loading project\nsleep 30")
+    with pytest.raises(w.WwiseRenderError, match="did not finish.*Loading project"):
+        w._run_cli(root, tmp_path / "p.wproj")
+    assert (tmp_path / "runs").read_text().count("x") == 2
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake CLI is a shell script")
+def test_a_longer_song_gives_wwise_longer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(w, "CLI_TIMEOUT_S", 0.2)
+    root = _fake_cli(tmp_path, "sleep 0.7\necho done")
+    assert w._run_cli(root, tmp_path / "p.wproj", audio_s=20).strip() == "done"

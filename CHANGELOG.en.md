@@ -17,8 +17,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Changes
 
-- **The Wwise tones are ready sooner.** The render starts when the project opens, without waiting for the recording, and covers every track, not only the one on screen. Each tone is now a single render however many changes the song has, and two run at once (one, on computers with fewer than 4 cores).
-- **Play waits for the tones.** With a tone chosen in "Preview tone", Play is grey when the project opens until Wwise has finished every track, and says how many are ready. It waits again if you change the tone to hear. After you edit notes or the sync, Play stays available and you hear the plain sound until the new render is done. If a render fails, or if you untick "Notes", Play is available at once.
+- **The Wwise tones are ready sooner.** The render starts when the project opens, without waiting for the recording: the track on screen first, then the others behind it. Each tone is now a single render however many changes the song has. If Wwise gets stuck, it is stopped and tried again instead of being waited for without end.
+- **Play waits for the tones.** With a tone chosen in "Preview tone", Play is grey when the project opens until Wwise has finished the track on screen, and says which tone and step it is on. If you go to a track that is not ready yet, that one goes first and Play waits for it. It waits again if you change the tone to hear. After you edit notes or the sync, Play stays available and you hear the plain sound until the new render is done. If a render fails, or if you untick "Notes", Play is available at once.
 - **The panel beside the score can be collapsed.** The arrow at the top of Sync, Sections and Lyrics reduces the panel to a narrow strip and the score takes the room. Press the arrow or one of the tabs to open it again; the choice is remembered.
 - **Scrollbars that match the app.** Those of the score, the pages and the lists were Windows' white ones; now they are dark, thin and rounded. The song's bar is cleaner too, and an open project no longer shows a second vertical bar beside it.
 

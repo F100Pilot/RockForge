@@ -313,8 +313,8 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
     junta todas as guitarras: Lead e Rhythm não se separam da gravação;
   - **Testar tom**: ouve as notas com o carácter de um tom teu (aproximação — o som real só
     existe no jogo). Com o Wwise 2013, o som passa pelos efeitos do jogo: ao abrir o projeto, o
-    Play fica cinzento até todas as pistas estarem prontas, e diz quantas já estão. Para tocares
-    logo, desliga **Notas**. Depois de editares, o Play continua disponível e ouves o som simples
+    Play fica cinzento até a pista no ecrã estar pronta, e diz em que tom e passo vai (as outras
+    pistas continuam por trás). Para tocares logo, desliga **Notas**. Depois de editares, o Play continua disponível e ouves o som simples
     até o novo render acabar.
 - **Separadores das pistas:** com os nomes que o jogo lhes dá (LEAD, RHYTHM, COMBO, LEAD 2…) e
   o número de notas (n) e acordes (c). Ficam **verdes** quando marcas a pista como sincronizada.
