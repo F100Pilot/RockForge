@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 157 | 70 | 220 |
+| 157 | 71 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -457,3 +457,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0445](bugs/sync.md#bug-0445) | The automatic sync slipped whole subdivisions after a rest | sync | Medium | P2 | Verified | 0.12.0-beta.20 | — |
 | [BUG-0446](bugs/sync.md#bug-0446) | The first beat could lose the correction placed on it | sync | Medium | P2 | Verified | 0.12.0-beta.20 | — |
 | [BUG-0447](bugs/viewer.md#bug-0447) | The preview button under the score seemed to do nothing | viewer | Low | P3 | Verified | 0.12.0-beta.20 | — |
+| [BUG-0448](bugs/viewer.md#bug-0448) | Choosing a position on the song's bar left the score where it was | viewer | Low | P3 | Verified | 0.12.0-beta.20 | — |

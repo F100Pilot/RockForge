@@ -444,6 +444,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0436](#fix-0436) | BUG-0445 | unreleased | passed | automated |
 | [FIX-0437](#fix-0437) | BUG-0446 | unreleased | passed | automated |
 | [FIX-0438](#fix-0438) | BUG-0447 | unreleased | not run | manual |
+| [FIX-0439](#fix-0439) | BUG-0448 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9642,3 +9643,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Low: browser-only; Play and seeks now stop the preview. |
+
+## FIX-0439
+
+**Bugs:** [BUG-0448](bugs/viewer.md#bug-0448)
+
+**Root cause:** See the bug.
+
+**Solution:** The seek bar's input and change centre the score on the chosen instant (centreScoreOn).
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | 2b956ad379620ee35ce12767e20437c3e17e3f31 |
+| Components | web/app.js |
+| Tests | — |
+| Manual checks | 2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): clicks at 60, 2, 99 and 40 % of the bar, a drag, an arrow key and a click while playing all left the cursor in view (in the middle, or at the song's ends); a click on the score does not scroll it; no page errors. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low: browser-only. |

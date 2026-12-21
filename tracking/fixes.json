@@ -11144,6 +11144,30 @@
    "test_result": "not run",
    "regression_risk": "Low: browser-only; Play and seeks now stop the preview.",
    "validation": "manual"
+  },
+  {
+   "id": "FIX-0439",
+   "bugs": [
+    "BUG-0448"
+   ],
+   "date": "2026-12-21",
+   "author": "Claude (AI coding assistant), on the maintainer's request",
+   "root_cause": "See the bug.",
+   "solution": "The seek bar's input and change centre the score on the chosen instant (centreScoreOn).",
+   "components": [
+    "web/app.js"
+   ],
+   "commits": [
+    "2b956ad379620ee35ce12767e20437c3e17e3f31"
+   ],
+   "version": "unreleased",
+   "tests": [],
+   "manual_checks": [
+    "2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): clicks at 60, 2, 99 and 40 % of the bar, a drag, an arrow key and a click while playing all left the cursor in view (in the middle, or at the song's ends); a click on the score does not scroll it; no page errors."
+   ],
+   "test_result": "not run",
+   "regression_risk": "Low: browser-only.",
+   "validation": "manual"
   }
  ]
 }

@@ -29,6 +29,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0445](bugs/sync.md#bug-0445) The automatic sync slipped whole subdivisions after a rest (Medium, now Verified)
 - [BUG-0446](bugs/sync.md#bug-0446) The first beat could lose the correction placed on it (Medium, now Verified)
 - [BUG-0447](bugs/viewer.md#bug-0447) The preview button under the score seemed to do nothing (Low, now Verified)
+- [BUG-0448](bugs/viewer.md#bug-0448) Choosing a position on the song's bar left the score where it was (Low, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

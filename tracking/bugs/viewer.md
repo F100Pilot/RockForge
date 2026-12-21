@@ -2081,3 +2081,46 @@ Pressing 'pré-visualizar' gave no sound and no movement.
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0438
 - 2026-12-21 — Verified: manual check
+
+## BUG-0448
+
+**Choosing a position on the song's bar left the score where it was**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (screenshot) |
+| Found in | 0.12.0-beta.20 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+With the music stopped, the seek bar moved the cursor but not the score's view.
+
+**Steps to reproduce:** 
+
+1. Open a song, music stopped.
+2. Click further along on the song's bar.
+
+**Expected:** The score shows that part, with the cursor in it.
+
+**Observed:** The cursor moves out of view; the score does not scroll.
+
+**Root cause:** Only the playing loop (syncFrame) scrolled the score; the seek bar's handlers moved the playhead alone.
+
+**Fixes:** [FIX-0439](../FIX_LOG.md#fix-0439) (unreleased)
+
+**Verified:** 2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): clicks at 60, 2, 99 and 40 % of the bar, a drag, an arrow key and a click while playing all left the cursor in view (in the middle, or at the song's ends); a click on the score does not scroll it; no page errors. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the user's screenshot of the bar.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0439
+- 2026-12-21 — Verified: manual check

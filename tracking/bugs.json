@@ -22163,6 +22163,53 @@
      "note": "manual check"
     }
    ]
+  },
+  {
+   "id": "BUG-0448",
+   "title": "Choosing a position on the song's bar left the score where it was",
+   "detected": "2026-12-21",
+   "reported_by": "the maintainer (screenshot)",
+   "found_in_version": "0.12.0-beta.20",
+   "found_in_build": "pending",
+   "module": "viewer",
+   "description": "With the music stopped, the seek bar moved the cursor but not the score's view.",
+   "steps": [
+    "Open a song, music stopped.",
+    "Click further along on the song's bar."
+   ],
+   "expected": "The score shows that part, with the cursor in it.",
+   "observed": "The cursor moves out of view; the score does not scroll.",
+   "severity": "Low",
+   "priority": "P3",
+   "status": "Verified",
+   "root_cause": "Only the playing loop (syncFrame) scrolled the score; the seek bar's handlers moved the playhead alone.",
+   "fixes": [
+    "FIX-0439"
+   ],
+   "verified_by": "Claude (AI coding assistant)",
+   "verification": "2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): clicks at 60, 2, 99 and 40 % of the bar, a drag, an arrow key and a click while playing all left the cursor in view (in the middle, or at the song's ends); a click on the score does not scroll it; no page errors.",
+   "evidence": [
+    "2026-12-21: the user's screenshot of the bar."
+   ],
+   "resolved": "2026-12-21",
+   "closed": "pending",
+   "history": [
+    {
+     "date": "2026-12-21",
+     "status": "Open",
+     "note": "reported"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Fixed",
+     "note": "see FIX-0439"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Verified",
+     "note": "manual check"
+    }
+   ]
   }
  ]
 }
