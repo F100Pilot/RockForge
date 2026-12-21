@@ -1995,7 +1995,22 @@ function setReviewReady(ready) {
   document.getElementById('pendingChangesInfo').hidden = !ready;
 }
 // The Partitura page's right-hand inspector: Sincronização | Secções | Letra.
-function showInspector(name) {
+// The panel beside the score folds to a strip, so the score takes its room. Remembered;
+// whatever needs one of its tabs (a tab, "Próximo passo", a word of the lyrics) opens it.
+function setInspFolded(on) {
+  document.querySelector('.pv-inspector').classList.toggle('folded', on);
+  const b = document.getElementById('inspFold');
+  b.title = on ? T('Abrir o painel') : T('Recolher o painel');
+  b.setAttribute('aria-label', b.title);
+  b.setAttribute('aria-expanded', String(!on));
+  try { localStorage.setItem('rf-insp-folded', on ? '1' : '0'); } catch { /* no storage */ }
+}
+document.getElementById('inspFold').addEventListener('click', () =>
+  setInspFolded(!document.querySelector('.pv-inspector').classList.contains('folded')));
+try { if (localStorage.getItem('rf-insp-folded') === '1') setInspFolded(true); } catch { /* no storage */ }
+
+function showInspector(name, open = true) {
+  if (open) setInspFolded(false);
   document.getElementById('inspSync').hidden = name !== 'sync';
   document.getElementById('inspSections').hidden = name !== 'sections';
   document.getElementById('inspLyrics').hidden = name !== 'lyrics';
@@ -13029,7 +13044,7 @@ function switchOffWhatSimpleHides() {
   const filter = document.getElementById('playFilter');
   if (filter && filter.value) { filter.value = ''; filter.dispatchEvent(new Event('change')); }
   if (loopA != null || loopB != null) clearLoop();
-  if (document.querySelector('.pv-seg [data-insp="sections"].active')) showInspector('sync');
+  if (document.querySelector('.pv-seg [data-insp="sections"].active')) showInspector('sync', false);
   const page = document.querySelector('[data-settings-tab].active');
   if (page && page.hasAttribute('data-adv')) showSettingsPage('geral');
 }

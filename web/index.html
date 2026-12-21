@@ -915,6 +915,23 @@ button.next-step-more .ic { margin:0; }
   padding:1rem; display:flex; flex-direction:column; gap:.8rem; }
 .pv-insp-body { display:flex; flex-direction:column; gap:.75rem; }
 .pv-insp-body[hidden] { display:none; }
+.pv-insp-head { display:flex; align-items:center; gap:.4rem; }
+.pv-insp-head .pv-seg { flex:1; min-width:0; }
+.pv-insp-head .pv-seg button { padding:0 .4rem; }
+.pv-insp-fold { flex:none; width:2rem; height:2.3rem; padding:0; display:grid; place-items:center; border:0; border-radius:8px; background:transparent; color:var(--muted); }
+.pv-insp-fold:hover { background:#20222b; color:var(--text); filter:none; }
+.pv-insp-fold .ic { transform:rotate(180deg); }
+/* Folded: a strip with the tabs on their side, the room goes to the score. */
+.pv-inspector.folded { width:3.4rem; padding:1rem .35rem; overflow:hidden auto; }
+.pv-inspector.folded .pv-insp-body { display:none; }
+.pv-inspector.folded .pv-insp-fold .ic { transform:none; }
+.pv-inspector.folded .pv-seg button.active { background:transparent; color:var(--muted); }
+.pv-inspector.folded .pv-seg button:hover { background:#2a2c35; color:var(--text); }
+@media (min-width: 1000.02px) {
+  .pv-inspector.folded .pv-insp-head { flex-direction:column; }
+  .pv-inspector.folded .pv-seg { flex-direction:column; }
+  .pv-inspector.folded .pv-seg button { flex:none; width:2rem; height:auto; padding:.8rem 0; writing-mode:vertical-rl; }
+}
 #inspSections .anchor-row { flex-wrap:wrap; }
 #inspSections .anchor-row strong { flex-basis:100%; font-size:.95rem; }
 #sectionsList input[type=number] { width:5.5rem; }
@@ -1147,7 +1164,9 @@ button.set-pill.active { border-color:var(--accent); color:var(--accent); backgr
 @media (max-width: 1000px) {
   .pv-partitura { flex-direction:column; height:auto; }
   .pv-center, .pv-inspector { overflow:visible; }
-  .pv-inspector { width:auto; border-left:0; border-top:1px solid #22242c; }
+  .pv-inspector, .pv-inspector.folded { width:auto; padding:1rem; border-left:0; border-top:1px solid #22242c; }
+  .pv-insp-fold .ic { transform:rotate(-90deg); }
+  .pv-inspector.folded .pv-insp-fold .ic { transform:rotate(90deg); }
   .pv-rail { width:4.5rem; }
   .pv-rail button { width:3.9rem; font-size:.68rem; }
   .perf-rail { width:3.9rem; }
@@ -1650,10 +1669,13 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
         </div>
 
         <aside class="pv-inspector" aria-label="Sincronização, secções e letra">
-          <div class="pv-seg" role="tablist">
-            <button type="button" role="tab" class="active" data-insp="sync">Sincronização</button>
-            <button type="button" role="tab" data-insp="sections" data-adv>Secções</button>
-            <button type="button" role="tab" data-insp="lyrics">Letra</button>
+          <div class="pv-insp-head">
+            <button type="button" class="pv-insp-fold" id="inspFold" aria-expanded="true" title="Recolher o painel" aria-label="Recolher o painel"><svg class="ic"><use href="#i-back"/></svg></button>
+            <div class="pv-seg" role="tablist">
+              <button type="button" role="tab" class="active" data-insp="sync">Sincronização</button>
+              <button type="button" role="tab" data-insp="sections" data-adv>Secções</button>
+              <button type="button" role="tab" data-insp="lyrics">Letra</button>
+            </div>
           </div>
 
           <div id="inspSync" class="pv-insp-body">

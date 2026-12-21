@@ -43,6 +43,8 @@
  "Partitura": "Score",
  "Tons": "Tones",
  "Letra": "Lyrics",
+ "Recolher o painel": "Collapse the panel",
+ "Abrir o painel": "Open the panel",
  "Capa": "Cover",
  "Exportar": "Export",
  "Reproduzir": "Play",

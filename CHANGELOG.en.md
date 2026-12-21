@@ -16,6 +16,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Changes
 
+- **The panel beside the score can be collapsed.** The arrow at the top of Sync, Sections and Lyrics reduces the panel to a narrow strip and the score takes the room. Press the arrow or one of the tabs to open it again; the choice is remembered.
 - **Scrollbars that match the app.** Those of the score, the pages and the lists were Windows' white ones; now they are dark, thin and rounded. The song's bar is cleaner too, and an open project no longer shows a second vertical bar beside it.
 
 ## [0.12.0 beta 20] — 2026-12-21

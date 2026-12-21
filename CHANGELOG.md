@@ -16,6 +16,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Alterações
 
+- **O painel ao lado da partitura pode ser recolhido.** A seta no topo de Sincronização, Secções e Letra reduz o painel a uma tira estreita e a partitura fica com o espaço. Carrega na seta ou num dos separadores para o voltar a abrir; a escolha fica guardada.
 - **Barras de deslocamento com o aspeto da aplicação.** As da partitura, das páginas e das listas eram as brancas do Windows; agora são escuras, finas e arredondadas. A barra da música também ficou mais limpa, e um projeto aberto já não mostra uma segunda barra vertical ao lado.
 
 ## [0.12.0 beta 20] — 2026-12-21

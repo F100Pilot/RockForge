@@ -2428,6 +2428,8 @@ two, or one). Nothing rounded them further; the XML writes milliseconds.
 
 **The song's bar takes the score along** (BUG-0448, 2026-12-21): paused, `#seekBar` moved the cursor and left the view behind; its `input`/`change` now call `centreScoreOn(vt)`, the one way to centre the score on an instant (a click on the score does not). The bar draws its played part from `--p` (`paintSeekBar`, written wherever its value is). **Scrollbars** are styled once in `index.html` (`::-webkit-scrollbar`; the standard properties only where that is missing, because Chromium drops the pseudo-elements once they are set), and the page behind a full-screen view does not scroll.
 
+**The inspector beside the score folds** (2026-12-21, `#inspFold`, `setInspFolded`, `rf-insp-folded`): a 3.4rem strip with the tabs on their side (stacked under 1000 px: only its head row). `showInspector(name)` opens it — anything that needs a tab must be seen — except with `open = false`.
+
 **Zoom keeps its place.** `setZoom` used to rescale `tabPx` and redraw without
 touching `#tabwrap`'s `scrollLeft`, so the same pixel offset silently mapped to
 a different time after zooming — the view jumped away from whatever passage

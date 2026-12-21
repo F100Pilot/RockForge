@@ -395,7 +395,7 @@ They stay pending as before; Undo goes back to the built version.
   by a dash. **Ctrl + mouse wheel** zooms where the mouse is. It is for the last adjustments: a
   note off by more than half the distance to the next note is paired with its neighbour's
   attack — fix the start and the tempo first.
-- **Inspector (on the right):** **Sync**, **Sections** and **Lyrics**.
+- **Inspector (on the right):** **Sync**, **Sections** and **Lyrics**. The arrow at the top collapses it to give the score more room.
 
 ## 6. Syncing the notes to the recording
 

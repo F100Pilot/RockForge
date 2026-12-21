@@ -396,7 +396,7 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   duas marcas ligadas por um traço. **Ctrl + roda do rato** faz zoom onde está o rato. Funciona
   para os últimos acertos: uma nota fora por mais de metade da distância à nota seguinte fica
   ligada ao ataque da vizinha — acerta antes o início e o andamento.
-- **Inspetor (à direita):** **Sincronização**, **Secções** e **Letra**.
+- **Inspetor (à direita):** **Sincronização**, **Secções** e **Letra**. A seta no topo recolhe-o para dar espaço à partitura.
 
 ## 6. Sincronizar as notas com a gravação
 
