@@ -11,6 +11,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 - **"Sync automatically" respects the corrections you already made by hand.** It used to move every bar again, including those you had already put right. Now those stay where you put them and only the bars between them are aligned. If a place comes out wrong, correct it and press again. Corrections still pending count, not those you already applied with a rebuild. To start from scratch, untick "Keep the corrections I already made by hand".
 - **The automatic alignment fails less after a rest.** In test songs with no drums and with rests, some bars slipped by more than half a second; now they stay in place. The analysis takes about one second longer per song. Tested on synthesized songs only.
 - **The start of the song no longer loses its correction.** With several corrections, the first beat could fall outside them by less than a thousandth of a second and go back to its old place; it happened on the tracks that follow the "Main track" and could happen in the rebuild.
+- **The "preview" button under the score is now called "Notes only" and answers at once.** It played from the start of the song, with all of the intro's silence and the cursor standing still, and seemed to do nothing. Now it starts at the first note from the cursor, with the cursor moving and the same plucked-string sound as the other notes.
 
 ## [0.12.0 beta 20] — 2026-12-21
 

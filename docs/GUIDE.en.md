@@ -319,7 +319,8 @@ They stay pending as before; Undo goes back to the built version.
   triplet, or the cursor).
 - **The score:** the axis is the recording's time. Clicking the background moves the cursor.
   Bars are numbered; an amber bar has its tempo changed by your corrections.
-- **preview** plays only the track's notes, without the recording.
+- **Notes only** plays the track's notes without the recording, from the cursor (at the first note there is),
+  where the score shows them. Press again to stop; the cursor stays where you stopped.
 - **Fretboard** shows the guitar neck. With **All notes** on, the fretboard names every note of
   the track's tuning; click a note and it is highlighted, with a dashed outline where **the same
   sound** is (A2 on string 6 fret 5 and string 5 open, for example) and a white outline where

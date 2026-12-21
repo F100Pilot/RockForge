@@ -320,7 +320,8 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   saltam (compasso, tempo, ½, ¼, tercina, ou o cursor).
 - **A partitura:** o eixo é o tempo da gravação. Clicar no fundo move o cursor. Os compassos
   têm número; um compasso a âmbar tem o andamento alterado pelas tuas correções.
-- **pré-visualizar** toca só as notas da pista, sem a gravação.
+- **Só as notas** toca as notas da pista sem a gravação, a partir do cursor (na primeira nota que houver), nos
+  sítios onde a partitura as mostra. Carrega outra vez para parar; o cursor fica onde paraste.
 - **Braço** mostra o braço da guitarra. Com **Todas as notas** ligado, o braço mostra o nome de
   cada nota da afinação da pista; clica numa nota e ela fica realçada, com contorno tracejado onde
   está **o mesmo som** (por exemplo A2 na 6.ª corda traste 5 e na 5.ª solta) e contorno branco onde

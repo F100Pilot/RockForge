@@ -15816,51 +15816,78 @@ function updateLiveTone(vtDisp, warp) {
   if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
 }
 
-// ---- Stand-alone arrangement preview (synthesized from the chart, no
-// recording) — lets the user audition the experimental Lead/Rhythm split in
-// isolation. ----
-let previewOscillators = [];
-let previewStopTimer = null;
+// ---- "Só as notas": the chart on screen alone, without the recording. From the
+// cursor (the first note at or after it, at once: a song's silent intro read as
+// a button that did nothing), the notes where the score draws them, the cursor
+// moving with them. Scheduled a little ahead, like the ticks. ----
+const PREVIEW_AHEAD_S = 0.6;
+let arrPreview = null;  // {t0, from, back, notes, i, srcs, timer, raf}
 
-function stopArrangementPreview() {
-  if (audioCtx) {
-    const t = audioCtx.currentTime;
-    for (const osc of previewOscillators) {
-      try { osc.stop(t); } catch { /* already stopped */ }
-    }
-  }
-  previewOscillators = [];
-  if (previewStopTimer) { clearTimeout(previewStopTimer); previewStopTimer = null; }
+function previewClock(p) {  // display time sounding now
+  const late = (audioCtx.outputLatency || 0) + (audioCtx.baseLatency || 0);
+  return p.from + Math.max(0, audioCtx.currentTime - late - p.t0) * p.rate;
+}
+function stopArrangementPreview(atEnd = false) {
+  const p = arrPreview;
+  if (!p) return;
+  arrPreview = null;
+  clearInterval(p.timer);
+  cancelAnimationFrame(p.raf);
+  for (const src of p.srcs) { try { src.stop(); } catch { /* already stopped */ } }
+  // The transport carries on from where the preview was stopped; one that ran to
+  // the end puts the cursor back where it began.
+  const t = Math.max(0, (atEnd === true ? p.back : previewClock(p)) - playheadDisplay(0));
+  if (playBuffer) pausedAt = Math.min(t, playBuffer.duration);
+  else { const au = document.getElementById('syncAudio'); if (au) au.currentTime = t; }
+  seekPreview(t);
+  updateTransportUI();
+  renderPreviewButton();
+}
+function renderPreviewButton() {
   const btn = document.getElementById('previewArr');
-  if (btn) btn.textContent = T('▶ Pré-visualizar este arranjo');
+  if (btn) btn.innerHTML = arrPreview ? `■ ${esc(T('Parar as notas'))}` : `${icon('play')}${esc(T('Só as notas'))}`;
 }
 
 function playArrangementPreview() {
-  if (previewOscillators.length) { stopArrangementPreview(); return; }
+  if (arrPreview) { stopArrangementPreview(); return; }
   const a = arrangements[currentArr];
-  const notes = soundingNotes(a);
-  if (!notes.length) return;
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const warp = buildTimeWarp(syncAnchors);
+  const notes = soundingNotes(a)
+    .map(n => ({ at: warp(previewScale(n.time)), snd: tickSound(a, n, warp) }))
+    .filter(n => n.snd).sort((x, y) => x.at - y.at);
+  if (!notes.length) { toast(T('Esta pista não tem notas para tocar.'), 'err'); return; }
+  if (audioIsPlaying()) audioPause();
+  ensureAudioGraph();
   audioCtx.resume();
-  const t0 = audioCtx.currentTime + 0.1;
-  for (const n of notes) {
-    if (n.string < 0 || n.string >= stringCount(a) || n.fret < 0) continue;
-    const midi = noteMidi(a, n.string, n.fret);
-    const hz = midiToHz(midi);
-    const start = t0 + n.time;
-    const dur = Math.min(Math.max(n.sustain || 0.12, 0.12), 2);
-    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-    osc.frequency.value = hz;
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, Math.min(tickGain, TICK_PLAIN_MAX_GAIN)), start + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    osc.connect(g); g.connect(audioCtx.destination);
-    osc.start(start); osc.stop(start + dur + 0.02);
-    previewOscillators.push(osc);
-  }
-  const totalMs = (Math.max(...notes.map(n => n.time + (n.sustain || 0))) + 0.6) * 1000;
-  document.getElementById('previewArr').textContent = T('■ Parar pré-visualização');
-  previewStopTimer = setTimeout(stopArrangementPreview, totalMs);
+  const cursor = playheadDisplay(audioTime());
+  let i = notes.findIndex(n => n.at >= cursor - 0.02);
+  if (i < 0) i = 0;  // the cursor is past the last note: from the start
+  const p = { t0: audioCtx.currentTime + 0.1, from: notes[i].at, back: cursor, rate: playbackRate, notes, i, srcs: new Set() };
+  arrPreview = p;
+  const end = Math.max(...notes.map(n => n.at + n.snd.held)) + 0.6;
+  const volume = tickGain > 0 ? Math.min(tickGain, TICK_PLAIN_MAX_GAIN) : 1;  // the notes are all there is to hear
+  const schedule = () => {
+    const upto = p.from + (audioCtx.currentTime + PREVIEW_AHEAD_S - p.t0) * p.rate;
+    while (p.i < p.notes.length && p.notes[p.i].at <= upto) {
+      const { at, snd } = p.notes[p.i++];
+      const src = voiceNote(audioCtx, audioCtx.destination, midiToHz(snd.midi),
+        Math.max(audioCtx.currentTime, p.t0 + (at - p.from) / p.rate), noteSoundLength(snd.held / p.rate), 0.6, null, snd.glide, volume);
+      if (src) { p.srcs.add(src); src.addEventListener('ended', () => p.srcs.delete(src)); }
+    }
+    if (previewClock(p) >= end) stopArrangementPreview(true);
+  };
+  const wrap = document.getElementById('tabwrap');
+  const follow = () => {
+    if (arrPreview !== p) return;
+    const vt = previewClock(p);
+    seekPreview(vt - playheadDisplay(0));
+    wrap.scrollLeft = Math.max(0, timeToX(vt) - (_wrapHalf || wrap.clientWidth / 2));
+    p.raf = requestAnimationFrame(follow);
+  };
+  schedule();
+  p.timer = setInterval(schedule, 150);
+  p.raf = requestAnimationFrame(follow);
+  renderPreviewButton();
 }
 document.getElementById('previewArr').addEventListener('click', playArrangementPreview);
 
@@ -16028,6 +16055,7 @@ function scheduleWarmup() {
 }
 
 function audioPlay() {
+  stopArrangementPreview();
   // With the loop on, playing from outside it starts at A.
   if (loopOn && loopA != null && loopB != null) {
     const t = audioTime();
@@ -16354,6 +16382,7 @@ document.getElementById('loopClear').addEventListener('click', () => clearLoop()
 
 // Hard stop used on job switch / detail close — no UI resume implied.
 function stopPlayback() {
+  stopArrangementPreview();
   stopMusicSource();
   cancelScheduledTicks();
   playing = false;
@@ -16364,6 +16393,7 @@ function stopPlayback() {
 }
 
 function audioSeek(t) {
+  stopArrangementPreview();
   t = Math.max(0, Math.min(t, audioDuration() || t));
   if (playBuffer) {
     const was = playing;

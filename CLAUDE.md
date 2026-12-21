@@ -2657,7 +2657,7 @@ note on the string (`apply_sustain_gap`: min(50 ms, 15 %)) and the last beat,
 and back onto the note gives no sustain; `setNoteSustain` makes it a pending
 override. **Pending note edits are now heard, not only drawn** ("when i
 remove a note it still plays in the midi track until its rebuilt"): the tick,
-the synthesized source, the fretboard and "Pré-visualizar" read
+the synthesized source, the fretboard and "Só as notas" read
 `soundingNotes(a)` (the list `showArr` draws, via `noteSoundChanged`), the
 tick pointer is reset when it changes mid-playback, and a synthesized source of
 the edited chart is rendered again 500 ms after its overrides change
@@ -5170,6 +5170,8 @@ stopped by `cancelScheduledTicks` on pause, `stopPlayback` and every
 `syncResetPointer` (seek, redraw), which then schedules them again. Measured:
 0 ms late (12 ms on the very first note after Play at 4×); a pause or a seek
 leaves no tick behind. The `<audio>` fallback keeps "now".
+
+**"Só as notas"** (`#previewArr`, was "pré-visualizar"; BUG-0447, 2026-12-21, "este botão não faz nada"). It scheduled bare oscillators at the notes' built times from second 0, so a song with an intro gave seconds of silence with a still cursor. `playArrangementPreview` now starts AT the first note at or after the cursor (from the first when the cursor is past the last), plays each where the score draws it (`tickSound`, pending sync included) through `voiceNote`, scheduled `PREVIEW_AHEAD_S` ahead by a timer, moves the cursor and scrolls, follows the playback speed, and is audible with "Notas" at 0. Play, a seek, a tab switch and `stopPlayback` stop it; the transport carries on from there, and running to the end puts the cursor back. Browser-only; verified with Playwright on the example project (first note 0.1 s after the click; PT 1440 / EN 760 px).
 
 **A metronome on the chart's own beats** ("Quero que incorpores um metrónomo. Pode ajudar a
 alinhar as notas", 2026-10-24). In the transport's "Áudio ▾" panel, beside the music and note
