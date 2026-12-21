@@ -10954,6 +10954,35 @@
    "test_result": "passed",
    "regression_risk": "Low: a guessed language can still be wrong (then choose it); not run with a real WhisperX here.",
    "validation": "automated"
+  },
+  {
+   "id": "FIX-0432",
+   "bugs": [
+    "BUG-0441"
+   ],
+   "date": "2026-12-21",
+   "author": "Claude (AI coding assistant), on the maintainer's request",
+   "root_cause": "See the bug.",
+   "solution": "domain/game_text.py: GAME_CHARS (the font's table) and game_text, which keeps a character the font has, maps typographic marks, drops an accent the font lacks (NFKD), else '?'. The native packer and the XML→PSARC path pass the title, artist, album and lyrics through it; the song key, XML, .rs2dlc and app keep the original; gp_pipeline warns which characters were replaced.",
+   "components": [
+    "src/rockforge/domain/game_text.py",
+    "src/rockforge/infrastructure/packaging/psarc/packer.py",
+    "src/rockforge/infrastructure/packaging/psarc/xml_package.py",
+    "src/rockforge/infrastructure/packaging/psarc/xml_to_sng.py",
+    "src/rockforge/application/gp_pipeline.py"
+   ],
+   "commits": [
+    "59f90a6b503a915e4a89de99313c90158eec98ca"
+   ],
+   "version": "unreleased",
+   "tests": [
+    "tests/test_game_text.py",
+    "tests/test_gp_pipeline.py::test_a_name_the_games_font_cannot_draw_is_said"
+   ],
+   "manual_checks": [],
+   "test_result": "passed",
+   "regression_risk": "Low: only the PSARC's displayed text changes; the song key is unchanged. Not seen in game.",
+   "validation": "automated"
   }
  ]
 }

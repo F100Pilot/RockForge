@@ -21847,6 +21847,48 @@
      "note": "see FIX-0431"
     }
    ]
+  },
+  {
+   "id": "BUG-0441",
+   "title": "Titles and lyrics with ã, õ or Í showed a box in the game",
+   "detected": "2026-12-21",
+   "reported_by": "the maintainer (a screenshot of the song list)",
+   "found_in_version": "0.12.0-beta.17",
+   "found_in_build": "pending",
+   "module": "psarc",
+   "description": "The song list showed «Que N▯o Aprendeu a Morrer», and the lyrics the same box for every ã.",
+   "steps": [
+    "A project whose title or lyrics carry ã/õ/Í.",
+    "Build and install the PSARC; open the song list and play the song."
+   ],
+   "expected": "Readable names and lyrics.",
+   "observed": "A box in place of each ã/õ/Í.",
+   "severity": "Medium",
+   "priority": "P2",
+   "status": "Fixed",
+   "root_cause": "Rocksmith's font (the 192-character table in vocals_symbols.bin) has no ã, õ, Ã, Õ, Í; the PSARC carried the text as written.",
+   "fixes": [
+    "FIX-0432"
+   ],
+   "verified_by": "pending",
+   "verification": "pending",
+   "evidence": [
+    "2026-12-21: the user's screenshot of the song list: «Que N▯o Aprendeu a Morrer» (Fracture Theory); the user said the lyrics show the same symbol."
+   ],
+   "resolved": "2026-12-21",
+   "closed": "pending",
+   "history": [
+    {
+     "date": "2026-12-21",
+     "status": "Open",
+     "note": "reported"
+    },
+    {
+     "date": "2026-12-21",
+     "status": "Fixed",
+     "note": "see FIX-0432"
+    }
+   ]
   }
  ]
 }

@@ -3269,3 +3269,45 @@ PSARCs built from Guitar Pro drew every chord whole and marked fast repeats HIGH
 
 - 2026-12-20 — Open: reported
 - 2026-12-20 — Fixed: fix with a passing test
+
+## BUG-0441
+
+**Titles and lyrics with ã, õ or Í showed a box in the game**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (a screenshot of the song list) |
+| Found in | 0.12.0-beta.17 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+The song list showed «Que N▯o Aprendeu a Morrer», and the lyrics the same box for every ã.
+
+**Steps to reproduce:** 
+
+1. A project whose title or lyrics carry ã/õ/Í.
+2. Build and install the PSARC; open the song list and play the song.
+
+**Expected:** Readable names and lyrics.
+
+**Observed:** A box in place of each ã/õ/Í.
+
+**Root cause:** Rocksmith's font (the 192-character table in vocals_symbols.bin) has no ã, õ, Ã, Õ, Í; the PSARC carried the text as written.
+
+**Fixes:** [FIX-0432](../FIX_LOG.md#fix-0432) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the user's screenshot of the song list: «Que N▯o Aprendeu a Morrer» (Fracture Theory); the user said the lyrics show the same symbol.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0432

@@ -50,6 +50,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0438](bugs/lyrics.md#bug-0438) Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model (High, now Verified)
 - [BUG-0439](bugs/lyrics.md#bug-0439) A lyric-detection error that is not the GPU's was retried as a GPU crash (Medium, now Fixed)
 - [BUG-0440](bugs/lyrics.md#bug-0440) The Letra page said the lyrics extra was not installed for every failed detection (Medium, now Fixed)
+- [BUG-0441](bugs/psarc.md#bug-0441) Titles and lyrics with ã, õ or Í showed a box in the game (Medium, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
