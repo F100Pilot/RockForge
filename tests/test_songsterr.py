@@ -107,7 +107,7 @@ class _Answer:
 def test_songsterr_is_asked_as_a_browser_asks(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # The reference tool's call since its 403 fix (browser-like headers).
+    # The reference tool's call since its v1.2.4 (a plain client User-Agent).
     import requests
 
     from rockforge.infrastructure import songsterr
@@ -122,9 +122,10 @@ def test_songsterr_is_asked_as_a_browser_asks(
     assert songsterr._http_get_json("https://www.songsterr.com/api/meta/1") == {"ok": True}
     assert calls == [(
         ("https://www.songsterr.com/api/meta/1",),
-        {"timeout": songsterr.TIMEOUT_S, "headers": songsterr.BROWSER_HEADERS},
+        {"timeout": songsterr.TIMEOUT_S, "headers": songsterr.CLIENT_HEADERS},
     )]
-    assert "Mozilla" in songsterr.BROWSER_HEADERS["User-Agent"]
+    ua = songsterr.CLIENT_HEADERS["User-Agent"]
+    assert ua == "HTTP-Client/1.0"  # neither python-requests nor a browser
 
 
 @pytest.mark.parametrize(
@@ -167,17 +168,17 @@ def test_a_403_page_in_front_of_the_api_is_not_met_asking_as_a_browser(
 
     def fake_get(_url: str, **k: Any) -> _Answer:
         calls.append(k)
-        if "headers" not in k:
+        if k["headers"] is songsterr.BROWSER_HEADERS or "Mozilla" in k["headers"]["User-Agent"]:
             return _Answer(403, ValueError("<html>blocked</html>"))
         return _Answer(200, {"ok": True})
 
     monkeypatch.setattr(requests, "get", fake_get)
     url = "https://www.songsterr.com/api/meta/1"
     assert songsterr._http_get_json(url) == {"ok": True}
-    assert [k.get("headers") for k in calls] == [songsterr.BROWSER_HEADERS]
+    assert [k["headers"]["User-Agent"] for k in calls] == ["HTTP-Client/1.0"]
 
 
-def test_a_403_to_the_browser_is_asked_once_more_with_the_plain_request(
+def test_a_403_to_the_client_is_asked_once_more_with_a_browsers_headers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import requests
@@ -188,13 +189,14 @@ def test_a_403_to_the_browser_is_asked_once_more_with_the_plain_request(
 
     def fake_get(_url: str, **k: Any) -> _Answer:
         calls.append(k)
-        if "headers" in k:
+        if "Mozilla" not in k["headers"]["User-Agent"]:
             return _Answer(403, ValueError("<html>blocked</html>"))
         return _Answer(200, {"ok": True})
 
     monkeypatch.setattr(requests, "get", fake_get)
     assert songsterr._http_get_json("https://www.songsterr.com/api/meta/1") == {"ok": True}
-    assert [k.get("headers") for k in calls] == [songsterr.BROWSER_HEADERS, None]
+    assert [k["headers"] for k in calls] == [songsterr.CLIENT_HEADERS,
+                                             songsterr.BROWSER_HEADERS]
 
 
 def test_songsterrs_own_refusal_is_not_asked_again(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -361,9 +363,10 @@ def test_no_track_at_all_or_a_real_failure_is_an_error() -> None:
 def test_the_access_declined_to_requests_default_client_is_not_met(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # 2026-11-11: "Songsterr refused (403): Access declined" on /api/meta of a
-    # tab the user had imported before — Songsterr's nginx refusing requests'
-    # default User-Agent (the reference tool's dfb48c2).
+    # 2026-11-11 and 2026-12-21: "Songsterr refused (403): Access declined" on
+    # /api/meta — Songsterr's nginx refusing requests' default User-Agent, and
+    # (since mid-December) meeting a browser's with its check; the reference
+    # tool's 01c85fd asks with a plain client identifier, which is answered.
     import requests
 
     from rockforge.infrastructure import songsterr
@@ -372,13 +375,16 @@ def test_the_access_declined_to_requests_default_client_is_not_met(
 
     def fake_get(_url: str, **k: Any) -> _Answer:
         calls.append(k)
-        if "headers" not in k:
+        ua = k["headers"]["User-Agent"]
+        if "python-requests" in ua:
             return _Answer(403, {"reason": "Access declined"})
+        if "Mozilla" in ua:
+            return _Answer(429, {"reason": "challenge_required"})
         return _Answer(200, {"ok": True})
 
     monkeypatch.setattr(requests, "get", fake_get)
     assert songsterr._http_get_json("https://www.songsterr.com/api/meta/1") == {"ok": True}
-    assert [k.get("headers") for k in calls] == [songsterr.BROWSER_HEADERS]
+    assert len(calls) == 1
 
 
 def test_a_json_403_refused_both_ways_says_where_and_what_to_try(
@@ -435,8 +441,9 @@ def test_a_challenge_says_what_it_is_and_what_to_do_instead(
         i18n.reset(token)
     assert url in str(info.value) and ".gp" in str(info.value)
     assert info.value.status == 429
-    # asked as a browser, then once more with the plain request
-    assert [k.get("headers") for k in calls] == [songsterr.BROWSER_HEADERS, None]
+    # asked as a client, then once more with a browser's headers
+    assert [k["headers"] for k in calls] == [songsterr.CLIENT_HEADERS,
+                                             songsterr.BROWSER_HEADERS]
 
 
 def test_a_plain_429_says_to_wait(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -454,3 +461,83 @@ def test_a_plain_429_says_to_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SongsterrError, match="demasiados pedidos"):
         songsterr._http_get_json("https://www.songsterr.com/api/meta/1")
     assert len(calls) == 1
+
+
+def test_x_gate_challenge_counts_as_the_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The reference tool reads Songsterr's check from this header too (01c85fd).
+    import requests
+
+    from rockforge.infrastructure import songsterr
+
+    class _Gated(_Answer):
+        headers = {"X-Gate": "challenge"}
+
+    monkeypatch.setattr(requests, "get", lambda *_a, **_k: _Gated(429, ValueError("page")))
+    with pytest.raises(SongsterrError) as info:
+        songsterr._http_get_json("https://www.songsterr.com/api/meta/1")
+    assert info.value.challenge
+
+
+class _Headed(_Answer):
+    def __init__(self, status: int, body: Any, headers: dict[str, str] | None = None) -> None:
+        super().__init__(status, body)
+        self.headers = headers or {}
+
+
+def _video_song(monkeypatch: pytest.MonkeyPatch, points: list[Any]) -> list[dict[str, Any]]:
+    """Meta hands out a new dataToken on every read; ``points`` answers the
+    video-points asks in turn. Returns every request made."""
+    import requests
+
+    calls: list[dict[str, Any]] = []
+    metas = iter(range(1, 10))
+
+    def fake_get(url: str, **k: Any) -> Any:
+        calls.append({"url": url, **k})
+        if "/api/meta/" in url:
+            return _Headed(200, {"revisionId": 7, "dataToken": f"t{next(metas)}"})
+        return points.pop(0)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    return calls
+
+
+VIDEO = [{"videoId": "abcdefghijk", "points": [0.5, 1.5]}]
+
+
+def test_the_video_points_are_asked_with_the_revisions_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The reference tool's 1d45ccc (v1.2.5): X-Sr-Token = meta's dataToken,
+    # redirects not followed.
+    from rockforge.infrastructure import songsterr
+
+    calls = _video_song(monkeypatch, [_Headed(200, VIDEO)])
+    song = songsterr.fetch_song("42")
+    assert song.videos[0].points == (0.5, 1.5)
+    asked = calls[1]
+    assert asked["headers"]["X-Sr-Token"] == "t1"
+    assert asked["headers"]["User-Agent"] == "HTTP-Client/1.0"
+    assert asked["allow_redirects"] is False
+    assert "allow_redirects" not in calls[0]  # meta is asked as before
+
+
+def test_an_expired_token_reads_meta_again_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    from rockforge.infrastructure import songsterr
+
+    expired = _Headed(200, [], {"X-Sr-Dt": "expired"})
+    calls = _video_song(monkeypatch, [expired, _Headed(200, VIDEO)])
+    assert songsterr.fetch_song("42").videos
+    assert [c["headers"].get("X-Sr-Token") for c in calls] == [None, "t1", None, "t2"]
+
+    _video_song(monkeypatch, [expired, _Headed(200, [], {"X-Sr-Dt": "expired"})])
+    with pytest.raises(SongsterrError, match="expirou"):
+        songsterr.fetch_song("42")
+
+
+def test_a_redirected_video_points_request_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from rockforge.infrastructure import songsterr
+
+    _video_song(monkeypatch, [_Headed(302, ValueError("moved"))])
+    with pytest.raises(SongsterrError, match="redirecionou"):
+        songsterr.fetch_song("42")

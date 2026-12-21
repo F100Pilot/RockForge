@@ -114,11 +114,11 @@ class BrowserSession:
             _one_window.release()
             raise
 
-    def fetch(self, url: str) -> dict[str, Any]:
+    def fetch(self, url: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
         """``{"status", "text"}`` from the page, or ``{"error"}``; raises
         BrowserClosed once the window is gone."""
         try:
-            self._conn.send_bytes(json.dumps({"url": url}).encode())
+            self._conn.send_bytes(json.dumps({"url": url, "headers": headers or {}}).encode())
             if not self._conn.poll(FETCH_TIMEOUT_S + 10):
                 return {"error": "timeout"}
             answer = json.loads(self._conn.recv_bytes())
@@ -140,13 +140,14 @@ class BrowserSession:
 # --- the child: the window itself -------------------------------------------
 
 _FETCH_JS = (
-    "fetch({url}).then(function (r) {{ return r.text().then(function (t) {{"
+    "fetch({url}, {{headers: {headers}}}).then(function (r) {{ return r.text().then(function (t) {{"
     " return {{status: r.status, text: t}}; }}); }})"
     ".catch(function (e) {{ return {{error: String(e)}}; }})"
 )
 
 
-def _fetch_in_page(window: Any, url: str) -> dict[str, Any]:
+def _fetch_in_page(window: Any, url: str,
+                   headers: dict[str, str] | None = None) -> dict[str, Any]:
     done = threading.Event()
     box: dict[str, Any] = {}
 
@@ -155,7 +156,8 @@ def _fetch_in_page(window: Any, url: str) -> dict[str, Any]:
         done.set()
 
     try:
-        window.evaluate_js(_FETCH_JS.format(url=json.dumps(url)), callback)
+        window.evaluate_js(_FETCH_JS.format(
+            url=json.dumps(url), headers=json.dumps(headers or {})), callback)
     except Exception as exc:  # mid-navigation, or the window is going
         return {"error": str(exc)}
     if not done.wait(FETCH_TIMEOUT_S):
@@ -190,7 +192,11 @@ def helper_main(argv: list[str]) -> None:
                 break
             if not isinstance(msg, dict) or "url" not in msg:
                 break
-            conn.send_bytes(json.dumps(_fetch_in_page(window, str(msg["url"]))).encode())
+            headers = msg.get("headers")
+            headers = {str(k): str(v) for k, v in headers.items()} \
+                if isinstance(headers, dict) else {}
+            conn.send_bytes(json.dumps(
+                _fetch_in_page(window, str(msg["url"]), headers)).encode())
         window.destroy()
 
     storage = Path(first["storage"])
@@ -203,12 +209,13 @@ def helper_main(argv: list[str]) -> None:
 
 
 def wait_until_passed(session: BrowserSession, probe_url: str,
+                      headers: dict[str, str] | None = None,
                       deadline_s: float = CHALLENGE_WAIT_S) -> dict[str, Any]:
     """Ask ``probe_url`` through the page until it is no longer the check;
     returns that answer. BrowserClosed when the window goes or time runs out."""
     end = time.monotonic() + deadline_s
     while True:
-        answer = session.fetch(probe_url)
+        answer = session.fetch(probe_url, headers) if headers else session.fetch(probe_url)
         if "status" in answer and not is_challenge(answer["status"], answer["text"]) \
                 and not is_refused(answer["status"], answer["text"]):
             return answer

@@ -192,6 +192,22 @@ def test_an_unpublished_tab_never_opens_a_window(monkeypatch: pytest.MonkeyPatch
         gj(songsterr.BASE_URL + "/api/meta/42")
 
 
+def test_a_part_distribution_refusing_never_opens_a_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A CloudFront 403 means "not on this distribution": fetch_tab tries the
+    # next one; only Songsterr's own refusal opens the window.
+    _declined_requests(monkeypatch)
+
+    def never(_p: str) -> Any:
+        raise AssertionError("no window")
+
+    with pytest.raises(SongsterrError) as info, \
+            songsterr.asked_through_a_browser_when_challenged("42", open_session=never) as gj:
+        gj("https://d3d3l6a6rcgkaf.cloudfront.net/part/7/0")
+    assert info.value.status == 403
+
+
 FAKE_WEBVIEW = textwrap.dedent('''
     import json, re, threading
 
@@ -209,12 +225,15 @@ FAKE_WEBVIEW = textwrap.dedent('''
         def __init__(self, title, url):
             self.title, self.url = title, url
         def evaluate_js(self, script, callback):
-            url = json.loads(re.search(r"fetch\\(([^)]*)\\)", script).group(1))
+            m = re.search(r'fetch\\(("[^"]*"), \\{headers: (.*?)\\}\\)\\.then', script)
+            url, sent = json.loads(m.group(1)), json.loads(m.group(2))
             if "fail" in url:
                 callback({"error": "TypeError: Failed to fetch"})
             else:
-                callback(json.dumps({"status": 200, "text": json.dumps(
-                    {"url": url, "page": self.url, "title": self.title})}))
+                body = {"url": url, "page": self.url, "title": self.title}
+                if sent:
+                    body["headers"] = sent
+                callback(json.dumps({"status": 200, "text": json.dumps(body)}))
         def destroy(self):
             pass
 
@@ -245,6 +264,10 @@ def test_the_window_process_fetches_in_its_page_over_the_local_socket(
             "url": "https://www.songsterr.com/api/meta/42",
             "page": "https://www.songsterr.com/", "title": "Songsterr check"}
         assert "error" in session.fetch("https://fail.example/part")
+        # the video points' token reaches the page's own fetch
+        got = session.fetch("https://www.songsterr.com/api/video-points/42/7/list",
+                            {"X-Sr-Token": "abc"})
+        assert json.loads(got["text"])["headers"] == {"X-Sr-Token": "abc"}
     finally:
         session.close()
     assert session._proc.returncode == 0

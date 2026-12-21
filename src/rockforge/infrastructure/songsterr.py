@@ -51,7 +51,8 @@ class SongsterrError(IngestionError):
     """Songsterr could not be reached, or answered in a shape we do not know."""
 
     def __init__(self, message: str, status: int | None = None,
-                 challenge: bool = False, blocked: bool = False) -> None:
+                 challenge: bool = False, blocked: bool = False,
+                 expired: bool = False) -> None:
         super().__init__(message)
         #: The HTTP status when the failure was an HTTP answer (403, 404…).
         self.status = status
@@ -60,6 +61,8 @@ class SongsterrError(IngestionError):
         #: Songsterr refused the program with a 403 that is not one of its
         #: final refusals ("Access declined"): a page in a window may get through.
         self.blocked = blocked
+        #: The video points' revision token expired (``X-Sr-Dt: expired``).
+        self.expired = expired
 
 
 @dataclass(frozen=True)
@@ -212,12 +215,20 @@ def _revision(meta: Any) -> int:
         )) from exc
 
 
-# What a browser sends to that API — the reference tool's own
-# ``SONGSTERR_HEADERS`` (teaqu/guitar-pro-youtube-sync dfb48c2, "Fix Songsterr
-# 403 errors by sending browser-like headers", 2026-11): Songsterr's nginx now
-# refuses requests' default ``python-requests`` User-Agent with a 403, which
-# reached RockForge as "Access declined" (2026-11-11) and before that as a page
-# in front of the API (GitHub issue #22).
+# How Songsterr's API is asked — what the reference tool sends since its v1.2.4
+# (teaqu/guitar-pro-youtube-sync 01c85fd, "Fix Songsterr 429 errors by sending a
+# generic client User-Agent", 2026-12-17): requests' default ``python-requests``
+# User-Agent is refused with a 403 "Access declined" (2026-11-11, again
+# 2026-12-21), and a browser's User-Agent now meets the 429 "are you a person"
+# check; a plain client identifier is answered.
+CLIENT_HEADERS = {
+    "User-Agent": "HTTP-Client/1.0",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+# The retry: a browser's headers, which the reference tool sent from 2026-11
+# (dfb48c2) until 2026-12-17 — answered then, met with the check since.
 BROWSER_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -228,11 +239,11 @@ BROWSER_HEADERS = {
 }
 
 
-def _get(url: str, headers: dict[str, str] | None) -> Any:
+def _get(url: str, headers: dict[str, str], *, redirects: bool = True) -> Any:
     try:
-        if headers is None:
-            return requests.get(url, timeout=TIMEOUT_S)
-        return requests.get(url, timeout=TIMEOUT_S, headers=headers)
+        if redirects:
+            return requests.get(url, timeout=TIMEOUT_S, headers=headers)
+        return requests.get(url, timeout=TIMEOUT_S, headers=headers, allow_redirects=False)
     except requests.RequestException as exc:
         raise SongsterrError(network_error_message(exc, "Songsterr")) from exc
 
@@ -241,9 +252,21 @@ def _get(url: str, headers: dict[str, str] | None) -> Any:
 FINAL_REFUSALS = frozenset({"ERR_UNPUBLISHED"})
 
 
+def _header(response: Any, name: str) -> str:
+    headers = getattr(response, "headers", None)
+    try:
+        return str(headers.get(name) or "") if headers is not None else ""
+    except AttributeError:
+        return ""
+
+
 def _is_challenge(response: Any) -> bool:
+    if response.status_code != 429:
+        return False
+    if _header(response, "X-Gate").strip().lower() == "challenge":
+        return True
     body = _json_or_none(response)
-    return response.status_code == 429 and isinstance(body, dict) and "challenge_required" in (
+    return isinstance(body, dict) and "challenge_required" in (
         str(body.get("code") or ""), str(body.get("reason") or ""),
         str(body.get("error") or ""))
 
@@ -262,15 +285,31 @@ def _blocked(response: Any) -> bool:
     return not (isinstance(body, dict) and str(body.get("code") or "") in FINAL_REFUSALS)
 
 
-def _http_get_json(url: str) -> Any:
-    # Asked as a browser asks, as the reference tool now does; a 403 that is
-    # not one of the API's final refusals is asked once more with requests'
-    # default headers, the request that used to get answers.
-    response = _get(url, BROWSER_HEADERS)
+def _http_get_json(url: str, headers: dict[str, str] | None = None) -> Any:
+    """Songsterr's JSON at ``url``: asked with ``CLIENT_HEADERS`` (plus
+    ``headers``, e.g. the video points' token), once more with a browser's
+    headers when refused; a refusal both ways is raised (``blocked`` or
+    ``challenge``) for the Songsterr window to take over."""
+    extra = dict(headers or {})
+    # With a token Songsterr answers in place; a redirect means it did not take
+    # it (the reference tool refuses one too).
+    redirects = not extra
+    response = _get(url, {**CLIENT_HEADERS, **extra}, redirects=redirects)
     if _blocked(response):
-        retry = _get(url, None)
+        retry = _get(url, {**BROWSER_HEADERS, **extra}, redirects=redirects)
         if not _blocked(retry):
             response = retry
+    if 300 <= response.status_code < 400:
+        raise SongsterrError(tr(
+            f"o Songsterr redirecionou o pedido a {url} (a API mudou?)",
+            f"Songsterr redirected the request to {url} (did the API change?)",
+        ), response.status_code)
+    if _header(response, "X-Sr-Dt").strip().lower() == "expired":
+        raise SongsterrError(tr(
+            f"o Songsterr disse que o código da revisão expirou em {url}; "
+            "tenta outra vez",
+            f"Songsterr said the revision's token expired at {url}; try again",
+        ), response.status_code, expired=True)
     if response.status_code >= 400:
         raise SongsterrError(_refusal(response, url), response.status_code,
                              challenge=_is_challenge(response),
@@ -316,14 +355,31 @@ def _order(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(usable, key=rank)
 
 
+def _token_headers(meta: Any) -> dict[str, str] | None:
+    """``X-Sr-Token`` from meta's ``dataToken`` — what Songsterr wants with the
+    video points since 2026-12 (the reference tool's 1d45ccc, v1.2.5)."""
+    token = meta.get("dataToken") if isinstance(meta, dict) else None
+    return {"X-Sr-Token": token} if isinstance(token, str) and token else None
+
+
 def fetch_song(
-    song: str, *, get_json: Callable[[str], Any] = _http_get_json
+    song: str, *, get_json: Callable[..., Any] = _http_get_json
 ) -> SongsterrSong:
     """Look a song up and return its videos with per-measure timestamps."""
     song_id = parse_song_id(song)
-    meta = get_json(f"{BASE_URL}/api/meta/{song_id}")
-    revision_id = _revision(meta)
-    entries = get_json(f"{BASE_URL}/api/video-points/{song_id}/{revision_id}/list")
+    meta_url = f"{BASE_URL}/api/meta/{song_id}"
+    meta = get_json(meta_url)
+    for attempt in range(2):
+        revision_id = _revision(meta)
+        points_url = f"{BASE_URL}/api/video-points/{song_id}/{revision_id}/list"
+        token = _token_headers(meta)
+        try:
+            entries = get_json(points_url, token) if token else get_json(points_url)
+            break
+        except SongsterrError as exc:
+            if not exc.expired or attempt:
+                raise
+            meta = get_json(meta_url)  # a fresh token, once
     if not isinstance(entries, list):
         raise SongsterrError(tr(
             "o Songsterr não devolveu a lista de vídeos (a API mudou?)",
@@ -402,7 +458,7 @@ def _part_id(info: Any, index: int) -> int:
 
 
 def fetch_tab(
-    song: str, *, get_json: Callable[[str], Any] = _http_get_json
+    song: str, *, get_json: Callable[..., Any] = _http_get_json
 ) -> SongsterrTab:
     """The tab of a Songsterr song — every track's part, for writing a GP file."""
     song_id = parse_song_id(song)
@@ -494,11 +550,11 @@ def asked_through_a_browser_when_challenged(
 
     session: Any = None
 
-    def through_page(url: str) -> Any:
-        answer = session.fetch(url)
+    def through_page(url: str, headers: dict[str, str] | None) -> Any:
+        answer = session.fetch(url, headers) if headers else session.fetch(url)
         if "status" not in answer:
             # The page could not ask (a part distribution's CORS): as usual.
-            return _http_get_json(url)
+            return _http_get_json(url, headers)
         page = _PageAnswer(answer["status"], answer["text"])
         if page.status_code >= 400:
             raise SongsterrError(_refusal(page, url), page.status_code,
@@ -511,24 +567,26 @@ def asked_through_a_browser_when_challenged(
                 f"unreadable answer from Songsterr at {url}",
             )) from exc
 
-    def get_json(url: str) -> Any:
+    def get_json(url: str, headers: dict[str, str] | None = None) -> Any:
         nonlocal session
         if session is not None:
-            return through_page(url)
+            return through_page(url, headers)
         try:
-            return _http_get_json(url)
+            return _http_get_json(url, headers)
         except SongsterrError as exc:
             # The check (429) or a refusal of programs (a 403 "Access declined",
-            # 2026-12-21, refused both ways): a Songsterr page in a window may
-            # get through where no program does.
-            if not (exc.challenge or exc.blocked):
+            # 2026-12-21, refused both ways) by Songsterr itself: a Songsterr
+            # page in a window may get through where no program does. A part
+            # distribution's 403 is only "not here" (fetch_tab tries the next).
+            on_songsterr = url.startswith(BASE_URL + "/")
+            if not (exc.challenge or (exc.blocked and on_songsterr)):
                 raise
             opener = open_session or _open_window
             if open_session is None and not sb.available():
                 raise
             try:
                 session = opener(_page_for(song))
-                first = sb.wait_until_passed(session, url)
+                first = sb.wait_until_passed(session, url, headers)
             except sb.BrowserClosed as closed:
                 raise SongsterrError(tr(
                     "a janela do Songsterr fechou antes de a verificação passar "
