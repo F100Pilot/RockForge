@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from rockforge.domain.alphatab import alphatab_bend
-from rockforge.domain.chords import place_dead_strings_in_chords
+from rockforge.domain.chords import drop_repeated_chord_sustains, place_dead_strings_in_chords
 from rockforge.domain.errors import IngestionError
 from rockforge.domain.music import (
     Beat,
@@ -675,6 +675,7 @@ def parse_gp_track(
     # instead of running right into it (done after slideTo is filled so pitched
     # slides keep their reach).
     notes = drop_short_sustains(notes, [b.time for b in beats_grid])  # a held note only
+    notes = drop_repeated_chord_sustains(notes)  # a chug has no tails, as in game
     notes = apply_sustain_gap(notes)
     notes = expand_trills(notes)  # trills → alternating HO/PO runs (kept tight)
     notes.sort(key=lambda n: (n.time, n.string))

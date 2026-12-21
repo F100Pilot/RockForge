@@ -6,6 +6,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### Fixes
+
+- **Repeated chords (a power chord played several times in a row, say) no longer have a tail.** In game the tails ran past the next chord, even at 100 %, though RockForge showed a gap. The game's own charts give these chords no sustain, and RockForge now does the same. A chord that needs its tail (vibrato, bend, slide, let ring) keeps it. Projects already made need a rebuild.
+
 ## [0.12.0 beta 19] — 2026-12-21
 
 ### New

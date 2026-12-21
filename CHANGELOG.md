@@ -6,6 +6,10 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Correções
+
+- **Os acordes repetidos (por exemplo, um power chord tocado várias vezes seguidas) deixaram de ter cauda.** No jogo, as caudas passavam o acorde seguinte, mesmo a 100 %, embora o RockForge mostrasse um intervalo. Os ficheiros oficiais do jogo não dão duração a estes acordes, e o RockForge passa a fazer o mesmo. Um acorde que precise da cauda (vibrato, bend, slide, deixar soar) mantém-na. Os projetos já criados precisam de ser reconstruídos.
+
 ## [0.12.0 beta 19] — 2026-12-21
 
 ### Novidades

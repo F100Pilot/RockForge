@@ -696,7 +696,7 @@ re-inverting the dependency.
    a length, and writing each sixteenth/eighth's notated length as a sustain
    drew a tail on every note of a riff. A note shorter than `SUSTAIN_MIN_BEATS`
    (0.95) of the grid's beat around it is charted with sustain 0, unless its
-   sustain carries something the game draws (`_needs_its_sustain`: a slide or
+   sustain carries something the game draws (`needs_its_sustain`: a slide or
    unpitched slide, a link, a trill, a bend, vibrato, let ring, tremolo).
    Measured on the two hand-made Daughtry CDLC (seven charts, ~3500 notes at
    full difficulty): notes a sixteenth apart carry a sustain 4 % of the time,
@@ -705,6 +705,18 @@ re-inverting the dependency.
    `test_short_sustains.py` (each keep rule, the grid's own beat, a GP5 and a
    GP7 riff — mutation-checked); the user's file ("Behind", Kills Birds) went
    from every note sustained to 16/24/47 held notes on its three charts.
+   **A chord played again right after itself has none either**
+   (`chords.drop_repeated_chord_sustains`, both parsers, after
+   `drop_short_sustains`; 2026-12-21, a power-chord chug whose tails the game
+   drew past the next chord at 100 % speed while the score showed a gap): the
+   game's own charts give a repeat (an empty frame) no sustain — 0 of 82 829 in
+   the user's two official packs — and the chord before its repeat almost
+   never (105 of 20 711). A chord is a repeat when the group right before or
+   after it is the same shape within `HAND_SHAPE_BREAK_S` of its end; one that
+   needs its sustain keeps it. Why the game drew the tails long is not known;
+   this removes what it drew. Guarded by `test_repeated_chord_sustain.py`
+   (each condition and the GP5 wiring mutation-checked; the GP7 wiring is
+   not). Not yet seen in game.
 
 ### The Bass arrangement (`ArrangementKind.BASS`)
 

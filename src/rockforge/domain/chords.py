@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 
-from rockforge.domain.music import TabNote, Technique
+from rockforge.domain.music import TabNote, Technique, needs_its_sustain
 
 NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
@@ -336,6 +336,43 @@ def group_chords(notes: Sequence[TabNote]) -> list[list[TabNote]]:
         else:
             groups.append([n])
     return groups
+
+
+def drop_repeated_chord_sustains(notes: Sequence[TabNote]) -> list[TabNote]:
+    """Clear the sustain of a chord played again right after itself.
+
+    In the game's own charts a chord repeated in its hand shape (drawn as an
+    empty frame) never has a sustain, and the chord before such a repeat almost
+    never does: 0 of 82 829 frames and 105 of 20 711 chords followed by
+    themselves, in the two official packs the user sent. RockForge gave each
+    chord of a chug its notated length, and the game drew those tails past the
+    next chord even at 100 % speed, where the score showed a gap. A chord is a
+    repeat when the note group right before or after it is the same shape (the
+    same strings on the same frets) within ``HAND_SHAPE_BREAK_S`` of its end.
+    A chord whose sustain carries something the game draws keeps it
+    (``needs_its_sustain``)."""
+    groups = group_chords(notes)
+
+    def shape(g: Sequence[TabNote]) -> frozenset[tuple[int, int]]:
+        return frozenset((n.string, n.fret) for n in g)
+
+    def end(g: Sequence[TabNote]) -> float:
+        return g[0].time + max(n.sustain for n in g)
+
+    cleared: set[int] = set()
+    for i, g in enumerate(groups):
+        if len(g) < 2 or any(needs_its_sustain(n) for n in g):
+            continue
+        me = shape(g)
+        prev = groups[i - 1] if i > 0 else None
+        nxt = groups[i + 1] if i + 1 < len(groups) else None
+        if ((prev is not None and shape(prev) == me
+                and g[0].time - end(prev) <= HAND_SHAPE_BREAK_S)
+                or (nxt is not None and shape(nxt) == me
+                    and nxt[0].time - end(g) <= HAND_SHAPE_BREAK_S)):
+            cleared.update(id(n) for n in g)
+    return [replace(n, sustain=0.0) if id(n) in cleared and n.sustain > 0 else n
+            for n in notes]
 
 
 NECK_TOP_FRET = 24
