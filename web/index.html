@@ -145,7 +145,11 @@
   .complete-banner .ic { color:var(--warn); }
 
   .syncctrls { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; font-size:.85rem; color:var(--muted); }
-  #playhead { pointer-events:none; }
+  /* The playheads (one per svg: the score, the bars, the second chart) are divs moved
+     with transform: the frame never writes into the svgs, which hold thousands of
+     elements and thousands of px — an attribute written there repaints the whole svg. */
+  #tabwrap > .ph { position:absolute; left:0; width:2px; margin-left:-1px; background:#ff7a45; opacity:.9; pointer-events:none; will-change:transform; }
+  #tabsvg, #levelsSvg, #pairSvg { contain:layout paint; }
   #levelsSvg { display:block; cursor:pointer; }
   #pairSvg { display:block; user-select:none; touch-action:none; }
   #pairSvg .pair-note { cursor:pointer; }
@@ -618,6 +622,9 @@
   @media (max-width: 800px) { .wz-grid { grid-template-columns:minmax(0, 1fr); } .pv-top .wz-nav .pv-btn { padding:0 .7rem; } }
 
   /* toasts */
+  /* The Wwise render in progress (GET /tone-render/progress): above the toasts. */
+  .render-progress { position:fixed; bottom:1rem; left:50%; transform:translateX(-50%); z-index:101; display:flex; flex-direction:column; gap:.4rem; min-width:min(26rem, 92vw); padding:.65rem .9rem; background:var(--panel-2); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); font-size:.9rem; }
+  .render-progress progress { width:100%; height:.5rem; accent-color:var(--accent); }
   .toast-container { position:fixed; bottom:1rem; right:1rem; display:flex; flex-direction:column; gap:.5rem; z-index:100; }
   .toast {
     background:var(--panel-2); border:1px solid var(--line); border-left:4px solid var(--err);
@@ -881,6 +888,9 @@ button.next-step-more .ic { margin:0; }
 .pv-seg button.active { background:#2a2c35; color:var(--text); }
 /* "Simples": the sync tools only the usual order needs; the rest under "Avançado". */
 body.sync-simple [data-sync-adv], body.ui-simple [data-adv] { display:none !important; }
+/* With the player's Wwise 2013 every tone is heard through the game's own effects: the
+   approximation's controls go, the Wwise ones come (setWwiseMode). */
+body.wwise-tones .no-wwise, body:not(.wwise-tones) .only-wwise { display:none !important; }
 body:not(.ui-simple) [data-simple-only] { display:none !important; }
 body:not(.sync-simple) #syncGuide { display:none; }
 .sync-guide-steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.7rem; }
@@ -1342,8 +1352,13 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
                 <div class="dd-menu dd-panel right" id="audioMenu" hidden>
                   <div class="dd-cap">Volume</div>
                   <label class="pv-field">Música <input type="range" id="musicVolume" min="0" max="1" step="0.05" value="1"></label>
-                  <label class="pv-field">Notas <input type="range" id="tickVolume" min="0" max="2" step="0.05" value="1"></label>
+                  <label class="pv-field">Notas <input type="range" id="tickVolume" min="0" max="4" step="0.05" value="1"></label>
                   <label class="check"><input type="checkbox" id="syncTick" checked> Tique por nota</label>
+                  <div class="only-wwise">
+                    <label class="check"><input type="checkbox" id="diTrackOn"> A minha guitarra (DI) pelo tom</label>
+                    <label class="pv-field">Começa em (s) <input type="number" id="diOffset" min="0" step="0.1" value="0" style="width:5.5rem"> <button type="button" id="diOffsetCursor" class="secondary">= cursor</button></label>
+                    <label class="pv-field">A minha guitarra <input type="range" id="diVolume" min="0" max="4" step="0.05" value="1"></label>
+                  </div>
                   <label class="pv-field" data-adv>Metrónomo <input type="range" id="metroVolume" min="0" max="2" step="0.05" value="1"></label>
                   <label class="check" data-adv title="Um clique em cada tempo da partitura, como está desenhada (com as correções por aplicar); o 1.º tempo de cada compasso mais agudo. Ouve-se se a grelha de compassos bate com a música, e nas Barras de áudio aparece a faixa do metrónomo, para comparar cada tempo com os ataques (da bateria, por exemplo)"><input type="checkbox" id="syncMetro"> Clique em cada tempo</label>
                   <div class="dd-cap" data-adv>Ouvir melhor <button class="info-btn" data-info="listen-help">ⓘ</button></div>
@@ -1522,7 +1537,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
             <span>Ritmo estimado pelo espaçamento (confere estes compassos primeiro):</span>
             <span id="barEstimatedList"></span>
           </div>
-          <div id="tabwrap"><svg id="levelsSvg" hidden></svg><svg id="tabsvg" height="280"></svg><svg id="pairSvg" hidden></svg><div id="alignLine" hidden></div></div>
+          <div id="tabwrap"><svg id="levelsSvg" hidden></svg><svg id="tabsvg" height="280"></svg><svg id="pairSvg" hidden></svg><div id="alignLine" hidden></div><div class="ph" id="levelsPlayhead" hidden></div><div class="ph" id="playhead" hidden></div><div class="ph" id="pairPlayhead" hidden></div></div>
           <div id="pairBar" class="pair-bar" hidden>
             <span>Pista de baixo</span>
             <select id="pairChart" aria-label="Pista de baixo"></select>
@@ -1912,7 +1927,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
             <h3 id="tnProjTitle" class="tn-card-title">Tons do projeto</h3>
             <div id="toneChips" class="tn-tones"></div>
           </section>
-          <section class="pv-card pv-card-lg tn-card" aria-labelledby="tnIrTitle" data-adv>
+          <section class="pv-card pv-card-lg tn-card no-wwise" aria-labelledby="tnIrTitle" data-adv>
             <h3 id="tnIrTitle" class="tn-card-title">Som das colunas (opcional)</h3>
             <p class="tn-hint">O "Ouvir" monta o amplificador, os pedais e a coluna de cada tom a partir dos botões dele, com código do RockForge. Uma resposta a impulso (um ficheiro WAV gravado de uma coluna real) deixa a coluna muito mais parecida. Usa um ficheiro teu ou de licença livre: fica só neste browser.</p>
             <div class="tn-ir-row">
@@ -1921,6 +1936,16 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
               <button type="button" id="cabIrClear" class="secondary">Remover</button>
             </div>
             <div id="cabIrList" class="tn-hint"></div>
+          </section>
+          <section class="pv-card pv-card-lg tn-card only-wwise" aria-labelledby="tnDiTitle">
+            <h3 id="tnDiTitle" class="tn-card-title">A tua guitarra (gravação DI, opcional)</h3>
+            <p class="tn-hint">Os tons tocam pelos efeitos do próprio jogo, no teu Wwise 2013. Por defeito o "Ouvir" toca notas sintetizadas; se gravares a tua guitarra ligada diretamente à placa de som (DI: sem amplificador nem efeitos), o "Ouvir" passa a tocar essa gravação por cada tom (até 30 segundos). A gravação pode ser a música toda: em "Áudio ▾", na partitura, "A minha guitarra (DI) pelo tom" toca-a por cima da gravação, com o tom de cada momento da partitura, a começar no segundo que indicares. Fica só neste browser.</p>
+            <div class="tn-ir-row">
+              <select id="diTarget" class="tn-select" aria-label="Instrumento"><option value="guitar">Guitarra</option><option value="bass">Baixo</option></select>
+              <input type="file" id="diFile" accept="audio/*,.wav">
+              <button type="button" id="diClear" class="secondary">Remover</button>
+            </div>
+            <div id="diList" class="tn-hint"></div>
           </section>
           <section class="pv-card pv-card-lg tn-card" aria-labelledby="tnTrackTitle">
             <div class="tn-card-head">
@@ -2211,6 +2236,23 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
             <button type="button" data-ui-level="advanced">Avançado</button>
           </div>
           <div class="pv-card-desc"><b>Simples</b> mostra só o que é preciso para levar uma música ao jogo, pela ordem em que se usa. <b>Avançado</b> mostra todas as ferramentas (pista 3D, barras de áudio, tons por pista, exportações Guitar Pro, Python ML, GPU…). Nada se perde ao mudar: o que já fizeste com uma ferramenta avançada continua a valer.</div>
+        </div>
+        <div class="pv-card pv-card-lg" data-adv>
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Fluidez da partitura</div>
+          <label class="set-field"><span>Imagens por segundo da partitura</span>
+            <select id="sMaxFps" class="set-select" aria-label="Imagens por segundo da partitura">
+              <option value="max">Máximo do ecrã</option>
+              <option value="60">60</option>
+              <option value="30">30</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="sShowFps"> Mostrar fps enquanto a música toca</label>
+          <div class="pv-card-desc">«Máximo do ecrã» segue a frequência do teu ecrã (60, 120, 144 Hz…; num ecrã de menos de 60 Hz, essa). 60 ou 30 poupam o processador. «Mostrar fps» põe num canto um quadro com as imagens por segundo, a pior imagem dos últimos 5 s, quantas passaram do limite e a última tarefa longa — para me mandares o número se a imagem travar. Guarda-se logo, sem «Guardar».</div>
+        </div>
+        <div class="pv-card pv-card-lg" data-adv>
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Som dos tons no Wwise</div>
+          <label class="check"><input type="checkbox" id="sWwiseStereo"> Som estéreo nos tons (Wwise)</label>
+          <div class="pv-card-desc">O eco e a reverb do jogo fazem largura; em mono perde-se e o som fica mais artificial. Ligado, os tons tocados pelo Wwise saem em estéreo (gasta mais memória e tempo no primeiro render); desligado, em mono. Aplica-se aos próximos renders.</div>
         </div>
         <div class="pv-card pv-card-lg" id="aboutCard">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Sobre o RockForge</div>
@@ -2930,7 +2972,7 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
           </div>
           <div class="modal-actions">
             <button type="button" id="teDelete" class="danger" style="margin-right:auto">Remover tom</button>
-            <button type="button" id="teListen" class="secondary" title="Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo."><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> Ouvir (aproximação)</button>
+            <button type="button" id="teListen" class="secondary" title="Toca uma frase por este tom — pedais, amplificador, coluna e racks montados pelo RockForge a partir dos botões de cada peça. É uma aproximação: o som exato só existe no jogo."><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> <span class="no-wwise">Ouvir (aproximação)</span><span class="only-wwise">Ouvir (Wwise do jogo)</span></button>
             <button type="button" id="teSaveLibrary" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> Biblioteca</button>
             <button type="button" id="teSave">Guardar tom</button>
           </div>
@@ -3060,6 +3102,8 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
 </div>
 
 <div class="toast-container" id="toasts"></div>
+
+<div id="renderProgress" class="render-progress" role="status" aria-live="polite" hidden><span id="renderProgressText"></span><progress id="renderProgressBar" max="1" value="0"></progress></div>
 
 <script src="/i18n-dicts.js"></script>
 <script src="/i18n.js"></script>

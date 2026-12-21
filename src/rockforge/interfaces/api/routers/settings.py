@@ -4,9 +4,14 @@ catalogue with its pictures."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import os
+import re
+import struct
 import threading
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -398,7 +403,25 @@ def gear_ir(key: str) -> Response:
 
 # One render at a time: they share Wwise's own work folders.
 _render_lock = threading.Lock()
-TONE_RENDER_MAX_BYTES = 8 * 1024 * 1024  # the preview's phrase, a few seconds of 16-bit mono
+# What the render now running has done, for the page's progress bar
+# (GET /tone-render/progress): its own steps (a Wwise run, the cabinet), and how
+# many other requests wait for the lock.
+_render_state: dict[str, int | bool] = {"active": False, "done": 0, "total": 0, "waiting": 0}
+TONE_RENDER_MAX_BYTES = 48 * 1024 * 1024  # 16-bit mono at 48 kHz: a chart of ~8 minutes
+TONE_RENDER_KEEP_BYTES = 1536 * 1024 * 1024  # the renders kept, oldest used dropped past this
+_RENDER_KEY = re.compile(r"[A-Za-z0-9:_-]{1,128}")
+
+
+def _prune_tone_renders(folder: Path, keep_bytes: int = TONE_RENDER_KEEP_BYTES) -> None:
+    """Drop the renders used longest ago until the folder holds ``keep_bytes``."""
+    wavs = sorted(folder.glob("*.wav"), key=lambda f: f.stat().st_mtime)
+    total = sum(f.stat().st_size for f in wavs)
+    for f in wavs:
+        if total <= keep_bytes:
+            break
+        total -= f.stat().st_size
+        f.unlink(missing_ok=True)
+        f.with_suffix(".json").unlink(missing_ok=True)
 
 
 @router.get("/tone-render")
@@ -413,14 +436,32 @@ def tone_render_available() -> dict[str, Any]:
             "game": game is not None}
 
 
+@router.get("/tone-render/progress")
+def tone_render_progress() -> dict[str, int | bool]:
+    """Where the render now running is: ``done`` of ``total`` steps (``active``
+    false: none running)."""
+    return dict(_render_state)
+
+
 @router.post("/tone-render")
 def tone_render(
-    tone: str = Form(...), dry: UploadFile = File(...), phrase: str = Form("guitar")
+    tone: str = Form(...),
+    dry: UploadFile = File(...),
+    phrase: str = Form("guitar"),
+    key: str = Form(""),
+    stereo: str = Form(""),
 ) -> Response:
     """The notes in ``dry`` (a 16-bit WAV the preview made) played through
     ``tone`` (its gear and knobs) by the player's Wwise 2013 with the PC game's
-    own effects (``tone_render``), as a 32-bit float WAV; what could not be
-    rendered in ``X-Render-Skipped``. Kept in the work folder by tone and notes."""
+    own effects (``tone_render``), as a 32-bit float WAV: mono, or with ``stereo``
+    ("1"/"true") two channels (left, right) when the tone has effects after the
+    cabinet (delay, reverb, chorus: the width the game has; the pedals, the amp
+    and the cabinet stay mono), else still one. ``X-Render-Channels`` says how many
+    the WAV has; what could not be rendered is in ``X-Render-Skipped``. Kept in the
+    work folder by tone and by what was played (and by ``stereo``): the preview's
+    ``phrase`` ("guitar"/"bass", its pluck is noise, so never the same bytes),
+    else ("custom": a part of the score, the player's DI) the caller's ``key`` for
+    those notes, else the bytes."""
     from rockforge.infrastructure.packaging.gear import gear_banks
     from rockforge.infrastructure.packaging.gear import tone_render as tr
     from rockforge.infrastructure.packaging.gear.wwise2013 import WwiseRenderError, find_wwise2013
@@ -428,7 +469,13 @@ def tone_render(
     root = find_wwise2013()
     game = _game_with_gears()
     if root is None or game is None:
-        raise HTTPException(404, "no Wwise 2013 or no game here")
+        raise HTTPException(
+            404,
+            i18n.tr(
+                "Não há aqui o Wwise 2013 ou o Rocksmith 2014.",
+                "Wwise 2013 or Rocksmith 2014 is not here.",
+            ),
+        )
     try:
         tone_dict = json.loads(tone)
         if not isinstance(tone_dict, dict):
@@ -437,35 +484,73 @@ def tone_render(
         raise HTTPException(422, "tone is not a JSON object") from exc
     data = dry.file.read(TONE_RENDER_MAX_BYTES + 1)
     if len(data) > TONE_RENDER_MAX_BYTES:
-        raise HTTPException(413, "the notes are too long")
+        raise HTTPException(
+            413,
+            i18n.tr(
+                "A música é longa demais para um render (máximo cerca de 8 minutos).",
+                "The song is too long for one render (about 8 minutes at most).",
+            ),
+        )
     try:
         samples = tr.read_wav16(data)
     except Exception as exc:  # noqa: BLE001 - any unreadable upload is the caller's
         raise HTTPException(422, "dry is not a 16-bit WAV") from exc
     work = Path(api.settings.work_dir)
-    if phrase not in ("guitar", "bass"):
-        raise HTTPException(422, "phrase is guitar or bass")
-    kept = work / "tone_render" / f"{tr.tone_key(tone_dict, phrase)}.wav"
-    note = kept.with_suffix(".json")
-    if kept.is_file() and note.is_file():
-        skipped = json.loads(note.read_text(encoding="utf-8"))
+    if phrase in ("guitar", "bass"):
+        played = phrase
+    elif phrase == "custom":
+        if key and not _RENDER_KEY.fullmatch(key):
+            raise HTTPException(422, "key is 1-128 letters, digits, ':', '_' or '-'")
+        played = f"key:{key}" if key else "sha1:" + hashlib.sha1(data).hexdigest()
     else:
-        def cabinet_ir(key: str) -> tuple[list[float], float] | None:
+        raise HTTPException(422, "phrase is guitar, bass or custom")
+    want_stereo = stereo.strip().lower() in ("1", "true")
+    kept = work / "tone_render" / f"{tr.tone_key(tone_dict, played, want_stereo)}.wav"
+    note = kept.with_suffix(".json")
+    if not (kept.is_file() and note.is_file()):
+        def cabinet_ir(key: str) -> tuple[Sequence[float], float] | None:
             found = gear_banks.cabinet_ir_for(game, key, work / "gear_ir")
             return (tr.read_wav16(found[0]), found[1]) if found else None
 
+        def report(done: int, total: int) -> None:
+            _render_state.update(active=True, done=done, total=total)
+
+        _render_state["waiting"] += 1
         with _render_lock:
-            try:
-                out, skipped = tr.render_tone(tone_dict, samples, game, root,
-                                              work / "wwise2013", cabinet_ir)
-            except (WwiseRenderError, OSError, ValueError) as exc:
-                log.info("tone render failed: %s", exc)
-                raise HTTPException(502, f"the render failed: {exc}") from exc
-        kept.parent.mkdir(parents=True, exist_ok=True)
-        tr.write_f32(kept, out)
-        note.write_text(json.dumps(skipped), encoding="utf-8")
-    return Response(kept.read_bytes(), media_type="audio/wav",
-                    headers={"X-Render-Skipped": json.dumps(skipped, ensure_ascii=True)})
+            _render_state["waiting"] -= 1
+            if not (kept.is_file() and note.is_file()):  # the same render may have waited here
+                try:
+                    if want_stereo:
+                        out, skipped = tr.render_tone_channels(
+                            tone_dict, samples, game, root, work / "wwise2013", cabinet_ir,
+                            report, stereo=True)
+                    else:
+                        mono, skipped = tr.render_tone(tone_dict, samples, game, root,
+                                                       work / "wwise2013", cabinet_ir, report)
+                        out = [mono]
+                except (WwiseRenderError, OSError, ValueError) as exc:
+                    log.info("tone render failed: %s", exc)
+                    raise HTTPException(
+                        502,
+                        i18n.tr(
+                            "o Wwise não o conseguiu renderizar: {err}",
+                            "Wwise could not render it: {err}",
+                        ).format(err=exc),
+                    ) from exc
+                finally:
+                    _render_state.update(active=False, done=0, total=0)
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                tr.write_f32(kept, out[0], right=out[1] if len(out) > 1 else None)
+                del out
+                note.write_text(json.dumps(skipped), encoding="utf-8")
+                _prune_tone_renders(kept.parent)
+    skipped = json.loads(note.read_text(encoding="utf-8"))
+    os.utime(kept)  # used now: the last to be dropped
+    body = kept.read_bytes()
+    channels = struct.unpack_from("<H", body, 22)[0]  # the WAV's own header
+    return Response(body, media_type="audio/wav",
+                    headers={"X-Render-Skipped": json.dumps(skipped, ensure_ascii=True),
+                             "X-Render-Channels": str(channels)})
 
 
 @router.get("/gear-image/{key}")

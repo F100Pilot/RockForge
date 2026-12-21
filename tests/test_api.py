@@ -328,8 +328,13 @@ def test_a_tone_is_rendered_by_the_players_wwise_and_kept(
     assert client.get("/tone-render").json()["available"] is True
     renders: list[dict] = []
 
-    def fake_render(t, samples, game, root, cache, cabinet_ir):
+    states: list[dict] = []
+
+    def fake_render(t, samples, game, root, cache, cabinet_ir, progress=None):
         renders.append(t)
+        if progress:
+            progress(1, 3)
+            states.append(client.get("/tone-render/progress").json())
         return [v * 2 for v in samples], ["Pedal_X: Wwise Meter"]
 
     monkeypatch.setattr(tone_render, "render_tone", fake_render)
@@ -340,6 +345,9 @@ def test_a_tone_is_rendered_by_the_players_wwise_and_kept(
     r = client.post("/tone-render", data={"tone": tone}, files=files)
     assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
     assert json.loads(r.headers["x-render-skipped"]) == ["Pedal_X: Wwise Meter"]
+    # while it ran the page could read its step; after it, nothing runs
+    assert states[0] == {"active": True, "done": 1, "total": 3, "waiting": 0}
+    assert client.get("/tone-render/progress").json()["active"] is False
     assert tone_render.read_f32(r.content)[0] == pytest.approx(2 * 4096 / 32768)
     other_noise = {"dry": ("dry.wav", dry[:-2] + b"\x00\x20", "audio/wav")}
     again = client.post("/tone-render", data={"tone": tone}, files=other_noise)
@@ -350,6 +358,31 @@ def test_a_tone_is_rendered_by_the_players_wwise_and_kept(
         client.post("/tone-render", data={"tone": tone, "phrase": "../x"}, files=files).status_code
         == 422
     )
+    # a part of the score / a DI: kept by the caller's key for those notes, else the bytes
+    custom = {"tone": tone, "phrase": "custom", "key": "score-abc123"}
+    first = client.post("/tone-render", data=custom, files=files)
+    assert first.status_code == 200 and len(renders) == 3
+    client.post("/tone-render", data=custom, files=other_noise)
+    assert len(renders) == 3  # same key, same render
+    client.post("/tone-render", data={"tone": tone, "phrase": "custom"}, files=files)
+    client.post("/tone-render", data={"tone": tone, "phrase": "custom"}, files=files)
+    assert len(renders) == 4  # no key: the bytes, once
+    bad_key = {"tone": tone, "phrase": "custom", "key": "../../x"}
+    assert client.post("/tone-render", data=bad_key, files=files).status_code == 422
+
+
+def test_the_kept_renders_are_dropped_oldest_used_first(tmp_path: Path) -> None:
+    import os
+
+    from rockforge.interfaces.api.routers import settings as settings_router
+
+    for i, name in enumerate(["old", "mid", "new"]):
+        (tmp_path / f"{name}.wav").write_bytes(b"x" * 100)
+        (tmp_path / f"{name}.json").write_text("[]")
+        os.utime(tmp_path / f"{name}.wav", (1000 + i, 1000 + i))
+    settings_router._prune_tone_renders(tmp_path, keep_bytes=200)
+    kept = sorted(f.name for f in tmp_path.iterdir())
+    assert kept == ["mid.json", "mid.wav", "new.json", "new.wav"]
 
 
 def test_gear_image_falls_back_to_bundled_and_workdir_wins(client: TestClient) -> None:
@@ -5904,3 +5937,68 @@ def test_a_project_whose_folder_was_emptied_says_its_files_are_missing(
     assert gone["files_missing"] is True
     assert gone["files_dir"] == str(folder)
     assert gone["bundle_available"] is False and gone["psarc_available"] is False
+
+
+def test_a_stereo_tone_render_comes_back_with_two_channels_and_is_kept_apart(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``stereo`` asks for the width of the effects after the cabinet: a two-channel
+    WAV and ``X-Render-Channels``; the mono render is what it was and both are kept."""
+    import io
+    import json
+    import struct
+    import wave
+
+    from rockforge.infrastructure.packaging.gear import tone_render, wwise2013
+    from rockforge.interfaces.api.routers import settings as settings_router
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(48000)
+        f.writeframes(b"\x00\x10" * 480)
+    files = {"dry": ("dry.wav", buf.getvalue(), "audio/wav")}
+    tone = json.dumps({"amp": {"key": "Amp_A", "knobs": {}}, "cabinet": {"key": "Cab_A"}})
+    monkeypatch.setattr(wwise2013, "find_wwise2013", lambda *a: tmp_path / "wwise")
+    monkeypatch.setattr(settings_router, "_game_with_gears", lambda: tmp_path)
+    calls: list[tuple[str, bool]] = []
+
+    def fake_channels(t, samples, game, root, cache, cabinet_ir, progress=None, stereo=False):
+        calls.append(("channels", stereo))
+        wide = [v * 2 for v in samples]
+        return ([wide, [v / 2 for v in samples]] if stereo else [wide]), ["Rack_X: left out"]
+
+    def fake_mono(t, samples, game, root, cache, cabinet_ir, progress=None):
+        calls.append(("mono", False))
+        return [v * 2 for v in samples], []
+
+    monkeypatch.setattr(tone_render, "render_tone_channels", fake_channels)
+    monkeypatch.setattr(tone_render, "render_tone", fake_mono)
+
+    mono = client.post("/tone-render", data={"tone": tone}, files=files)
+    assert mono.status_code == 200 and mono.headers["x-render-channels"] == "1"
+    assert struct.unpack_from("<H", mono.content, 22)[0] == 1
+    for off in ("0", "false", ""):
+        client.post("/tone-render", data={"tone": tone, "stereo": off}, files=files)
+    assert calls == [("mono", False)]  # not asked: the one-channel path, kept once
+
+    for on in ("1", "true"):
+        wide = client.post("/tone-render", data={"tone": tone, "stereo": on}, files=files)
+        assert wide.status_code == 200 and wide.headers["x-render-channels"] == "2"
+        assert struct.unpack_from("<H", wide.content, 22)[0] == 2
+    assert calls == [("mono", False), ("channels", True)]  # the second one was kept
+    assert json.loads(wide.headers["x-render-skipped"]) == ["Rack_X: left out"]
+    assert len(wide.content) == 44 + 2 * 4 * 480  # the pre-existing 480 frames, two channels
+    assert tone_render.read_f32(wide.content, 0)[0] == pytest.approx(2 * 4096 / 32768)
+    assert tone_render.read_f32(wide.content, 1)[0] == pytest.approx(4096 / 32768 / 2)
+    assert mono.content != wide.content
+    # a tone with nothing after its cabinet answers one channel even when asked for two
+    monkeypatch.setattr(
+        tone_render,
+        "render_tone_channels",
+        lambda t, s, g, r, c, ir, progress=None, stereo=False: ([list(s)], []),
+    )
+    other = json.dumps({"amp": {"key": "Amp_B", "knobs": {}}})
+    one = client.post("/tone-render", data={"tone": other, "stereo": "1"}, files=files)
+    assert one.status_code == 200 and one.headers["x-render-channels"] == "1"

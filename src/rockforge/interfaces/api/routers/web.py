@@ -42,7 +42,8 @@ def index() -> str:
 # highway3d.js (the 3D note highway, which loads three.js on first use) and the
 # practice mode's practice-core.js (on the page and in the audio worklet) and
 # practice-worklet.js (the worklet itself, loaded by app.js, not by a tag), and
-# stretch-worklet.js (slowed playback that keeps the pitch, loaded the same way).
+# stretch-worklet.js (slowed playback that keeps the pitch, loaded the same way); and
+# audio-worker.js (a Web Worker app.js starts itself — not listed: no tag names it).
 WEB_SCRIPTS = (
     "i18n.js", "app.js", "highway3d.js", "practice-core.js", "practice-worklet.js",
     "stretch-worklet.js", "bar-edits.js", "tone-chain.js",
@@ -149,6 +150,13 @@ def practice_worklet_js() -> FileResponse:
 def stretch_worklet_js() -> FileResponse:
     """Slowed playback that keeps the pitch (WSOLA on the audio thread)."""
     return _serve_web_js("stretch-worklet.js")
+
+
+@router.get("/audio-worker.js", include_in_schema=False)
+def audio_worker_js() -> FileResponse:
+    """The Web Worker that does the score render's sums over samples (the WAV, the
+    lag, the mix) off the page's thread, so the playing score does not freeze."""
+    return _serve_web_js("audio-worker.js")
 
 
 @router.get("/bar-edits.js", include_in_schema=False)

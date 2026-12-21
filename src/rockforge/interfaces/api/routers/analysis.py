@@ -76,6 +76,21 @@ def detect_tempo(job_id: str, payload: DetectTempoIn) -> DetectTempoOut:
     )
 
 
+def _is_out_of_memory(exc: BaseException) -> bool:
+    """numpy raises ``MemoryError("Unable to allocate …")``; a runner on the ML
+    interpreter reports the same words in its error text."""
+    return isinstance(exc, MemoryError) or "Unable to allocate" in str(exc)
+
+
+def _out_of_memory() -> HTTPException:
+    return HTTPException(507, i18n.tr(
+        "O PC ficou sem memória para analisar a gravação — fecha programas ou aumenta o "
+        "ficheiro de paginação do Windows.",
+        "The PC ran out of memory to analyse the recording — close programs or enlarge "
+        "the Windows paging file.",
+    ))
+
+
 @router.post("/jobs/{job_id}/detect-beat-sync", response_model=DetectBeatSyncOut)
 def detect_beat_sync(job_id: str, payload: DetectBeatSyncIn) -> DetectBeatSyncOut:
     """EXPERIMENTAL: where each of the chart's beats sits in the recording, the
@@ -100,6 +115,8 @@ def detect_beat_sync(job_id: str, payload: DetectBeatSyncIn) -> DetectBeatSyncOu
     except ImportError as exc:
         raise api._ml_extra_missing("automatic sync", exc) from exc
     except Exception as exc:
+        if _is_out_of_memory(exc):
+            raise _out_of_memory() from exc
         raise HTTPException(422, f"could not analyse the recording: {exc}") from exc
     return DetectBeatSyncOut.model_validate(result)
 
@@ -145,6 +162,8 @@ def detect_attacks(job_id: str, source: str | None = None) -> DetectAttacksOut:
     except ImportError as exc:
         raise api._ml_extra_missing("attack detection", exc) from exc
     except Exception as exc:
+        if _is_out_of_memory(exc):
+            raise _out_of_memory() from exc
         raise HTTPException(422, f"could not analyse the recording: {exc}") from exc
     return DetectAttacksOut.model_validate({**result, "source": name})
 
@@ -179,6 +198,8 @@ def onset_levels(job_id: str, source: str = "mix") -> OnsetLevelsOut:
     except ImportError as exc:
         raise api._ml_extra_missing("the attack bars", exc) from exc
     except Exception as exc:
+        if _is_out_of_memory(exc):
+            raise _out_of_memory() from exc
         raise HTTPException(422, f"could not analyse the recording: {exc}") from exc
     return OnsetLevelsOut.model_validate({**result, "source": source})
 

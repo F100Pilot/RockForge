@@ -1572,9 +1572,21 @@
   }
 
   // --- Frame --------------------------------------------------------------------------------------
+  // The cap on frames per second (Definições → Geral, window.RF_MAX_FPS: 0 = the display's own
+  // rate). A frame the cap does not want is skipped by its rAF timestamp, never by a timer.
+  const frameGate = { next: 0 };
+  function frameDue(ms) {
+    const cap = window.RF_MAX_FPS || 0;
+    if (!cap) { frameGate.next = 0; return true; }
+    const period = 1000 / cap;
+    if (ms + 1.5 < frameGate.next) return false;
+    frameGate.next = (frameGate.next && ms - frameGate.next < period ? frameGate.next : ms) + period;
+    return true;
+  }
   function frame(ms) {
     raf = requestAnimationFrame(frame);
     if (!stage.host.getClientRects().length) return; // its page or panel is not shown: nothing to draw
+    if (!frameDue(ms)) return;
     const dt = lastFrame ? Math.min((ms - lastFrame) / 1000, 0.1) : 0;
     lastFrame = ms;
     let now = 0, playing = false;
