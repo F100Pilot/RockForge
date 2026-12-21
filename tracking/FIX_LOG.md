@@ -445,6 +445,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0437](#fix-0437) | BUG-0446 | unreleased | passed | automated |
 | [FIX-0438](#fix-0438) | BUG-0447 | unreleased | not run | manual |
 | [FIX-0439](#fix-0439) | BUG-0448 | unreleased | not run | manual |
+| [FIX-0440](#fix-0440) | BUG-0449 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9664,3 +9665,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Low: browser-only. |
+
+## FIX-0440
+
+**Bugs:** [BUG-0449](bugs/tones.md#bug-0449)
+
+**Root cause:** See the bug.
+
+**Solution:** All the parts in one tone are rendered in one go behind the Ouvir phrase, and the delay is measured once, over all of it.
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | db4b694e39a553a42af5036fe5a224d31a7728c7 |
+| Components | web/app.js; web/audio-worker.js |
+| Tests | — |
+| Manual checks | 2026-12-21: Playwright on an invented two-chart, two-tone project against a fake Wwise that delays by 240 samples: the old page read 2064 samples on one of 14 renders and drew its notes at 17.98 / 19.96 / 21.96 s instead of 18 / 20 / 22; now all four renders read 240 and every note sits on its time. Not heard with a real Wwise. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Medium: how every Wwise score render is put together. |
