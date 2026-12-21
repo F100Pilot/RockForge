@@ -8,6 +8,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **O som das notas para o Wwise prepara-se em segundos.** Antes de chegar ao Wwise, era feito no browser de uma vez só, e o tempo disparava com o número de notas: numa música densa tocada num só tom podia levar minutos, sem nada a acontecer no ecrã.
 - **Notas até 40 ms adiantadas ou atrasadas no som do Wwise.** O atraso que os efeitos acrescentam era medido em cada troço entre trocas de tom, e num troço curto podia sair errado. Agora mede-se uma vez por tom.
 - **«Sincronizar automaticamente» respeita as correções que já fizeste à mão.** Antes, voltava a mexer em todos os compassos, incluindo os que já tinhas acertado. Agora esses ficam onde os puseste e só os compassos entre eles são alinhados. Se um sítio sair mal, corrige-o e carrega outra vez. Contam as correções ainda pendentes, não as que já aplicaste com uma reconstrução. Para recomeçar do zero, desliga «Manter as correções que já fiz à mão».
 - **O alinhamento automático falha menos depois de uma pausa.** Em músicas de teste sem bateria e com pausas, alguns compassos escorregavam mais de meio segundo; agora ficam no sítio. A análise demora mais cerca de um segundo por música. Testado só em músicas sintetizadas.

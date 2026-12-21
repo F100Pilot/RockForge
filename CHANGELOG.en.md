@@ -8,6 +8,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **The notes' sound for Wwise is prepared in seconds.** Before reaching Wwise it was made in the browser in one go, and the time shot up with the number of notes: a dense song played in a single tone could take minutes, with nothing happening on screen.
 - **Notes up to 40 ms early or late in the Wwise sound.** The delay the effects add was measured on each stretch between tone changes, and on a short one it could come out wrong. Now it is measured once per tone.
 - **"Sync automatically" respects the corrections you already made by hand.** It used to move every bar again, including those you had already put right. Now those stay where you put them and only the bars between them are aligned. If a place comes out wrong, correct it and press again. Corrections still pending count, not those you already applied with a rebuild. To start from scratch, untick "Keep the corrections I already made by hand".
 - **The automatic alignment fails less after a rest.** In test songs with no drums and with rests, some bars slipped by more than half a second; now they stay in place. The analysis takes about one second longer per song. Tested on synthesized songs only.

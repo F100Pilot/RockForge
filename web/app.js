@@ -14096,31 +14096,53 @@ function renderLagSamples(dry, wet, sr = WWISE_SR) {
   }
   return lag * per;
 }
+// The browser's offline render goes through every note of a context for every 128
+// samples, sounding or not: a whole song in one took minutes (120 s of notes: 26 s).
+// So a part is rendered a few seconds at a time, each window's notes in a context of
+// its own that lasts until they fall silent, and added up: the same samples.
+const DRY_WINDOW = Math.round(4 * WWISE_SR / 128) * 128;  // whole blocks: where the notes' ramps step
+function dryWindows(events, off, start) {  // → [[note indexes], …] by the window each starts in
+  const out = [];
+  events.forEach((ev, k) => {
+    const w = Math.max(0, Math.floor((ev.t - start + off[k]) * WWISE_SR / DRY_WINDOW));
+    (out[w] = out[w] || []).push(k);
+  });
+  return out;
+}
 async function renderPartDry(p) {
-  const octx = new OfflineAudioContext(1, Math.ceil((p.end - p.start + WWISE_TAIL_S) * WWISE_SR), WWISE_SR);
-  // Scheduled in slices of ~8 ms, with a breath between them: one go over a few
-  // hundred notes (each new pitch and length makes its Karplus buffer here) held
-  // the page's thread for tens of ms while the score played.
+  const all = new Float32Array(Math.ceil((p.end - p.start + WWISE_TAIL_S) * WWISE_SR));
   // "Realista": each note's plan, its place in a strum, and its buffers made ahead in the worker
-  let plans = null, off = null, got = null;
+  let plans = null, off = new Float64Array(p.events.length), got = null;
   if (p.real) {
     plans = p.events.map(ev => diPlanNote(ev.t, ev.midi, ev.len, p.bass, ev.glide));
     off = diStrumOffsets(p.events, plans);
     got = await guitarAhead(WWISE_SR, plans);
   }
-  for (let i = 0; i < p.events.length;) {
-    const end = perfSpan('wwise:dry-schedule'), t0 = performance.now();
-    do {
-      const k = i++, ev = p.events[k];
-      if (plans) {
-        const pl = plans[k];
-        startDiNote(octx, octx.destination, pl, got.get(guitarKey(WWISE_SR, pl)) || guitarBuffer(WWISE_SR, pl), ev.t - p.start + off[k], 0.5 * 0.9);
-      } else voiceNote(octx, octx.destination, midiToHz(ev.midi), ev.t - p.start, ev.len, 0.5, null, ev.glide);
-    } while (i < p.events.length && performance.now() - t0 < 8);
-    end();
-    if (i < p.events.length) await yieldToMain();
+  const windows = dryWindows(p.events, off, p.start);
+  for (let w = 0; w < windows.length; w++) {
+    const here = windows[w];
+    if (!here) continue;
+    const from = w * DRY_WINDOW, t0 = p.start + from / WWISE_SR;
+    // a bent note's buffer may play slower than it was made, but it is stopped at its length
+    const until = Math.max(...here.map(k => p.events[k].t + off[k] + p.events[k].len)) + 0.1;
+    const octx = new OfflineAudioContext(1, Math.min(all.length - from, Math.ceil((until - t0) * WWISE_SR)), WWISE_SR);
+    // Scheduled in slices of ~8 ms, with a breath between them, so the score goes on drawing
+    for (let i = 0; i < here.length;) {
+      const end = perfSpan('wwise:dry-schedule'), t = performance.now();
+      do {
+        const k = here[i++], ev = p.events[k], at = ev.t - t0 + off[k];
+        if (plans) {
+          const pl = plans[k];
+          startDiNote(octx, octx.destination, pl, got.get(guitarKey(WWISE_SR, pl)) || guitarBuffer(WWISE_SR, pl), at, 0.5 * 0.9);
+        } else voiceNote(octx, octx.destination, midiToHz(ev.midi), at, ev.len, 0.5, null, ev.glide);
+      } while (i < here.length && performance.now() - t < 8);
+      end();
+      if (i < here.length) await yieldToMain();
+    }
+    const x = (await octx.startRendering()).getChannelData(0);
+    for (let i = 0; i < x.length; i++) all[from + i] += x[i];
   }
-  return (await octx.startRendering()).getChannelData(0);
+  return all;
 }
 
 // ── The samples of a render, crunched in web/audio-worker.js ──
