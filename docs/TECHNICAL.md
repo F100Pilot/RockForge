@@ -299,6 +299,14 @@ It should print `2.4.1+cu121 True`. If you see `+cpu` or `False`:
   the GPU and the supported CUDA version) and update the driver at
   https://www.nvidia.com/Download/index.aspx.
 
+Lyric detection on the GPU needs one more piece: WhisperX installs ctranslate2 4.4,
+which needs **cuDNN 8**, and the cu121 PyTorch brings only cuDNN 9. `start.bat`
+installs it by itself when there is an NVIDIA card (about 690 MB); by hand:
+
+```cmd
+py -3.11 -m pip install nvidia-cudnn-cu12==8.9.7.29
+```
+
 With `True`, you're set. RockForge uses `ROCKFORGE_DEMUCS_DEVICE=auto` by default: it detects
 the GPU and uses it automatically, falling back to CPU when there is none. You can force it
 with `ROCKFORGE_DEMUCS_DEVICE=cuda` (or `cpu`). During lyric detection, the chosen device

@@ -3036,9 +3036,23 @@ that copy only lives in `torch/lib` (the torch cu12x wheels bundle it there, but
 that dir isn't on the Windows DLL search path). Before importing whisperx, the
 runner adds torch's `lib` dir (and any standalone `nvidia-cudnn`/`nvidia-cublas`
 pip packages) via `os.add_dll_directory`, so ctranslate2 resolves cuDNN/cuBLAS
-instead of crashing. This is the fix for "GPU crashes even with torch cu121 (which
-bundles cuDNN 9.1) + ctranslate2 4.4.0 (which needs cuDNN 9)". No-op off Windows;
-guarded by `test_add_cuda_dll_dirs_is_noop_off_windows`.
+instead of crashing. No-op off Windows; guarded by
+`test_add_cuda_dll_dirs_is_noop_off_windows`. **ctranslate2 4.4.0 needs cuDNN 8,
+not 9** (an earlier note here said 9 — wrong): whisperx 3.3.1 (our `<3.4` pin)
+requires `ctranslate2<4.5.0`, and CTranslate2's own changelog for 4.5.0 says it
+moved to cuDNN 9 and "is no longer compatible with CUDNN 8". torch 2.4.1 cu121
+brings only cuDNN 9, so every GPU transcription aborted with 0xC0000409 whatever
+the compute type (the user's log, 2026-12-21: float16 and int8_float16 both, then
+CPU). The fix is cuDNN 8 alongside: `nvidia-cudnn-cu12==8.9.7.29` (~690 MB; its
+`nvidia/cudnn/bin` is one of `_add_cuda_dll_dirs`' places), installed only with an
+NVIDIA driver — `components.CUDNN8` after the cu121 PyTorch, and a warn-only step
+in `start.bat` while ctranslate2 is below 4.5 and `cudnn_ops_infer64_8.dll` is not
+there. A GPU crash now logs the end of the runner's stderr (`_crash_tail`, redacted):
+the runner prints `versions:` (ctranslate2, torch, torch's cuDNN) and a `stage:`
+line before each stage, so the next crash says where and why. Guarded by
+`test_a_gpu_crash_logs_the_end_of_what_the_runner_said` and the cuDNN line of
+`test_the_install_puts_a_private_python_the_packages_and_deno_in_place`
+(mutation-checked). **Not run on a GPU from here** — the user's test.
 
 **GPU crash → CPU fallback (WHOLE ML stack, not just WhisperX).** Both Demucs
 (torch) and WhisperX (faster-whisper/ctranslate2) can crash natively on GPU

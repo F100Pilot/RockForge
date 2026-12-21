@@ -82,6 +82,9 @@ def test_the_install_puts_a_private_python_the_packages_and_deno_in_place(
     assert bool(cuda) is gpu
     if gpu:
         assert cuda[0][-2:] == list(components.TORCH_CUDA)
+    # ctranslate2 < 4.5 (WhisperX 3.3) needs cuDNN 8 beside the cu121 PyTorch's 9
+    cudnn = [c for c in fake.commands if components.CUDNN8 in c]
+    assert bool(cudnn) is gpu
     packages = fake.commands[-1]
     assert packages[:4] == [str(py), "-m", "pip", "install"]
     assert set(components.requirements()) <= set(packages)

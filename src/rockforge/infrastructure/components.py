@@ -64,6 +64,11 @@ TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu121"
 # The [lyrics] extra pins torch/torchaudio below 2.5; 2.4.1 is the newest
 # cu121 pair under it (the same pair docs/TECNICO.md tells start.bat users).
 TORCH_CUDA = ("torch==2.4.1", "torchaudio==2.4.1")
+# WhisperX 3.3 (the [lyrics] pin) requires ctranslate2 < 4.5, which loads cuDNN 8
+# (cudnn_ops_infer64_8.dll); the cu121 PyTorch above brings only cuDNN 9, so lyric
+# detection aborted on every GPU run (0xC0000409). This wheel puts cuDNN 8 in
+# nvidia/cudnn/bin, which the WhisperX runner adds to the DLL search path.
+CUDNN8 = "nvidia-cudnn-cu12==8.9.7.29"
 STEP_TIMEOUT_S = 3600.0  # a CUDA torch is ~2.5 GB on a slow line
 REQUIREMENTS_FILE = "components_requirements.json"
 LOG_LINES = 400
@@ -287,6 +292,9 @@ def install(log: Log, *, root: Path | None = None, gpu: bool | None = None,
         log(tr("GPU NVIDIA encontrada: PyTorch com CUDA (cerca de 2,5 GB)…",
                "NVIDIA GPU found: PyTorch with CUDA (about 2.5 GB)…"))
         execute([*pip, "--index-url", TORCH_CUDA_INDEX, *TORCH_CUDA], log)
+        log(tr("cuDNN 8 para a deteção da letra na GPU (cerca de 690 MB)…",
+               "cuDNN 8 for lyric detection on the GPU (about 690 MB)…"))
+        execute([*pip, CUDNN8], log)
     else:
         log(tr("Sem GPU NVIDIA: PyTorch para CPU.", "No NVIDIA GPU: PyTorch for the CPU."))
 

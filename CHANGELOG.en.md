@@ -41,6 +41,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **Lyric detection uses the GPU again**: the WhisperX RockForge installs needs cuDNN 8 and the CUDA PyTorch brings only 9, so GPU transcription always crashed and fell back to the processor. `start.bat` and the extra components now install cuDNN 8 when there is an NVIDIA card (about 690 MB), and if the GPU fails again the detection log says why. Once installed, reactivate the GPU in Settings.
 - **Importing a PSARC without vgmstream** now asks for the recording in a dialog with a "Choose the recording" button: before, only a message showed and the file picker never opened.
 - **Importing from Songsterr works again** after Songsterr started refusing RockForge's requests ("Access declined", 403): RockForge asks the way the guitar-pro-youtube-sync tool now asks, and sends the revision's token when asking for the video times. If Songsterr still refuses, a Songsterr window opens and the import carries on through it, as for the person check.
 - **A project with a detection left stuck by an earlier session can be deleted**: RockForge says why and offers "Delete anyway".

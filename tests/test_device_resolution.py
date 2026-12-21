@@ -136,3 +136,19 @@ def test_whisperx_attempts_escalation_ladder() -> None:
     ]
     # CPU device (no GPU, or downgraded by the broken marker): CPU only.
     assert _whisperx_attempts("cpu", "") == [("cpu", "")]
+
+
+def test_a_gpu_crash_logs_the_end_of_what_the_runner_said() -> None:
+    """A native crash has no traceback: the runner's versions, its last stage and
+    a "Could not load library cudnn…" line are the only clue, so they go in the log."""
+    from rockforge.interfaces.worker.celery_app import _crash_tail
+
+    out = ("versions: ctranslate2 4.4.0, torch 2.4.1+cu121, torch cuDNN 90100\n"
+           "stage: loading the transcription model (float16)\n"
+           "Could not load library cudnn_ops_infer64_8.dll. Error code 126\n")
+    tail = _crash_tail(out)
+    assert "ctranslate2 4.4.0" in tail and "cudnn_ops_infer64_8.dll" in tail
+    assert _crash_tail("") == " (no output)"
+    long = "x" * 2000 + "\nlast line"
+    cut = _crash_tail(long)
+    assert cut.endswith("last line") and len(cut) < 700

@@ -136,6 +136,22 @@ if defined NEED_VGM (
   if errorlevel 1 echo WARNING: vgmstream was not installed. Importing a PSARC asks for the recording instead of its own sound.
 )
 
+REM --- cuDNN 8 for lyric detection on an NVIDIA GPU: WhisperX 3.3 needs
+REM ctranslate2 below 4.5, which loads cuDNN 8, while the CUDA PyTorch brings only
+REM cuDNN 9 - without it every GPU transcription aborted (0xC0000409). ~690 MB,
+REM only with an NVIDIA driver and only while the check below says it is missing.
+where nvidia-smi >nul 2>&1
+if not errorlevel 1 (
+  %PY% -c "import importlib.util as u,sys,pathlib as p; ct=u.find_spec('ctranslate2'); sys.exit(0 if ct is None else 1 if tuple(int(x) for x in __import__('ctranslate2').__version__.split('.')[:2]) < (4, 5) and not (u.find_spec('nvidia') and u.find_spec('nvidia.cudnn') and any(p.Path(next(iter(u.find_spec('nvidia.cudnn').submodule_search_locations)),'bin').glob('cudnn_ops_infer64_8.dll'))) else 0)" >nul 2>&1
+  if errorlevel 1 (
+    echo A instalar o cuDNN 8 para a detecao da letra na GPU ^(cerca de 690 MB^)...
+    echo Installing cuDNN 8 for lyric detection on the GPU ^(about 690 MB^)...
+    %PY% -m pip install --disable-pip-version-check --no-warn-script-location -q nvidia-cudnn-cu12==8.9.7.29
+    if errorlevel 1 echo AVISO: o cuDNN 8 nao foi instalado. A detecao da letra corre no processador.
+    if errorlevel 1 echo WARNING: cuDNN 8 was not installed. Lyric detection runs on the processor.
+  )
+)
+
 netstat -an | find ":%PORT% " | find "LISTENING" >nul
 if not errorlevel 1 (
   echo ERRO: a porta %PORT% ja esta em uso - o RockForge ja esta a correr noutra janela?

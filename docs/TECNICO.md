@@ -306,6 +306,14 @@ Deve imprimir `2.4.1+cu121 True`. Se aparecer `+cpu` ou `False`:
   `nvidia-smi` (deve listar a GPU e a versão de CUDA suportada) e atualiza o
   driver em https://www.nvidia.com/Download/index.aspx.
 
+Para a deteção de letra na GPU falta ainda uma peça: o WhisperX instala o
+ctranslate2 4.4, que precisa do **cuDNN 8**, e o PyTorch cu121 só traz o cuDNN 9.
+O `start.bat` instala-o sozinho quando há placa NVIDIA (cerca de 690 MB); à mão:
+
+```cmd
+py -3.11 -m pip install nvidia-cudnn-cu12==8.9.7.29
+```
+
 Com `True`, está pronto. O RockForge usa `ROCKFORGE_DEMUCS_DEVICE=auto`
 por defeito: deteta a GPU e usa-a automaticamente, caindo para CPU quando não há
 nenhuma. Podes forçar com `ROCKFORGE_DEMUCS_DEVICE=cuda` (ou `cpu`). Na deteção

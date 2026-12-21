@@ -226,6 +226,30 @@ def aligned_lines_to_events(
     return events
 
 
+def _stage(what: str) -> None:
+    """A marker on stderr before each stage, so a native crash (no traceback)
+    still says which stage it died in."""
+    print(f"stage: {what}", file=sys.stderr, flush=True)
+
+
+def _versions() -> str:
+    """ctranslate2 / torch / cuDNN as this interpreter has them — what decides
+    whether the GPU path can load (ctranslate2 < 4.5 needs cuDNN 8, >= 4.5 cuDNN 9)."""
+    parts = []
+    try:
+        import ctranslate2
+        parts.append(f"ctranslate2 {ctranslate2.__version__}")
+    except Exception as exc:  # noqa: BLE001 - only a report
+        parts.append(f"ctranslate2 ? ({type(exc).__name__})")
+    try:
+        import torch
+        parts.append(f"torch {torch.__version__}")
+        parts.append(f"torch cuDNN {torch.backends.cudnn.version()}")
+    except Exception as exc:  # noqa: BLE001 - only a report
+        parts.append(f"torch ? ({type(exc).__name__})")
+    return ", ".join(parts)
+
+
 def transcribe(vocals: str, model_size: str, device: str, compute_type: str | None = None,
                min_word_score: float = DEFAULT_MIN_WORD_SCORE,
                rms_threshold: float = DEFAULT_RMS_THRESHOLD) -> list[Event]:
@@ -235,12 +259,16 @@ def transcribe(vocals: str, model_size: str, device: str, compute_type: str | No
     import whisperx
 
     compute_type = compute_type or ("int8" if device == "cpu" else "float16")
+    _stage(f"loading the transcription model ({compute_type})")
     model = whisperx.load_model(model_size, device, compute_type=compute_type)
     audio = whisperx.load_audio(str(vocals))
+    _stage("transcribing")
     result = model.transcribe(audio, batch_size=8)
+    _stage("loading the alignment model")
     align_model, align_meta = whisperx.load_align_model(
         language_code=result["language"], device=device
     )
+    _stage("aligning")
     aligned = whisperx.align(result["segments"], align_model, align_meta, audio, device)
     return segments_to_events(aligned["segments"], min_word_score)
 
@@ -258,7 +286,9 @@ def align(vocals: str, lines: list[dict[str, Any]], language: str, device: str,
     segments = alignment_segments(lines, duration)
     if not segments:
         return []
+    _stage("loading the alignment model")
     align_model, align_meta = whisperx.load_align_model(language_code=language, device=device)
+    _stage("aligning")
     aligned = whisperx.align(segments, align_model, align_meta, audio, device)
     return aligned_lines_to_events(aligned["segments"], one_line_per_segment=len(segments) > 1)
 
@@ -280,6 +310,7 @@ def main() -> None:
         added = _add_cuda_dll_dirs()
         if added:
             print(f"CUDA DLL dirs added: {added}", file=sys.stderr)
+        print(f"versions: {_versions()}", file=sys.stderr, flush=True)
 
     from pathlib import Path
 

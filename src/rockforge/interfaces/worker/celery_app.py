@@ -141,6 +141,21 @@ def _clear_cuda_broken() -> None:
     _detect_device.cache_clear()
 
 
+def _crash_tail(stderr: str | None, limit: int = 600) -> str:
+    """The end of a crashed subprocess's stderr, for the log: a native crash has
+    no traceback, but the runner's version line, its last stage marker and any
+    "Could not load library cudnn…" line say why."""
+    from rockforge.app_logging import redact
+
+    text = redact((stderr or "").strip())
+    if not text:
+        return " (no output)"
+    tail = text[-limit:]
+    if len(text) > limit:
+        tail = "…" + tail[tail.find("\n") + 1:] if "\n" in tail else "…" + tail
+    return " Output:\n" + tail
+
+
 def _whisperx_attempts(device: str, configured: str) -> list[tuple[str, str]]:
     """The GPU→CPU escalation ladder for WhisperX transcription, as (device,
     compute_type) rungs tried in order. On the GPU, the configured compute type
@@ -781,7 +796,8 @@ def detect_lyrics(job_id: str) -> None:
                         _log_lyrics_stage(
                             params,
                             f"GPU transcription crashed (exit {proc.returncode}) with "
-                            f"compute_type '{compute or 'float16'}'.",
+                            f"compute_type '{compute or 'float16'}'."
+                            + _crash_tail(proc.stderr),
                         )
                         _commit_params()
 
@@ -798,9 +814,11 @@ def detect_lyrics(job_id: str) -> None:
                     _log_lyrics_stage(
                         params,
                         "GPU unusable for transcription — skipping it on later runs. "
-                        "Tip: a CUDA build of WhisperX's cuDNN/ctranslate2 may be "
-                        "missing/mismatched. Reactivate the GPU in ⚙️ Definições "
-                        "after fixing it.",
+                        "Usual cause: ctranslate2 below 4.5 (what WhisperX 3.3 installs) "
+                        "needs cuDNN 8, and the CUDA PyTorch only brings cuDNN 9 — "
+                        "install it with: pip install nvidia-cudnn-cu12==8.9.7.29 "
+                        "(the extra components do it on a PC with an NVIDIA card). "
+                        "Then reactivate the GPU in ⚙️ Definições.",
                     )
                     _commit_params()
                 elif used is not None and used[0] == "cuda" and used[1] != configured:

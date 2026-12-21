@@ -41,6 +41,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **A deteção da letra volta a usar a GPU**: o WhisperX que o RockForge instala precisa do cuDNN 8 e o PyTorch para CUDA só traz o 9, por isso a transcrição na GPU rebentava sempre e passava para o processador. O `start.bat` e os componentes extra instalam agora o cuDNN 8 quando há placa NVIDIA (cerca de 690 MB), e se a GPU voltar a falhar o registo da deteção diz porquê. Depois de instalado, reativa a GPU em Definições.
 - **Importar PSARC sem o vgmstream** já pede a gravação numa janela com o botão «Escolher a gravação»: antes só aparecia uma mensagem e a escolha do ficheiro não abria.
 - **Importar do Songsterr voltou a funcionar** depois de o Songsterr passar a recusar («Access declined», 403) os pedidos do RockForge: o RockForge pede como a ferramenta guitar-pro-youtube-sync pede agora, e manda o código da revisão ao pedir os tempos dos vídeos. Se o Songsterr ainda recusar, abre-se uma janela do Songsterr e a importação continua por ela, como na verificação de pessoa.
 - **Um projeto com uma deteção presa de uma sessão anterior já se apaga**: o RockForge diz porquê e oferece «Apagar mesmo assim».
