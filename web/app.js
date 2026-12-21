@@ -7816,6 +7816,113 @@ function stereoTag() { return wwiseStereo ? '|st' : ''; }
     try { refreshTickTrack(); refreshDiTrack(); } catch { /* not started yet */ }
   });
 })();
+// "Guitarra sintética" (Definições → Geral, rf-guitar-voice): 'real' (default) is the voice that
+// enters the game's effects with what an electric guitar has (a pick, the string's pitch rising at
+// the attack, the magnetic pickup and the cable, small differences between strings: guitarDiSamples);
+// 'simple' is the Karplus voice as it always was. Only what enters Wwise (the "Ouvir" phrase, its
+// level and the score) — never the plain tick, "Ouvir aproximação" or the DI recording. A cache keyed
+// by what was rendered carries voiceTag(): '' with 'simple', so then every key is what it always was.
+let guitarVoiceReal = true;
+try { guitarVoiceReal = localStorage.getItem('rf-guitar-voice') !== 'simple'; } catch { /* storage blocked: real */ }
+// What names the real voice in every key: a hash of the code that makes it, so a voice that is changed
+// later can never be handed the render the server kept of an older one.
+let _voiceId = null;
+function voiceId() {
+  if (!_voiceId) {
+    _voiceId = hashText([guitarDiSamples, diPlanNote, startDiNote, diStrumOffsets].map(String).join('\n')
+      + JSON.stringify(GUITAR_VARIANTS) + DI_RISE_S + STRUM_S).slice(0, 8);
+  }
+  return _voiceId;
+}
+function voiceTag(real, bass) { return real ? `|dv-${voiceId()}${bass ? 'b' : ''}` : ''; }
+(function initGuitarVoice() {
+  const sel = document.getElementById('sGuitarVoice');
+  if (!sel) return;
+  sel.value = guitarVoiceReal ? 'real' : 'simple';
+  sel.addEventListener('change', () => {
+    guitarVoiceReal = sel.value !== 'simple';
+    try { localStorage.setItem('rf-guitar-voice', guitarVoiceReal ? 'real' : 'simple'); } catch { /* no storage */ }
+    // the layers' signatures changed: render (or reuse) the buffers of the new voice
+    try { refreshTickTrack(); refreshDiTrack(); } catch { /* not started yet */ }
+  });
+})();
+
+// ── The "Realista" voice: what is chosen per note, outside the samples ──
+// A note's own variation (which pick, how its pitch settles, its string's tuning) comes from a
+// deterministic generator seeded by the note's time and pitch, so the same score renders the same
+// bytes and every cache keeps working. The samples themselves come in a few variants per
+// (pitch, length), so a long song makes a few hundred buffers and not one per note.
+const GUITAR_VARIANTS = [  // the pick: where it strikes (a fraction of the string), how hard (dB), the click (ms)
+  { attack: 1 / 6, db: -1, click: 3.0 }, { attack: 1 / 7, db: 2, click: 2.0 },
+  { attack: 1 / 8, db: -2, click: 4.0 }, { attack: 1 / 9, db: 1, click: 2.5 },
+];
+const DI_RISE_S = 0.15;  // the pitch of a struck string settles from sharp in this time
+function diMix(a, b) {
+  let h = (Math.imul(a | 0, 0x9E3779B1) ^ Math.imul(b | 0, 0x85EBCA6B)) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297A2D39) >>> 0; h ^= h >>> 15;
+  return h >>> 0;
+}
+function diRng(seed) {
+  let st = seed | 0;
+  return () => {
+    st = (st + 0x6D2B79F5) | 0;
+    let t = Math.imul(st ^ (st >>> 15), 1 | st);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// What one note of the real voice is: its pick (variant), its string's tuning, how far its pitch
+// rises at the attack (+5..+12 cents, more for a harder pick; none when the note glides) and the
+// spacing it takes in a chord.
+function diPlanNote(t, midi, len, bass, glide) {
+  const rnd = diRng(diMix(Math.round(t * 1000), midi));
+  const variant = Math.min(GUITAR_VARIANTS.length - 1, Math.floor(rnd() * GUITAR_VARIANTS.length));
+  const detune = (rnd() * 2 - 1) * 3, spacing = STRUM_S * (0.7 + 0.6 * rnd());
+  const hz = midiToHz(midi), strength = (GUITAR_VARIANTS[variant].db + 2) / 4;
+  return { hz, dur: len, damping: karplusDamping(hz, len), bass: !!bass, variant,
+    detune: glide ? 0 : detune, rise: glide ? 0 : 5 + 7 * strength, spacing, glide: glide || null };
+}
+function guitarKey(sr, pl) { return `g${pl.bass ? 'b' : 'g'}${pl.variant}|${karplusKey(sr, pl.hz, pl.dur, pl.damping)}`; }
+function guitarParams(pl) { const v = GUITAR_VARIANTS[pl.variant]; return { damping: pl.damping, bass: pl.bass, attack: v.attack, db: v.db, click: v.click }; }
+function guitarSeed(pl) { return diMix(pl.variant + 1, pl.bass ? 7 : 3); }
+// When each note of `events` ({t, midi}) starts, as seconds after its own time: notes that start
+// together are a strum, low string first, each one a step of about STRUM_S after the one before.
+function diStrumOffsets(events, plans) {
+  const off = new Float64Array(events.length);
+  const idx = events.map((_, i) => i).sort((a, b) => events[a].t - events[b].t || a - b);
+  for (let g = 0; g < idx.length;) {
+    let e = g + 1;
+    while (e < idx.length && events[idx[e]].t - events[idx[g]].t < 0.004) e++;
+    const grp = idx.slice(g, e).sort((a, b) => events[a].midi - events[b].midi || a - b);
+    let at = 0;
+    for (let k = 1; k < grp.length; k++) { at += plans[grp[k]].spacing; off[grp[k]] = at; }
+    g = e;
+  }
+  return off;
+}
+// The pitch of a note that does not glide: its string's tuning, sharp at the attack and settling.
+// A note that glides keeps the glide, as voiceNote does.
+function startDiNote(ctx, dest, pl, buf, t0, gain) {
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const glide = pl.glide;
+  if (glide && glide.semis) {
+    const start = t0 + pl.dur * (glide.from || 0);
+    src.playbackRate.setValueAtTime(1, start);
+    src.playbackRate.linearRampToValueAtTime(Math.pow(2, glide.semis / 12), t0 + pl.dur);
+  } else if (glide && glide.curve) {
+    const rate = st => Math.pow(2, st / 12), c = glide.curve;
+    src.playbackRate.setValueAtTime(c[0][0] <= 0 ? rate(c[0][1]) : 1, t0);
+    for (const [f, st] of c) src.playbackRate.linearRampToValueAtTime(rate(st), t0 + pl.dur * f);
+  } else {
+    src.playbackRate.setValueAtTime(Math.pow(2, (pl.detune + pl.rise) / 1200), t0);
+    src.playbackRate.linearRampToValueAtTime(Math.pow(2, pl.detune / 1200), t0 + DI_RISE_S);
+  }
+  const g = ctx.createGain(); g.gain.value = gain;
+  src.connect(g); g.connect(dest);
+  src.start(t0); src.stop(t0 + pl.dur + 0.05);
+  return src;
+}
 // Lets the page draw and sound between the slices of a long job. A message task: the
 // browser draws a frame that is due before it (scheduler.yield() resumes first, ahead of
 // the frame — the slices then ran back to back), and it is not slowed in a hidden tab.
@@ -7935,10 +8042,23 @@ function rmsDbOfBuffer(b) {
 }
 
 // The "Ouvir" phrase with no tone at all, as the preview's voice feeds a chain.
-async function synthPhrase(tone) {
-  const phrase = isBassToneDict(tone) ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
+// `real`: the "Realista" voice (guitarDiSamples), else the Karplus voice as it always was.
+async function synthPhrase(tone, real = false) {
+  const bass = isBassToneDict(tone);
+  const phrase = bass ? TONE_PREVIEW_BASS : TONE_PREVIEW_GUITAR;
   const end = Math.max(...phrase.map(([at, notes, len]) => at + notes.length * STRUM_S + len)) + WWISE_TAIL_S;
   const octx = new OfflineAudioContext(1, Math.ceil(end * WWISE_SR), WWISE_SR);
+  if (real) {
+    const events = [];
+    for (const [at, notes, len] of phrase) for (const m of notes) events.push({ t: 0.05 + at, midi: m, len, chord: notes.length > 1 });
+    const plans = events.map(ev => diPlanNote(ev.t, ev.midi, ev.len, bass, null));
+    const off = diStrumOffsets(events, plans), got = await guitarAhead(WWISE_SR, plans);
+    events.forEach((ev, k) => {
+      const pl = plans[k], key = guitarKey(WWISE_SR, pl);
+      startDiNote(octx, octx.destination, pl, got.get(key) || guitarBuffer(WWISE_SR, pl), ev.t + off[k], (ev.chord ? 0.32 : 0.5) * 0.9);
+    });
+    return (await octx.startRendering()).getChannelData(0);
+  }
   for (const [at, notes, len] of phrase) {
     notes.forEach((m, i) => {
       const hz = midiToHz(m), src = octx.createBufferSource();
@@ -7955,12 +8075,15 @@ async function synthPhrase(tone) {
 // what brings it, and every part of the score in that tone, to the preview's
 // loudness. Kept per tone.
 const wwiseToneLevels = new Map();
-function wwiseToneLevel(tone) {
-  const key = wwiseToneJson(tone) + stereoTag();
+function wwiseToneLevel(tone, real = guitarVoiceReal) {
+  const key = wwiseToneJson(tone) + stereoTag() + voiceTag(real, false);
   if (!wwiseToneLevels.has(key)) {
     const job = (async () => {
       const kind = isBassToneDict(tone) ? 'bass' : 'guitar';
-      const { data } = await wwiseRender(tone, await synthPhrase(tone), kind, kind);
+      // the real voice is kept by the server under a name of its own, never the simple voice's render
+      const { data } = real
+        ? await wwiseRender(tone, await synthPhrase(tone, true), 'custom', `pv-${kind}-${voiceId()}`)
+        : await wwiseRender(tone, await synthPhrase(tone), kind, kind);
       const lvl = await decodeWwise(data);
       return perfTask('wwise:rms', () => rmsDbOfBuffer(lvl));
     })();
@@ -8086,10 +8209,13 @@ async function previewToneWwise(tone, btn) {
   try {
     const which = isBassToneDict(tone) ? 'bass' : 'guitar';
     const di = diRaw.get(which);
-    const level = await wwiseToneLevel(tone);
+    const real = guitarVoiceReal;
+    const level = await wwiseToneLevel(tone, real);
     const { data, skipped } = di
       ? await wwiseRender(tone, await diSamples(which), 'custom', `di:${which}:${di.name}:${di.data.byteLength}`)
-      : await wwiseRender(tone, await synthPhrase(tone), which, which);
+      : real
+        ? await wwiseRender(tone, await synthPhrase(tone, true), 'custom', `pv-${which}-${voiceId()}`)
+        : await wwiseRender(tone, await synthPhrase(tone), which, which);
     const buf = await audioCtx.decodeAudioData(data.slice(0));
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     const g = audioCtx.createGain();
@@ -12965,6 +13091,81 @@ function karplusSamples(out, N, damping, sr) {
   for (let i = 0; i < atk; i++) out[i] *= i / atk;
   for (let i = 0; i < rel; i++) out[total - 1 - i] *= i / rel;
 }
+// The samples of one note of the "Realista" voice, written into `out` (N = the delay line's length;
+// `p` = {damping, bass, attack, db, click}; `seed` the noise of this variant). Like karplusSamples it
+// names nothing outside itself (the worker runs its source), and the same arguments give the same
+// samples. In order:
+//  - the pick: noise whose brightness follows how hard it strikes (p.db, -2..+2), with the comb of a
+//    pick at p.attack of the string, and a 2-4 ms click of filtered noise at the onset;
+//  - the string: the Karplus loop with the same damping as always;
+//  - the magnetic pickup: the comb of its place on the string (1/10 of it on a guitar's bridge
+//    pickup, 1/6 on a bass), the resonance of pickup and cable (a 2nd-order low-pass, 3.5 kHz Q 1.8
+//    on a guitar; 2.2 kHz Q 1.2 on a bass played with the fingers) and a gentle high-pass (70 / 40 Hz);
+//  - then the level: the peak of the old voice (1), times the pick's own +-2 dB.
+function guitarDiSamples(out, N, p, sr, seed) {
+  const total = out.length, bass = !!p.bass;
+  let st = seed | 0;
+  const rnd = () => {
+    st = (st + 0x6D2B79F5) | 0;
+    let t = Math.imul(st ^ (st >>> 15), 1 | st);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const strength = Math.min(1, Math.max(0, (p.db + 2) / 4));
+  const pole = 0.72 - 0.24 * strength;  // the harder the pick, the brighter the noise
+  const ring = new Float32Array(N);
+  let prev = 0;
+  for (let i = 0; i < N; i++) ring[i] = rnd() * 2 - 1;
+  for (let pass = 0; pass < 3; pass++) {
+    prev = ring[N - 1];
+    for (let i = 0; i < N; i++) { prev = prev * pole + ring[i] * (1 - pole); ring[i] = prev; }
+  }
+  const pick = Math.max(1, Math.round(N * p.attack)), struck = ring.slice();
+  let peak = 0;
+  for (let i = 0; i < N; i++) { ring[i] = struck[i] - struck[(i + pick) % N]; peak = Math.max(peak, Math.abs(ring[i])); }
+  for (let i = 0; i < N; i++) ring[i] /= peak || 1;
+  for (let i = 0, pos = 0; i < total; i++) {
+    const nx = pos + 1 === N ? 0 : pos + 1;
+    const cur = ring[pos];
+    out[i] = cur;
+    ring[pos] = (cur + ring[nx]) * 0.5 * p.damping;
+    pos = nx;
+  }
+  const atk = Math.min(total, Math.floor(sr * 0.002)), rel = Math.min(total, Math.floor(sr * 0.008));
+  for (let i = 0; i < atk; i++) out[i] *= i / atk;
+  // the click of the pick on the string
+  const cl = Math.min(total, Math.max(1, Math.floor(sr * p.click / 1000))), amp = 0.15 + 0.17 * strength;
+  let c1 = 0, c2 = 0;
+  for (let i = 0; i < cl; i++) {
+    c1 = c1 * 0.5 + (rnd() * 2 - 1) * 0.5; c2 = c2 * 0.5 + c1 * 0.5;
+    const e = 1 - i / cl;
+    out[i] += amp * 2 * c2 * e * e;
+  }
+  // the pickup's place on the string: its comb (in place, from the end, so what it reads is untouched)
+  const dly = (bass ? 1 / 6 : 1 / 10) * (N + 0.5), di = Math.floor(dly), fr = dly - di;
+  for (let i = total - 1; i >= 0; i--) {
+    const a = i - di, x1 = a >= 0 ? out[a] : 0, x2 = a - 1 >= 0 ? out[a - 1] : 0;
+    out[i] -= x1 * (1 - fr) + x2 * fr;
+  }
+  // the pickup with its cable, then the gentle high-pass (RBJ biquads, direct form I)
+  const biquad = (kind, fc, q) => {
+    const w = 2 * Math.PI * Math.min(fc, sr * 0.45) / sr, cs = Math.cos(w), al = Math.sin(w) / (2 * q);
+    const a0 = 1 + al, a1 = -2 * cs / a0, a2 = (1 - al) / a0;
+    const k = kind === 'lp' ? 1 - cs : 1 + cs, b0 = k / 2 / a0, b1 = (kind === 'lp' ? k : -k) / a0;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < total; i++) {
+      const x = out[i], y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = x; y2 = y1; y1 = y; out[i] = y;
+    }
+  };
+  biquad('lp', bass ? 2200 : 3500, bass ? 1.2 : 1.8);
+  biquad('hp', bass ? 40 : 70, 0.7071);
+  peak = 0;
+  for (let i = 0; i < total; i++) peak = Math.max(peak, Math.abs(out[i]));
+  const k = Math.pow(10, p.db / 20) / (peak || 1);
+  for (let i = 0; i < total; i++) out[i] *= k;
+  for (let i = 0; i < rel; i++) out[total - 1 - i] *= i / rel;
+}
 function karplusKey(sr, hz, dur, damping) { return `${sr}:${hz.toFixed(1)}:${dur.toFixed(3)}:${damping}`; }
 function karplusDelay(sr, hz) { return Math.max(2, Math.round(sr / Math.max(20, hz))); }
 // Bounded by count and by memory (held notes make longer buffers); the buffers
@@ -12990,6 +13191,37 @@ function karplusBuffer(ctx, hz, dur, damping) {
   return buf;
 }
 
+// One buffer of the "Realista" voice, made here (the cache, else on the spot).
+function guitarBuffer(sr, pl) {
+  const key = guitarKey(sr, pl), hit = _karplusCache.get(key);
+  if (hit) { _karplusCache.delete(key); _karplusCache.set(key, hit); return hit; }
+  const buf = new AudioBuffer({ length: Math.max(1, Math.floor(pl.dur * sr)), sampleRate: sr });
+  perfTask('guitar:sync', () => guitarDiSamples(buf.getChannelData(0), karplusDelay(sr, pl.hz), guitarParams(pl), sr, guitarSeed(pl)));
+  cacheKarplus(key, buf);
+  return buf;
+}
+// The buffers a score is about to need, made in the worker: Map key → AudioBuffer (null where the
+// worker is not there: guitarBuffer makes it on the spot). The Map keeps them for the render, so a
+// cache that forgets the oldest cannot make a long song make them twice.
+const _diWaiters = new Map();  // key → the promises' resolvers
+function guitarAhead(sr, plans) {
+  const got = new Map(), jobs = [];
+  const w = karplusWorker();
+  for (const pl of plans) {
+    const key = guitarKey(sr, pl);
+    if (got.has(key)) continue;
+    const hit = _karplusCache.get(key);
+    got.set(key, hit || null);
+    if (hit || !w) continue;
+    jobs.push(new Promise(resolve => {
+      const cur = _diWaiters.get(key);
+      if (cur) { cur.push(resolve); return; }
+      _diWaiters.set(key, [resolve]);
+      w.postMessage({ di: true, key, sr, N: karplusDelay(sr, pl.hz), total: Math.max(1, Math.floor(pl.dur * sr)), p: guitarParams(pl), seed: guitarSeed(pl) });
+    }).then(buf => { got.set(key, buf); }));
+  }
+  return Promise.all(jobs).then(() => got);
+}
 // The notes about to sound are made AHEAD, in a worker. Made at the moment a
 // note sounds, on the page's own thread, a held chord cost tens of ms (six
 // strings of a few seconds each): the chord started late and the score
@@ -13000,21 +13232,35 @@ function karplusWorker() {
   if (_ksWorker !== undefined) return _ksWorker;
   try {
     const src = `${karplusSamples}
+${guitarDiSamples}
 onmessage = e => {
   const d = e.data, out = new Float32Array(d.total);
-  karplusSamples(out, d.N, d.damping, d.sr);
-  postMessage({ key: d.key, sr: d.sr, out }, [out.buffer]);
+  if (d.di) guitarDiSamples(out, d.N, d.p, d.sr, d.seed);
+  else karplusSamples(out, d.N, d.damping, d.sr);
+  postMessage({ key: d.key, sr: d.sr, out, di: !!d.di }, [out.buffer]);
 };`;
     _ksWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
     _ksWorker.onmessage = e => {
-      const { key, sr, out } = e.data;
+      const { key, sr, out, di } = e.data;
+      if (di) {  // a buffer of the "Realista" voice somebody is waiting for
+        const buf = new AudioBuffer({ length: out.length, sampleRate: sr });
+        buf.copyToChannel(out, 0);
+        cacheKarplus(key, buf);
+        const ws = _diWaiters.get(key); _diWaiters.delete(key);
+        if (ws) for (const r of ws) r(buf);
+        return;
+      }
       _ksPending.delete(key);
       if (!audioCtx || audioCtx.sampleRate !== sr || _karplusCache.has(key)) return;
       const buf = audioCtx.createBuffer(1, out.length, sr);
       buf.copyToChannel(out, 0);
       cacheKarplus(key, buf);
     };
-    _ksWorker.onerror = () => { _ksWorker = null; _ksPending.clear(); };
+    _ksWorker.onerror = () => {
+      _ksWorker = null; _ksPending.clear();
+      for (const ws of _diWaiters.values()) for (const r of ws) r(null);  // made on the spot instead
+      _diWaiters.clear();
+    };
   } catch { _ksWorker = null; }
   return _ksWorker;
 }
@@ -13569,6 +13815,8 @@ function scoreToneParts(kind, events) {
   }
   for (const p of parts) {
     p.tone = p.key ? jobTones.find(t => t.key === p.key) || null : null;
+    p.real = guitarVoiceReal;  // the voice this score is rendered with, fixed when the parts are made
+    p.bass = kind === 'Bass';
     p.start = Math.max(0, p.events[0].t - 0.02);
     p.end = Math.max(...p.events.map(ev => ev.t + ev.len));
     p.sig = hashText(JSON.stringify(p.events.map(ev => [
@@ -13577,7 +13825,8 @@ function scoreToneParts(kind, events) {
   return parts;
 }
 function scoreTrackSig(parts) {
-  return hashText(JSON.stringify(parts.map(p => [p.start.toFixed(3), p.sig, p.tone ? wwiseToneJson(p.tone) : '', p.tone ? p.tone.volume : 0]))) + stereoTag();
+  return hashText(JSON.stringify(parts.map(p => [p.start.toFixed(3), p.sig, p.tone ? wwiseToneJson(p.tone) : '', p.tone ? p.tone.volume : 0]))) + stereoTag()
+    + (parts.length ? voiceTag(parts[0].real, parts[0].bass) : '');
 }
 // How late the render comes out of the effects (samples): the lag, 0-80 ms,
 // that best lines up the attacks (positive changes of a 1 ms peak envelope) of
@@ -13616,11 +13865,21 @@ async function renderPartDry(p) {
   // Scheduled in slices of ~8 ms, with a breath between them: one go over a few
   // hundred notes (each new pitch and length makes its Karplus buffer here) held
   // the page's thread for tens of ms while the score played.
+  // "Realista": each note's plan, its place in a strum, and its buffers made ahead in the worker
+  let plans = null, off = null, got = null;
+  if (p.real) {
+    plans = p.events.map(ev => diPlanNote(ev.t, ev.midi, ev.len, p.bass, ev.glide));
+    off = diStrumOffsets(p.events, plans);
+    got = await guitarAhead(WWISE_SR, plans);
+  }
   for (let i = 0; i < p.events.length;) {
     const end = perfSpan('wwise:dry-schedule'), t0 = performance.now();
     do {
-      const ev = p.events[i++];
-      voiceNote(octx, octx.destination, midiToHz(ev.midi), ev.t - p.start, ev.len, 0.5, null, ev.glide);
+      const k = i++, ev = p.events[k];
+      if (plans) {
+        const pl = plans[k];
+        startDiNote(octx, octx.destination, pl, got.get(guitarKey(WWISE_SR, pl)) || guitarBuffer(WWISE_SR, pl), ev.t - p.start + off[k], 0.5 * 0.9);
+      } else voiceNote(octx, octx.destination, midiToHz(ev.midi), ev.t - p.start, ev.len, 0.5, null, ev.glide);
     } while (i < p.events.length && performance.now() - t0 < 8);
     end();
     if (i < p.events.length) await yieldToMain();
@@ -13782,8 +14041,9 @@ async function wwiseScoreBuild(parts, bank) {
       renderPart = { part: done + 1, parts: toned };
       const at = Math.round(p.start * WWISE_SR), dk = await bank.put(dry);
       if (!p.tone) { placed.push({ key: dk, from: 0, n: dry.length, at, gain: 1 }); continue; }
-      const level = await wwiseToneLevel(p.tone);
-      const { data, skipped } = await wwiseRender(p.tone, () => bank.wav16(dk), 'custom', `score:${p.sig}`, true);
+      const level = await wwiseToneLevel(p.tone, p.real);
+      // the real voice's dry notes are other bytes than the simple voice's: the server keys them apart
+      const { data, skipped } = await wwiseRender(p.tone, () => bank.wav16(dk), 'custom', `score:${p.sig}${voiceTag(p.real, p.bass)}`, true);
       skipped.forEach(x => skippedAll.add(x));
       const wet = await bank.wet(data), lag = await bank.lag(dk, wet.key);
       placed.push({ key: wet.key, from: lag, n: wet.length - lag, at, gain: wwiseGainFor(p.tone, level) });

@@ -8,6 +8,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Novidades
 
+- **Uma guitarra sintética mais real à entrada do Wwise:** as notas que entram nos efeitos do jogo passam a ter palheta (ponto e força variáveis, um clique no ataque), a subida de afinação de uma corda acabada de tocar, a cor de um pickup de ponte e pequenas variações entre cordas; os acordes passam a ser rasgados. Em Definições → Geral (Avançado), «Guitarra sintética»: Realista (por defeito) ou Simples, para comparares.
+
 - **O som dos tons no Wwise ganhou largura, e as notas ouvem-se por cima da gravação:** o delay, a reverb e o chamber dos tons passam a ser estéreo, como no jogo (opção «Som estéreo nos tons (Wwise)» em Definições → Geral, em Avançado, ligada por defeito; só o Lead de exemplo ganha largura, o Rhythm não). E o volume das notas e da guitarra DI parte agora 4 dB abaixo da gravação e sobe até +3 dB com o controlo «Notas» no máximo (antes ficava 10 dB abaixo mesmo no máximo).
 
 - **A partitura toca sem travamentos:** o trabalho pesado do render do Wwise (as contas sobre milhões de amostras) passou para um worker, e durante o play a página já não refaz a lista de projetos nem redesenha a partitura sem tu pedires. Numa música de 3,5 min com 1500 notas, as imagens acima de 20 ms passaram de 49 em 10 mil para quase nenhuma. O cursor mexe-se só pela placa gráfica, e o que precisa de preparação (o áudio e as primeiras notas) fica pronto quando abres o projeto, e não na primeira nota. Em Definições → Geral (Avançado): «Imagens por segundo da partitura» (máximo do ecrã, 60 ou 30) e «Mostrar fps enquanto a música toca».

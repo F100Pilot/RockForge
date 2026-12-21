@@ -2253,6 +2253,13 @@ button.album-card.selected { border-color:var(--accent); background:#221d1a; }
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Som dos tons no Wwise</div>
           <label class="check"><input type="checkbox" id="sWwiseStereo"> Som estéreo nos tons (Wwise)</label>
           <div class="pv-card-desc">O eco e a reverb do jogo fazem largura; em mono perde-se e o som fica mais artificial. Ligado, os tons tocados pelo Wwise saem em estéreo (gasta mais memória e tempo no primeiro render); desligado, em mono. Aplica-se aos próximos renders.</div>
+          <label class="set-field"><span>Guitarra sintética</span>
+            <select id="sGuitarVoice" class="set-select" aria-label="Guitarra sintética">
+              <option value="real">Realista</option>
+              <option value="simple">Simples</option>
+            </select>
+          </label>
+          <div class="pv-card-desc">Os tons tocam uma guitarra (ou baixo) sintética que o Wwise processa, e a distorção do amplificador amplifica tudo o que lhe entra. «Realista» junta o que uma guitarra elétrica tem e a versão simples não: a palhetada (o ponto e a força variam, com um estalido), a corda a subir um pouco de afinação no ataque, o captador magnético e o cabo (ressonância e queda dos agudos) e pequenas diferenças de afinação e de tempo entre as cordas. «Simples» é o som de antes. Aplica-se aos próximos renders; não muda o tique sem Wwise, o «Ouvir aproximação» nem a gravação DI.</div>
         </div>
         <div class="pv-card pv-card-lg" id="aboutCard">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Sobre o RockForge</div>

@@ -8,6 +8,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **A more real synthetic guitar into Wwise:** the notes that enter the game's effects now have a pick (varying point and strength, a click at the attack), the pitch rise of a freshly plucked string, the colour of a bridge pickup and small differences between strings; chords are strummed. In Settings → General (Advanced), "Synthetic guitar": Realistic (default) or Simple, to compare.
+
 - **The tones' Wwise sound has width, and the notes can be heard over the recording:** the delay, reverb and chamber of the tones are now stereo, as in the game (the "Stereo sound in tones (Wwise)" option in Settings → General, Advanced, on by default; only the example Lead gains width, the Rhythm does not). And the notes' and the DI guitar's volume now starts 4 dB under the recording and rises to +3 dB with the "Notes" control at maximum (before it stayed 10 dB under even at maximum).
 
 - **The score plays without stutters:** the heavy part of the Wwise render (the sums over millions of samples) moved to a worker, and while it plays the page no longer rebuilds the project list or redraws the score unless you ask. On a 3.5-minute song with 1500 notes, frames over 20 ms went from 49 in 10 thousand to almost none. The cursor moves on the graphics card alone, and what needs preparing (the audio and the first notes) is ready when you open the project, not at the first note. In Settings → General (Advanced): "Frames per second of the score" (display maximum, 60 or 30) and "Show fps while the music plays".
