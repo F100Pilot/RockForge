@@ -3311,3 +3311,44 @@ The song list showed «Que N▯o Aprendeu a Morrer», and the lyrics the same bo
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0432
+
+## BUG-0443
+
+**Repeated chords' tails ran past the next chord in game**
+
+| | |
+|---|---|
+| Detected | 2026-12-21 |
+| Reported by | the maintainer (in-game screenshot, Riff Repeater at 100 %) |
+| Found in | 0.12.0-beta.19 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+A run of the same power chord, each sustained to a little before the next one, showed its tails past the next chord in game, while RockForge's score showed a gap.
+
+**Steps to reproduce:** 
+
+1. Build a chart with a repeated sustained chord (e.g. 10-10-10 half notes) and play it in game at 100 %.
+
+**Expected:** No tail past the next chord, as on the score.
+
+**Observed:** The tail reaches beyond the next chord's frame.
+
+**Root cause:** Every chord of a chug kept its notated length as a sustain; the game's own charts give a repeated chord none (0 of 82 829 empty frames, 105 of 20 711 chords followed by themselves, in the user's two official packs). Why the game draws such tails long was not established.
+
+**Fixes:** [FIX-0434](../FIX_LOG.md#fix-0434) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-21 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-21: the user's screenshots (game vs RockForge score); the official-pack measurement above.
+
+**History:**
+
+- 2026-12-21 — Open: reported
+- 2026-12-21 — Fixed: see FIX-0434

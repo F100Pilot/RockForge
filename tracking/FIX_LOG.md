@@ -439,6 +439,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0431](#fix-0431) | BUG-0438, BUG-0439, BUG-0440 | 0.12.0-beta.18 | passed | automated |
 | [FIX-0432](#fix-0432) | BUG-0441 | 0.12.0-beta.18 | passed | automated |
 | [FIX-0433](#fix-0433) | BUG-0442 | 0.12.0-beta.18 | passed | manual |
+| [FIX-0434](#fix-0434) | BUG-0443 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -9532,3 +9533,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | manual |
 | Regression risk | Low: text only. |
+
+## FIX-0434
+
+**Bugs:** [BUG-0443](bugs/psarc.md#bug-0443)
+
+**Root cause:** See the bug.
+
+**Solution:** chords.drop_repeated_chord_sustains, in both Guitar Pro parsers: a chord whose neighbouring group is the same shape within HAND_SHAPE_BREAK_S has sustain 0, unless its sustain carries something drawn (needs_its_sustain).
+
+| | |
+|---|---|
+| Date | 2026-12-21 |
+| By | Claude (AI coding assistant), on the maintainer's request |
+| Version | unreleased |
+| Commits | cb3b8235dde352708456a4f91ea6257368937f79 |
+| Components | src/rockforge/domain/chords.py; src/rockforge/domain/music.py; src/rockforge/infrastructure/gpimport/parser.py; src/rockforge/infrastructure/gpimport/gpif_parser.py |
+| Tests | tests/test_repeated_chord_sustain.py |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low: only repeated chords lose their tail; a chord needing it keeps it. |
