@@ -42,12 +42,16 @@ from __future__ import annotations
 import importlib.util
 import shutil
 import subprocess
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeVar
 
 from rockforge.i18n import tr
 from rockforge.infrastructure.ml_python import frozen
+
+T = TypeVar("T")
 
 if TYPE_CHECKING:
     from rockforge.config import Settings
@@ -498,6 +502,28 @@ def _lyrics(av: _MlAvailability) -> Requirement:
     )
 
 
+# What a probe in another process found (the GPU, yt-dlp's solver, a scan of
+# the drives for the game), kept a while: the Software page asks on every
+# opening, and a torch import costs seconds. "Verificar de novo" clears it.
+PROBE_TTL_S = 600.0
+_probe_cache: dict[str, tuple[float, object]] = {}
+
+
+def clear_probe_cache() -> None:
+    _probe_cache.clear()
+
+
+def _cached(key: str, probe: Callable[[], T]) -> T:
+    now = time.monotonic()
+    hit = _probe_cache.get(key)
+    if hit is not None and now - hit[0] < PROBE_TTL_S:
+        return hit[1]  # type: ignore[return-value]
+    value = probe()
+    if value is not None:  # an answer that did not come is asked again
+        _probe_cache[key] = (now, value)
+    return value
+
+
 def _gpu(gpu_broken: bool, av: _MlAvailability | None = None) -> Requirement:
     installed = av.torch if av is not None else _has("torch")
     if not installed:
@@ -509,19 +535,39 @@ def _gpu(gpu_broken: bool, av: _MlAvailability | None = None) -> Requirement:
             "PyTorch installed, but the GPU is marked as broken after a "
             "crash — everything runs on the CPU until you press «Re-enable GPU»",
         )
-    else:
-        detail = tr(
-            "PyTorch instalado. Se é a build CUDA ou a CPU não é verificável "
-            "aqui (importar o torch no processo da API é proibido) — o log de "
-            "deteção escreve «device: cuda (GPU)» quando a GPU está a ser usada",
-            "PyTorch installed. Whether it is the CUDA or the CPU build cannot "
-            "be checked here (importing torch in the API process is forbidden) — "
-            "the detection log writes «device: cuda (GPU)» when the GPU is in use",
-        )
-    # Installed-but-unverifiable is genuinely UNKNOWN, not "yes": claiming the
-    # GPU works when we only know torch is importable would be the kind of
-    # confident-and-wrong answer this app exists to avoid.
-    found: bool | None = False if (not installed or gpu_broken) else None
+    found: bool | None = False
+    if installed and not gpu_broken:
+        from rockforge.infrastructure import ml_python
+
+        report = _cached(f"gpu:{ml_python.resolve()}", ml_python.gpu_report)
+        if report is None:
+            found = None
+            detail = tr(
+                "PyTorch instalado, mas não respondeu a tempo à pergunta sobre "
+                "a GPU — carrega em «Verificar de novo»",
+                "PyTorch installed, but it did not answer the question about the "
+                "GPU in time — press «Check again»",
+            )
+        elif report["available"]:
+            found = True
+            detail = tr(
+                f"PyTorch com CUDA {report['build']} · {report['device']}",
+                f"PyTorch with CUDA {report['build']} · {report['device']}",
+            )
+        elif not report["build"]:
+            detail = tr(
+                "o PyTorch instalado é a versão só para CPU — com uma placa "
+                "NVIDIA, instala a versão CUDA",
+                "the PyTorch installed is the CPU-only build — with an NVIDIA "
+                "card, install the CUDA build",
+            )
+        else:
+            detail = tr(
+                f"PyTorch com CUDA {report['build']}, mas não vê nenhuma placa "
+                "NVIDIA (sem placa, ou sem o controlador) — tudo corre em CPU",
+                f"PyTorch with CUDA {report['build']}, but it sees no NVIDIA card "
+                "(no card, or no driver) — everything runs on the CPU",
+            )
     return Requirement(
         key="gpu",
         name=tr("Aceleração por GPU (PyTorch CUDA)", "GPU acceleration (PyTorch CUDA)"),
@@ -566,7 +612,14 @@ def detected_rocksmith_folder() -> Path | None:
         if (parent / "Rocksmith2014.exe").is_file():
             return parent
     games = rocksmith_game_folders()
-    return games[0] if games else None
+    if games:
+        return games[0]
+    # Not where Steam says: look under the drives' roots (kept a while, the
+    # scan lists folders).
+    from rockforge.infrastructure.tone_collection import scan_for_game
+
+    scanned = _cached("game-scan", scan_for_game)
+    return scanned[0] if scanned else None
 
 
 def _has_file(folder: Path, name: str) -> bool:
@@ -592,11 +645,13 @@ def _loader_patch() -> Requirement:
         found = None
         detail = tr(
             "o Rocksmith 2014 não foi encontrado neste computador (procurei nas "
-            "bibliotecas do Steam) — indica a pasta em Definições → Geral; se o "
-            "jogo está noutro computador, é lá que o patch tem de estar",
-            "Rocksmith 2014 was not found on this computer (Steam libraries "
-            "searched) — set its folder in Settings → General; if the game is on "
-            "another computer, that is where the patch has to be",
+            "bibliotecas do Steam, no registo do Windows e nas pastas de cada "
+            "disco) — indica a pasta em Definições → Geral; se o jogo está "
+            "noutro computador, é lá que o patch tem de estar",
+            "Rocksmith 2014 was not found on this computer (searched the Steam "
+            "libraries, the Windows registry and the folders of every drive) — "
+            "set its folder in Settings → General; if the game is on another "
+            "computer, that is where the patch has to be",
         )
     elif _has_file(game, PATCH_DLL):
         found, detail = True, str(game / PATCH_DLL)
@@ -672,6 +727,25 @@ def _vgmstream() -> Requirement:
     )
 
 
+def ytdlp_has_solver(cmd: list[str], timeout_s: float = 30.0) -> bool | None:
+    """Whether a yt-dlp we cannot import (a program, another Python) carries
+    YouTube's challenge solver: its verbose header lists the optional
+    libraries it loaded ("… yt_dlp_ejs-0.9.0"). An empty address makes it stop
+    before any network. None when it gives no such line."""
+    try:
+        proc = subprocess.run(
+            [*cmd, "--ignore-config", "-v", "--simulate", ""],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=timeout_s, stdin=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for line in (proc.stderr + "\n" + proc.stdout).splitlines():
+        if "Optional libraries:" in line:
+            return "yt_dlp_ejs" in line
+    return None
+
+
 def _ytdlp() -> Requirement:
     from rockforge.infrastructure.youtube_audio import JS_RUNTIMES, ytdlp_command
 
@@ -689,6 +763,8 @@ def _ytdlp() -> Requirement:
     # for a yt-dlp program or another Python it is unknown, not missing.
     in_process = cmd is not None and cmd[1:3] == ["-m", "yt_dlp"] and not frozen()
     solver = _has("yt_dlp_ejs") if in_process else None
+    if solver is None and cmd is not None:
+        solver = _cached("ytdlp:" + " ".join(cmd), lambda: ytdlp_has_solver(cmd))
     found: bool | None
     if cmd is None:
         found, detail = False, tr("em falta", "missing")

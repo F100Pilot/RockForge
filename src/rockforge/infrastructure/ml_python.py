@@ -265,6 +265,51 @@ def cuda_available() -> bool:
     return proc.returncode == 0 and bool(lines) and lines[-1].strip() == "1"
 
 
+_GPU_REPORT_CODE = (
+    "import json, torch\n"
+    "ok = bool(torch.cuda.is_available())\n"
+    "print(json.dumps({'build': torch.version.cuda or '', 'available': ok,"
+    " 'device': torch.cuda.get_device_name(0) if ok else ''}))\n"
+)
+
+
+def gpu_report(timeout_s: float = 60.0) -> dict[str, Any] | None:
+    """Which PyTorch the ML interpreter has and whether it sees a GPU:
+    ``{"build": CUDA version or "" for the CPU-only build, "available",
+    "device"}``, or None when it could not be asked (no interpreter, no
+    torch, a timeout). ALWAYS a subprocess, even for this very Python: the
+    report is read by the API process, which must never import torch."""
+    py = resolve()
+    if not py:
+        return None
+    try:
+        proc = subprocess.run(
+            [py, "-c", _GPU_REPORT_CODE],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_s,
+            stdin=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    lines = proc.stdout.strip().splitlines()
+    if proc.returncode != 0 or not lines:
+        return None
+    try:
+        report = json.loads(lines[-1])
+    except ValueError:
+        return None
+    if not isinstance(report, dict):
+        return None
+    return {
+        "build": str(report.get("build") or ""),
+        "available": report.get("available") is True,
+        "device": str(report.get("device") or ""),
+    }
+
+
 def run_json(
     runner: Path, args: list[str], *, timeout_s: float = LIBROSA_TIMEOUT_S
 ) -> dict[str, Any]:

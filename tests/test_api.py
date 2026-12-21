@@ -4186,6 +4186,21 @@ def test_system_check_reports_every_dependency_with_its_cost(client: TestClient)
     ]
 
 
+def test_check_again_asks_the_gpu_ytdlp_and_drives_again(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The probes in other processes are kept a while (a torch import costs
+    seconds on every opening of the page); «Verificar de novo» drops them."""
+    from rockforge.infrastructure import diagnostics
+
+    cleared: list[int] = []
+    monkeypatch.setattr(diagnostics, "clear_probe_cache", lambda: cleared.append(1))
+    assert client.get("/system-check").status_code == 200
+    assert cleared == []
+    assert client.get("/system-check?fresh=1").status_code == 200
+    assert cleared == [1]
+
+
 def test_system_check_survives_a_probe_that_raises(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

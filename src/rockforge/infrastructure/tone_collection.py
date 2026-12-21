@@ -24,6 +24,7 @@ import logging
 import math
 import os
 import re
+import sys
 import threading
 import time
 import unicodedata
@@ -48,15 +49,48 @@ def _file() -> Path:
     return config.settings.work_dir / "tone_collection.json"
 
 
+ROCKSMITH_APP_ID = 221680  # Rocksmith 2014's Steam app id
+GAME_EXE = "Rocksmith2014.exe"
+
+
+def _registry_values(keys: list[tuple[str, str, str]]) -> list[Path]:
+    """The folders the Windows registry names under ``keys`` (hive name,
+    sub-key, value) — none off Windows or for a key that is not there."""
+    if sys.platform != "win32":
+        return []
+    import winreg
+
+    hives = {"HKCU": winreg.HKEY_CURRENT_USER, "HKLM": winreg.HKEY_LOCAL_MACHINE}
+    found: list[Path] = []
+    for hive, sub, name in keys:
+        try:
+            with winreg.OpenKey(hives[hive], sub) as key:
+                value, _ = winreg.QueryValueEx(key, name)
+        except OSError:
+            continue
+        if value:
+            found.append(Path(os.path.expandvars(str(value))))
+    return found
+
+
 def _steam_roots() -> list[Path]:
     home = Path.home()
-    return [
+    roots = [
         Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Steam",
         Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Steam",
         home / "Library" / "Application Support" / "Steam",
         home / ".steam" / "steam",
         home / ".local" / "share" / "Steam",
     ]
+    # Steam installed somewhere else (D:\Steam): the registry says where.
+    for path in _registry_values([
+        ("HKCU", r"Software\Valve\Steam", "SteamPath"),
+        ("HKLM", r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+        ("HKLM", r"SOFTWARE\Valve\Steam", "InstallPath"),
+    ]):
+        if path not in roots:
+            roots.append(path)
+    return roots
 
 
 def _steam_libraries(root: Path) -> list[Path]:
@@ -83,6 +117,72 @@ def rocksmith_game_folders() -> list[Path]:
             candidate = library / "steamapps" / "common" / "Rocksmith2014"
             if candidate.is_dir() and candidate not in found:
                 found.append(candidate)
+    # Steam writes where it installed the game in its uninstall entry.
+    uninstall = rf"Microsoft\Windows\CurrentVersion\Uninstall\Steam App {ROCKSMITH_APP_ID}"
+    for path in _registry_values([
+        ("HKLM", "SOFTWARE\\WOW6432Node\\" + uninstall, "InstallLocation"),
+        ("HKLM", "SOFTWARE\\" + uninstall, "InstallLocation"),
+        ("HKCU", "Software\\" + uninstall, "InstallLocation"),
+    ]):
+        if path.is_dir() and path not in found:
+            found.append(path)
+    return found
+
+
+# Folders at a drive's root that never hold a game the user installed.
+_SKIP_AT_ROOT = {"windows", "$recycle.bin", "system volume information", "programdata",
+                 "recovery", "perflogs", "$windows.~bt", "$windows.~ws", "msocache"}
+_SCAN_BUDGET = 3000  # folders listed per drive, so a huge disk cannot stall the page
+
+
+def _drives() -> list[Path]:
+    if sys.platform != "win32":
+        return []
+    return [d for d in (Path(f"{c}:/") for c in "CDEFGHIJKLMNOPQRSTUVWXYZ") if d.exists()]
+
+
+def _is_game(folder: Path) -> bool:
+    try:
+        return (folder / GAME_EXE).is_file()
+    except OSError:
+        return False
+
+
+def scan_for_game(roots: list[Path] | None = None, budget: int = _SCAN_BUDGET) -> list[Path]:
+    """Rocksmith 2014 copies under the drives' roots that Steam does not list
+    (a library it forgot, a copy moved by hand): ``X:/Rocksmith2014``,
+    ``X:/<folder>/Rocksmith2014`` and ``…/steamapps/common/Rocksmith2014`` one
+    or two levels down — only folders holding ``Rocksmith2014.exe``."""
+    found: list[Path] = []
+
+    def take(folder: Path) -> None:
+        if folder not in found and _is_game(folder):
+            found.append(folder)
+
+    for root in _drives() if roots is None else roots:
+        take(root / "Rocksmith2014")
+        try:
+            top = [c for c in root.iterdir() if c.is_dir()]
+        except OSError:
+            continue
+        left = budget
+        for child in top:
+            name = child.name.lower()
+            if name in _SKIP_AT_ROOT or name.startswith(("$", ".")):
+                continue
+            if left <= 0:
+                break
+            left -= 1
+            take(child / "Rocksmith2014")
+            take(child / "steamapps" / "common" / "Rocksmith2014")
+            try:
+                grand = [g for g in child.iterdir() if g.is_dir()]
+            except OSError:
+                continue
+            for g in grand[:left]:
+                left -= 1
+                take(g / "steamapps" / "common" / "Rocksmith2014")
+                take(g / "Rocksmith2014")
     return found
 
 

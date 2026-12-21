@@ -6,6 +6,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### New
+
+- **Settings → Software checks by itself what used to stay "to confirm":** it asks the AI features' Python whether PyTorch is the GPU build and which card it sees; asks yt-dlp itself whether it has YouTube's challenge solver; and looks for Rocksmith in the Windows registry and the folders of every drive too, to see whether the CDLC patch is there. "Check again" asks once more. Only what still gives no answer (the game on another computer, say) stays "cannot be checked here".
+
 ## [0.12.0 beta 18] — 2026-12-21
 
 ### New

@@ -7197,10 +7197,36 @@ checked from this process", which is a different and more useful answer than
   `test_the_cdlc_patch_is_looked_for_in_the_game_folder`,
   `test_the_rocksmith_folder_set_in_settings_is_where_the_patch_is_looked_for`
   and `test_steam_libraries_on_other_drives_are_searched`;
-- **PyTorch installed** tells us nothing about whether it is the CUDA build;
-  only importing it would, and the API process must never import torch (the
-  layering rule above). Installed-and-unverifiable is `None`; marked broken
-  after a CUDA crash IS knowable, and is `False`.
+- **PyTorch installed** tells us nothing about whether it is the CUDA build,
+  and the API process must never import torch (the layering rule above) — so
+  it is ASKED of the interpreter that runs the stages, in a subprocess, even
+  when that is this very Python (`ml_python.gpu_report`: the CUDA build, whether
+  it sees a card, its name). CUDA + a card = True; the CPU-only build, or a
+  CUDA build that sees no card, = False with that said; a probe that gives no
+  answer stays `None`; marked broken after a CUDA crash is `False`.
+
+**The other "cannot be checked here" rows are asked too** ("Em relação aos
+estados mencionados pelos utilizadores, implementa uma forma de verificação
+automática", 2026-12-21 — a user on the CustomsForge thread asked for help over
+two «to confirm» chips with everything installed; the label was first changed
+to "Não verificável aqui" with "Não é um erro: …"). yt-dlp's challenge solver,
+for a yt-dlp that is a program or another Python, is read from its own verbose
+header (`ytdlp_has_solver`: `--ignore-config -v --simulate ""` stops before any
+network and prints "Optional libraries: … yt_dlp_ejs-…"). The game, when no
+Steam library lists it, is also looked for in Steam's registry entries (its
+`SteamPath`/`InstallPath`, and app 221680's uninstall `InstallLocation`) and
+under every drive's folders (`tone_collection.scan_for_game`: `X:/Rocksmith2014`,
+one or two levels down, `…/steamapps/common/Rocksmith2014`, only folders holding
+`Rocksmith2014.exe`, system folders skipped, a budget per drive). These probes
+are kept `PROBE_TTL_S` (10 min) in `diagnostics._cached` (an answer that did
+not come is asked again), and "Verificar de novo" sends `/system-check?fresh=1`,
+which drops them. Guarded by `test_the_gpu_is_asked_of_the_python_that_runs_the_work`,
+`test_the_gpu_report_comes_from_a_subprocess_of_the_ml_python`,
+`test_a_ytdlp_program_says_itself_whether_it_has_the_solver`,
+`test_the_game_is_found_under_the_drives_when_steam_does_not_list_it`,
+`test_an_unanswered_probe_is_asked_again_but_an_answer_is_kept` and
+`test_check_again_asks_the_gpu_ytdlp_and_drives_again` (six mutations caught).
+Not run on Windows or against a real GPU from here.
 
 **Nothing heavy is imported.** Detection uses `importlib.util.find_spec`, which
 locates a package without importing it. `find_spec` RAISES on a

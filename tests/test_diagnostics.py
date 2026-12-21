@@ -22,6 +22,11 @@ from rockforge.config import Settings
 from rockforge.infrastructure import diagnostics
 
 
+@pytest.fixture(autouse=True)
+def _fresh_probes() -> None:
+    diagnostics.clear_probe_cache()
+
+
 def _by_key(reqs: list[diagnostics.Requirement]) -> dict[str, diagnostics.Requirement]:
     return {r.key: r for r in reqs}
 
@@ -73,6 +78,7 @@ def test_what_cannot_be_checked_reports_unknown_not_missing(
 
     monkeypatch.setattr(config.settings, "work_dir", tmp_path)
     monkeypatch.setattr(tone_collection, "rocksmith_game_folders", lambda: [])
+    monkeypatch.setattr(tone_collection, "scan_for_game", lambda: [])
     reqs = _by_key(diagnostics.check_requirements(Settings()))
     patch = reqs["cdlc_patch"]
     assert patch.found is None
@@ -135,15 +141,37 @@ def test_steam_libraries_on_other_drives_are_searched(
     assert tone_collection.suggested_folder() == game / "dlc"
 
 
-def test_torch_installed_is_unknown_not_a_working_gpu(
+def test_the_gpu_is_asked_of_the_python_that_runs_the_work(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Whether torch is the CUDA build or the CPU one is only knowable by
-    importing it, which this must not do. Claiming the GPU works because the
-    package exists would be exactly the confident-and-wrong answer the app
-    exists to avoid."""
+    """«Por confirmar» on the GPU row read as an error to users (the
+    CustomsForge thread). The interpreter that runs the stages is now asked,
+    in a subprocess, which PyTorch it has and whether it sees a card; only a
+    probe that does not answer is still unknown — never a guessed yes."""
+    from rockforge.infrastructure import ml_python
+
     monkeypatch.setattr(diagnostics, "_has", lambda *m: "torch" in m)
-    assert diagnostics._gpu(gpu_broken=False).found is None
+    answers: list[dict[str, object] | None] = []
+    monkeypatch.setattr(ml_python, "gpu_report", lambda: answers[-1])
+
+    answers.append({"build": "12.1", "available": True, "device": "RTX 2060"})
+    row = diagnostics._gpu(gpu_broken=False)
+    assert row.found is True and "RTX 2060" in row.detail and "12.1" in row.detail
+
+    diagnostics.clear_probe_cache()
+    answers.append({"build": "", "available": False, "device": ""})
+    row = diagnostics._gpu(gpu_broken=False)
+    assert row.found is False and "CPU" in row.detail
+
+    diagnostics.clear_probe_cache()
+    answers.append({"build": "12.1", "available": False, "device": ""})
+    row = diagnostics._gpu(gpu_broken=False)
+    assert row.found is False and "NVIDIA" in row.detail
+
+    diagnostics.clear_probe_cache()
+    answers.append(None)
+    row = diagnostics._gpu(gpu_broken=False)
+    assert row.found is None and "Verificar de novo" in row.detail
 
     # Marked broken after a CUDA crash: that IS knowable, and it is a No.
     broken = diagnostics._gpu(gpu_broken=True)
@@ -152,6 +180,43 @@ def test_torch_installed_is_unknown_not_a_working_gpu(
 
     monkeypatch.setattr(diagnostics, "_has", lambda *_m: False)
     assert diagnostics._gpu(gpu_broken=False).found is False
+
+
+def test_the_gpu_report_comes_from_a_subprocess_of_the_ml_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The report reads the last line of what the interpreter prints; anything
+    else (a crash, no torch, garbage) is "could not ask", never a no."""
+    from rockforge.infrastructure import ml_python
+
+    fake = tmp_path / "py.sh"
+    fake.write_text(
+        "#!/bin/sh\necho noise\n"
+        "echo '{\"build\": \"12.1\", \"available\": true, \"device\": \"RTX\"}'\n"
+    )
+    fake.chmod(0o755)
+    monkeypatch.setattr(ml_python, "resolve", lambda: str(fake))
+    assert ml_python.gpu_report() == {"build": "12.1", "available": True, "device": "RTX"}
+    fake.write_text("#!/bin/sh\necho 'No module named torch' >&2\nexit 1\n")
+    assert ml_python.gpu_report() is None
+    monkeypatch.setattr(ml_python, "resolve", lambda: None)
+    assert ml_python.gpu_report() is None
+
+
+def test_an_unanswered_probe_is_asked_again_but_an_answer_is_kept() -> None:
+    calls: list[int] = []
+
+    def probe() -> int | None:
+        calls.append(1)
+        return None if len(calls) == 1 else 7
+
+    assert diagnostics._cached("k", probe) is None
+    assert diagnostics._cached("k", probe) == 7
+    assert diagnostics._cached("k", probe) == 7
+    assert len(calls) == 2
+    diagnostics.clear_probe_cache()
+    diagnostics._cached("k", probe)
+    assert len(calls) == 3
 
 
 def test_ffmpeg_is_the_only_hard_requirement() -> None:
@@ -321,13 +386,14 @@ def test_the_ml_rows_describe_the_interpreter_that_runs_the_work(
     )
     # _has must NOT be what decides: this process has none of them.
     monkeypatch.setattr(diagnostics, "_has", lambda *_m: False)
+    monkeypatch.setattr(ml_python, "gpu_report", lambda: None)
 
     reqs = _by_key(diagnostics.check_requirements(Settings()))
     assert reqs["ml"].found is True
     assert "/opt/py311/python" in reqs["ml"].detail
     assert reqs["lyrics"].found is False
     assert reqs["ml_python"].found is True
-    # torch present but the CUDA build unverifiable — still the third answer.
+    # torch present but it did not answer about the GPU — the third answer.
     assert reqs["gpu"].found is None
 
 
@@ -395,9 +461,62 @@ def test_ytdlp_without_a_js_runtime_is_reported_missing(monkeypatch) -> None:  #
     monkeypatch.setattr(
         diagnostics.shutil, "which", lambda p: "/usr/bin/deno" if p == "deno" else None
     )
+    answer: list[bool | None] = [None]
+    monkeypatch.setattr(diagnostics, "ytdlp_has_solver", lambda _cmd: answer[0])
     row = diagnostics._ytdlp()
-    # A yt-dlp program cannot be asked whether it has the solver: unknown.
+    # A yt-dlp that gave no answer about the solver: unknown.
     assert row.found is None and "deno" in row.detail
+    diagnostics.clear_probe_cache()
+    answer[0] = True
+    assert diagnostics._ytdlp().found is True
+    diagnostics.clear_probe_cache()
+    answer[0] = False
+    row = diagnostics._ytdlp()
+    assert row.found is False and "yt-dlp-ejs" in row.detail
+
+
+def test_a_ytdlp_program_says_itself_whether_it_has_the_solver(tmp_path: Path) -> None:
+    """yt-dlp's verbose header lists the optional libraries it loaded; that is
+    how a program (or another Python) is asked, with no network."""
+    fake = tmp_path / "yt-dlp"
+    fake.write_text(
+        "#!/bin/sh\necho '[debug] Optional libraries: certifi-2026, yt_dlp_ejs-0.9.0' >&2\n"
+        "echo 'ERROR: not a valid URL' >&2\nexit 1\n"
+    )
+    fake.chmod(0o755)
+    assert diagnostics.ytdlp_has_solver([str(fake)]) is True
+    fake.write_text("#!/bin/sh\necho '[debug] Optional libraries: certifi-2026' >&2\nexit 1\n")
+    assert diagnostics.ytdlp_has_solver([str(fake)]) is False
+    fake.write_text("#!/bin/sh\necho 'usage' >&2\nexit 2\n")
+    assert diagnostics.ytdlp_has_solver([str(fake)]) is None
+    assert diagnostics.ytdlp_has_solver([str(tmp_path / "missing")]) is None
+
+
+def test_the_game_is_found_under_the_drives_when_steam_does_not_list_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A copy Steam forgot, or moved by hand: the drives' folders are looked
+    through, and only a folder holding the game's .exe counts."""
+    from rockforge.infrastructure import tone_collection
+
+    d, e = tmp_path / "D", tmp_path / "E"
+    lib = e / "Jogos" / "SteamLibrary" / "steamapps" / "common" / "Rocksmith2014"
+    lib.mkdir(parents=True)
+    (lib / "Rocksmith2014.exe").write_bytes(b"x")
+    empty = d / "Rocksmith2014"
+    empty.mkdir(parents=True)  # no .exe: not the game
+    (d / "Windows" / "Rocksmith2014").mkdir(parents=True)
+    (d / "Windows" / "Rocksmith2014" / "Rocksmith2014.exe").write_bytes(b"x")
+    assert tone_collection.scan_for_game([d, e]) == [lib]
+    (empty / "Rocksmith2014.exe").write_bytes(b"x")
+    assert tone_collection.scan_for_game([d, e]) == [empty, lib]
+
+    monkeypatch.setattr(config.settings, "work_dir", tmp_path / "work")
+    monkeypatch.setattr(tone_collection, "rocksmith_game_folders", lambda: [])
+    monkeypatch.setattr(tone_collection, "scan_for_game", lambda: [lib])
+    assert diagnostics._loader_patch().found is False
+    (lib / "D3DX9_42.dll").write_bytes(b"x")
+    assert diagnostics._loader_patch().found is True
 
 
 def test_the_rocksmith_folder_set_in_settings_is_where_the_patch_is_looked_for(

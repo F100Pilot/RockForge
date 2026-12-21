@@ -1265,12 +1265,12 @@ document.getElementById('sysCheck').addEventListener('click', async e => {
   catch { toast(T('Não foi possível copiar.'), 'err'); }
 });
 
-async function loadSystemCheck() {
+async function loadSystemCheck(fresh = false) {
   const el = document.getElementById('sysCheck');
   if (el) el.textContent = T('a verificar…');
   document.getElementById('sysSummary').innerHTML = '';
   try {
-    renderSystemCheck(await getJSON('/system-check'));
+    renderSystemCheck(await getJSON(fresh === true ? '/system-check?fresh=1' : '/system-check'));
   } catch {
     if (el) el.textContent = T('não foi possível verificar (o servidor não respondeu)');
   }
@@ -1917,7 +1917,7 @@ setInterval(loadUpdateInfo, 3600 * 1000);
     pollComponents();
   }
 })();
-document.getElementById('sysCheckRefresh').addEventListener('click', loadSystemCheck);
+document.getElementById('sysCheckRefresh').addEventListener('click', () => loadSystemCheck(true));
 async function closeSettings() {
   if (settingsChangeCount() && !await confirmModal(T('Há alterações por guardar nas definições. Sair sem guardar?'))) return;
   document.getElementById('settingsOverlay').hidden = true;

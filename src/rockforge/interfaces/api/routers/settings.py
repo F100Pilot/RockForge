@@ -286,7 +286,7 @@ def components_decline() -> ComponentsOut:
 
 
 @router.get("/system-check", response_model=SystemCheckOut)
-def system_check() -> SystemCheckOut:
+def system_check(fresh: bool = False) -> SystemCheckOut:
     """What external software this machine has, and what each gap costs.
 
     RockForge ships almost none of its dependencies — Wwise cannot legally be
@@ -298,6 +298,8 @@ def system_check() -> SystemCheckOut:
     from rockforge.infrastructure import diagnostics
     from rockforge.interfaces.worker.celery_app import _cuda_known_broken
 
+    if fresh:  # «Verificar de novo»: ask the GPU, yt-dlp and the drives again
+        diagnostics.clear_probe_cache()
     reqs = diagnostics.check_requirements(api.settings, gpu_broken=_cuda_known_broken())
     return SystemCheckOut(
         requirements=[RequirementOut(**vars(r)) for r in reqs],
