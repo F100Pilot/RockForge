@@ -435,7 +435,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0427](#fix-0427) | BUG-0433, BUG-0434 | unreleased | passed | automated |
 | [FIX-0428](#fix-0428) | BUG-0435 | unreleased | passed | automated |
 | [FIX-0429](#fix-0429) | BUG-0436 | unreleased | passed | confirmed by user |
-| [FIX-0430](#fix-0430) | BUG-0437 | unreleased | passed | automated |
+| [FIX-0430](#fix-0430) | BUG-0437 | unreleased | passed | confirmed by user |
 | [FIX-0431](#fix-0431) | BUG-0438, BUG-0439, BUG-0440 | unreleased | passed | automated |
 
 ## FIX-0001
@@ -9463,9 +9463,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Commits | 5f7974e649dee8712ff32536e9b3bedf20fcb103; 0af73dcd3fa606db914545e7fbf6eb9df01dd95c |
 | Components | src/rockforge/infrastructure/components.py; src/rockforge/infrastructure/lyrics/_whisperx_runner.py; src/rockforge/interfaces/worker/celery_app.py; start.bat |
 | Tests | tests/test_device_resolution.py::test_a_gpu_crash_logs_the_end_of_what_the_runner_said; tests/test_components.py::test_the_install_puts_a_private_python_the_packages_and_deno_in_place; tests/test_lyrics_transcribe.py::test_on_windows_the_cudnn_folder_is_added_both_ways; tests/test_lyrics_transcribe.py::test_the_cudnn_folders_go_first_in_path_and_cudnn_8_is_reported; tests/test_device_resolution.py::test_the_library_lines_stay_in_the_log_however_long_the_output |
-| Manual checks | 2026-12-21: the start.bat check run with fake ctranslate2 4.4 / 4.5 and a fake cudnn 8 folder: needed only for 4.4 without cuDNN 8. |
+| Manual checks | 2026-12-21: the start.bat check run with fake ctranslate2 4.4 / 4.5 and a fake cudnn 8 folder: needed only for 4.4 without cuDNN 8.; 2026-12-21: the user confirmed lyric detection runs on the GPU. |
 | Test result | passed |
-| Validation | automated |
+| Validation | confirmed by user |
 | Regression risk | Low: one more package (~690 MB) on PCs with an NVIDIA card; nothing changes elsewhere. Not run on a GPU here. |
 
 ## FIX-0431
@@ -9484,7 +9484,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Commits | 118886060683a0e682f52ac992f606c40d4c3edb |
 | Components | src/rockforge/infrastructure/lyrics/_whisperx_runner.py; src/rockforge/interfaces/worker/celery_app.py; src/rockforge/interfaces/api/routers/lyrics.py; web/app.js |
 | Tests | tests/test_lyrics_transcribe.py::test_the_language_is_guessed_on_the_loudest_30_seconds; tests/test_lyrics_transcribe.py::test_the_guess_is_made_on_the_loudest_slice_unless_a_language_is_chosen; tests/test_lyrics_transcribe.py::test_a_language_without_an_alignment_model_still_gives_the_words; tests/test_lyrics_transcribe.py::test_a_failure_that_is_not_the_gpus_exits_with_its_own_code; tests/test_celery_tasks.py::test_a_failure_that_is_not_the_gpus_is_not_retried_and_says_why; tests/test_celery_tasks.py::test_the_chosen_language_reaches_the_runner; tests/test_api.py::test_the_chosen_lyrics_language_and_a_failures_reason_are_kept |
-| Manual checks | 2026-12-21: the Letra page with Playwright (PT 1440 / EN 760 px): the failure's reason shown, the language picker kept, no page errors. |
+| Manual checks | 2026-12-21: the Letra page with Playwright (PT 1440 / EN 760 px): the failure's reason shown, the language picker kept, no page errors.; 2026-12-21: the user confirmed lyric detection now completes on the GPU (BUG-0438); the non-GPU retry and the status line (BUG-0439/0440) were not seen failing on their PC. |
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low: a guessed language can still be wrong (then choose it); not run with a real WhisperX here. |

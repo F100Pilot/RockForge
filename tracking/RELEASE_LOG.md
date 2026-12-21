@@ -46,8 +46,8 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0434](bugs/viewer.md#bug-0434) With a tone chosen in Testar tom, the Notas volume barely changed the notes' level (Medium, now Fixed)
 - [BUG-0435](bugs/tones.md#bug-0435) In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter (Medium, now Fixed)
 - [BUG-0436](bugs/import.md#bug-0436) Songsterr import refused with 403 "Access declined" and no way through it from RockForge (High, now Verified)
-- [BUG-0437](bugs/lyrics.md#bug-0437) Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU (Medium, now Fixed)
-- [BUG-0438](bugs/lyrics.md#bug-0438) Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model (High, now Fixed)
+- [BUG-0437](bugs/lyrics.md#bug-0437) Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU (Medium, now Verified)
+- [BUG-0438](bugs/lyrics.md#bug-0438) Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model (High, now Verified)
 - [BUG-0439](bugs/lyrics.md#bug-0439) A lyric-detection error that is not the GPU's was retried as a GPU crash (Medium, now Fixed)
 - [BUG-0440](bugs/lyrics.md#bug-0440) The Letra page said the lyrics extra was not installed for every failed detection (Medium, now Fixed)
 

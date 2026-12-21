@@ -1339,7 +1339,7 @@ The chart's grace note before a beat takes the end of the previous note's time a
 | Build / commit | _pending_ |
 | Severity | Medium |
 | Priority | P2 |
-| Status | Fixed |
+| Status | Verified |
 
 The lyrics log showed 'GPU transcription crashed (exit 3221226505)' with compute_type float16, then int8_float16, then a retry on the CPU. The crash's own output was never logged.
 
@@ -1356,7 +1356,7 @@ The lyrics log showed 'GPU transcription crashed (exit 3221226505)' with compute
 
 **Fixes:** [FIX-0430](../FIX_LOG.md#fix-0430) (unreleased)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** 2026-12-21: the user ran lyric detection again after the fix: 'já funciona na GPU'. (by the maintainer (user))
 
 **Resolved:** 2026-12-21 · **Closed:** _pending_
 
@@ -1371,6 +1371,7 @@ The lyrics log showed 'GPU transcription crashed (exit 3221226505)' with compute
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: cuDNN 8 installed beside the cu121 PyTorch; the crash output logged
+- 2026-12-21 — Verified: confirmed by the user on their PC
 
 ## BUG-0438
 
@@ -1384,7 +1385,7 @@ The lyrics log showed 'GPU transcription crashed (exit 3221226505)' with compute
 | Build / commit | _pending_ |
 | Severity | High |
 | Priority | P1 |
-| Status | Fixed |
+| Status | Verified |
 
 WhisperX guessed 'nn' (Norwegian Nynorsk) for a song in English; its alignment model no longer exists, so the detection failed after the transcription had worked.
 
@@ -1401,7 +1402,7 @@ WhisperX guessed 'nn' (Norwegian Nynorsk) for a song in English; its alignment m
 
 **Fixes:** [FIX-0431](../FIX_LOG.md#fix-0431) (unreleased)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** 2026-12-21: the user ran lyric detection again after the fix: 'já funciona na GPU'. (by the maintainer (user))
 
 **Resolved:** 2026-12-21 · **Closed:** _pending_
 
@@ -1413,6 +1414,7 @@ WhisperX guessed 'nn' (Norwegian Nynorsk) for a song in English; its alignment m
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0431
+- 2026-12-21 — Verified: confirmed by the user on their PC
 
 ## BUG-0439
 

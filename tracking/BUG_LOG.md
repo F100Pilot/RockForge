@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 157 | 63 | 220 |
+| 155 | 65 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -446,7 +446,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0434](bugs/viewer.md#bug-0434) | With a tone chosen in Testar tom, the Notas volume barely changed the notes' level | viewer | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0435](bugs/tones.md#bug-0435) | In Listen the project's Rhythm was about 25 dB quieter than its Lead, and a louder in-game Volume played quieter | tones | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0436](bugs/import.md#bug-0436) | Songsterr import refused with 403 "Access declined" and no way through it from RockForge | import | High | P2 | Verified | 0.12.0-beta.17 | — |
-| [BUG-0437](bugs/lyrics.md#bug-0437) | Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
-| [BUG-0438](bugs/lyrics.md#bug-0438) | Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model | lyrics | High | P1 | Fixed | 0.12.0-beta.17 | — |
+| [BUG-0437](bugs/lyrics.md#bug-0437) | Lyric detection crashed on every GPU run (0xC0000409) and fell back to the CPU | lyrics | Medium | P2 | Verified | 0.12.0-beta.17 | — |
+| [BUG-0438](bugs/lyrics.md#bug-0438) | Lyric detection guessed the language from an instrumental intro and failed on a language with no alignment model | lyrics | High | P1 | Verified | 0.12.0-beta.17 | — |
 | [BUG-0439](bugs/lyrics.md#bug-0439) | A lyric-detection error that is not the GPU's was retried as a GPU crash | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | — |
 | [BUG-0440](bugs/lyrics.md#bug-0440) | The Letra page said the lyrics extra was not installed for every failed detection | lyrics | Medium | P2 | Fixed | 0.12.0-beta.17 | — |

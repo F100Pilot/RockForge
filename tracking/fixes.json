@@ -10910,11 +10910,12 @@
     "tests/test_device_resolution.py::test_the_library_lines_stay_in_the_log_however_long_the_output"
    ],
    "manual_checks": [
-    "2026-12-21: the start.bat check run with fake ctranslate2 4.4 / 4.5 and a fake cudnn 8 folder: needed only for 4.4 without cuDNN 8."
+    "2026-12-21: the start.bat check run with fake ctranslate2 4.4 / 4.5 and a fake cudnn 8 folder: needed only for 4.4 without cuDNN 8.",
+    "2026-12-21: the user confirmed lyric detection runs on the GPU."
    ],
    "test_result": "passed",
    "regression_risk": "Low: one more package (~690 MB) on PCs with an NVIDIA card; nothing changes elsewhere. Not run on a GPU here.",
-   "validation": "automated"
+   "validation": "confirmed by user"
   },
   {
    "id": "FIX-0431",
@@ -10947,7 +10948,8 @@
     "tests/test_api.py::test_the_chosen_lyrics_language_and_a_failures_reason_are_kept"
    ],
    "manual_checks": [
-    "2026-12-21: the Letra page with Playwright (PT 1440 / EN 760 px): the failure's reason shown, the language picker kept, no page errors."
+    "2026-12-21: the Letra page with Playwright (PT 1440 / EN 760 px): the failure's reason shown, the language picker kept, no page errors.",
+    "2026-12-21: the user confirmed lyric detection now completes on the GPU (BUG-0438); the non-GPU retry and the status line (BUG-0439/0440) were not seen failing on their PC."
    ],
    "test_result": "passed",
    "regression_risk": "Low: a guessed language can still be wrong (then choose it); not run with a real WhisperX here.",
