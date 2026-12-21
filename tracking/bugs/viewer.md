@@ -2066,7 +2066,7 @@ Pressing 'pré-visualizar' gave no sound and no movement.
 
 **Root cause:** Read in the code, not reproduced on the user's song: it played from second 0 at the notes' own times, so an intro was silence, with the cursor still; a second click stopped it; and with the Notes volume at 0 it was silent throughout.
 
-**Fixes:** [FIX-0438](../FIX_LOG.md#fix-0438) (unreleased)
+**Fixes:** [FIX-0438](../FIX_LOG.md#fix-0438) (0.12.0-beta.21)
 
 **Verified:** 2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): the first note 0.1 s after the click, the cursor moving, stop, a seek, Play, past the last note, the natural end; no page errors. (by Claude (AI coding assistant))
 
@@ -2109,7 +2109,7 @@ With the music stopped, the seek bar moved the cursor but not the score's view.
 
 **Root cause:** Only the playing loop (syncFrame) scrolled the score; the seek bar's handlers moved the playhead alone.
 
-**Fixes:** [FIX-0439](../FIX_LOG.md#fix-0439) (unreleased)
+**Fixes:** [FIX-0439](../FIX_LOG.md#fix-0439) (0.12.0-beta.21)
 
 **Verified:** 2026-12-21: Playwright on the example project (PT 1440 / EN 760 px): clicks at 60, 2, 99 and 40 % of the bar, a drag, an arrow key and a click while playing all left the cursor in view (in the middle, or at the song's ends); a click on the score does not scroll it; no page errors. (by Claude (AI coding assistant))
 

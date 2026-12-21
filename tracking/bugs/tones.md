@@ -1229,7 +1229,7 @@ The delay the effects add was measured on each stretch between tone changes by i
 
 **Root cause:** renderLagSamples ran on every part: few attacks, evenly spaced, let a later lag win.
 
-**Fixes:** [FIX-0440](../FIX_LOG.md#fix-0440) (unreleased)
+**Fixes:** [FIX-0440](../FIX_LOG.md#fix-0440) (0.12.0-beta.21)
 
 **Verified:** 2026-12-21: Playwright on an invented two-chart, two-tone project against a fake Wwise that delays by 240 samples: the old page read 2064 samples on one of 14 renders and drew its notes at 17.98 / 19.96 / 21.96 s instead of 18 / 20 / 22; now all four renders read 240 and every note sits on its time. Not heard with a real Wwise. (by Claude (AI coding assistant))
 
@@ -1257,7 +1257,7 @@ The delay the effects add was measured on each stretch between tone changes by i
 | Build / commit | a897505 |
 | Severity | High |
 | Priority | P1 |
-| Status | Fixed |
+| Status | Verified |
 
 Opening a 5-minute song with three tracks, Play stayed grey at 0 of 3 tracks and never advanced. Introduced on main after beta 20 with the render of every chart ahead; in no published version.
 
@@ -1271,9 +1271,9 @@ Opening a 5-minute song with three tracks, Play stayed grey at 0 of 3 tracks and
 
 **Root cause:** Reproduced here: every tone of two charts was requested at once, which took all six connections the browser opens to a server; the heartbeat could not go out and the 15 s watchdog shut the server down. Not proven on the maintainer's PC, where two WwiseCLI at once, or a WwiseCLI whose time limit could not end it, may have played a part; all three are gone.
 
-**Fixes:** [FIX-0441](../FIX_LOG.md#fix-0441) (unreleased)
+**Fixes:** [FIX-0441](../FIX_LOG.md#fix-0441) (0.12.0-beta.21)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** 2026-12-21: the maintainer, with a real Wwise 2013 on Windows, on main at b0ee65f: it works. (by the maintainer)
 
 **Resolved:** 2026-12-21 · **Closed:** _pending_
 
@@ -1286,6 +1286,7 @@ Opening a 5-minute song with three tracks, Play stayed grey at 0 of 3 tracks and
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0441; to be confirmed with a real Wwise
+- 2026-12-21 — Verified: confirmed by the maintainer with a real Wwise
 
 ## BUG-0451
 
@@ -1299,7 +1300,7 @@ Opening a 5-minute song with three tracks, Play stayed grey at 0 of 3 tracks and
 | Build / commit | e63573e |
 | Severity | High |
 | Priority | P1 |
-| Status | Fixed |
+| Status | Verified |
 
 The page stayed at 'A preparar esta pista no Wwise' and the log showed no render at all. The slowness was already in the published version, where it only made the render start late.
 
@@ -1313,9 +1314,9 @@ The page stayed at 'A preparar esta pista no Wwise' and the log showed no render
 
 **Root cause:** The dry notes of a part were scheduled in one OfflineAudioContext, which goes through every note for every block of 128 samples: the time grows with the square of the part's length (120 s of notes: 26 s).
 
-**Fixes:** [FIX-0442](../FIX_LOG.md#fix-0442) (unreleased)
+**Fixes:** [FIX-0442](../FIX_LOG.md#fix-0442) (0.12.0-beta.21)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** 2026-12-21: the maintainer, with a real Wwise 2013 on Windows, on main at b0ee65f: it works. (by the maintainer)
 
 **Resolved:** 2026-12-21 · **Closed:** _pending_
 
@@ -1328,3 +1329,4 @@ The page stayed at 'A preparar esta pista no Wwise' and the log showed no render
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0442; to be confirmed with a real Wwise
+- 2026-12-21 — Verified: confirmed by the maintainer with a real Wwise

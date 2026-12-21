@@ -2179,7 +2179,7 @@ audio_clock mapped each span between neighbouring points; two points at the same
 
 **Root cause:** The search and the plan had no notion of a point that must not move.
 
-**Fixes:** [FIX-0435](../FIX_LOG.md#fix-0435) (unreleased)
+**Fixes:** [FIX-0435](../FIX_LOG.md#fix-0435) (0.12.0-beta.21)
 
 **Verified:** 2026-12-21: the tests listed in FIX-0435 pass and fail with the fix removed; not tried on a real song. (by Claude (AI coding assistant))
 
@@ -2222,7 +2222,7 @@ With no drums and rests in the chart, bars could come out more than half a secon
 
 **Root cause:** The beam kept 48 states per beat, and the right path was dropped through a silent rest.
 
-**Fixes:** [FIX-0436](../FIX_LOG.md#fix-0436) (unreleased)
+**Fixes:** [FIX-0436](../FIX_LOG.md#fix-0436) (0.12.0-beta.21)
 
 **Verified:** 2026-12-21: the tests listed in FIX-0436 pass and fail with the fix removed; not tried on a real song. (by Claude (AI coding assistant))
 
@@ -2266,7 +2266,7 @@ With two or more corrections, a time a hair before the first one was left out: t
 
 **Root cause:** The multi-point warp is identity outside its range, and rounding (a bisected inverse; the XML's millisecond times) put the first beat just outside.
 
-**Fixes:** [FIX-0437](../FIX_LOG.md#fix-0437) (unreleased)
+**Fixes:** [FIX-0437](../FIX_LOG.md#fix-0437) (0.12.0-beta.21)
 
 **Verified:** 2026-12-21: the tests listed in FIX-0437 pass and fail with the fix removed; not tried on a real song. (by Claude (AI coding assistant))
 

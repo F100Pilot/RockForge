@@ -6,12 +6,14 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 21] — 2026-12-21
+
 ### Correções
 
-- **O som das notas para o Wwise prepara-se em segundos.** Antes de chegar ao Wwise, era feito no browser de uma vez só, e o tempo disparava com o número de notas: numa música densa tocada num só tom podia levar minutos, sem nada a acontecer no ecrã.
-- **Notas até 40 ms adiantadas ou atrasadas no som do Wwise.** O atraso que os efeitos acrescentam era medido em cada troço entre trocas de tom, e num troço curto podia sair errado. Agora mede-se uma vez por tom.
 - **«Sincronizar automaticamente» respeita as correções que já fizeste à mão.** Antes, voltava a mexer em todos os compassos, incluindo os que já tinhas acertado. Agora esses ficam onde os puseste e só os compassos entre eles são alinhados. Se um sítio sair mal, corrige-o e carrega outra vez. Contam as correções ainda pendentes, não as que já aplicaste com uma reconstrução. Para recomeçar do zero, desliga «Manter as correções que já fiz à mão».
 - **O alinhamento automático falha menos depois de uma pausa.** Em músicas de teste sem bateria e com pausas, alguns compassos escorregavam mais de meio segundo; agora ficam no sítio. A análise demora mais cerca de um segundo por música. Testado só em músicas sintetizadas.
+- **O som das notas para o Wwise prepara-se em segundos.** Antes de chegar ao Wwise, era feito no browser de uma vez só, e o tempo disparava com o número de notas: numa música densa tocada num só tom podia levar minutos, sem nada a acontecer no ecrã.
+- **Notas até 40 ms adiantadas ou atrasadas no som do Wwise.** O atraso que os efeitos acrescentam era medido em cada troço entre trocas de tom, e num troço curto podia sair errado. Agora mede-se uma vez por tom.
 - **O início da música já não perde a correção.** Com várias correções, o primeiro tempo podia ficar de fora por menos de um milésimo de segundo e voltar ao sítio antigo; acontecia nas pistas que seguem a «Pista principal» e podia acontecer na reconstrução.
 - **O botão «pré-visualizar», por baixo da partitura, passa a chamar-se «Só as notas» e responde logo.** Tocava desde o início da música, com o silêncio todo da introdução e o cursor parado, e parecia não fazer nada. Agora começa na primeira nota a partir do cursor, com o cursor a andar e o som de corda das outras notas.
 - **Escolher uma posição na barra da música leva a partitura até lá.** Com a música parada, o cursor mudava de sítio mas a partitura ficava onde estava, e tinhas de o ir procurar. Agora acompanha enquanto arrastas e fica com o cursor ao centro.

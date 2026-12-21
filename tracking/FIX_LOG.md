@@ -440,14 +440,14 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0432](#fix-0432) | BUG-0441 | 0.12.0-beta.18 | passed | automated |
 | [FIX-0433](#fix-0433) | BUG-0442 | 0.12.0-beta.18 | passed | manual |
 | [FIX-0434](#fix-0434) | BUG-0443 | 0.12.0-beta.20 | passed | confirmed by user |
-| [FIX-0435](#fix-0435) | BUG-0444 | unreleased | passed | automated |
-| [FIX-0436](#fix-0436) | BUG-0445 | unreleased | passed | automated |
-| [FIX-0437](#fix-0437) | BUG-0446 | unreleased | passed | automated |
-| [FIX-0438](#fix-0438) | BUG-0447 | unreleased | not run | manual |
-| [FIX-0439](#fix-0439) | BUG-0448 | unreleased | not run | manual |
-| [FIX-0440](#fix-0440) | BUG-0449 | unreleased | not run | manual |
-| [FIX-0441](#fix-0441) | BUG-0450 | unreleased | passed | pending |
-| [FIX-0442](#fix-0442) | BUG-0451 | unreleased | not run | pending |
+| [FIX-0435](#fix-0435) | BUG-0444 | 0.12.0-beta.21 | passed | automated |
+| [FIX-0436](#fix-0436) | BUG-0445 | 0.12.0-beta.21 | passed | automated |
+| [FIX-0437](#fix-0437) | BUG-0446 | 0.12.0-beta.21 | passed | automated |
+| [FIX-0438](#fix-0438) | BUG-0447 | 0.12.0-beta.21 | not run | manual |
+| [FIX-0439](#fix-0439) | BUG-0448 | 0.12.0-beta.21 | not run | manual |
+| [FIX-0440](#fix-0440) | BUG-0449 | 0.12.0-beta.21 | not run | manual |
+| [FIX-0441](#fix-0441) | BUG-0450 | 0.12.0-beta.21 | passed | confirmed by user |
+| [FIX-0442](#fix-0442) | BUG-0451 | 0.12.0-beta.21 | not run | confirmed by user |
 
 ## FIX-0001
 
@@ -9575,7 +9575,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.21 |
 | Commits | 8e52074d4237d770fa45f9968ee0a7cdb6756cb9 |
 | Components | src/rockforge/infrastructure/_librosa_runner.py; src/rockforge/interfaces/api/schemas.py; web/app.js |
 | Tests | tests/test_beat_align.py; tests/test_api.py |
@@ -9596,7 +9596,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.21 |
 | Commits | 8e52074d4237d770fa45f9968ee0a7cdb6756cb9 |
 | Components | src/rockforge/infrastructure/_librosa_runner.py |
 | Tests | tests/test_beat_align.py |
@@ -9617,7 +9617,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.21 |
 | Commits | 8e52074d4237d770fa45f9968ee0a7cdb6756cb9 |
 | Components | web/app.js; src/rockforge/application/gp_pipeline.py |
 | Tests | tests/test_gp_pipeline.py |
@@ -9638,7 +9638,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.21 |
 | Commits | 57839c50752b0241a480bbaa2b01e77f96159f60 |
 | Components | web/app.js; web/index.html |
 | Tests | — |
@@ -9659,7 +9659,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.21 |
 | Commits | 2b956ad379620ee35ce12767e20437c3e17e3f31 |
 | Components | web/app.js |
 | Tests | — |
@@ -9680,7 +9680,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.21 |
 | Commits | db4b694e39a553a42af5036fe5a224d31a7728c7 |
 | Components | web/app.js; web/audio-worker.js |
 | Tests | — |
@@ -9701,13 +9701,13 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.21 |
 | Commits | 2d003fbbbbfaf5972151edb59ae6b4dc760c225f |
 | Components | web/app.js; src/rockforge/interfaces/api/routers/settings.py; src/rockforge/interfaces/api/app.py; src/rockforge/infrastructure/packaging/gear/wwise2013.py |
 | Tests | tests/test_api.py::test_tones_render_one_at_a_time_and_the_same_one_only_once; tests/test_wwise2013.py::test_a_stuck_wwise_is_stopped_with_its_children_and_tried_again; tests/test_wwise2013.py::test_a_wwise_stuck_twice_is_an_error_with_what_it_said; tests/test_wwise2013.py::test_a_longer_song_gives_wwise_longer |
-| Manual checks | 2026-12-21: Playwright, an invented 5-minute project of three charts and four tones, a fake Wwise, the 15 s watchdog on. Before: 8 requests at once, no heartbeat got through, 0 of 3 for 28 s, the server gone. After: never more than one request, 13 heartbeats in 46 s, Play free after 16 s, a chart picked midway goes first, all three ready, the server still up. Not run with a real Wwise. |
+| Manual checks | 2026-12-21: Playwright, an invented 5-minute project of three charts and four tones, a fake Wwise, the 15 s watchdog on. Before: 8 requests at once, no heartbeat got through, 0 of 3 for 28 s, the server gone. After: never more than one request, 13 heartbeats in 46 s, Play free after 16 s, a chart picked midway goes first, all three ready, the server still up. Not run with a real Wwise.; 2026-12-21: the maintainer, with a real Wwise 2013: it works. |
 | Test result | passed |
-| Validation | _pending_ |
+| Validation | confirmed by user |
 | Regression risk | Medium: how the Wwise renders are asked for and run. |
 
 ## FIX-0442
@@ -9722,11 +9722,11 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-21 |
 | By | Claude (AI coding assistant), on the maintainer's request |
-| Version | unreleased |
+| Version | 0.12.0-beta.21 |
 | Commits | a07e27d98725fa0e73f7f5cd4a7180d325881a2a |
 | Components | web/app.js |
 | Tests | — |
-| Manual checks | 2026-12-21: Playwright with a fake Wwise, an invented 5-minute project of three charts of 3000 notes in one tone: before, still 'A preparar esta pista no Wwise' after 40 s with no request sent (what the maintainer saw); after, the request goes out at 4.8 s and Play is free at 8.5 s. The samples compared with the old way: equal, but for four notes one sample apart. Not run with a real Wwise. |
+| Manual checks | 2026-12-21: Playwright with a fake Wwise, an invented 5-minute project of three charts of 3000 notes in one tone: before, still 'A preparar esta pista no Wwise' after 40 s with no request sent (what the maintainer saw); after, the request goes out at 4.8 s and Play is free at 8.5 s. The samples compared with the old way: equal, but for four notes one sample apart. Not run with a real Wwise.; 2026-12-21: the maintainer, with a real Wwise 2013: it works. |
 | Test result | not run |
-| Validation | _pending_ |
+| Validation | confirmed by user |
 | Regression risk | Low: the samples were compared with the old ones. |

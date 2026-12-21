@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 159 | 72 | 220 |
+| 157 | 74 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -453,11 +453,11 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0441](bugs/psarc.md#bug-0441) | Titles and lyrics with ã, õ or Í showed a box in the game | psarc | Medium | P2 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
 | [BUG-0442](bugs/app.md#bug-0442) | Settings → Software's 'to confirm' state read as an error | app | Low | P3 | Fixed | 0.12.0-beta.17 | 0.12.0-beta.18 |
 | [BUG-0443](bugs/psarc.md#bug-0443) | Repeated chords' tails ran past the next chord in game | psarc | Medium | P2 | Verified | 0.12.0-beta.19 | 0.12.0-beta.20 |
-| [BUG-0444](bugs/sync.md#bug-0444) | The automatic sync moved the bars already put right by hand | sync | Medium | P2 | Verified | 0.12.0-beta.20 | — |
-| [BUG-0445](bugs/sync.md#bug-0445) | The automatic sync slipped whole subdivisions after a rest | sync | Medium | P2 | Verified | 0.12.0-beta.20 | — |
-| [BUG-0446](bugs/sync.md#bug-0446) | The first beat could lose the correction placed on it | sync | Medium | P2 | Verified | 0.12.0-beta.20 | — |
-| [BUG-0447](bugs/viewer.md#bug-0447) | The preview button under the score seemed to do nothing | viewer | Low | P3 | Verified | 0.12.0-beta.20 | — |
-| [BUG-0448](bugs/viewer.md#bug-0448) | Choosing a position on the song's bar left the score where it was | viewer | Low | P3 | Verified | 0.12.0-beta.20 | — |
-| [BUG-0449](bugs/tones.md#bug-0449) | Notes of a stretch between tone changes up to 40 ms off in the Wwise sound | tones | Medium | P2 | Verified | 0.12.0-beta.20 | — |
-| [BUG-0450](bugs/tones.md#bug-0450) | The Wwise render never got past 0 of 3 tracks and Play stayed grey | tones | High | P1 | Fixed | 0.12.0-beta.20 | — |
-| [BUG-0451](bugs/tones.md#bug-0451) | Play stayed grey: the notes for the Wwise render took minutes to prepare | tones | High | P1 | Fixed | 0.12.0-beta.20 | — |
+| [BUG-0444](bugs/sync.md#bug-0444) | The automatic sync moved the bars already put right by hand | sync | Medium | P2 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
+| [BUG-0445](bugs/sync.md#bug-0445) | The automatic sync slipped whole subdivisions after a rest | sync | Medium | P2 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
+| [BUG-0446](bugs/sync.md#bug-0446) | The first beat could lose the correction placed on it | sync | Medium | P2 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
+| [BUG-0447](bugs/viewer.md#bug-0447) | The preview button under the score seemed to do nothing | viewer | Low | P3 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
+| [BUG-0448](bugs/viewer.md#bug-0448) | Choosing a position on the song's bar left the score where it was | viewer | Low | P3 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
+| [BUG-0449](bugs/tones.md#bug-0449) | Notes of a stretch between tone changes up to 40 ms off in the Wwise sound | tones | Medium | P2 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
+| [BUG-0450](bugs/tones.md#bug-0450) | The Wwise render never got past 0 of 3 tracks and Play stayed grey | tones | High | P1 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
+| [BUG-0451](bugs/tones.md#bug-0451) | Play stayed grey: the notes for the Wwise render took minutes to prepare | tones | High | P1 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |

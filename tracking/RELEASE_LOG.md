@@ -4,6 +4,36 @@
 
 Every version, newest first. What a version fixed and the bugs it still carried come from the bug and fix registers. Process: [docs/RELEASE_PROCESS.md](../docs/RELEASE_PROCESS.md).
 
+## 0.12.0-beta.21
+
+| | |
+|---|---|
+| Status | Beta |
+| Created | 2026-12-21 |
+| Published | _pending_ |
+| Commit | _pending_ |
+| Build | GitHub Actions release workflow |
+| Artifacts | — |
+| Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
+| Approved by | the maintainer (asked for the release) |
+
+**Goal:** Automatic sync that keeps hand corrections; Wwise tones ready sooner
+
+**Bugs fixed:** 
+
+- [BUG-0444](bugs/sync.md#bug-0444) The automatic sync moved the bars already put right by hand
+- [BUG-0445](bugs/sync.md#bug-0445) The automatic sync slipped whole subdivisions after a rest
+- [BUG-0446](bugs/sync.md#bug-0446) The first beat could lose the correction placed on it
+- [BUG-0447](bugs/viewer.md#bug-0447) The preview button under the score seemed to do nothing
+- [BUG-0448](bugs/viewer.md#bug-0448) Choosing a position on the song's bar left the score where it was
+- [BUG-0449](bugs/tones.md#bug-0449) Notes of a stretch between tone changes up to 40 ms off in the Wwise sound
+- [BUG-0450](bugs/tones.md#bug-0450) The Wwise render never got past 0 of 3 tracks and Play stayed grey
+- [BUG-0451](bugs/tones.md#bug-0451) Play stayed grey: the notes for the Wwise render took minutes to prepare
+
+**Known bugs it carried:** —
+
+**Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
+
 ## 0.12.0-beta.20
 
 | | |
@@ -31,8 +61,8 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0447](bugs/viewer.md#bug-0447) The preview button under the score seemed to do nothing (Low, now Verified)
 - [BUG-0448](bugs/viewer.md#bug-0448) Choosing a position on the song's bar left the score where it was (Low, now Verified)
 - [BUG-0449](bugs/tones.md#bug-0449) Notes of a stretch between tone changes up to 40 ms off in the Wwise sound (Medium, now Verified)
-- [BUG-0450](bugs/tones.md#bug-0450) The Wwise render never got past 0 of 3 tracks and Play stayed grey (High, now Fixed)
-- [BUG-0451](bugs/tones.md#bug-0451) Play stayed grey: the notes for the Wwise render took minutes to prepare (High, now Fixed)
+- [BUG-0450](bugs/tones.md#bug-0450) The Wwise render never got past 0 of 3 tracks and Play stayed grey (High, now Verified)
+- [BUG-0451](bugs/tones.md#bug-0451) Play stayed grey: the notes for the Wwise render took minutes to prepare (High, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
