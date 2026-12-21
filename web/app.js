@@ -30,7 +30,7 @@ function icon(name, cls = '') {
 // browser reports (PerformanceObserver) can say which of them it was. The overlay
 // text is rewritten at most 4 times a second. window.__rfPerf: the raw numbers.
 const perf = {
-  on: false, frames: [], head: 0, tasks: [], long: [], lastTs: 0, drawAt: 0, el: null, obs: null, period: 1000 / 60,
+  on: false, frames: [], head: 0, tasks: [], long: [], lastTs: 0, drawAt: 0, obs: null, period: 1000 / 60,
 };
 window.__rfPerf = perf;
 // State of the playing score's frame loop (declared up here: some of the functions that use
@@ -94,26 +94,47 @@ function perfDraw(ts) {
   for (const dt of dts) if (dt > limit) over++;
   let last = null;  // the last long task of the window shown (the last 5 s)
   for (let k = perf.long.length - 1; k >= 0; k--) if (perf.long[k].t >= ts - 5000) { last = perf.long[k]; break; }
-  const longTxt = last ? T(' · tarefa longa {ms} ms ({what})', { ms: Math.round(last.dur), what: last.label }) : '';
-  if (!perf.el) {
-    perf.el = document.createElement('div');
-    perf.el.id = 'fpsOverlay';
-    perf.el.setAttribute('role', 'status');
-    perf.el.setAttribute('translate', 'no');
-    perf.el.style.cssText = 'position:fixed;left:.5rem;bottom:.5rem;z-index:150;padding:.25rem .5rem;border-radius:.35rem;'
-      + 'font:12px/1.3 ui-monospace,Consolas,monospace;color:#fff;background:rgba(0,0,0,.72);pointer-events:none;white-space:nowrap';
-    document.body.appendChild(perf.el);
+  const el = document.getElementById('perfRail');
+  if (!el) return;
+  el.hidden = false;
+  const fps = Math.round(1000 * n / sum);
+  const ratio = fps * expected / 1000;
+  el.dataset.state = ratio >= 0.9 ? 'ok' : ratio >= 0.6 ? 'warn' : 'bad';
+  document.getElementById('perfFps').textContent = String(fps);
+  document.getElementById('perfWorst').textContent = Math.round(worst) + ' ms';
+  document.getElementById('perfOverLbl').textContent = '>' + Math.round(limit);
+  document.getElementById('perfOver').textContent = String(over);
+  el.title = T('{fps} fps · pior {worst} ms · {over} imagens acima de {limit} ms', {
+    fps, worst: Math.round(worst), over, limit: Math.round(limit),
+  });
+  // The sparkline: the window's frame times in time order, at most 60 points.
+  const step = Math.max(1, Math.ceil(n / 60));
+  const top = Math.max(2 * limit, worst);
+  const pts = [];
+  const count = Math.ceil(n / step);
+  for (let j = 0, k = i; k < f.length; j++, k += 2 * step) {
+    let m = 0;
+    for (let q = 0; q < step && k + 2 * q < f.length; q++) m = Math.max(m, f[k + 2 * q + 1]);
+    const x = count > 1 ? (60 * j) / (count - 1) : 30;
+    pts.push(x.toFixed(1) + ',' + (22 - (22 * Math.min(m, top)) / top).toFixed(1));
   }
-  perf.el.hidden = false;
-  perf.el.textContent = T('{fps} fps · pior {worst} ms · {over} imagens acima de {limit} ms', {
-    fps: Math.round(1000 * n / sum), worst: Math.round(worst), over, limit: Math.round(limit),
-  }) + longTxt;
+  document.getElementById('perfLine').setAttribute('points', pts.join(' '));
+  const ly = (22 - (22 * limit) / top).toFixed(1);
+  const lim = document.getElementById('perfLimit');
+  lim.setAttribute('y1', ly); lim.setAttribute('y2', ly);
+  const lg = document.getElementById('perfLong');
+  if (last) {
+    lg.hidden = false;
+    lg.textContent = Math.round(last.dur) + ' ms · ' + last.label;
+    lg.title = T('Última tarefa longa: {ms} ms ({what})', { ms: Math.round(last.dur), what: last.label });
+  } else lg.hidden = true;
 }
 function setShowFps(on) {
   perf.on = !!on;
   if (!perf.on) {
     perf.frames.length = 0; perf.head = 0; perf.lastTs = 0;
-    if (perf.el) perf.el.hidden = true;
+    const el = document.getElementById('perfRail');
+    if (el) el.hidden = true;
     if (perf.obs) { perf.obs.disconnect(); perf.obs = null; }
     return;
   }

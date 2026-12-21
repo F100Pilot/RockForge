@@ -8,6 +8,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### New
 
+- **The fps readout (Settings → Show fps) moves into the project's side panel**, under Export, as a small gauge with the frames per second, a graph of the last frames, the worst frame and those over the limit. It used to be a box over the Settings button.
 - **A more real synthetic guitar into Wwise:** the notes that enter the game's effects now have a pick (varying point and strength, a click at the attack), the pitch rise of a freshly plucked string, the colour of a bridge pickup and small differences between strings; chords are strummed. In Settings → General (Advanced), "Synthetic guitar": Realistic (default) or Simple, to compare.
 
 - **The tones' Wwise sound has width, and the notes can be heard over the recording:** the delay, reverb and chamber of the tones are now stereo, as in the game (the "Stereo sound in tones (Wwise)" option in Settings → General, Advanced, on by default; only the example Lead gains width, the Rhythm does not). And the notes' and the DI guitar's volume now starts 4 dB under the recording and rises to +3 dB with the "Notes" control at maximum (before it stayed 10 dB under even at maximum).
