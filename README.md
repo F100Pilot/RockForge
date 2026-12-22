@@ -132,11 +132,11 @@ that touches nothing else. The app also tells you when a new version is out.
 
 **Windows — from the source (every feature, updates itself)**
 
-1. Install **Python 3.11** exactly ([python.org](https://www.python.org/downloads/), tick *Add
-   Python to PATH*, or `winget install Python.Python.3.11`) and **ffmpeg** (`winget install ffmpeg`).
-2. `git clone https://github.com/F100Pilot/RockForge.git` (or download the source zip), then
-   double-click `start.bat`. The first run installs what is needed (several GB for the
-   stem/lyric/tone detection) and takes a while; later runs update it.
+1. `git clone https://github.com/F100Pilot/RockForge.git` (or download the source zip; without Git
+   it does not update itself).
+2. Double-click `start.bat`. On every start it updates the code, looks for what is missing and
+   downloads it: **Python 3.11**, Git, **ffmpeg** and Deno with Windows' winget, and the packages.
+   The first run is several GB (stem/lyric/tone detection) and takes a while.
 3. The app opens in the browser at `http://localhost:8000`. Closing the tab stops it.
 
 **macOS / Linux**

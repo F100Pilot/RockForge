@@ -324,6 +324,11 @@ AMD and Intel GPUs are not used (the CUDA build only).
 .\start.bat
 ```
 
+On every start `start.bat` updates the code (`git pull`), checks the dependencies and
+downloads what is missing: Python 3.11, Git, ffmpeg and Deno with winget; the packages with
+pip, when `tools\check_deps.py` finds one missing or `pyproject.toml` changed. With no
+internet it still starts if the core is installed.
+
 Open **http://localhost:8000**. `start.bat` launches Redis + the worker in the background
 (logs in `logs\`) and the API in the current window; Ctrl+C stops everything.
 With no Redis installed (e.g. a work laptop without admin rights) the tasks run
@@ -335,8 +340,8 @@ Notes:
 - In the **Jobs** list each row has a 🗑 button to remove the job (it also deletes the
   generated bundle and the uploaded file, if no other job uses it); running jobs have to
   finish first
-- For updates: `git pull` inside the folder (and `pip install -e ".[dev,ml,lyrics]"` if
-  `pyproject.toml` has changed)
+- For updates: just run `start.bat` again; to force a reinstall, delete
+  `logs\pyproject.installed`
 
 ### Configuration (environment variables)
 

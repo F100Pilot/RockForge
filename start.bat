@@ -1,10 +1,12 @@
 @echo off
 REM Launches RockForge locally (no Docker) in a single window.
-REM Steps: git pull, install/update the dependencies when pyproject.toml changed,
+REM Steps: git pull, check every dependency and download what is missing (Python
+REM 3.11, Git, ffmpeg and Deno through winget; the Python packages through pip),
 REM Redis + the Celery worker in the background (logs in .\logs\), the API in
 REM the foreground here, and the page opened in Chrome. Ctrl+C (or closing the
 REM tab) stops the API; the background processes are then stopped too.
-REM Requires: Python 3.11. Redis is optional: with Memurai
+REM Not installed here: Wwise (its licence and account are the user's) and Redis,
+REM which is optional: with Memurai
 REM (https://www.memurai.com/) installed as a service, or a 'redis-server' on
 REM PATH, the tasks run in a separate Celery worker; without it they run
 REM inside the API process (ROCKFORGE_WORKER_MODE=inprocess).
@@ -40,66 +42,81 @@ exit /b
 REM Use the project's virtualenv when present (children inherit the PATH).
 if exist .venv\Scripts\activate.bat call .venv\Scripts\activate.bat
 
-REM The ML stack requires Python 3.11 (tensorflow wheel ceiling). Prefer an
-REM explicit 3.11 via the py launcher when the default python is another
-REM version (no virtualenv needed).
-set "PY=python"
-py -3.11 -c "" >nul 2>&1
-if not errorlevel 1 set "PY=py -3.11"
-REM No py launcher (or it does not list 3.11): try where python.org and winget
-REM put a 3.11, per user and for all users.
-set "PY311="
-if exist "%ProgramFiles%\Python311\python.exe" set "PY311=%ProgramFiles%\Python311\python.exe"
-if exist "%LOCALAPPDATA%\Programs\Python\Python311\python.exe" set "PY311=%LOCALAPPDATA%\Programs\Python\Python311\python.exe"
-if "%PY%"=="python" if defined PY311 set PY="%PY311%"
-%PY% --version >nul 2>&1
-if errorlevel 1 (
-  echo ERRO: Python nao encontrado. Instala o Python 3.11 ^(python.org^).
-  echo ERROR: Python not found. Install Python 3.11 ^(python.org^).
-  pause
-  endlocal
-  exit /b 1
+REM --- Python 3.11, exactly (what the ML stack is built for). It sits beside any
+REM other Python already installed.
+call :find_python
+if not defined PY (
+  call :winget_install Python.Python.3.11 "Python 3.11"
+  call :find_python
 )
-REM Without the py launcher's 3.11 the default python may be 3.12/3.13, which
-REM pip refuses with a bare "requires a different Python": say what to do.
-REM No "!" in this line: delayed expansion is on and cmd would eat it.
-%PY% -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 11) else 1)" >nul 2>&1
-if errorlevel 1 (
-  echo ERRO: o RockForge precisa do Python 3.11, e o Python encontrado e outro:
-  echo ERROR: RockForge needs Python 3.11, and the Python found is another one:
-  %PY% --version
-  echo Instala o Python 3.11 ^(pode ficar ao lado do que ja tens^):
-  echo     winget install Python.Python.3.11
-  echo ou descarrega-o de python.org. Depois fecha esta janela e corre o start.bat de novo.
-  echo Install Python 3.11 ^(it can sit beside the one you have^) with the command above, or from python.org, then close this window and run start.bat again.
+if not defined PY (
+  echo ERRO: o RockForge precisa do Python 3.11 e nao foi possivel instala-lo.
+  echo ERROR: RockForge needs Python 3.11 and it could not be installed.
+  echo Instala-o de https://www.python.org/downloads/ ^(pode ficar ao lado de outro^) e corre o start.bat de novo.
+  echo Install it from https://www.python.org/downloads/ ^(it can sit beside another one^) and run start.bat again.
   pause
   endlocal
   exit /b 1
 )
 
-REM --- Dependencies: only when pyproject.toml changed since the last install ---
-REM (a full check of the ML stack takes a while; a copy of the installed
-REM pyproject.toml in logs\ says whether anything changed).
-fc /b pyproject.toml logs\pyproject.installed >nul 2>&1
+REM --- Programs: looked for on every start, downloaded when missing. Failing to
+REM get one only warns (the page says what is missing in Settings - Software).
+where git >nul 2>&1
+if errorlevel 1 call :winget_install Git.Git "Git"
+where ffmpeg >nul 2>&1
 if errorlevel 1 (
-  echo A instalar/atualizar as dependencias ^(pode demorar na primeira vez^)...
-  echo Installing/updating the dependencies ^(the first time takes a while^)...
-  %PY% -m pip install --disable-pip-version-check --no-warn-script-location -q -e ".[ml,lyrics,psarc,youtube]"
+  call :winget_install Gyan.FFmpeg "ffmpeg"
+  where ffmpeg >nul 2>&1
+  if errorlevel 1 echo AVISO: sem o ffmpeg nenhum projeto acaba de construir. Instala-o com: winget install ffmpeg
+  if errorlevel 1 echo WARNING: without ffmpeg no project finishes building. Install it with: winget install ffmpeg
+)
+REM yt-dlp needs a JavaScript runtime for YouTube: any of these four will do.
+set "JS_RUNTIME="
+for %%J in (deno node qjs bun) do (
+  where %%J >nul 2>&1
+  if not errorlevel 1 set "JS_RUNTIME=%%J"
+)
+if not defined JS_RUNTIME call :winget_install DenoLand.Deno "Deno"
+
+REM --- Python packages: checked on every start (tools\check_deps.py reads what is
+REM installed, a second or two); pip runs when something is missing or when
+REM pyproject.toml changed since the last install (its copy is in logs\).
+echo A verificar as dependencias...
+echo Checking the dependencies...
+set "NEED_DEPS="
+fc /b pyproject.toml logs\pyproject.installed >nul 2>&1
+if errorlevel 1 set "NEED_DEPS=1"
+if not defined NEED_DEPS (
+  %PY% tools\check_deps.py ml lyrics psarc youtube
+  if errorlevel 1 set "NEED_DEPS=1"
+)
+if defined NEED_DEPS (
+  echo A instalar o que falta ^(na primeira vez sao varios GB e demora^)...
+  echo Installing what is missing ^(the first time it is several GB and takes a while^)...
+  %PY% -m pip install --disable-pip-version-check --no-warn-script-location -e ".[ml,lyrics,psarc,youtube]"
   if errorlevel 1 (
-    echo ERRO: nao foi possivel instalar as dependencias - ve as mensagens acima.
-    echo ERROR: the dependencies could not be installed - see the messages above.
-    pause
-    endlocal
-    exit /b 1
+    REM No internet, say: with the core there, the rest of RockForge still works.
+    %PY% tools\check_deps.py psarc
+    if errorlevel 1 (
+      echo ERRO: nao foi possivel instalar as dependencias - ve as mensagens acima.
+      echo ERROR: the dependencies could not be installed - see the messages above.
+      pause
+      endlocal
+      exit /b 1
+    )
+    echo AVISO: nem tudo foi instalado - ve as mensagens acima. Volta a tentar no proximo arranque.
+    echo WARNING: not everything was installed - see the messages above. It is tried again on the next start.
+  ) else (
+    copy /y pyproject.toml logs\pyproject.installed >nul
+    set "NEED_PDF=1"
   )
-  copy /y pyproject.toml logs\pyproject.installed >nul
-  set "NEED_PDF=1"
 )
 
 REM --- The PDF/picture converter (PDF-to-GP5, the [pdf] extra) in a step of its
 REM own: it comes from GitHub, and failing to fetch it must not stop the rest of
 REM RockForge from starting. Retried on every start until it is there.
-%PY% -c "import pdf_to_gp5" >nul 2>&1 || set "NEED_PDF=1"
+%PY% tools\check_deps.py pdf >nul 2>&1
+if errorlevel 1 set "NEED_PDF=1"
 if defined NEED_PDF (
   echo A instalar o conversor de PDF ^(PDF-to-GP5^)...
   echo Installing the PDF converter ^(PDF-to-GP5^)...
@@ -110,7 +127,7 @@ if defined NEED_PDF (
 
 REM --- The window for Songsterr's "are you a person" check (pywebview, the
 REM [desktop] extra), also a step of its own that only warns.
-%PY% -c "import webview" >nul 2>&1
+%PY% tools\check_deps.py desktop >nul 2>&1
 if errorlevel 1 (
   echo A instalar a janela do Songsterr ^(pywebview^)...
   echo Installing the Songsterr window ^(pywebview^)...
@@ -228,7 +245,7 @@ start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 
 
 REM The web UI pings /heartbeat while its tab is open; once those pings stop
 REM (tab closed) for this many seconds the API exits, and the cleanup below
-REM (worker/Redis) then runs too. Set only here — disabled by default
+REM (worker/Redis) then runs too. Set only here - disabled by default
 REM (e.g. docker-compose), where closing one user's tab must not affect others.
 set "ROCKFORGE_IDLE_SHUTDOWN_S=15"
 
@@ -249,3 +266,39 @@ REM Fallback: if the window title didn't match (some Windows setups), kill the
 REM Celery worker by its command line so it never lingers after the tab closes.
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rockforge.interfaces.worker.celery_app*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 endlocal
+exit /b 0
+
+REM --- Sets PY to a Python 3.11, or to nothing when there is none.
+REM No "!" in a command: delayed expansion is on and cmd would eat it.
+:find_python
+set "PY="
+set "IS311=import sys; sys.exit(0 if sys.version_info[:2] == (3, 11) else 1)"
+py -3.11 -c "%IS311%" >nul 2>&1
+if not errorlevel 1 set "PY=py -3.11"
+if defined PY exit /b 0
+REM No py launcher (or it does not list 3.11): where python.org and winget put
+REM one, per user and for all users, then whatever "python" is.
+for %%D in ("%LOCALAPPDATA%\Programs\Python\Python311\python.exe" "%ProgramFiles%\Python311\python.exe") do (
+  if not defined PY if exist "%%~D" set PY="%%~D"
+)
+if defined PY exit /b 0
+python -c "%IS311%" >nul 2>&1
+if not errorlevel 1 set "PY=python"
+exit /b 0
+
+REM --- :winget_install <package id> <name>: downloads a program with Windows' own
+REM package manager and makes it findable in this window. The caller looks again:
+REM winget's exit code also says "error" when the program was already there.
+:winget_install
+echo Falta o %~2 - a descarregar e instalar...
+echo %~2 is missing - downloading and installing it...
+where winget >nul 2>&1
+if errorlevel 1 (
+  echo AVISO: o winget nao existe neste Windows ^(vem com a "Instalador de Aplicacao" da Microsoft Store^). Instala o %~2 a mao.
+  echo WARNING: this Windows has no winget ^("App Installer" in the Microsoft Store^). Install %~2 by hand.
+  exit /b 1
+)
+winget install --id %~1 --exact --source winget --accept-package-agreements --accept-source-agreements
+REM An installer changes the PATH of NEW windows: add what this one lacks.
+for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "$h=$env:PATH -split ';'; $n=(([Environment]::GetEnvironmentVariable('Path','User'),[Environment]::GetEnvironmentVariable('Path','Machine')) -join ';') -split ';'; (@($h)+@($n | Where-Object {$_ -and $h -notcontains $_}) | Select-Object -Unique) -join ';'"`) do set "PATH=%%P"
+exit /b 0

@@ -142,12 +142,11 @@ que não mexe em mais nada. A aplicação também avisa quando sai uma versão n
 
 **Windows — a partir do código (todas as funções, atualiza-se sozinho)**
 
-1. Instala o **Python 3.11**, exatamente ([python.org](https://www.python.org/downloads/), com
-   *Add Python to PATH* marcado, ou `winget install Python.Python.3.11`) e o **ffmpeg**
-   (`winget install ffmpeg`).
-2. `git clone https://github.com/F100Pilot/RockForge.git` (ou descarrega o zip do código) e faz
-   duplo clique no `start.bat`. A primeira vez instala o necessário (vários GB para a deteção de
-   stems, letra e tom) e demora; das outras vezes atualiza-o.
+1. `git clone https://github.com/F100Pilot/RockForge.git` (ou descarrega o zip do código; sem Git
+   não se atualiza sozinho).
+2. Duplo clique no `start.bat`. Em cada arranque atualiza o código, vê o que falta e descarrega-o:
+   o **Python 3.11**, o Git, o **ffmpeg** e o Deno com o winget do Windows, e os pacotes. A primeira
+   vez são vários GB (deteção de stems, letra e tom) e demora.
 3. A aplicação abre no browser em `http://localhost:8000`. Fechar o separador desliga-a.
 
 **macOS / Linux**

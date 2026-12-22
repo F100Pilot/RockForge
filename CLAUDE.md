@@ -8412,18 +8412,24 @@ green before committing.
 ## Running locally (Windows, native, no Docker)
 
 `start.bat` launches Redis (Memurai) + Celery worker (background) + the API
-(foreground) from a single window; it auto-selects `py -3.11` (or a 3.11 in
-its python.org/winget install folder, and says so plainly when only another
-version exists). **No Redis is not an error**: it sets
-`ROCKFORGE_WORKER_MODE=inprocess` and runs the tasks inside the API, as the
-`.exe` does — Memurai needs admin rights to install, which a work laptop may
-refuse. The file runs with delayed expansion: no `!` in a command line. Requires ffmpeg
-(`winget install ffmpeg`) and a running Redis. See `docs/TECHNICAL.md` for the full guide.
-Before that it runs `git pull --ff-only` and restarts itself (`--atualizado`:
-cmd reads a .bat while running it, so the pulled version must be re-read),
-`pip install -e ".[ml,lyrics,psarc,youtube]"` only when `pyproject.toml`
-differs from `logs\pyproject.installed` (the ML resolve is slow), then the
-`[pdf]` extra in a step of its own that only warns (see the PDF import), refuses a
+(foreground) from a single window. **On every start it checks the dependencies and
+downloads what is missing** (2026-12-22): Python 3.11 (`:find_python`: `py -3.11`, the
+python.org/winget folders, `python`), Git, ffmpeg and Deno through `:winget_install`
+(which adds the new PATH entries to the running window; the caller looks again with
+`where`, winget's exit code is not trusted), and the packages through
+`tools/check_deps.py <extras>`: metadata only, pyproject's own requirements by version,
+theirs by presence (checking those versions too could rerun pip on every start), and
+RockForge itself installed from THIS folder. pip runs when that fails or `pyproject.toml`
+differs from `logs\pyproject.installed`; a failed pip is fatal only when the core
+(`check_deps.py psarc`) is not there. An extra installed there must be checked there
+(`test_start_bat.py`). Not installed: Wwise, Redis, the CUDA PyTorch. **No Redis is not
+an error**: it sets `ROCKFORGE_WORKER_MODE=inprocess` and runs the tasks inside the API,
+as the `.exe` does — Memurai needs admin rights to install, which a work laptop may
+refuse. The file runs with delayed expansion: no `!` in a command line, and after a
+command test `if errorlevel 1`, not `||`. Checked in Wine with stand-in programs, not on
+a real Windows. Before the checks it runs `git pull --ff-only` and restarts itself
+(`--atualizado`: cmd reads a .bat while running it, so the pulled version must be
+re-read); after them it refuses a
 busy port 8000, and opens the page in Chrome when installed (same as
 PDF-to-GP5's `start-casa.bat`). `.gitattributes` keeps `*.bat` CRLF: cmd
 mis-reads labels/`goto` in LF files.

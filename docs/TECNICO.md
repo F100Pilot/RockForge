@@ -333,8 +333,11 @@ no Gestor de Tarefas (uma placa em modo TCC não aparece). Com várias, usa a pr
 
 O `start.bat`:
 1. atualiza o código (`git pull`; sem Git ou sem rede, usa a versão local);
-2. instala/atualiza as dependências (`[ml,lyrics,psarc,youtube]`) quando o
-   `pyproject.toml` mudou desde a última vez — na primeira vez demora;
+2. verifica as dependências em cada arranque e descarrega o que faltar: Python 3.11,
+   Git, ffmpeg e Deno com o winget; os pacotes (`[ml,lyrics,psarc,youtube]`, `[pdf]`,
+   `[desktop]`) com o pip, quando o `tools\check_deps.py` dá por falta de algum ou o
+   `pyproject.toml` mudou — na primeira vez demora. Sem internet arranca na mesma se o
+   núcleo já estiver instalado;
 3. recusa arrancar se a porta 8000 já estiver ocupada (o RockForge já a correr);
 4. lança Redis + worker em segundo plano (logs em `logs\`) e a API na janela atual;
    sem Redis instalado (ex.: um portátil do trabalho sem permissões de
@@ -349,8 +352,7 @@ Notas:
 - Na lista de **Jobs** cada linha tem um botão 🗑 para remover o job (apaga
   também o bundle gerado e o ficheiro carregado, se nenhum outro job o usar);
   jobs em execução têm de terminar primeiro
-- Updates: o `start.bat` faz o `git pull` e reinstala as dependências quando
-  o `pyproject.toml` muda; para forçar a reinstalação, apaga `logs\pyproject.installed`
+- Updates: o `start.bat` faz o `git pull` e instala o que faltar; para forçar a reinstalação, apaga `logs\pyproject.installed`
 
 ### Configuração (variáveis de ambiente)
 
