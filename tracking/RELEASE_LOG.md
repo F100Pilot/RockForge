@@ -45,6 +45,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0462](bugs/viewer.md#bug-0462) The 3D highway stops for a moment while playing (Medium, now Verified)
 - [BUG-0463](bugs/import.md#bug-0463) A string slides to a note bars later when its chord slides (Medium, now Verified)
 - [BUG-0464](bugs/viewer.md#bug-0464) The amber line of a lyric line's end turns grey while playing (Low, now Verified)
+- [BUG-0465](bugs/import.md#bug-0465) The open strings of a sliding chord sweep off the highway in the game (Medium, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

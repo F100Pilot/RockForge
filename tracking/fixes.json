@@ -11569,6 +11569,30 @@
       "test_result": "not run",
       "regression_risk": "Low.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0456",
+      "bugs": [
+        "BUG-0465"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "Both parsers gave every note marked with a slide a landing fret, whether or not a finger was on the string.",
+      "solution": "land_slides drops every slide out of, or onto, an open string.",
+      "components": [
+        "src/rockforge/domain/music.py"
+      ],
+      "commits": [
+        "cf2ab06cc56278108cc2c8abdf4e0ba323f0bc1e"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_linked_notes.py"
+      ],
+      "manual_checks": [],
+      "test_result": "passed",
+      "regression_risk": "Low.",
+      "validation": "automated"
     }
   ]
 }

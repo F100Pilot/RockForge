@@ -461,6 +461,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0453](#fix-0453) | BUG-0462 | unreleased | not run | manual |
 | [FIX-0454](#fix-0454) | BUG-0463 | unreleased | passed | automated |
 | [FIX-0455](#fix-0455) | BUG-0464 | unreleased | not run | manual |
+| [FIX-0456](#fix-0456) | BUG-0465 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -10015,4 +10016,25 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Manual checks | 2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now. |
 | Test result | not run |
 | Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0456
+
+**Bugs:** [BUG-0465](bugs/import.md#bug-0465)
+
+**Root cause:** Both parsers gave every note marked with a slide a landing fret, whether or not a finger was on the string.
+
+**Solution:** land_slides drops every slide out of, or onto, an open string.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | cf2ab06cc56278108cc2c8abdf4e0ba323f0bc1e |
+| Components | src/rockforge/domain/music.py |
+| Tests | tests/test_linked_notes.py |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
 | Regression risk | Low. |

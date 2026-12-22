@@ -3116,3 +3116,46 @@ In a chord whose every note is marked with a slide, a string the next chord does
 - 2026-12-22 — Open: The open low string slid to fret 7.
 - 2026-12-22 — Fixed: commit b96e1ae391
 - 2026-12-22 — Verified: 2026-12-22: a GP5 written by the test. The user's own file was not seen, only a picture.
+
+## BUG-0465
+
+**The open strings of a sliding chord sweep off the highway in the game**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | 810ca8a |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+In an Asus2 whose notes are all marked with a slide, the open strings were sent to the game as slides; the picture shows their tails curving off to the left.
+
+**Steps to reproduce:** 
+
+1. Build a tab with an open chord marked with slides
+2. Play it in Rocksmith
+
+**Expected:** Open strings ring; only fretted strings slide.
+
+**Observed:** The open A and B strings slid off the side.
+
+**Root cause:** Both parsers gave every note marked with a slide a landing fret, whether or not a finger was on the string.
+
+**Fixes:** [FIX-0456](../FIX_LOG.md#fix-0456) (unreleased)
+
+**Verified:** 2026-12-22: the tests listed in FIX-0456 pass; not tried on the user's file nor in the game. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: an Asus2 with every note marked, written to a GP5 and read back: only the fretted strings slide. Not seen in the game yet.
+
+**History:**
+
+- 2026-12-22 — Open: reported with a picture of the game
+- 2026-12-22 — Fixed: commit cf2ab06cc5
+- 2026-12-22 — Verified: 2026-12-22: an Asus2 with every note marked, written to a GP5 and read back: only the fretted strings slide. Not seen in the game yet.

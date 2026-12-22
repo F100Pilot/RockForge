@@ -22961,6 +22961,53 @@
           "note": "2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now."
         }
       ]
+    },
+    {
+      "id": "BUG-0465",
+      "title": "The open strings of a sliding chord sweep off the highway in the game",
+      "detected": "2026-12-22",
+      "reported_by": "the user",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "810ca8a",
+      "module": "import",
+      "description": "In an Asus2 whose notes are all marked with a slide, the open strings were sent to the game as slides; the picture shows their tails curving off to the left.",
+      "steps": [
+        "Build a tab with an open chord marked with slides",
+        "Play it in Rocksmith"
+      ],
+      "expected": "Open strings ring; only fretted strings slide.",
+      "observed": "The open A and B strings slid off the side.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Verified",
+      "root_cause": "Both parsers gave every note marked with a slide a landing fret, whether or not a finger was on the string.",
+      "fixes": [
+        "FIX-0456"
+      ],
+      "verified_by": "Claude (AI coding assistant)",
+      "verification": "2026-12-22: the tests listed in FIX-0456 pass; not tried on the user's file nor in the game.",
+      "evidence": [
+        "2026-12-22: an Asus2 with every note marked, written to a GP5 and read back: only the fretted strings slide. Not seen in the game yet."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "reported with a picture of the game"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit cf2ab06cc5"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "2026-12-22: an Asus2 with every note marked, written to a GP5 and read back: only the fretted strings slide. Not seen in the game yet."
+        }
+      ]
     }
   ]
 }
