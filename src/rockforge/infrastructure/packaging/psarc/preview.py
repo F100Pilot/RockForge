@@ -137,6 +137,23 @@ def at_level(model: m.SngModel, level: int) -> tuple[list[m.SngNote], list[m.Sng
     return notes, anchors
 
 
+def _arpeggios(model: m.SngModel, level: int) -> list[dict[str, Any]]:
+    """The arpeggio shapes (Fingerprints2) of each phrase iteration's level."""
+    out: list[dict[str, Any]] = []
+    for i, it in enumerate(model.phrase_iterations):
+        lv = model.arrangements[min(level, _ceiling(model, i), len(model.arrangements) - 1)]
+        for fp in lv.fingerprints2:
+            if (it.start_time <= fp.start_time < it.end_time
+                    and 0 <= fp.chord_id < len(model.chord_templates)):
+                tpl = model.chord_templates[fp.chord_id]
+                out.append({
+                    "start": round(fp.start_time, 4), "end": round(fp.end_time, 4),
+                    "name": tpl.name, "in_game": True,
+                    "frets": [f if 0 <= f < 255 else -1 for f in tpl.frets],
+                })
+    return sorted(out, key=lambda a: float(a["start"]))
+
+
 def level_preview(model: m.SngModel, level: int) -> dict[str, Any]:
     """The chart a player set to difficulty ``level`` sees (bundle clock).
 
@@ -169,6 +186,7 @@ def level_preview(model: m.SngModel, level: int) -> dict[str, Any]:
             for i, it in enumerate(iters)
         ],
         "phrases_at_level": shown,
+        "arpeggios": _arpeggios(model, d),
         # bit 0 of a beat's mask is a downbeat (sng_build._build_beats)
         "bars": [{"time": round(b.time, 4), "measure": b.measure}
                  for b in model.beats if b.mask & 1],

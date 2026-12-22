@@ -1237,6 +1237,8 @@
  "Anel vermelho: fora da posição da mão que escolheste": "Red ring: outside the hand position you chose",
  "Pega (só em \"Editar notas\"): arrasta-a para mudar a duração da nota": "Handle (only in \"Edit notes\"): drag it to change the note's length",
  "Arpejo: notas deixadas a soar sobre a forma de um acorde": "Arpeggio: notes left ringing over a chord shape",
+ "Notas soltas que formam um acorde (detetado; não vai para o jogo)": "Single notes that make up a chord (detected; not sent to the game)",
+ "Notas soltas que formam um acorde, detetadas pelo RockForge. A forma aparece aqui no braço e na pista 3D; no jogo só aparecem as que têm let ring.": "Single notes that make up a chord, detected by RockForge. The shape shows here on the fretboard and the 3D highway; in the game only those with let ring show.",
  "Compasso: número e andamento (♩ = batidas por minuto)": "Bar: number and tempo (♩ = beats per minute)",
  "Andamento a âmbar: mudado por uma correção ainda por aplicar": "Tempo in amber: changed by a correction not applied yet",
  "Linha roxa tracejada: o andamento muda aqui no ficheiro Guitar Pro": "Dashed purple line: the tempo changes here in the Guitar Pro file",

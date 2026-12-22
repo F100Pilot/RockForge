@@ -66,6 +66,11 @@
     : (NOTE_ROLL_DEG * Math.PI / 180) * Math.min(1, remaining / NOTE_ROLL_S);
   const FADE = 0.25;
   const CHORD_EPS = 0.005;
+  // Only the strings about to be played (this far ahead, or still sounding) stand out; the
+  // others are almost transparent, as in Rocksmith. app.js uses the same on the 2D neck.
+  const STRING_AHEAD = 1.5;
+  const STRING_FAINT = 0.1;
+  const GHOST_OPACITY = 0.3; // the shape of a chord played one string at a time, under its notes
   const ANCHOR_AHEAD = 1.6; // the hand window covers the notes this far ahead
   const INLAYS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
   const stringY = (s) => 0.55 + (5 - s) * GAP;
@@ -326,6 +331,19 @@
         ctx.beginPath(); ctx.roundRect(10, 10, 236, 108, 20); ctx.stroke();
       }),
       trailMats: STRING_COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: clip })),
+      ghostTex: cache((key) => {
+        const [color, text, wide] = key.split("|");
+        return canvasTexture(256, 128, (ctx) => {
+          ctx.strokeStyle = color; ctx.lineWidth = 12;
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          ctx.beginPath(); ctx.roundRect(10, 10, 236, 108, 30); ctx.fill(); ctx.stroke();
+          if (wide) return; // an open string: a bar across the hand, too stretched for a number
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `700 78px "Barlow Condensed", "Arial Narrow", system-ui, sans-serif`;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(text, 128, 68);
+        });
+      }),
       frameMat: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, clippingPlanes: clip }),
       barMat: new THREE.MeshBasicMaterial({ color: 0xaab6e0, transparent: true, opacity: 0.85, depthWrite: false }),
       beatMat: new THREE.MeshBasicMaterial({ color: 0x4a5a85, transparent: true, opacity: 0.6, depthWrite: false }),
@@ -673,17 +691,18 @@
     const strings = [];
     for (let s = 0; s <= 5; s += 1) {
       const x0 = pegX(s), x1 = BRIDGE_X, length = x1 - x0, radius = 0.045 - s * 0.005;
-      const material = new THREE.MeshStandardMaterial({ color: STRING_COLORS[s], emissive: STRING_COLORS[s], emissiveIntensity: 0.35, metalness: 0.4, roughness: 0.35 });
+      const material = new THREE.MeshStandardMaterial({ transparent: true, color: STRING_COLORS[s], emissive: STRING_COLORS[s], emissiveIntensity: 0.35, metalness: 0.4, roughness: 0.35 });
       const wound = s <= 3;
       const winding = r.woundTex.clone();
       winding.repeat.set(1, length * 26);
       const real = new THREE.MeshStandardMaterial({
-        color: STRING_COLORS[s], emissive: STRING_COLORS[s], emissiveIntensity: 0.18,
+        transparent: true, color: STRING_COLORS[s], emissive: STRING_COLORS[s], emissiveIntensity: 0.18,
         metalness: wound ? 0.8 : 0.95, roughness: wound ? 0.3 : 0.16, bumpMap: wound ? winding : null, bumpScale: 1.2,
       });
       const geometry = new THREE.CylinderGeometry(radius, radius, length, 12, 160).rotateZ(Math.PI / 2);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set((x0 + x1) / 2, stringY(s), 0);
+      mesh.renderOrder = -1; // see-through, but still drawn before the notes, as when it was solid
       scene.add(mesh);
       const glowMat = new THREE.MeshBasicMaterial({ map: r.lineGlowTex, color: STRING_COLORS[s], transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(FRETS + 1, 0.42), glowMat);
@@ -692,7 +711,7 @@
       strings.push({
         material, today: material, real, glowMat, glow: 0, mesh, glowMesh: glow, pegs: pegs[s],
         geometry, base: Float32Array.from(geometry.attributes.position.array), flat: true,
-        amp: 0, phase: s * 1.3, from: 0, bend: 0, bendTarget: 0, bendX: 0,
+        amp: 0, phase: s * 1.3, from: 0, bend: 0, bendTarget: 0, bendX: 0, shown: STRING_FAINT,
       });
     }
 
@@ -832,7 +851,10 @@
     const fhps = (data.fhps || []).filter((h) => Number.isFinite(h.t)).slice().sort((a, b) => a.t - b.t);
     const sectionTimes = (data.sections || []).map((x) => x.t).filter(Number.isFinite).sort((a, b) => a - b);
     const beatTimes = lines.filter((l) => !l.section).map((l) => l.t);
-    song = { notes, chords, lines, fhps, sectionTimes, beatTimes, live: new Map(), liveLines: new Map(), back: Math.min(8, maxSustain) + 0.8 };
+    const arpeggios = (data.arpeggios || [])
+      .filter((x) => Number.isFinite(x.t) && Number.isFinite(x.end) && Array.isArray(x.frets))
+      .map((x) => ({ ...x, frets: x.frets.slice(0, count) })).sort((x, y) => x.t - y.t);
+    song = { notes, chords, arpeggios, lines, fhps, sectionTimes, beatTimes, live: new Map(), liveLines: new Map(), back: Math.min(8, maxSustain) + 0.8 };
     setTuning(data.tuning || [0, 0, 0, 0, 0, 0], count);
     lastNow = null;
   }
@@ -1061,6 +1083,57 @@
     group.position.set(cx, cy, 0);
     stage.lane.add(group);
     return { group, trail: null, owned: [geometry] };
+  }
+
+  // A chord played one string at a time: the outline of its shape, almost invisible, comes with
+  // its first note and stays at the strings until its last, so the hand can form the chord while
+  // the notes light up over it.
+  function makeArpeggio(ap) {
+    const r = resources();
+    const group = new THREE.Group(), materials = [];
+    const add = (map, x, y, w, h, z, opacity) => {
+      const material = new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false });
+      material.userData.base = opacity;
+      materials.push(material);
+      const mesh = new THREE.Mesh(r.square, material);
+      mesh.scale.set(w, h, 1);
+      mesh.position.set(x, y, z);
+      group.add(mesh);
+    };
+    const a = anchorAt(ap.t) || { first: stage.anchorFirst, width: stage.anchorWidth };
+    const xs = [], ys = [];
+    ap.frets.forEach((fret, s) => {
+      if (fret < 0) return;
+      const open = fret === 0, y = stringY(s), x = open ? a.first - 1 + a.width / 2 : fretX(fret);
+      add(r.ghostTex(`${hex(STRING_COLORS[s])}|${fret}${open ? "|wide" : ""}`), x, y, open ? a.width - 0.15 : 0.86, open ? 0.2 : 0.42, 0.04, GHOST_OPACITY);
+      xs.push(x); ys.push(y);
+    });
+    if (ap.name && xs.length) {
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      add(r.markMat(ap.name).map, cx, Math.max(...ys) + 0.55, 1.4, 0.7, 0.04, 0.5);
+    }
+    stage.lane.add(group);
+    return { group, trail: null, owned: materials, materials };
+  }
+
+  // How much of each string shows now: whole when a note is about to be played on it (or still
+  // sounds, or a chord played apart holds it), almost nothing otherwise.
+  function showStrings(now, dt, jumped) {
+    const active = new Set();
+    const notes = song.notes;
+    for (let i = lowerBound(notes, now - song.back, (n) => n.t); i < notes.length && notes[i].t <= now + STRING_AHEAD; i += 1) {
+      if (notes[i].t + Math.max(HOLD_MIN, notes[i].sustain || 0) >= now) active.add(notes[i].string);
+    }
+    for (const ap of song.arpeggios) {
+      if (ap.t > now + STRING_AHEAD) break;
+      if (ap.end > now) ap.frets.forEach((f, s) => { if (f >= 0) active.add(s); });
+    }
+    stage.strings.forEach((st, s) => {
+      const target = active.has(s) ? 1 : STRING_FAINT;
+      st.shown = jumped ? target : st.shown + (target - st.shown) * Math.min(1, dt * 9);
+      st.material.opacity = st.shown;
+      st.material.depthWrite = st.shown > 0.6; // a faint string hides nothing behind it
+    });
   }
 
   function makeLine(l) {
@@ -1622,6 +1695,18 @@
         if (!obj) { obj = makeChordFrame(chords[i]); song.live.set(key, obj); }
         obj.group.position.z = -(chords[i].t - now) * SPEED;
       }
+      for (let i = 0; i < song.arpeggios.length && song.arpeggios[i].t <= to; i += 1) {
+        const ap = song.arpeggios[i];
+        if (ap.end + FADE < now) continue;
+        const key = `a${i}`;
+        wanted.add(key);
+        let obj = song.live.get(key);
+        if (!obj) { obj = makeArpeggio(ap); song.live.set(key, obj); }
+        obj.group.position.z = -Math.max(0, ap.t - now) * SPEED;
+        const left = Math.min(1, Math.max(0, (ap.end + FADE - now) / FADE));
+        for (const m of obj.materials) m.opacity = m.userData.base * left;
+      }
+      showStrings(now, dt, jumped);
       for (const [key, obj] of song.live) {
         if (!wanted.has(key)) { dropLive(obj); song.live.delete(key); }
       }
@@ -1741,7 +1826,8 @@
         notes: song.notes.length, lines: song.lines.length, liveNotes: song.live.size, liveLines: song.liveLines.size,
         geometries: stage.renderer.info.memory.geometries,
         effects: { ...fx, glow: Boolean(fx.bloom && stage.composer), reflections: Boolean(stage.scene.environment), scenery: Boolean(stage.scenery && stage.scenery.group.visible) },
-        strings: stage.strings.map((st) => ({ amp: Math.round(st.amp * 1000) / 1000, bend: Math.round(st.bend * 1000) / 1000 })),
+        arpeggios: [...song.live].filter(([k]) => k[0] === "a").map(([k, o]) => ({ name: song.arpeggios[Number(k.slice(1))].name, z: o.group.position.z })),
+        strings: stage.strings.map((st) => ({ shown: Math.round(st.shown * 100) / 100, amp: Math.round(st.amp * 1000) / 1000, bend: Math.round(st.bend * 1000) / 1000 })),
         window: { glow: stage.window.glow, first: stage.window.first, width: stage.window.width },
         bends: stage.effects.filter((e) => e.held.bend).map((e) => ({ string: e.string, rise: e.held.bend.dy / BEND_Y })),
         judgements: stage.judgements.map((j) => ({ kind: j.kind, string: j.string, label: j.label ? true : false, age: Math.round(j.age * 1000) / 1000 })),
@@ -1750,6 +1836,7 @@
     },
     // notes: [{t, sustain, string, fret, techniques, bend, bendCurve, slideTo, chordName}] in the
     // display clock (bendCurve: [[seconds after the attack, semitones]…], optional); bars: [{t, measure}]; beats: [t]; sections: [{t, name}]; tuning: 6 offsets;
+    // arpeggios: [{t, end, frets, name}], a chord played one string at a time (frets: -1 unused);
     // strings: 6, or 4 for a bass.
     setSong(data) {
       if (!stage) return;

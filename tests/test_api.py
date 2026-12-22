@@ -1159,6 +1159,9 @@ def test_arrangements_show_linked_notes_and_arpeggios(client: TestClient) -> Non
             TabNote(2, 5, 0.5, 0.5, link_next=True), TabNote(2, 5, 1.0, 0.2),
             *[TabNote(s, f, 2.0 + 0.25 * k, 0.5, ring)
               for k, (s, f) in enumerate(((1, 3), (2, 2), (3, 0), (4, 1)))],
+            # an E minor played apart with no let ring: for the viewer only
+            *[TabNote(s, f, 4.0 + 0.25 * k, 0.0)
+              for k, (s, f) in enumerate(((0, 0), (1, 2), (3, 0)))],
         ],
         tempo_map=TempoMap(beats=beats, average_bpm=120.0),
     )
@@ -1171,7 +1174,11 @@ def test_arrangements_show_linked_notes_and_arpeggios(client: TestClient) -> Non
 
     out = client.get(f"/jobs/{job['id']}/arrangements").json()[0]
     assert [n["link_next"] for n in out["notes"]][:2] == [True, False]
-    assert out["arpeggios"] == [{"start": 2.0, "end": 3.251, "name": "C"}]
+    assert out["arpeggios"] == [
+        {"start": 2.0, "end": 3.251, "name": "C", "frets": [-1, 3, 2, 0, 1, -1], "in_game": True},
+        {"start": 4.0, "end": 4.501, "name": "Em", "frets": [0, 2, -1, 0, -1, -1],
+         "in_game": False},
+    ]
 
 
 def _make_gp5_bytes(tmp_path) -> bytes:

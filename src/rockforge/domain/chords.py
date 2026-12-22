@@ -258,7 +258,7 @@ ARPEGGIO_MAX_FRET_SPAN = 3
 
 
 def arpeggio_spans(
-    groups: Sequence[Sequence[TabNote]],
+    groups: Sequence[Sequence[TabNote]], *, let_ring: bool = True,
 ) -> list[tuple[int, int, tuple[int, ...], float]]:
     """The arpeggios over a time-sorted run of note groups.
 
@@ -275,12 +275,24 @@ def arpeggio_spans(
     ``HAND_SHAPE_BREAK_S``, each string on one fret, inside
     ``ARPEGGIO_MAX_FRET_SPAN``, at least ``ARPEGGIO_MIN_NOTES`` notes on as many
     strings. A chord, or a note that breaks any of these, ends it.
+
+    ``let_ring=False`` finds broken chords the tab does not mark, for the viewer
+    only (the built chart keeps the strict rule): the same run without the let
+    ring, but every note on another string than the one before, which is what
+    tells a chord played apart from a melody. Measured on the 616 charts of two
+    official packs: it finds 69 % of the 1275 arpeggios the game's own charts
+    mark (half of them with exactly the game's shape) and about as many again
+    that they leave unmarked, over 11 % of the single notes. None of those
+    notes ring into the next, so let ring says nothing there.
     """
     def single(g: Sequence[TabNote]) -> TabNote | None:
         if len(g) != 1:
             return None
         n = g[0]
-        if (Technique.LET_RING not in n.techniques or n.slide_to_fret is not None
+        # let ring marks a held shape; without it, a dead note sounds no chord
+        if ((Technique.LET_RING not in n.techniques if let_ring
+             else Technique.FRET_MUTE in n.techniques)
+                or n.slide_to_fret is not None
                 or n.slide_unpitch_to is not None):
             return None
         return n
@@ -304,15 +316,35 @@ def arpeggio_spans(
             prev = groups[run[-1]][0]
             fretted = [x for x in (*frets.values(), n.fret) if x > 0]
             if (n.time - (prev.time + prev.sustain) <= HAND_SHAPE_BREAK_S
+                    and (let_ring or n.string != prev.string)
                     and frets.get(n.string, n.fret) == n.fret
                     and (not fretted or max(fretted) - min(fretted) <= ARPEGGIO_MAX_FRET_SPAN)):
                 run.append(i)
                 frets[n.string] = n.fret
                 continue
+        carried = [] if let_ring or n is None else _next_chords_notes(run, groups)
+        if carried:
+            run = run[:-len(carried)]
+            frets = {groups[k][0].string: groups[k][0].fret for k in run}
         close()
         run, frets = ([i], {n.string: n.fret}) if n is not None else ([], {})
+        if n is not None and carried and groups[carried[-1]][0].string != n.string:
+            run = [*carried, i]
+            frets = {groups[k][0].string: groups[k][0].fret for k in run}
     close()
     return spans
+
+
+def _next_chords_notes(run: Sequence[int], groups: Sequence[Sequence[TabNote]]) -> list[int]:
+    """The end of a run that belongs to the chord after it: a chord repeated
+    note by note and then a note on a string it never used (the bass of the next
+    chord) reads as one shape until the change shows a note later."""
+    strings = [groups[k][0].string for k in run]
+    last = len(run) - 1
+    if last > ARPEGGIO_MIN_NOTES and strings[last] not in strings[:last] \
+            and strings[last - 1] in strings[: last - 1]:
+        return [run[last]]
+    return []
 
 
 # Notes starting within 30 ms of a group's first note form one chord — the XML

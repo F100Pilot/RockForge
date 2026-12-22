@@ -8023,6 +8023,27 @@ guaranteed to be dead here.
   written. Take `dict(job.params or {})` first (every detection task does; the
   build task did not, and lost the GP file's lyrics that way).
 
+## Strings about to be played, and the chord under an arpeggio (2026-12-22)
+
+"só as cordas que vão ser tocadas sejam mais visiveis … deteção de arpegios e mostra-os, quase
+invisiveis". On the 2D neck (`updateFretboard`) and the 3D highway (`showStrings`) a string is whole
+while a note on it sounds or comes within 1.5 s (`STRING_AHEAD_S`/`STRING_AHEAD`), or a chord played
+apart holds it; the others fade to `STRING_FAINT`. "Todas as notas" keeps the whole neck. The 3D
+strings are transparent materials with `renderOrder` -1 and `depthWrite` only while visible.
+**The shape**: `ArrangementOut.arpeggios` now carries `frets` and `in_game` — the built chart's "-arp"
+shapes plus those `charts._broken_chords` finds with `arpeggio_spans(groups, let_ring=False)`
+(≥ 3 single notes on ≥ 3 strings, one fret each, four frets, each on another string than the one
+before; `_next_chords_notes` gives the next chord's bass back to it). **Viewer only**: the build keeps
+the let-ring rule, so the PSARC is unchanged. Measured on 616 official charts: 69 % of the 1275
+arpeggio shapes the game marks (50 % the exact shape), 56 % of what it finds in those charts overlaps
+one — the rest are chords the authors did not mark, or not chords; official notes never ring into the
+next, so sustain says nothing. `arpeggiosOf` drops one whose notes were edited off its shape. The
+`.sng` source shows only the SNG's own Fingerprints2 (`preview._arpeggios`). Known limit: a stray bass
+note right before a chord joins it ("C/G"). Guarded by `test_arpeggios.py`,
+`test_arrangements_show_linked_notes_and_arpeggios`,
+`test_the_arpeggio_shapes_are_the_ones_the_sng_holds`; the drawing with Playwright on an invented GP5
+under software WebGL (PT 1440 / EN 760 px).
+
 ## The code review of 2026-10-18, lot 1 (BUG-0298…0308)
 
 A review of the whole codebase (six reviewers, each finding confirmed in the

@@ -143,3 +143,37 @@ def test_a_phrase_and_an_anchor_stay_out_of_an_arpeggio() -> None:
     chart = _chart([TabNote(5, 9, 19.5, 0.2), *opening])
     for lv in from_arrangement(chart).arrangements:
         assert not [a for a in lv.anchors if 20.0 < a.start_time < 21.251]
+
+
+def _picked(shape: tuple[tuple[int, int], ...], t0: float = 10.0) -> list[TabNote]:
+    return [TabNote(s, f, t0 + 0.25 * k, 0.0) for k, (s, f) in enumerate(shape)]
+
+
+def test_a_chord_played_apart_without_let_ring_is_found_for_the_viewer_only() -> None:
+    groups = _groups(_picked(C_SHAPE))
+    assert arpeggio_spans(groups) == []  # the built chart keeps the strict rule
+    [(first, last, shape, _end)] = arpeggio_spans(groups, let_ring=False)
+    assert (first, last, shape) == (0, 3, (-1, 3, 2, 0, 1, -1))
+
+
+def test_a_melody_that_stays_on_a_string_is_not_a_chord_played_apart() -> None:
+    # The same note twice in a row on one string: one fret per string, one hand
+    # position, three strings, yet a melody.
+    melody = _groups(_picked(((1, 3), (1, 3), (2, 2), (2, 2), (3, 0), (3, 0))))
+    assert arpeggio_spans(melody, let_ring=False) == []
+
+
+def test_a_dead_note_ends_a_chord_played_apart() -> None:
+    notes = _picked(C_SHAPE)
+    notes[1] = TabNote(2, 2, notes[1].time, 0.0, frozenset({Technique.FRET_MUTE}))
+    assert arpeggio_spans(_groups(notes), let_ring=False) == []
+
+
+def test_the_bass_note_of_the_next_chord_is_not_taken_by_the_one_before() -> None:
+    # C, up and down, then a G starting on its low string: C is not C/G.
+    c = ((1, 3), (2, 2), (3, 0), (4, 1), (3, 0), (2, 2))
+    g = ((0, 3), (2, 0), (3, 0), (4, 3))
+    groups = _groups(_picked((*c, *g)))
+    spans = arpeggio_spans(groups, let_ring=False)
+    assert [(a, b, shape) for a, b, shape, _ in spans] == [
+        (0, 5, (-1, 3, 2, 0, 1, -1)), (6, 9, (3, -1, 0, 0, 3, -1))]

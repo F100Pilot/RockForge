@@ -4110,6 +4110,7 @@ function scoreLegendHtml() {
     legendItem(`${legendNote(30, 18, 9, LG_BLUE)}<circle cx="30" cy="18" r="17" fill="none" stroke="#e6483c" stroke-width="2"/>`, T('Anel vermelho: fora da posição da mão que escolheste')),
     legendItem(`${legendNote(20, 18, 5, LG_BLUE)}<rect x="32" y="11" width="6" height="14" rx="2" fill="${LG_BLUE}" stroke="#fff" stroke-width="1.2"/>`, T('Pega (só em "Editar notas"): arrasta-a para mudar a duração da nota')),
     legendItem(`<path d="M4,30 L4,22 L56,22 L56,30" fill="none" stroke="#ffd479" stroke-width="1.5"/><text x="8" y="16" fill="#ffd479" font-size="11" font-style="italic">arp C</text>`, T('Arpejo: notas deixadas a soar sobre a forma de um acorde')),
+    legendItem(`<path d="M4,30 L4,22 L56,22 L56,30" fill="none" stroke="#ffd479" stroke-width="1.5" stroke-dasharray="5 4" opacity=".5"/><text x="8" y="16" fill="#ffd479" font-size="11" font-style="italic" opacity=".7">C</text>`, T('Notas soltas que formam um acorde (detetado; não vai para o jogo)')),
   ];
   const staff = [
     legendItem(`<line x1="8" y1="2" x2="8" y2="36" stroke="#5a6a8a" stroke-width="1.5"/><text x="11" y="14" font-size="11" font-weight="700"><tspan fill="#7d8aa5">12</tspan><tspan fill="#b58cff" font-size="10"> &#9833;120</tspan></text>`,
@@ -4591,14 +4592,17 @@ function showArrNow(i) {
     }
     s += `</g>`;
   }
-  // Arpeggios: the run of single notes the game draws as one chord shape — a
-  // bracket in the chord-name row (chords end an arpeggio, so the two never
-  // share it), with the chord it spells.
-  for (const ap of (a.arpeggios || [])) {
+  // Arpeggios: a chord played one string at a time — a bracket in the chord-name
+  // row (chords end an arpeggio, so the two never share it), with the chord it
+  // spells. Dashed and faint: found by RockForge, not marked in the built chart.
+  for (const ap of arpeggiosOf(a, notes)) {
     const x1 = timeToX(warp(previewScale(ap.start))), x2 = timeToX(warp(previewScale(ap.end)));
     if (x2 < 24 || x1 > W - 4) continue;
-    s += `<path d="M${x1},${H - 24} L${x1},${H - 30} L${x2},${H - 30} L${x2},${H - 24}" fill="none" stroke="#ffd479" stroke-width="1.5" opacity=".8"/>`;
-    s += `<text x="${x1 + 3}" y="${H - 12}" fill="#ffd479" font-size="12" font-style="italic">${esc(ap.name ? T('arpejo {nome}', { nome: ap.name }) : T('arpejo'))}<title>${esc(T('Arpejo: notas soltas deixadas a soar sobre a forma de um acorde — o jogo mostra a forma por cima delas.'))}</title></text>`;
+    s += `<path d="M${x1},${H - 20} L${x1},${H - 25} L${x2},${H - 25} L${x2},${H - 20}" fill="none" stroke="#ffd479" stroke-width="1.5" ${ap.in_game ? 'opacity=".8"' : 'opacity=".4" stroke-dasharray="5 4"'}/>`;
+    if (!ap.in_game && !ap.name) continue;
+    s += `<text x="${x1 + 3}" y="${H - 12}" fill="#ffd479" font-size="12" font-style="italic"${ap.in_game ? '' : ' opacity=".55"'}>${esc(!ap.in_game ? ap.name : ap.name ? T('arpejo {nome}', { nome: ap.name }) : T('arpejo'))}<title>${esc(ap.in_game
+      ? T('Arpejo: notas soltas deixadas a soar sobre a forma de um acorde — o jogo mostra a forma por cima delas.')
+      : T('Notas soltas que formam um acorde, detetadas pelo RockForge. A forma aparece aqui no braço e na pista 3D; no jogo só aparecem as que têm let ring.'))}</title></text>`;
   }
   if (attacksVisible()) s += attacksSvg(groups, warp, W, SB);
   if (markedVisible()) s += markedSvg(groups, warp, W, SB);
@@ -14939,6 +14943,17 @@ function syncFbControls() {
     el.hidden = !(fretboardOn && fbAllOn);
   }
 }
+// The chords played one string at a time (built chart's and detected ones) whose
+// notes still fit the shape: a note edited since the build can undo one.
+function arpeggiosOf(a, notes) {
+  return ((a && a.arpeggios) || []).filter(ap => (ap.frets || []).some(f => f >= 0)
+    && !notes.some(n => n.time >= ap.start - 0.001 && n.time < ap.end - 0.001 && ap.frets[n.string] !== n.fret));
+}
+// Strings about to be played (within this long, or still sounding) stand out on
+// the neck; the others are almost transparent. The highway uses the same time.
+const STRING_AHEAD_S = 1.5;
+const STRING_FAINT = 0.14;
+let _lastFretStrings = null;
 let _lastFretHTML = null;  // skip redundant #fretOverlay innerHTML churn (see updateFretboard)
 function drawFretboard() {
   const svg = document.getElementById('fretboard');
@@ -14969,7 +14984,7 @@ function drawFretboard() {
   }
   for (let i = 0; i < nStr; i++) {
     const y = FB.y0 + (nStr - 1 - i) * FB.sh;
-    s += `<line x1="${FB.x0}" y1="${y}" x2="${FB.x0 + FB.frets * FB.fw}" y2="${y}" stroke="#9aa1ae" stroke-width="${1 + (nStr - 1 - i) * 0.35 + (isBassArr(a) ? 0.8 : 0)}"/>`;
+    s += `<line class="fb-str" data-s="${i}" x1="${FB.x0}" y1="${y}" x2="${FB.x0 + FB.frets * FB.fw}" y2="${y}" stroke="${STRING_COLORS[i]}" stroke-width="${1 + (nStr - 1 - i) * 0.35 + (isBassArr(a) ? 0.8 : 0)}"/>`;
     // With every note named, the open string's own name is its label.
     if (!fbAllOn || (fbScope === 'same' && !fbPick)) s += `<text x="${FB.x0 - 16}" y="${y + 4}" fill="${STRING_COLORS[i]}" font-size="12" font-weight="700" text-anchor="middle">${stringLabel(i, offs)}</text>`;
   }
@@ -14977,6 +14992,7 @@ function drawFretboard() {
   s += `<g id="fretOverlay"></g>`;
   svg.innerHTML = s;
   _lastFretHTML = null;  // overlay was just recreated empty — force the next fill
+  _lastFretStrings = null;
   renderFbInfo(a);
 }
 // What the neck lights depends on the notes and the pending sync only, not on
@@ -15005,7 +15021,10 @@ function fretLitPlan(notes, warp, nStr) {
     o.to = o.on + Math.max((o.n.sustain || 0) * ratio, Math.min(0.16, next - o.on));
     longest = Math.max(longest, o.to - o.on);
   }
-  fretLitCache = { notes, key, lit, longest };
+  const arps = arpeggiosOf(arrangements[currentArr], notes).map(ap => ({
+    ...ap, from: warp(previewScale(ap.start)), to: warp(previewScale(ap.end)),
+  }));
+  fretLitCache = { notes, key, lit, longest, arps };
   return fretLitCache;
 }
 function updateFretboard(vtDisp, warp) {
@@ -15020,8 +15039,26 @@ function updateFretboard(vtDisp, warp) {
   let lo = 0, hi = lit.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (lit[mid].on < vtDisp - plan.longest) lo = mid + 1; else hi = mid; }
   let s = '';
-  for (let i = lo; i < lit.length && lit[i].on - 0.03 <= vtDisp; i++) {
+  const active = new Set();
+  // The shape of the chord being played apart, almost invisible under its notes,
+  // from a moment before the first until the last. One at a time: the current
+  // one, else the next.
+  const ap = plan.arps.find(x => x.to > vtDisp && x.from <= vtDisp + STRING_AHEAD_S);
+  if (ap) {
+    const xs = [];
+    ap.frets.forEach((f, str) => {
+      if (f < 0 || str >= nStr || f > FB.frets) return;
+      active.add(str);
+      const { x, y } = fretXY(str, f);
+      xs.push(x);
+      s += `<g class="fb-ghost" opacity=".34"><circle cx="${x}" cy="${y}" r="8.5" fill="#121318" fill-opacity=".6" stroke="${STRING_COLORS[str]}" stroke-width="1.8"/>`
+        + `<text x="${x}" y="${y + 3.8}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">${f}</text></g>`;
+    });
+    if (ap.name && xs.length) s += `<text class="fb-ghost" x="${Math.max(FB.x0, xs.reduce((p, c) => p + c, 0) / xs.length)}" y="${FB.y0 - 4}" fill="#ffd479" opacity=".6" font-size="11" font-style="italic" text-anchor="middle">${esc(ap.name)}</text>`;
+  }
+  for (let i = lo; i < lit.length && lit[i].on <= vtDisp + STRING_AHEAD_S; i++) {
     const { n, from, to } = lit[i];
+    if (vtDisp <= to) active.add(n.string);
     if (vtDisp < from || vtDisp > to) continue;
     const { x, y } = fretXY(n.string, n.fret);
     // A dead note (X) is played muted where the hand sits, not as its fret:
@@ -15034,6 +15071,14 @@ function updateFretboard(vtDisp, warp) {
   // At 60fps the set of currently-lit notes is unchanged across most frames;
   // only re-parse the overlay's DOM when the markup actually differs.
   if (s !== _lastFretHTML) { ov.innerHTML = s; _lastFretHTML = s; }
+  // "Todas as notas" is for reading the whole neck: every string stays there.
+  const strings = fbAllOn ? 'all' : [...active].sort().join();
+  if (strings !== _lastFretStrings) {
+    _lastFretStrings = strings;
+    ov.parentNode.querySelectorAll('.fb-str').forEach(el => {
+      el.style.opacity = fbAllOn || active.has(Number(el.dataset.s)) ? '1' : String(STRING_FAINT);
+    });
+  }
 }
 function redrawFretboard() {
   drawFretboard();
@@ -15185,6 +15230,7 @@ async function hw3dShowSng(a) {
     bars: data.bars.map(b => ({ t: b.time, measure: b.measure })),
     beats: data.beats,
     // each phrase line says the level it plays at here, and its ceiling
+    arpeggios: data.arpeggios.map(ap => ({ t: ap.start, end: ap.end, frets: ap.frets, name: ap.name })),
     sections: data.phrases.map(ph => ({ t: ph.start, name: `${ph.name} · ${Math.min(data.level, ph.max_difficulty)}/${ph.max_difficulty}` })),
     fhps: data.anchors.map(h => ({ t: h.time, fret: h.fret, width: h.width })),
     tuning: data.tuning.length >= 6 ? data.tuning.slice(0, 6) : (a.tuning_offsets || [0, 0, 0, 0, 0, 0]),
@@ -15299,6 +15345,7 @@ function hw3dRefresh(a, notes) {
     beats: (a.beats || []).map(at),
     sections: songSections.map(sec => ({ t: at(sec.time), name: sec.name })),
     fhps: fhpList(a).map(h => ({ t: at(h.time), fret: h.fret, width: h.width })),
+    arpeggios: arpeggiosOf(a, notes).map(ap => ({ t: at(ap.start), end: at(ap.end), frets: ap.frets, name: ap.name })),
     tuning: a.tuning_offsets || [0, 0, 0, 0, 0, 0],
     strings: stringCount(a),
   };

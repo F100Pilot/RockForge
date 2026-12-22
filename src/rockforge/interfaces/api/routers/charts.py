@@ -11,8 +11,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
 from rockforge.domain.bar_edits import BarEdit, bar_edit_from_stage, source_bars
-from rockforge.domain.chords import name_chord
-from rockforge.domain.music import BASS_STANDARD_MIDI, STANDARD_E_MIDI
+from rockforge.domain.chords import arpeggio_spans, group_chords, name_chord
+from rockforge.domain.music import BASS_STANDARD_MIDI, STANDARD_E_MIDI, TabNote, Technique
 from rockforge.infrastructure.db.models import Job, JobStatus
 from rockforge.infrastructure.rsxml.reader import chord_template_names, note_flags, section_elements
 from rockforge.interfaces.api import app as api
@@ -27,6 +27,36 @@ from rockforge.interfaces.api.schemas import (
 )
 
 router = APIRouter()
+
+
+def _broken_chords(
+    notes: list[ArrangementNoteOut], known: list[ArpeggioOut], open_midi: list[int], capo: int
+) -> list[ArpeggioOut]:
+    """The chords the chart plays one string at a time that the build does not
+    mark (no let ring in the tab), so the viewer can show the shape under them."""
+    groups = group_chords([
+        TabNote(string=n.string, fret=n.fret, time=n.time, sustain=n.sustain,
+                techniques=frozenset({Technique.FRET_MUTE} if "mute" in n.techniques else ()),
+                slide_to_fret=n.slide_to if n.slide_to >= 0 else None)
+        for n in notes
+    ])
+    # The stretches between the known ones: their notes are spoken for.
+    stretches: list[list[list[TabNote]]] = [[]]
+    for g in groups:
+        if any(k.start - 1e-3 <= g[0].time < k.end for k in known):
+            stretches.append([])
+        else:
+            stretches[-1].append(g)
+    out: list[ArpeggioOut] = []
+    for stretch in stretches:
+        for first, _last, frets, end in arpeggio_spans(stretch, let_ring=False):
+            start = stretch[first][0].time
+            following = min((k.start for k in known if k.start > start), default=end)
+            # An open string under a capo sounds at the capo.
+            pitches = [open_midi[s] + (f or capo) for s, f in enumerate(frets) if f >= 0]
+            out.append(ArpeggioOut(start=start, end=min(end, following), frets=list(frets),
+                                   name=name_chord(pitches) or "", in_game=False))
+    return out
 
 
 @router.get("/jobs/{job_id}/gp-tracks")
@@ -295,17 +325,22 @@ def get_arrangements(job_id: str) -> list[ArrangementOut]:
         templates = root.findall("chordTemplates/chordTemplate")
         arpeggios = [
             ArpeggioOut(start=float(hs.get("startTime", "0")), end=float(hs.get("endTime", "0")),
-                        name=templates[cid].get("chordName", "") or "")
+                        name=templates[cid].get("chordName", "") or "",
+                        frets=[int(templates[cid].get(f"fret{s}", "-1")) for s in range(6)])
             for hs in root.findall("levels/level/handShapes/handShape")
             if 0 <= (cid := int(hs.get("chordId", "-1"))) < len(templates)
             and (templates[cid].get("displayName", "") or "").endswith("-arp")
         ]
+        capo = int(root.findtext("capo", "0") or 0)
+        arpeggios += _broken_chords(
+            all_notes, arpeggios, [m + o for m, o in zip(open_midi, offsets, strict=False)], capo)
+        arpeggios.sort(key=lambda a: a.start)
         out.append(
             ArrangementOut(
                 kind=kind,
                 tuning_offsets=offsets,
                 string_count=4 if is_bass else 6,
-                capo=int(root.findtext("capo", "0") or 0),
+                capo=capo,
                 cent_offset=float(root.findtext("centOffset", "0")),
                 average_bpm=float(root.findtext("averageTempo", "0")),
                 tempo_scale=scale_for(kind),

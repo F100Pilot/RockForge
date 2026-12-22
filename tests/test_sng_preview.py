@@ -74,3 +74,14 @@ def test_the_charts_of_a_psarc_are_read_by_kind_and_the_vocals_left_out(tmp_path
     assert preview.kind_of_asset("artistsong_combo") == "Combined"
     assert preview.kind_of_asset("artistsong_bass") == "Bass"
     assert preview.kind_of_asset("artistsong_vocals") is None
+
+
+def test_the_arpeggio_shapes_are_the_ones_the_sng_holds() -> None:
+    from test_arpeggios import _c_arpeggio, _chart, _melody
+
+    model = from_arrangement(_chart([*_melody(), *_c_arpeggio()]))
+    top = preview.level_preview(model, 999)
+    assert [(a["name"], a["frets"]) for a in top["arpeggios"]] == [("C", [-1, 3, 2, 0, 1, -1])]
+    # ...and none once its notes left the level
+    assert all(any(a["start"] <= n["time"] < a["end"] for n in low["notes"])
+               for low in [preview.level_preview(model, 0)] for a in low["arpeggios"])

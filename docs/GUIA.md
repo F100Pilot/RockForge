@@ -333,7 +333,13 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   e o clique não move o cursor. Ao lado escolhes **Nome da nota (A)** ou **Nome e oitava (A2)** e
   se mostra todas as notas, só as iguais à escolhida ou só as naturais (sem #); em "só as iguais",
   nada aparece até escolheres uma nota. Sem nenhum modo escolhido, clicar numa nota da partitura
-  leva o cursor a essa nota e escolhe-a no braço. **Pista 3D** mostra as notas a descer como no
+  leva o cursor a essa nota e escolhe-a no braço. No braço e na pista 3D destacam-se só as
+  **cordas que vão ser tocadas** no próximo segundo e meio (ou que ainda soam); as outras ficam
+  quase transparentes (com **Todas as notas** ligado, o braço mostra-as todas). Quando as notas
+  soltas formam um **acorde tocado corda a corda**, a forma e o nome do acorde aparecem muito leves
+  por baixo delas, para preparares a mão. O RockForge deteta três ou mais notas seguidas em cordas
+  diferentes, numa só posição da mão; é uma leitura da partitura e pode mostrar um acorde que não
+  o é. No jogo só aparecem as formas das notas com let ring. **Pista 3D** mostra as notas a descer como no
   Rocksmith — só com o contorno, inclinadas, a rodar até ficarem direitas quando tocam a corda (segue também as correções ainda por aplicar); quando uma nota ou acorde chega às
   cordas, um retângulo acende à volta dos trastes onde está a mão (2–5, por exemplo). Um bend é
   verde-água: o rasto da nota sobe com o bend e, na corda, a nota sobe à medida que é dobrada até à

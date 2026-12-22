@@ -358,12 +358,16 @@ class ArrangementNoteOut(BaseModel):
 
 
 class ArpeggioOut(BaseModel):
-    """A run of single notes the game draws as one chord shape (an "-arp"
-    hand shape), bundle-clock, with the chord it spells ("" if unnamed)."""
+    """A chord played one string at a time, bundle-clock, with the chord it
+    spells ("" if unnamed) and its shape: one fret per string, -1 unused."""
 
     start: float
     end: float
     name: str = ""
+    frets: list[int] = []
+    # True for one the built chart carries (an "-arp" hand shape, drawn by the
+    # game); False for one found for the viewer only.
+    in_game: bool = True
 
 
 class BarOut(BaseModel):
@@ -1226,6 +1230,7 @@ class SngPreviewOut(BaseModel):
     notes: list[SngNoteOut]
     anchors: list[SngAnchorOut]
     phrases: list[SngPhraseOut]
+    arpeggios: list[ArpeggioOut]
     bars: list[SngBarOut]
     beats: list[float]
     tuning: list[int]
