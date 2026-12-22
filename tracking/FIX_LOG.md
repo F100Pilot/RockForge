@@ -459,6 +459,8 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0451](#fix-0451) | BUG-0460 | unreleased | not run | manual |
 | [FIX-0452](#fix-0452) | BUG-0461 | unreleased | not run | manual |
 | [FIX-0453](#fix-0453) | BUG-0462 | unreleased | not run | manual |
+| [FIX-0454](#fix-0454) | BUG-0463 | unreleased | passed | automated |
+| [FIX-0455](#fix-0455) | BUG-0464 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9969,6 +9971,48 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Components | web/highway3d.js |
 | Tests | — |
 | Manual checks | 2026-12-22: Chromium with software WebGL, an invented song, 14 s of play: programs linked while playing 24 (first run) / 14 (second) before, 0 after with every effect; 8 / 4 before and 0 after with none. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0454
+
+**Bugs:** [BUG-0463](bugs/import.md#bug-0463)
+
+**Root cause:** Both parsers took the next note on the string, with no limit.
+
+**Solution:** music.land_slides: the landing must be part of the first attack after the slide ends.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | b96e1ae391332ab80cc0c05814909c96679f70f1 |
+| Components | src/rockforge/domain/music.py; src/rockforge/infrastructure/gpimport |
+| Tests | tests/test_linked_notes.py |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low. |
+
+## FIX-0455
+
+**Bugs:** [BUG-0464](bugs/viewer.md#bug-0464)
+
+**Root cause:** The highlight did not tell the two kinds of line apart.
+
+**Solution:** The highlight leaves the line of a word that ends a line alone.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 77a912467295e680dbf301c10f7f0f5d8a9f01ae |
+| Components | web/app.js |
+| Tests | — |
+| Manual checks | 2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now. |
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Low. |

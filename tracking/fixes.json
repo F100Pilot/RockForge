@@ -11520,6 +11520,55 @@
       "test_result": "not run",
       "regression_risk": "Low.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0454",
+      "bugs": [
+        "BUG-0463"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "Both parsers took the next note on the string, with no limit.",
+      "solution": "music.land_slides: the landing must be part of the first attack after the slide ends.",
+      "components": [
+        "src/rockforge/domain/music.py",
+        "src/rockforge/infrastructure/gpimport"
+      ],
+      "commits": [
+        "b96e1ae391332ab80cc0c05814909c96679f70f1"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_linked_notes.py"
+      ],
+      "manual_checks": [],
+      "test_result": "passed",
+      "regression_risk": "Low.",
+      "validation": "automated"
+    },
+    {
+      "id": "FIX-0455",
+      "bugs": [
+        "BUG-0464"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The highlight did not tell the two kinds of line apart.",
+      "solution": "The highlight leaves the line of a word that ends a line alone.",
+      "components": [
+        "web/app.js"
+      ],
+      "commits": [
+        "77a912467295e680dbf301c10f7f0f5d8a9f01ae"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
     }
   ]
 }

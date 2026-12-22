@@ -22867,6 +22867,100 @@
           "note": "Playwright 2026-12-22; not on a real graphics card"
         }
       ]
+    },
+    {
+      "id": "BUG-0463",
+      "title": "A string slides to a note bars later when its chord slides",
+      "detected": "2026-12-22",
+      "reported_by": "the user",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "dba6c73",
+      "module": "import",
+      "description": "In a chord whose every note is marked with a slide, a string the next chord does not use was given the next note on that string as its landing, however far.",
+      "steps": [
+        "Open a tab with 0-2-2 sliding into a chord without the low string",
+        "Look at the low string"
+      ],
+      "expected": "Only the strings played next slide.",
+      "observed": "The open low string slid to fret 7.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Verified",
+      "root_cause": "Both parsers took the next note on the string, with no limit.",
+      "fixes": [
+        "FIX-0454"
+      ],
+      "verified_by": "Claude (AI coding assistant)",
+      "verification": "2026-12-22: the tests listed in FIX-0454 pass and fail with the old rule; not tried on the user's file.",
+      "evidence": [
+        "2026-12-22: a GP5 written by the test. The user's own file was not seen, only a picture."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "The open low string slid to fret 7."
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit b96e1ae391"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "2026-12-22: a GP5 written by the test. The user's own file was not seen, only a picture."
+        }
+      ]
+    },
+    {
+      "id": "BUG-0464",
+      "title": "The amber line of a lyric line's end turns grey while playing",
+      "detected": "2026-12-22",
+      "reported_by": "the developer (comparing screenshots)",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "dba6c73",
+      "module": "viewer",
+      "description": "The highlight of the word being sung wrote its colour on every line, the amber ones included.",
+      "steps": [
+        "Open a song with lyrics",
+        "Play"
+      ],
+      "expected": "The line-end marks stay amber.",
+      "observed": "They turned grey.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Verified",
+      "root_cause": "The highlight did not tell the two kinds of line apart.",
+      "fixes": [
+        "FIX-0455"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server",
+      "evidence": [
+        "2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "They turned grey."
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit 77a9124672"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now."
+        }
+      ]
     }
   ]
 }

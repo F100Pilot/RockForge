@@ -2507,3 +2507,46 @@ With the effects on the highway was heavy: the graphics card compiled programs i
 - 2026-12-22 — Open: reported as "very heavy"; this cause found by measuring
 - 2026-12-22 — Fixed: commit 6d431d0976
 - 2026-12-22 — Verified: Playwright 2026-12-22; not on a real graphics card
+
+## BUG-0464
+
+**The amber line of a lyric line's end turns grey while playing**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the developer (comparing screenshots) |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | dba6c73 |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+The highlight of the word being sung wrote its colour on every line, the amber ones included.
+
+**Steps to reproduce:** 
+
+1. Open a song with lyrics
+2. Play
+
+**Expected:** The line-end marks stay amber.
+
+**Observed:** They turned grey.
+
+**Root cause:** The highlight did not tell the two kinds of line apart.
+
+**Fixes:** [FIX-0455](../FIX_LOG.md#fix-0455) (unreleased)
+
+**Verified:** manual: Playwright on a local server (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now.
+
+**History:**
+
+- 2026-12-22 — Open: They turned grey.
+- 2026-12-22 — Fixed: commit 77a9124672
+- 2026-12-22 — Verified: 2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now.

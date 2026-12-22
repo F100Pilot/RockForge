@@ -3073,3 +3073,46 @@ Importing a published Songsterr tab answered 'o Songsterr recusou (403): Access 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: a non-final 403 also opens the Songsterr window
 - 2026-12-21 — Verified: confirmed by the user
+
+## BUG-0463
+
+**A string slides to a note bars later when its chord slides**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | dba6c73 |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+In a chord whose every note is marked with a slide, a string the next chord does not use was given the next note on that string as its landing, however far.
+
+**Steps to reproduce:** 
+
+1. Open a tab with 0-2-2 sliding into a chord without the low string
+2. Look at the low string
+
+**Expected:** Only the strings played next slide.
+
+**Observed:** The open low string slid to fret 7.
+
+**Root cause:** Both parsers took the next note on the string, with no limit.
+
+**Fixes:** [FIX-0454](../FIX_LOG.md#fix-0454) (unreleased)
+
+**Verified:** 2026-12-22: the tests listed in FIX-0454 pass and fail with the old rule; not tried on the user's file. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: a GP5 written by the test. The user's own file was not seen, only a picture.
+
+**History:**
+
+- 2026-12-22 — Open: The open low string slid to fret 7.
+- 2026-12-22 — Fixed: commit b96e1ae391
+- 2026-12-22 — Verified: 2026-12-22: a GP5 written by the test. The user's own file was not seen, only a picture.
