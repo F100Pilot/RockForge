@@ -13,6 +13,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 - **Tell the AI where each guitar is heard.** A new box takes the passages where the Lead and the Rhythm are heard on their own ("LEAD: 0:45–1:02"); set A and B in the player and press the track to write them.
 - **The request carries what RockForge measured.** After "Detect tone", the distortion, the brightness and the low end of each section and of each of those passages go too, even when you copy the request to paste it elsewhere.
 - **`start.bat` checks the dependencies on every start and downloads what is missing.** Nothing has to be installed first any more: if Python 3.11, Git, ffmpeg or Deno is missing it is installed with winget, and every package is looked for too, not only when the list changes. With no internet it warns and starts with what is there, as long as the essentials are installed. Windows may ask for permission during an install. Wwise is still yours to install.
+- **`start.bat` opens RockForge in a window of its own**, with no tabs or address bar, when Chrome is installed. Without Chrome it opens in the default browser, as before.
 
 ### Fixes
 

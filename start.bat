@@ -230,19 +230,20 @@ if /i "%ROCKFORGE_WORKER_MODE%"=="inprocess" (
   echo Redis e Worker a correr minimizados. A iniciar a API...
   echo Redis and the worker are running minimised. Starting the API...
 )
-echo O browser abre automaticamente; fechar o separador para tudo (apos alguns segundos).
-echo The browser opens by itself; closing the tab stops everything (after a few seconds).
+echo O RockForge abre sozinho numa janela; fecha-la para tudo (apos alguns segundos).
+echo RockForge opens by itself in a window; closing it stops everything (after a few seconds).
 echo.
 
 REM Open the page once the API is accepting connections: polls the port (up to
 REM ~30s) in the background, hidden, and exits on its own. In Chrome when it is
-REM installed (as the PDF-to-GP5 launcher does), else the default browser.
+REM installed, as a window of its own with no tabs or address bar (--app; the same
+REM profile, so what the page remembers stays), else the default browser.
 set "BROWSER="
 if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 if not defined BROWSER if exist "%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
 if not defined BROWSER if exist "%LocalAppData%\Google\Chrome\Application\chrome.exe" set "BROWSER=%LocalAppData%\Google\Chrome\Application\chrome.exe"
 set "OPEN=Start-Process 'http://localhost:%PORT%'"
-if defined BROWSER set "OPEN=Start-Process '!BROWSER!' 'http://localhost:%PORT%'"
+if defined BROWSER set "OPEN=Start-Process '!BROWSER!' '--app=http://localhost:%PORT%'"
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 60;$i++){try{(New-Object Net.Sockets.TcpClient('localhost',%PORT%)).Close();!OPEN!;break}catch{Start-Sleep -Milliseconds 500}}"
 
 REM The web UI pings /heartbeat while its tab is open; once those pings stop

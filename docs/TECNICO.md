@@ -343,8 +343,9 @@ O `start.bat`:
    sem Redis instalado (ex.: um portátil do trabalho sem permissões de
    administrador), as tarefas correm dentro da própria API, uma de cada vez, e
    fechar o separador espera que acabem;
-5. abre **http://localhost:8000** no Chrome (ou no browser predefinido, se não
-   houver Chrome). Ctrl+C, ou fechar o separador, para tudo.
+5. abre **http://localhost:8000** numa janela do Chrome sem separadores nem barra de
+   endereço (ou no browser predefinido, se não houver Chrome). Ctrl+C, ou fechar
+   essa janela, para tudo.
 
 Notas:
 - O primeiro job descarrega os modelos ML (~2 GB extra, só uma vez)

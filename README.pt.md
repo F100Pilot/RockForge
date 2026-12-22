@@ -147,7 +147,8 @@ que não mexe em mais nada. A aplicação também avisa quando sai uma versão n
 2. Duplo clique no `start.bat`. Em cada arranque atualiza o código, vê o que falta e descarrega-o:
    o **Python 3.11**, o Git, o **ffmpeg** e o Deno com o winget do Windows, e os pacotes. A primeira
    vez são vários GB (deteção de stems, letra e tom) e demora.
-3. A aplicação abre no browser em `http://localhost:8000`. Fechar o separador desliga-a.
+3. A aplicação abre numa janela do Chrome sem barra de endereço (ou no browser predefinido, se não
+   houver Chrome), em `http://localhost:8000`. Fechar essa janela desliga-a.
 
 **macOS / Linux**
 

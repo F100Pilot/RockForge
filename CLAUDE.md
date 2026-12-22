@@ -8431,8 +8431,8 @@ command test `if errorlevel 1`, not `||`. Checked in Wine with stand-in programs
 a real Windows. Before the checks it runs `git pull --ff-only` and restarts itself
 (`--atualizado`: cmd reads a .bat while running it, so the pulled version must be
 re-read); after them it refuses a
-busy port 8000, and opens the page in Chrome when installed (same as
-PDF-to-GP5's `start-casa.bat`). `.gitattributes` keeps `*.bat` CRLF: cmd
+busy port 8000, and opens the page in Chrome when installed, as a window with no browser bars
+(`--app`, the same profile, so localStorage stays). `.gitattributes` keeps `*.bat` CRLF: cmd
 mis-reads labels/`goto` in LF files.
 
 ### Shutdown on tab close (`ROCKFORGE_IDLE_SHUTDOWN_S`)

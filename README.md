@@ -137,7 +137,8 @@ that touches nothing else. The app also tells you when a new version is out.
 2. Double-click `start.bat`. On every start it updates the code, looks for what is missing and
    downloads it: **Python 3.11**, Git, **ffmpeg** and Deno with Windows' winget, and the packages.
    The first run is several GB (stem/lyric/tone detection) and takes a while.
-3. The app opens in the browser at `http://localhost:8000`. Closing the tab stops it.
+3. The app opens in a Chrome window with no address bar (the default browser without Chrome), at
+   `http://localhost:8000`. Closing that window stops it.
 
 **macOS / Linux**
 

@@ -13,6 +13,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 - **Diz à IA onde se ouve cada guitarra.** Uma caixa nova leva os trechos em que a Lead e a Rhythm se ouvem sozinhas («LEAD: 0:45–1:02»); marca A e B no leitor e carrega na pista para os escrever.
 - **O pedido leva o que o RockForge mediu.** Depois de «Detetar tom», vai também a distorção, o brilho e os graves de cada secção e de cada um desses trechos, mesmo que copies o pedido para colar noutro sítio.
 - **O `start.bat` verifica as dependências em cada arranque e descarrega o que faltar.** Já não é preciso instalar nada antes: se faltar o Python 3.11, o Git, o ffmpeg ou o Deno, instala-os com o winget, e vê também se todos os pacotes estão lá, e não só quando a lista muda. Sem internet, avisa e arranca com o que houver, desde que o essencial esteja instalado. O Windows pode pedir autorização numa instalação. O Wwise continua a ser instalado por ti.
+- **O `start.bat` abre o RockForge numa janela só dele**, sem separadores nem barra de endereço, quando o Chrome está instalado. Sem o Chrome, abre no browser predefinido, como antes.
 
 ### Correções
 

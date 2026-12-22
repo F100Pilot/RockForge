@@ -329,7 +329,8 @@ downloads what is missing: Python 3.11, Git, ffmpeg and Deno with winget; the pa
 pip, when `tools\check_deps.py` finds one missing or `pyproject.toml` changed. With no
 internet it still starts if the core is installed.
 
-Open **http://localhost:8000**. `start.bat` launches Redis + the worker in the background
+RockForge opens in a Chrome window with no tabs or address bar (the default browser without
+Chrome), at **http://localhost:8000**. `start.bat` launches Redis + the worker in the background
 (logs in `logs\`) and the API in the current window; Ctrl+C stops everything.
 With no Redis installed (e.g. a work laptop without admin rights) the tasks run
 inside the API itself, one at a time, and closing the tab waits for them.
