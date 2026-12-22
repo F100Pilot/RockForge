@@ -132,6 +132,31 @@ def test_the_bar_edit_planner_is_served_and_loaded_before_app_js(client: TestCli
     assert page.index("/bar-edits.js") < page.index("/app.js")
 
 
+def test_the_typeface_is_served_from_the_app_only_its_two_files(client) -> None:
+    page = client.get("/").text
+    for name in ("sora-latin-wght-normal.woff2", "sora-latin-ext-wght-normal.woff2"):
+        assert f"/vendor/sora/{name}" in page
+        font = client.get(f"/vendor/sora/{name}")
+        assert font.status_code == 200 and font.headers["content-type"] == "font/woff2"
+        assert font.content[:4] == b"wOF2"
+    assert client.get("/vendor/sora/LICENSE").status_code == 404
+
+
+def test_every_tool_beside_the_score_has_a_card_and_every_card_a_tool() -> None:
+    """The TOOLS table (app.js) and the cards' data-tools (index.html) name each other: a card
+    whose tool is misspelt would never be seen, and nothing else would say so."""
+    web = Path(__file__).resolve().parents[1] / "web"
+    script = (web / "app.js").read_text(encoding="utf-8")
+    table = script[script.index("const TOOLS = {"):script.index("let uiSimple = false;")]
+    tools = set()
+    for page, body in re.findall(r"^  (\w+): \[\n(.*?)^  \],", table, re.S | re.M):
+        tools |= {f"{page}:{k}" for k in re.findall(r"\{ k: '(\w+)'", body)}
+    html = (web / "index.html").read_text(encoding="utf-8")
+    cards = {t for names in re.findall(r'data-tools="([^"]+)"', html) for t in names.split()}
+    assert len(tools) > 35
+    assert cards == tools
+
+
 def test_the_3d_highway_and_its_three_js_are_served(client: TestClient) -> None:
     """Partitura → "Pista 3D": highway3d.js loads the vendored three.js on first
     use, so both have to be served (and cache-busted like app.js)."""

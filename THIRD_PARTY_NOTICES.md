@@ -30,6 +30,7 @@ Sections:
 | Song enumeration model schema (`rsenumerable_root.flat`, `rsenumerable_song.flat`) | `src/rockforge/infrastructure/packaging/psarc/flatmodels/` | Rocksmith2014.NET `src/Rocksmith2014.DLCProject/res/` | MIT, © 2020 Tapio Malmberg |
 | Lyric-font glyph table of a vocals SNG (describes the game's own built-in `lyrics.dds`; the texture itself is NOT included) | `src/rockforge/infrastructure/packaging/psarc/vocals_symbols.bin` | Extracted byte-for-byte from vocals SNGs built by DLC Builder (Rocksmith2014.NET) | MIT, © 2020 Tapio Malmberg |
 | three.js 0.186.1 (`three.module.js` + `three.core.js`, and eleven of its add-ons from `examples/jsm`: the bloom post-processing passes and their shaders, `RoomEnvironment`) | `web/vendor/three/` (add-ons in `web/vendor/three/addons/`) | [three.js](https://github.com/mrdoob/three.js) | MIT, © 2010-2026 three.js authors (full text in `web/vendor/three/LICENSE`) |
+| Sora typeface (`sora-latin-wght-normal.woff2`, `sora-latin-ext-wght-normal.woff2`, from `@fontsource-variable/sora` 5.3.1) | `web/vendor/sora/` | [Sora](https://github.com/sora-xor/sora-font) | SIL Open Font License 1.1, © 2019 The Sora Project Authors (full text in `web/vendor/sora/LICENSE`) |
 | Rack faceplate images | `web/gear_images/*.png` | Drawn for RockForge | MIT (RockForge's own) |
 
 **About the game-format data.** The gear catalogue, the `.flat` schema and the
@@ -183,6 +184,10 @@ SOFTWARE.
 ### three.js — MIT
 
 See `web/vendor/three/LICENSE` (Copyright © 2010-2026 three.js authors).
+
+### Sora — SIL OFL 1.1
+
+See `web/vendor/sora/LICENSE` (Copyright 2019 The Sora Project Authors).
 
 ### alphaTab — MPL-2.0
 

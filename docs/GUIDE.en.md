@@ -22,7 +22,7 @@ the names below are the English ones.
 8. [Tones](#8-tones)
 9. [Lyrics](#9-lyrics)
 10. [Cover and song information](#10-cover-and-song-information)
-11. [Export, check and install in the game](#11-export-check-and-install-in-the-game)
+11. [Check, install in the game and export](#11-check-install-in-the-game-and-export)
 12. [A whole album at once (Batch)](#12-a-whole-album-at-once-batch)
 13. [Settings](#13-settings)
 14. [Keyboard shortcuts](#14-keyboard-shortcuts)
@@ -34,13 +34,13 @@ the names below are the English ones.
 
 1. **New project**: pick the song's file (Guitar Pro, a PDF/picture of the tab, or a Songsterr
    link) and the recording, and assign the Lead/Rhythm tracks.
-2. **Score**: listen to the recording with the notes on top and fix the sync (the quickest
+2. **Sync**: listen to the recording with the notes on top and fix the sync (the quickest
    route is in [The most effective way](#the-most-effective-way)). When it lines up, mark each
    track as in sync.
 3. **Tones**, **Lyrics**, **Cover**: whatever you want to add (none of it is required).
-4. **Apply and rebuild** whenever you change something — only a rebuild writes the changes into
+4. **Build** whenever you change something — only a rebuild writes the changes into
    the PSARC.
-5. **Export**: check "Before you use it", press **Install in the game** (or download the PSARC) and
+5. **Game**: check "Before you use it", press **Install in the game** (or download the PSARC) and
    play.
 
 Nothing is made up silently: whatever the app does not know or cannot do shows up as a warning.
@@ -74,7 +74,7 @@ Nothing is made up silently: whatever the app does not know or cannot do shows u
   project** (an invented song, with this guide's tutorial — [section 6](#tutorial-syncing-the-example-project))
   or **New project**. **Don't show again** removes it.
 - Each **project** is a card with cover, title, artist and what is left: the same **next step**
-  as the project's top bar ("Next: sync", "Next: tones (optional)"…), "Ready to play", or the
+  as the project's centre ("Next: sync", "Next: tones (optional)"…), "Ready to play", or the
   problem that keeps the game from reading it (e.g. "PSARC without sound").
 - Filters (**All / Ready / In progress / Failed**) and a search box.
 - The first card takes a dropped Guitar Pro file: it opens the wizard with it.
@@ -109,7 +109,7 @@ One of three sources:
   pick; an arc on the score), and a chord played one or two notes at a time (three
   strings or more, in one hand position), with or without **let ring**, becomes an **arpeggio**
   (the game shows the shape above it; an "arpeggio …" bracket on the score). To take only those
-  with let ring, turn off **Arpeggios in the game** in Export → Build options.
+  with let ring, turn off **Arpeggios in the game** in Game → Options.
 - **A PDF or picture of the tab** (PNG, JPEG, WebP): converted into a GP5 by PDF-to-GP5's
   converter. Several files = one track each, in order (up to 7). Reading pictures (OCR) is
   experimental: check the notes and rhythm on the score after creating the project — the
@@ -194,7 +194,7 @@ bass is charted as a guitar.
   bar's notes arrive early or late). When on, a mark out of place between two neighbours that
   agree with the tab's tempo moves to where the tab puts it; a real change of tempo stays as it
   is. The build's technical warnings say which bars moved. It can also be switched later, in
-  **Export → Build options**.
+  **Game → Options**.
 
 ### Step 4 — Details
 
@@ -219,17 +219,42 @@ bass is charted as a guitar.
 
 ## 5. The project page
 
-- **Top bar:** ← back to the home page; the title with **Edit info** and, after a rebuild,
-  **Previous version**; the **next step** (below); **Simple / Advanced**; the **keyboard
-  shortcuts** (the key, or **?**); **Undo** and **Redo**; the number of pending changes;
-  **Apply and rebuild**; **Download**.
-- **Left bar:** the pages **Score**, **Tones**, **Lyrics**, **Cover**, **Export**, and
-  **Settings** at the bottom.
-- While the build runs, Export shows its progress; when it is done, the Score opens by itself.
+The project opens on its **centre**: the cover, the title (with **Edit info** and, after a
+rebuild, **Previous version**), how much is done, the **next step** and six blocks. Each block says
+where it stands (green = done, amber = still to do, grey = nothing of yours there, which is fine
+too) and opens a screen of its own:
+
+| Block | What you do there |
+|---|---|
+| **Sync** | Line the notes up with the recording (section 6) |
+| **Notes** | Edit, copy and delete notes, hand positions, sections (section 7) |
+| **Tones** | Each track's sounds (section 8) |
+| **Lyrics** | Search for, detect and time the lyrics (section 9) |
+| **Cover** | The image and the song's details (section 10) |
+| **Game** | Check, install in the game, download and export (section 11) |
+
+On each screen:
+
+- **The tools are on the right**, as equal buttons. Pick one and only its controls show under them.
+  The arrow on the panel's edge folds it away, to give the score more room.
+- **The score is on the left** or, for the tools that need room (the word list, the tones, the
+  cover), their wide part.
+- **The player**, the same on every screen, is under the score.
+- **The bar at the bottom** jumps from one screen to another without going through the centre;
+  **Project**, top left, goes back to the centre, and from there **Projects** goes back to the home
+  page.
+- **Top right:** **Undo** and **Redo**, **Simple / Advanced** and **Build**, with the number of
+  changes to build.
+
+While the build runs, Game shows its progress; when it is done, you are back on the screen you were
+on.
+
+If your computer is slower, or you prefer a plainer screen, turn on **Reduce effects** in Settings →
+General → Appearance.
 
 ### The next step
 
-Beside the title, a button says **one thing to do next**, out of four, in this order:
+On the project's centre, a button says **one thing to do next**, out of four, in this order:
 
 1. **Sync with the recording** — done once you mark every track as synced.
 2. **Choose the tones** (optional) — done once the project has tones of your own.
@@ -245,7 +270,7 @@ the PSARC has known faults), the button turns red and says so before any step.
 
 ### Simple or Advanced
 
-In the project's top bar (and in Settings → General → **Level of detail**) you choose **Simple**
+At the top right of the project (and in Settings → General → **Level of detail**) you choose **Simple**
 or **Advanced**, for the whole app. **Simple** shows only what it takes to get a song into the
 game; **Advanced** shows every tool. Someone new to RockForge starts in Simple; someone who used
 it before this choice existed stays in Advanced. Nothing is lost when you switch: a correction,
@@ -253,23 +278,21 @@ a tone or an export made with an advanced tool still counts. Switching to Simple
 views it hides (3D highway, Play, audio bars, legend, two tracks, all notes, metronome,
 filter, the A–B passage).
 
-Simple hides: on the Score, the A–B passage, the metronome and the filter (Audio menu), snapping,
-the 3D highway, Play (with the guitar), the legend, the audio bars, all notes, two tracks, the Sections
-tab and the Mark, Excerpt, Move following, Align bar, Tone change, Section and Fret-hand
-position (FHP) modes; on Tones, the tones per track, the tone changes, the suggestions per section and
-importing tones from a text; on Lyrics, detecting and aligning in the recording, sorting,
-exporting LRC and going back to the score's lyrics; on Export, the bundle, the .rfproj project,
-the corrected Guitar Pro files and the build options; in Settings, Tones and AI, ML Python,
-Stems, Volume and GPU.
+Simple hides: in the player, the A–B passage, the metronome and the filter; in **View**, the 3D
+highway, Play, the legend, the audio bars and all notes; in **Sync**, Automatic, Move a passage,
+Bars, Attacks, Main track and Start and end; in **Notes**, Fret-hand position, Sections, Two tracks and
+GP file; in **Tones**, different tones per track, Tone change, Suggestions and From a text; in
+**Lyrics**, sorting, aligning by the voice, exporting LRC and going back to the score's lyrics; in
+**Game**, the bundle, Options, Guitar Pro, Project and Settings file; in Settings, Tones and AI, ML
+Python, Stems, Volume and GPU.
 
-### Apply and rebuild
+### Build
 
 Everything you change (sync, notes, sections, tones, lyrics, tuning) is **pending**: you see
-and hear the result on the score, but the PSARC changes only when you press **Apply and
-rebuild**. Each rebuild creates a **new version** of the project and asks whether the previous
+and hear the result on the score, but the PSARC changes only when you press **Build**. Each rebuild creates a **new version** of the project and asks whether the previous
 one can be deleted once the new one is ready. If the rebuild fails, the previous one stays.
 
-**Undo / Redo** (the arrows in the top bar, **Ctrl+Z** and **Ctrl+Shift+Z** or **Ctrl+Y**) step
+**Undo / Redo** (the arrows at the top right, **Ctrl+Z** and **Ctrl+Shift+Z** or **Ctrl+Y**) step
 back and forward through those pending changes, on any page: a sync correction, a tempo, a note
 edited or deleted, a lyric word, a section, a tone. Each step is what you did between two pauses
 (a whole drag counts as one). Inside a text field, Ctrl+Z undoes what you typed in it. Undo does
@@ -279,10 +302,10 @@ Pending changes are also **saved automatically** in this browser. If you close t
 computer shuts down) before rebuilding, reopening the project asks whether to recover them.
 They stay pending as before; Undo goes back to the built version.
 
-### The Score page
+### The score and the player
 
-- **Transport:** play/pause (or Space), time, speed (25–100 %), **repeat a passage** and
-  **Audio ▾**:
+- **The player:** play/pause (or Space), back and forward 5 s, time, speed (25–100 %), **Loop** and
+  **Sound**:
   - **A** and **B** mark the start and end of the passage at the cursor (or the keys **[** and
     **]**); with both marked the passage repeats by itself, and the button beside them (or
     **L**) turns the repeat on and off. While it repeats, playback stays between A and B
@@ -317,9 +340,11 @@ They stay pending as before; Undo goes back to the built version.
     plain sound until the new render is done.
 - **Track tabs:** named as the game names them (LEAD, RHYTHM, COMBO, LEAD 2…), with the number of
   notes (n) and chords (c). They turn **green** when you mark the track as synced.
-- **Mode ▾**: what clicking a note does (see sections 6 and 7). **Notes ▾**: copy, paste,
-  delete, undo, clear edits. **Snap**: the grid dragged notes jump to (bar, beat, ½, ¼,
-  triplet, or the cursor).
+- **What clicking a note does** depends on the tool picked on the right (see sections 6 and 7);
+  under its card, **How it works** explains it in detail. The grid dragged notes snap to (bar, beat,
+  ½, ¼, triplet, or the cursor) is chosen in **Notes → Snap**, and shows in **Drag** too.
+- **View**, in the player, picks what shows with the score: the zoom, the legend, the fretboard, all
+  notes, the 3D highway, the audio bars and **Play** along with the guitar.
 - **The score:** the axis is the recording's time. Clicking the background moves the cursor.
   Choosing a position on the song's bar takes the score to that part too.
   Bars are numbered; an amber bar has its tempo changed by your corrections.
@@ -339,7 +364,7 @@ They stay pending as before; Undo goes back to the built version.
   time**, the chord's shape and name appear very faintly under them, so you can get your hand
   ready. RockForge detects notes in a row (one or two at a time) over three or more strings, in a
   single hand position; it is a reading of the score and may show a chord that is not one. In the game
-  the shapes appear once you rebuild the project (see **Arpeggios in the game** in Export).
+  the shapes appear once you rebuild the project (see **Arpeggios in the game** in Game → Options).
   **3D highway** shows the notes coming down as in Rocksmith — outlined only, tilted, turning level as they reach the string (it
   follows pending corrections too); when a note or chord reaches the strings, a rectangle lights
   up around the frets the hand is in (2–5, for example). A bend is teal: the note's trail rises with
@@ -357,7 +382,7 @@ They stay pending as before; Undo goes back to the built version.
   to the game (.sng)** swaps the score for what ended up in the built `.psarc`, at a difficulty
   **Level**: each phrase at that level, or at its own top when it does not reach it, with the
   `.sng`'s hand anchors and phrases. It shows the last build (pending edits only get there after
-  **Apply and rebuild**) and does not replace playing the song in the game. Underneath, the
+  **Build**) and does not replace playing the song in the game. Underneath, the
   **Difficulty of each phrase** works like Riff Repeater's graph: each phrase as tall as its top
   level, the amber line at the level chosen (blue the phrases that reach it, grey those that stay
   at their top), the white stripe where the music is and, above it, the phrase and the level it
@@ -393,7 +418,7 @@ They stay pending as before; Undo goes back to the built version.
   with a narrow peak, even on a distorted guitar whose volume barely dips between pick strokes;
   **Volume** shows the sound's level (and is what you see when the audio analysis is not
   installed). And you pick the audio: what is playing, the full mix or an instrument already
-  separated (in **Audio ▾ → Separate instruments**) — for example, listen to the mix and see the
+  separated (in **Sound → Separate instruments**) — for example, listen to the mix and see the
   bars of the guitar only. For the attacks you can also pick the **drums**, the best metronome to
   check the bar lines against. If you turn the bars on with nothing separated, the app asks
   whether to separate the instruments now (once per project); until then it shows the mix's
@@ -405,21 +430,17 @@ They stay pending as before; Undo goes back to the built version.
   by a dash. **Ctrl + mouse wheel** zooms where the mouse is. It is for the last adjustments: a
   note off by more than half the distance to the next note is paired with its neighbour's
   attack — fix the start and the tempo first.
-- **Inspector (on the right):** **Sync**, **Sections** and **Lyrics**. The arrow at the top collapses it to give the score more room.
-
 ## 6. Syncing the notes to the recording
 
-### Sync in Simple
+### The Sync tools
 
-In **Simple** ([section 5](#simple-or-advanced)) Sync shows only what most songs need, with the
-**How to sync** guide on top: the four
-steps in the order you use them (start, tempo, fix where it drifts, apply and confirm). Each
-**Show** takes you to that step's card, and **Pick Fix from here** turns that mode on. The
-**Mode ▾** menu keeps Drag, Fix from here and Edit notes.
+In **Simple** ([section 5](#simple-or-advanced)) there are six, in the order you use them:
+**Start**, **BPM**, **Fix from here**, **Mark by ear**, **Drag** and **Track in sync**. Under
+the card, **How to sync** opens the path step by step.
 
-**Advanced** shows the rest: the main track, the start slider and **Detect 1st note**,
-automatic sync, the recording's attacks and the Mark, Excerpt, Move following and Align bar
-modes. Switching between them deletes no correction.
+**Advanced** adds **Automatic**, **Move a passage**, **Bars**, **Attacks**, **Main track** and
+**Start and end**, and more controls in Start (the slider and **Detect 1st note**). Switching
+between them deletes no correction.
 
 ### Tutorial: syncing the example project
 
@@ -434,9 +455,9 @@ tab in three places. Open it and, with Sync on **Simple**:
    slower than the tab. Type **94** in the BPM. Up to bar 8 everything lines up.
 3. **Fix where it drifts.** At bar 9 the recording speeds up and the notes fall behind. Pick
    **Fix from here** and click the first note of bar 9: it measures the tempo from there on (it
-   needs the audio analysis — in the `.exe`, the extra components). Without it: **More options →
+   needs the audio analysis — in the `.exe`, the extra components). Without it: in **Advanced**, **Bars →
    Sync by bar**, bar **9**, ♩ = **100**, up to **16**, **Apply**.
-4. **Apply and confirm.** **Apply and rebuild**, listen again from start to end and **Mark this
+4. **Apply and confirm.** **Build**, listen again from start to end and **Mark this
    track as synced**.
 
 The answers: start 2 s, 94 BPM, 100 BPM from bar 9 — with them all 112 notes sit on the
@@ -458,14 +479,13 @@ What takes the least work and goes wrong the least, in this order:
    for these tabs: you are the one saying where each bar starts.
 4. **Whatever still drifts:** the **Fix from here** mode. Listen until the score starts to
    drift, click that note, and repeat along the song. What came before does not move.
-5. **Check with the Recording attacks.** Separate the instruments first (**Audio ▾ → Separate
-   instruments**) and measure on one (the guitar, or the bass on the Bass chart): the orange
+5. **Check with the Recording attacks.** Separate the instruments first (**Sound → Separate instruments**) and measure on one (the guitar, or the bass on the Bass chart): the orange
    circles and ticks show where the score does not line up. Fix them with **Align bar** or by
    dragging notes.
 6. **Several tracks:** sync the easiest one to hear first and make it the **Main track** — the
    corrections reach the others. With a Bass chart, the separated bass gives the cleanest
    attacks. Then confirm each track.
-7. **Apply and rebuild**, listen again, and **Mark this track as synced**.
+7. **Build**, listen again, and **Mark this track as synced**.
 
 **Sync automatically** (experimental) can save time on a tab whose tempo wanders, but only once
 the start is set, and always listening to the result. It measures the mix on purpose: the drum
@@ -473,8 +493,7 @@ hits help it; on the separated bass it goes wrong more often.
 
 ### Step by step, on a tab that was never synced
 
-One example from start to finish, for a first time (the **Sync** inspector, to the right of the
-score):
+One example from start to finish, for a first time (on the **Sync** screen):
 
 1. **One right tempo.** The **♩ =** number above the notes shows the tempo at each point. If it
    changes midway and the recording does not, in **Tempo** type the recording's BPM in **One
@@ -486,14 +505,14 @@ score):
    Two ways to take everything that follows with it:
    - **Fix from here** mode: click that note — everything before stays put, and the rest is
      stretched to the recording's tempo;
-   - or **Notes ▾ → From the cursor to the end** (**Shift+End**) selects every note from there
+   - or **Notes → Select → From the cursor to the end** (**Shift+End**) selects every note from there
      to the end, and in **Drag** mode you drag one of them: they all move together, and the
      ones before do not move.
    Repeat further on, always from the start towards the end.
 4. **Check** with playback slowed down, or with the **Recording attacks**, and at the end
-   **Apply and rebuild** and **Mark this track as synced**.
+   **Build** and **Mark this track as synced**.
 
-The steps one by one, one track at a time (at the top of the **Sync** inspector):
+The steps one by one, one track at a time (on the **Sync** screen):
 
 ### Step 1 — Song start
 
@@ -536,8 +555,8 @@ quickest and most reliable way is to mark the bars yourself, in the **Mark by ea
    keeps its own tempo and moves with the last tap.
 
 To mark calmly, slow the playback down with the speed selector next to play. **Smooth the
-taps** removes the shake of the hand. The taps stay as corrections in step 3 (one Ctrl+Z undoes
-them all) until **Apply and rebuild**; then fine-tune the rest with **Fix from here**.
+taps** removes the shake of the hand. The taps stay in **Corrections to apply** (one Ctrl+Z undoes
+them all) until **Build**; then fine-tune the rest with **Fix from here**.
 
 ### The tab's rhythm does not match what you hear — marking every attack
 
@@ -555,7 +574,7 @@ wrong), mark what you hear in the same card, without moving the score:
 4. to fix them, pick **Marked attacks** in **Snap to**: the notes you drag or add in **Edit
    notes** go to the taps. Or select notes (with **From the cursor to the end**, say) and press
    **Snap the selected notes to the taps** — each note or chord goes to the nearest tap, within
-   250 ms. This changes the notes, not the tempo, and stays pending until **Apply and rebuild**.
+   250 ms. This changes the notes, not the tempo, and stays pending until **Build**.
 
 Marking a passage again replaces only the taps between where you started and your last tap.
 **Undo** steps back and **Delete this track's taps** removes them all.
@@ -579,7 +598,7 @@ again: the rest is aligned around that correction. Those still pending count, no
 applied with a rebuild; and the start on its own does not count, it is only the starting point. To
 start from scratch, untick **Keep the corrections I already made by hand**.
 
-It all stays as corrections in step 3 (one Ctrl+Z undoes it all) until **Apply and rebuild**.
+It all stays in **Corrections to apply** (one Ctrl+Z undoes it all) until **Build**.
 It needs the audio analysis (the ML extra, or the extra components in the `.exe`).
 
 ### Wrong rhythm in the tab — Recording attacks
@@ -591,11 +610,10 @@ a note with no attack near it, a tick where there is a strong attack with no not
 Next difference** takes the cursor to each one, so you can listen and fix it with **Edit notes**.
 
 - Sync first: the comparison uses the score as it is on screen.
-- Under **Measure on** you choose where: an instrument already separated (**Audio ▾ → Separate
-  instruments**) — the guitar by default, and the bass on the Bass chart — or the mix, where the
+- Under **Measure on** you choose where: an instrument already separated (**Sound → Separate instruments**) — the guitar by default, and the bass on the Bass chart — or the mix, where the
   drums and the voice give attacks too. With nothing separated, it asks before measuring the mix.
 - **Aligning by the bass:** the bass separates better than the guitar. With a Bass chart, make it
-  the **Main track** (Sync inspector), measure the attacks on the bass, correct the bass, and the
+  the **Main track** (in Sync, Advanced), measure the attacks on the bass, correct the bass, and the
   other charts get the same change of time.
 - It tells **when** something is played, never which notes; with two guitarists you see both
   players' attacks.
@@ -603,7 +621,7 @@ Next difference** takes the cursor to each one, so you can listen and fix it wit
 
 ### Step 3 — Corrections on the score
 
-For what is left, pick a mode in **Mode ▾** and click where the score drifts:
+For what is left, pick the tool and click where the score drifts (**Mark**, **Excerpt** and **Move following** are in **Move a passage**; **Align bar** in **Bars**):
 
 | Mode | What it does |
 |---|---|
@@ -614,8 +632,8 @@ For what is left, pick a mode in **Mode ▾** and click where the score drifts:
 | **Move following** | This note and all the following ones go to the cursor; earlier ones stay. |
 | **Align bar** | Click a note or a bar line: line that bar up with the cursor (**= cursor**), with the same bar of another track (**= track**), or change that bar's BPM up to another bar (**Tempo**). |
 
-Corrections stay in step 3's list (you can type each one's exact time or delete it) until
-**Apply and rebuild**. A correction marked "⚠ crosses the previous one" contradicts another
+Corrections stay in the **Corrections to apply** list (you can type each one's exact time or delete it) until
+**Build**. A correction marked "⚠ crosses the previous one" contradicts another
 and must be fixed before rebuilding.
 
 ### Mark as in sync
@@ -631,10 +649,10 @@ it, by ear.
   time (if the Lead goes from 0 to 1 s, a track that was at 30 s goes to 31 s). Each track can
   still be fixed on its own.
 - **Apply the sync to all tracks:** applies the same tempo and corrections to all of them.
-- **Sync by bar** (in More options): lines a bar up with the cursor or with the same bar of
+- **Sync by bar** (in Bars): lines a bar up with the cursor or with the same bar of
   another track — useful for a track that only comes in midway.
 
-### More options
+### Bars, start and end, and the file
 
 - **Bars too many or too few**: when the tab has a bar the recording does not (a repeat too
   many) or lacks one. Pick the bar (or **= cursor**) and **Insert before**, **Insert after** (an
@@ -651,7 +669,7 @@ it, by ear.
   It never ends before the last note.
 - **Reload GP file**: after fixing a note in Guitar Pro and exporting again. Keeps sync, tones,
   lyrics and tuning. If the new file carries audio, that becomes the recording.
-- **Save the adjustments → Export / Import**: saves start, tempo, corrections, tuning and
+- **Game → Settings file → Export / Import**: saves start, tempo, corrections, tuning and
   lyrics in a JSON, so you need not redo them if you recreate the project.
 
 ## 7. Editing notes and sections
@@ -659,7 +677,7 @@ it, by ear.
 ### Selecting
 
 Click = one note; **Shift+click** = a range; **Ctrl+click** = add or remove a note; click the
-background = clear the selection. **Excerpt** mode selects with a box. **Notes ▾ → From the
+background = clear the selection. **Excerpt** mode selects with a box. **Select → From the
 cursor to the end** (**Shift+End**) selects every note of this track from the cursor to the end. In
 **Drag** mode, dragging a selected note moves the whole selection; the rest of the track stays
 where it is.
@@ -682,7 +700,7 @@ between two tracks what is one guitarist.
   outside its song are left out, and said; if another note is already in that place, nothing is
   passed.
 
-It stays pending on both tracks until **Apply and rebuild**; Ctrl+Z undoes it.
+It stays pending on both tracks until **Build**; Ctrl+Z undoes it.
 
 ### Editing notes (✏️ Edit notes mode)
 
@@ -726,12 +744,12 @@ It stays pending on both tracks until **Apply and rebuild**; Ctrl+Z undoes it.
 
 ### Delete, copy, paste
 
-- **Delete** (or **Delete** / Notes ▾ → **Delete selection**) removes the selected notes.
+- **Delete** (or **Delete** / the **Delete** tool) removes the selected notes.
   **Ctrl+Z** undoes the delete (like any other change); **Undo delete** restores only the last
   delete, even after other edits.
-- **Ctrl+C / Ctrl+V** (or Notes ▾): copy the selection and paste it at the cursor, on this
+- **Ctrl+C / Ctrl+V** (or the **Copy and paste** tool): copy the selection and paste it at the cursor, on this
   track or another.
-- Notes ▾ → **Clear this track / Clear on all** discards note edits.
+- **Clear edits → Clear this track / Clear on all** discards note edits.
 
 ### Fret-hand positions (FHP)
 
@@ -743,18 +761,17 @@ camera), from one position to the next: grey = worked out by RockForge, teal = y
 - click a **bar** of the lane to change its fret and width, or **Delete** it.
 
 The first edit copies the automatic positions, so you only change the ones that are wrong. A
-note its position does not cover gets a **red ring** (still playable, but worth a look). Notes ▾
-→ **Back to automatic** returns to RockForge's on this track. Each track has its own; they are
-pending until **Apply and rebuild** and follow the sync corrections made in the same rebuild.
+note its position does not cover gets a **red ring** (still playable, but worth a look). **Back to automatic** returns to RockForge's on this track. Each track has its own; they are
+pending until **Build** and follow the sync corrections made in the same rebuild.
 
 ### Sections (intro, verse, chorus…)
 
-For navigation and Riff Repeater. In the **Sections** inspector: **+ Add at cursor**, or the
+For navigation and Riff Repeater. In **Notes → Sections**: **+ Add at cursor**, or the
 **Section** mode and a click on a note. Name and time are edited in the list.
 
 ### Taking the edits back to Guitar Pro
 
-In Export: **Guitar Pro with the edited notes** writes a new GP5 with the current track only,
+In **Game → Guitar Pro**: **Guitar Pro with the edited notes** writes a new GP5 with the current track only,
 as it is in RockForge (times are rounded to the bar grid; the app says by how much). **Guitar
 Pro with the corrected tempos** writes only the tempo changes into a copy of your file, which
 keeps all its tracks.
@@ -771,8 +788,7 @@ the knobs (drag, type the value, or double-click for the default). **Volume: hig
 (0.1–36). **Save tone**.
 
 To turn one tone up or down you don't need the editor: every card under **Project tones** has
-**Volume in game** (the same value, 0.1–36, higher = louder). It counts from the next **Apply
-and rebuild**.
+**Volume in game** (the same value, 0.1–36, higher = louder). It counts from the next **Build**.
 
 - **Library**: save a tone (★) to use in other projects; **Load** copies it into this one.
 - **Tones from your songs**: reads Rocksmith's `dlc` folder and lists the tones of all your
@@ -805,7 +821,7 @@ In **Tones of each track**:
   the seconds in the field beside the change, or put the cursor in the right place and press
   **= cursor**. A click on the mark puts the cursor where the switch starts.
 
-This is what goes into the game, after **Apply and rebuild**.
+This is what goes into the game, after **Build**.
 
 ### Tone detection and suggestions
 
@@ -843,7 +859,7 @@ text** card (once the project is built):
    distortion above it — and **every adaptation** that was needed — gear read as the closest one, a knob outside its
    limits, a cabinet chosen for the amp, one tone too many on a track (the game switches between
    only 4 per track). A text without the tone block is refused.
-4. **Apply** changes the tones like an edit of your own (it can be undone); **Apply and rebuild**
+4. **Apply** changes the tones like an edit of your own (it can be undone); **Build**
    saves them. A track the answer does not mention stays as it was. The same chart stays in
    **Tones of each track**, with the tones of the track on screen (also the ones you mark by
    hand); clicking a part takes the cursor there.
@@ -879,7 +895,7 @@ voice (the words stay as they are; needs the ML extra).
 game start a new line). **Export LRC** saves the lyrics; **Back to the score's lyrics** replaces
 what is in the editor with the GP file's lyrics.
 
-**Beside the score:** in the **Lyrics** inspector, click a word on the score to fix it without
+**On the score:** in **Word**, click a word on the score to fix it without
 leaving the page: **From here on = cursor** (the word goes to the cursor and the following ones
 follow), **Only this = cursor**, ◀ ▶, −/+.
 
@@ -891,7 +907,7 @@ follow), **Only this = cursor**, ◀ ▶, −/+.
   **Or from somewhere else**: **Search Google Images**,
   then paste the **Image link** (→ **Use**) or the image itself (Ctrl+V). It goes into the PSARC
   on the next rebuild.
-- **Edit info** (top bar): title, artist, album, year; and the Guitar Pro tracks, the track merged
+- **Edit info** (on the project's centre, or **Cover → Details**): title, artist, album, year; and the Guitar Pro tracks, the track merged
   into an arrangement and the tunings.
   Changing only text does not rebuild straight away (it goes into the PSARC on the next
   rebuild); changing tracks or tuning does.
@@ -900,7 +916,7 @@ follow), **Only this = cursor**, ◀ ▶, −/+.
   tuning. A tab imported from a PDF that does not state its tuning is read as standard; step 2
   of the wizard says which tuning was read.
 
-## 11. Export, check and install in the game
+## 11. Check, install in the game and export
 
 ### Before you use it
 
@@ -938,7 +954,7 @@ positions, sections, tones, lyrics). Use it to take the project to another compu
 before changing a lot, or send it to someone. If you have separated the instruments, you can
 include them (the file is bigger, but whoever opens it need not separate them again). The file
 holds the project as it was last built: if there are changes not yet applied, the app asks
-first — press **Apply and rebuild** first to include them.
+first — press **Build** first to include them.
 
 To open one, press **More ▾ → Import project** on the home page (or drop the `.rfproj` on the "Drag a
 Guitar Pro file here" card). It becomes a new project, built again with everything the file carries.
@@ -980,12 +996,12 @@ is also **Smooth the video's bar times** (see step 3 of a new project).
 
 **Recording** — **without one instrument**: builds the version with the recording without, for
 example, the bass, so you play it yourself over the song. It needs **Separate instruments** (in
-the Score's **Audio ▾** menu, or the button that shows up here). RockForge puts the other
+the **Sound** menu, next to the player, or the button that shows up here). RockForge puts the other
 instruments of the same separation together (the drums included) and uses that mix as the audio.
 The title gains "(no bass)", so in game it is another song, beside the one with every
 instrument, and installing it does not delete the other. Separation is never perfect: a trace of
 the instrument taken out may still be heard. **Full** brings the whole recording back. It applies
-on **Apply and rebuild**.
+on **Build**.
 
 ## 12. A whole album at once (Batch)
 
@@ -1053,7 +1069,7 @@ project is made.
 
 ## 14. Keyboard shortcuts
 
-On the score, outside text fields. **?** (or the key button in the top bar) shows this list in
+On the score, outside text fields. **?** (or **View → Keyboard shortcuts**) shows this list in
 the app itself.
 
 | Key | Does |
@@ -1064,7 +1080,7 @@ the app itself.
 | [ · ] · L | mark A · mark B (at the cursor) · turn the passage repeat on/off |
 | + / − | zoom |
 | Ctrl + mouse wheel | zoom where the mouse is |
-| 1 … 9 · 0 | pick the mode in the order of the Mode ▾ menu (the number shows beside each; 0 is the tenth; the same number again turns the mode off) |
+| 1 … 9 · 0 | picks the mode and opens its tool (the number shows beside each; 0 is the tenth; the same number again turns the mode off) |
 | B · Backspace · Esc | in “Mark by ear”: mark the bar (the beat, or the attack) · take the last tap back · finish |
 | Shift+click · Ctrl+click | select a range · add or remove a note |
 | Shift+End | select every note from the cursor to the end |
@@ -1093,6 +1109,6 @@ the app itself.
 | Songsterr refuses the request (403) and says the answer came from a protection page, or shows a reason like "Access declined" | Songsterr is refusing automated requests, even made as a browser. Try again later, or export the tab as `.gp` on Songsterr and load that file. |
 | Certificate error looking up lyrics, cover or Songsterr | Check the PC's date and time, the antivirus (HTTPS scanning) and `pip install --upgrade certifi`. |
 | "Detect lyrics/tone" or "Separate instruments" do nothing | The ML extra is missing (Settings → Software). In the `.exe`, set a Python in Settings → ML Python. On the CPU it takes several minutes. |
-| I changed something and the game did not | Did you press **Apply and rebuild** and install the new version? In Export, "An earlier version of this song is in the game" means no. |
-| The rebuild failed | The message stays in Export; the previous version is kept. A note outside the file's bars, or sync corrections that cross, are the usual causes. |
+| I changed something and the game did not | Did you press **Build** and install the new version? In Game, "An earlier version of this song is in the game" means no. |
+| The rebuild failed | The message stays in Game; the previous version is kept. A note outside the file's bars, or sync corrections that cross, are the usual causes. |
 | The sound is quiet or noisy in game | Settings → Volume (target loudness); in the tone editor, the Volume (higher = louder), the amp's gain and the noise gate. |

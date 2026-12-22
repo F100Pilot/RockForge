@@ -1089,6 +1089,17 @@ function showSettingsPage(name) {
 for (const b of document.querySelectorAll('[data-settings-tab]'))
   b.addEventListener('click', () => showSettingsPage(b.dataset.settingsTab));
 
+// "Reduzir efeitos": no glass and no glow, for a slower computer. Remembered here.
+{
+  const chk = document.getElementById('fxCalm');
+  try { chk.checked = localStorage.getItem('rf-calm') === '1'; } catch { /* no storage */ }
+  document.body.classList.toggle('calm', chk.checked);
+  chk.addEventListener('change', () => {
+    document.body.classList.toggle('calm', chk.checked);
+    try { localStorage.setItem('rf-calm', chk.checked ? '1' : '0'); } catch { /* no storage */ }
+  });
+}
+
 // What "Guardar" would send, and the same as last loaded/saved: the top bar
 // counts the fields that differ, so leaving the page can warn about them.
 function settingsPayload() {
@@ -1955,48 +1966,254 @@ document.getElementById('settingsSave').addEventListener('click', async () => {
   toast(T('Definições guardadas.'), 'ok');
 });
 
-// ── The project's pages (the rail on the left of the project view) ──────────
+// ── The project's pages: its centre, and one screen per block (the dock below) ──
 // Exportar lives outside #review: it is also what shows while a job builds,
 // when the other pages have nothing to show and their rail buttons are off.
-const PROJECT_PAGES = ['partitura', 'tons', 'letras', 'capa', 'exportar'];
-// The score's own keys (transport, modes, note edits) belong to the Partitura
-// page of an open project, with no dialog or full-screen page over it.
+const PROJECT_PAGES = ['centro', 'partitura', 'notas', 'tons', 'letras', 'capa', 'exportar'];
+const PAGE_NAMES = {
+  partitura: T('Sincronizar'), notas: T('Notas'), tons: T('Tons'), letras: T('Letra'), capa: T('Capa'), exportar: T('Jogo'),
+};
+
+// ── The tools of each page ───────────────────────────────────────────────────
+// One equal button per tool beside the score, and only the picked one's cards under
+// them ("muita informação/opções dispersa", 2026-12-22). A card says in data-tools
+// which tools it belongs to ("página:ferramenta"). `mode` is the score mode a tool
+// turns on, `modes` others that keep it picked, `wide` a tool whose cards need the
+// score's place, `adv` one only Avançado offers, `when` one that needs something.
+const TOOLS = {
+  partitura: [
+    { k: 'inicio', n: T('Início'), ico: 'crosshair' },
+    { k: 'bpm', n: T('BPM'), ico: 'timer' },
+    { k: 'daqui', n: T('Corrigir daqui'), ico: 'forward', mode: 'newbeat' },
+    { k: 'marcar', n: T('Marcar a ouvir'), ico: 'headphones' },
+    { k: 'arrastar', n: T('Arrastar'), ico: 'arrows-h', mode: 'drag' },
+    { k: 'certa', n: T('Pista certa'), ico: 'check' },
+    { k: 'auto', n: T('Automático'), ico: 'wand', adv: true },
+    { k: 'trecho', n: T('Mover trecho'), ico: 'select', adv: true, modes: ['tap', 'excerpt', 'movefrom'] },
+    { k: 'compassos', n: T('Compassos'), ico: 'ruler', adv: true, modes: ['baralign'] },
+    { k: 'ataques', n: T('Ataques'), ico: 'activity', adv: true },
+    { k: 'principal', n: T('Pista principal'), ico: 'layers', adv: true, when: () => arrangements.length > 1 },
+    { k: 'fim', n: T('Princípio e fim'), ico: 'clock', adv: true },
+  ],
+  notas: [
+    { k: 'editar', n: T('Editar nota'), ico: 'edit', mode: 'editnotes' },
+    { k: 'selecionar', n: T('Selecionar'), ico: 'select', mode: 'editnotes' },
+    { k: 'copiar', n: T('Copiar e colar'), ico: 'copy', mode: 'editnotes' },
+    { k: 'apagar', n: T('Apagar'), ico: 'trash', mode: 'editnotes' },
+    { k: 'encaixe', n: T('Encaixe'), ico: 'ruler', mode: 'editnotes' },
+    { k: 'limpar', n: T('Limpar edições'), ico: 'eraser' },
+    { k: 'mao', n: T('Posição da mão'), ico: 'target', adv: true, mode: 'fhp' },
+    { k: 'seccoes', n: T('Secções'), ico: 'tag', adv: true, mode: 'section' },
+    { k: 'duas', n: T('Duas pistas'), ico: 'layers', adv: true, mode: 'editnotes', when: () => arrangements.length > 1 },
+    { k: 'ficheiro', n: T('Ficheiro GP'), ico: 'file', adv: true },
+  ],
+  tons: [
+    { k: 'projeto', n: T('Tons do projeto'), ico: 'guitar', wide: true },
+    { k: 'pista', n: T('Por pista'), ico: 'layers', wide: true },
+    { k: 'detetar', n: T('Detetar'), ico: 'wave', wide: true },
+    { k: 'criar', n: T('Criar e editar'), ico: 'sliders', wide: true },
+    { k: 'mudanca', n: T('Mudança de tom'), ico: 'tag', adv: true, mode: 'tonechange' },
+    { k: 'sugestoes', n: T('Sugestões'), ico: 'wand', adv: true, wide: true },
+    { k: 'texto', n: T('De um texto'), ico: 'list', adv: true, wide: true },
+    // The recorded guitar (Wwise) is offered in Simples too; the speaker's sound is not.
+    { k: 'ouvir', n: T('Ouvir melhor'), ico: 'headphones', wide: true, when: () => !uiSimple || document.body.classList.contains('wwise-tones') },
+  ],
+  letras: [
+    { k: 'procurar', n: T('Procurar'), ico: 'search', wide: true },
+    { k: 'youtube', n: T('YouTube'), ico: 'play', wide: true },
+    { k: 'detetar', n: T('Detetar'), ico: 'mic', wide: true },
+    { k: 'toda', n: T('Letra toda'), ico: 'arrows-h' },
+    { k: 'palavra', n: T('Palavra'), ico: 'edit' },
+    { k: 'lista', n: T('Lista'), ico: 'list', wide: true },
+  ],
+  capa: [
+    { k: 'procurar', n: T('Procurar'), ico: 'search', wide: true },
+    { k: 'ficheiro', n: T('Do computador'), ico: 'upload', wide: true },
+    { k: 'link', n: T('Link ou colar'), ico: 'copy', wide: true },
+    { k: 'dados', n: T('Dados'), ico: 'tag', wide: true },
+  ],
+  exportar: [
+    { k: 'instalar', n: T('Instalar'), ico: 'gamepad', when: () => reviewReady },
+    { k: 'descarregar', n: T('Descarregar'), ico: 'download' },
+    { k: 'opcoes', n: T('Opções'), ico: 'sliders', adv: true, when: () => reviewReady },
+    { k: 'gp', n: T('Guitar Pro'), ico: 'file', adv: true, when: () => reviewReady },
+    { k: 'projeto', n: T('Projeto'), ico: 'package', adv: true },
+    { k: 'ajustes', n: T('Ajustes'), ico: 'upload', adv: true, when: () => reviewReady },
+  ],
+};
+let uiSimple = false;      // the level: setUiLevel
+let currentPage = 'centro';
+let toolOf = {};           // page → the tool picked there, while the project is open
+let reviewReady = false;   // a built chart to work on (setReviewReady)
+let pageAfterBuild = null; // the page to come back to when the version being built is ready
+const toolsOffered = page => (TOOLS[page] || []).filter(t => !(t.adv && uiSimple) && (!t.when || t.when()));
+function currentTool() {
+  const list = toolsOffered(currentPage);
+  return list.find(t => t.k === toolOf[currentPage]) || list[0] || null;
+}
+// Draw the page's tool buttons and show the picked one's cards; the score gives way to
+// a wide tool. Called whenever the page, the tool, the level or the charts change.
+function renderTools() {
+  if (!TOOLS[currentPage]) return;
+  const cur = currentTool();
+  const own = currentPage === 'exportar';
+  const grid = document.getElementById(own ? 'toolGridExport' : 'toolGrid');
+  const list = toolsOffered(currentPage);
+  if ([...grid.children].map(b => b.dataset.tool).join() !== list.map(t => `${currentPage}:${t.k}`).join()) {
+    grid.innerHTML = list.map(t =>
+      `<button type="button" class="tool-btn" data-tool="${currentPage}:${t.k}">${icon(t.ico)}<span>${esc(t.n)}</span></button>`).join('');
+  }
+  grid.classList.toggle('many', list.length > 6);
+  if (!cur) return;
+  const id = `${currentPage}:${cur.k}`;
+  for (const b of grid.children) b.setAttribute('aria-pressed', String(b.dataset.tool === id));
+  for (const el of document.querySelectorAll('#detail [data-tools]'))
+    el.classList.toggle('tool-off', !el.dataset.tools.split(' ').includes(id));
+  if (own) return;
+  const wasHidden = document.getElementById('scoreArea').hidden;
+  document.getElementById('scoreArea').hidden = !!cur.wide;
+  document.getElementById('wideArea').hidden = !cur.wide;
+  // A score that was out of sight is drawn again at the size it has now.
+  if (wasHidden && !cur.wide && arrangements.length && arrangements[currentArr]) showArr(currentArr);
+}
+// Pick a tool (going to its page when needed): its cards, and the score mode it works in.
+function showTool(page, key) {
+  toolOf[page] = key;
+  if (page !== currentPage) { showSection(page); return; }
+  renderTools();
+  armToolMode();
+}
+function armToolMode() {
+  const cur = currentTool();
+  const want = cur && !cur.wide ? cur.mode || null : null;
+  if (cur && cur.modes && cur.modes.includes(syncMode)) return;
+  if (syncMode !== want) setSyncMode(want);
+}
+// A mode picked by its key (1–9, 0) brings its tool with it.
+function followMode(mode) {
+  const has = t => t.mode === mode || (t.modes || []).includes(mode);
+  const cur = currentTool();
+  if (!mode || !selectedJob || !reviewReady || currentPage === 'centro' || (cur && has(cur))) return;
+  for (const page of [currentPage, ...Object.keys(TOOLS)]) {
+    const t = toolsOffered(page).find(has);
+    if (t) { showTool(page, t.k); return; }
+  }
+}
+document.getElementById('detail').addEventListener('click', e => {
+  const b = e.target.closest('[data-tool]');
+  if (!b) return;
+  const [page, key] = b.dataset.tool.split(':');
+  showTool(page, key);
+  const body = b.closest('.pv-inspector')?.querySelector('.tool-body');
+  if (body) body.scrollTop = 0;
+});
+
+// The score's own keys (transport, modes, note edits) belong to the pages that show it,
+// with no dialog or full-screen page over it.
 function onScorePage() {
   if (!selectedJob || document.getElementById('detailOverlay').hidden) return false;
-  if (document.getElementById('detail').dataset.page !== 'partitura') return false;
+  if (document.getElementById('sectionPartitura').hidden || document.getElementById('scoreArea').hidden) return false;
   return !document.querySelector('.modal-overlay:not([hidden]), .settings-view:not([hidden])');
 }
 function showSection(name) {
-  for (const s of PROJECT_PAGES) {
-    const el = document.getElementById('section' + s.charAt(0).toUpperCase() + s.slice(1));
-    if (el) el.hidden = (s !== name);
-  }
-  for (const btn of document.querySelectorAll('.pv-rail [data-section]'))
+  if (!PROJECT_PAGES.includes(name)) name = 'centro';
+  const work = ['partitura', 'notas', 'tons', 'letras', 'capa'].includes(name);
+  // The page the user built from is where the new version opens again.
+  if (name === 'exportar' && !reviewReady && !['centro', 'exportar'].includes(currentPage)) pageAfterBuild = currentPage;
+  currentPage = name;
+  document.getElementById('sectionCentro').hidden = name !== 'centro';
+  document.getElementById('sectionPartitura').hidden = !work;
+  document.getElementById('sectionExportar').hidden = name !== 'exportar';
+  for (const [id, page] of [['sectionTons', 'tons'], ['sectionLetras', 'letras'], ['sectionCapa', 'capa']])
+    document.getElementById(id).hidden = name !== page;
+  for (const btn of document.querySelectorAll('#detailOverlay [data-section]')) {
     btn.classList.toggle('active', btn.dataset.section === name);
+    if (btn.closest('.pv-dock')) btn.setAttribute('aria-current', btn.dataset.section === name ? 'page' : 'false');
+  }
   const view = document.getElementById('detail');
   view.dataset.page = name;
   view.scrollTop = 0;
+  document.getElementById('detailOverlay').dataset.page = name;
+  document.getElementById('pvPageTitle').textContent = PAGE_NAMES[name] || '';
+  document.getElementById('pvPageSong').textContent = selectedJob
+    ? [selectedJob.title, selectedJob.artist].filter(Boolean).join(' · ') : '';
+  // One player for every page: it sits in the project's centre while that is on screen.
+  const player = document.getElementById('syncPanel');
+  const slot = document.getElementById(name === 'centro' ? 'hubTransport' : 'workTransport');
+  if (player.parentElement !== slot) slot.appendChild(player);
+  if (TOOLS[name]) renderTools();
+  armToolMode();
+  renderHub();
   // The tone changes' times are shown as the score draws them, so a sync edit
   // made on the score since they were listed must reach the list.
   if (name === 'tons' && arrangements.length) renderToneChangesList(false);
 }
-document.querySelectorAll('.pv-rail [data-section]').forEach(b =>
+document.querySelectorAll('#detailOverlay [data-section]').forEach(b =>
   b.addEventListener('click', () => showSection(b.dataset.section)));
-document.querySelectorAll('[data-goto]').forEach(b =>
-  b.addEventListener('click', () => showSection(b.dataset.goto)));
+document.getElementById('hubBack').addEventListener('click', () => showSection('centro'));
+document.getElementById('capaEditInfo').addEventListener('click', () => openMetaEdit());
+for (const [id, d] of [['skipBack', -5], ['skipFwd', 5]])
+  document.getElementById(id).addEventListener('click', () => audioSeek(Math.max(0, currentPlayheadT + d)));
 function setReviewReady(ready) {
+  reviewReady = ready;
   document.getElementById('review').style.display = ready ? '' : 'none';
   document.querySelectorAll('.needs-review').forEach(el => { el.hidden = !ready; });
-  for (const btn of document.querySelectorAll('.pv-rail [data-section]'))
+  for (const btn of document.querySelectorAll('#detailOverlay [data-section]'))
     if (btn.dataset.section !== 'exportar') btn.disabled = !ready;
   // Rebuilding needs a built chart to edit, as before (the button used to
   // live inside #review), and "pending" describes edits to that chart.
   document.getElementById('applyAll').hidden = !ready;
   document.getElementById('pendingChangesInfo').hidden = !ready;
+  renderTools();
+  renderHub();
 }
-// The Partitura page's right-hand inspector: Sincronização | Secções | Letra.
-// The panel beside the score folds to a strip, so the score takes its room. Remembered;
-// whatever needs one of its tabs (a tab, "Próximo passo", a word of the lyrics) opens it.
+// The project's centre: what each page holds, in a line, with a light — green done,
+// amber still to do, grey nothing of the user's there (which is fine).
+function hubState(page) {
+  const j = selectedJob;
+  if (page === 'exportar') {
+    if (j.status === 'failed') return ['err', T('A construção falhou')];
+    if (j.status !== 'completed') return ['warn', T('A construir…')];
+    if (document.getElementById('detailOverlay').classList.contains('has-pending')) return ['warn', T('Alterações por construir')];
+    return j.in_game === 'this' ? ['ok', T('No jogo')] : j.in_game ? ['warn', T('No jogo está uma versão anterior')] : ['warn', T('Por instalar')];
+  }
+  if (!reviewReady) return ['', '—'];
+  if (page === 'partitura') {
+    const n = arrangements.filter(arrSynced).length;
+    if (!arrangements.length) return ['', '…'];
+    return [n === arrangements.length ? 'ok' : 'warn', arrangements.length === 1 ? (n ? T('Pista certa') : T('Por acertar')) : T('{n} de {m} pistas certas', { n, m: arrangements.length })];
+  }
+  if (page === 'notas') {
+    const n = Object.values(noteOverridesByKind).reduce((a, x) => a + x.length, 0);
+    return n ? ['ok', n === 1 ? T('1 edição') : T('{n} edições', { n })] : ['', T('Sem edições')];
+  }
+  if (page === 'tons') return jobTones.length ? ['ok', jobTones.length === 1 ? T('1 tom teu') : T('{n} tons teus', { n: jobTones.length })] : ['', T('Tons standard')];
+  if (page === 'letras') {
+    const n = lyricsEvents.filter(e => e.lyric.trim()).length;
+    return n ? ['ok', n === 1 ? T('1 palavra') : T('{n} palavras', { n })] : ['', T('Sem letra')];
+  }
+  return j.cover_art ? ['ok', T('Pronta')] : ['', T('Sem capa')];
+}
+// Said once, to whoever finds the project opening somewhere new.
+{
+  let seen = true;
+  try { seen = localStorage.getItem('rf-hub-intro') === '1'; } catch { /* no storage: never asked */ }
+  document.getElementById('hubIntro').hidden = seen;
+  document.getElementById('hubIntroOk').addEventListener('click', () => {
+    document.getElementById('hubIntro').hidden = true;
+    try { localStorage.setItem('rf-hub-intro', '1'); } catch { /* no storage */ }
+  });
+}
+function renderHub() {
+  if (!selectedJob) return;
+  for (const page of Object.keys(TOOLS)) {
+    const [state, text] = hubState(page);
+    document.getElementById(`hubSt-${page}`).textContent = text;
+    document.querySelectorAll(`#detailOverlay [data-dot="${page}"]`).forEach(d => { d.className = `st-dot ${state}`; });
+  }
+}
+// The panel of tools folds away, so the score takes its room. Remembered; picking
+// anything that needs it opens it.
 function setInspFolded(on) {
   document.querySelector('.pv-inspector').classList.toggle('folded', on);
   const b = document.getElementById('inspFold');
@@ -2009,19 +2226,6 @@ document.getElementById('inspFold').addEventListener('click', () =>
   setInspFolded(!document.querySelector('.pv-inspector').classList.contains('folded')));
 try { if (localStorage.getItem('rf-insp-folded') === '1') setInspFolded(true); } catch { /* no storage */ }
 
-function showInspector(name, open = true) {
-  if (open) setInspFolded(false);
-  document.getElementById('inspSync').hidden = name !== 'sync';
-  document.getElementById('inspSections').hidden = name !== 'sections';
-  document.getElementById('inspLyrics').hidden = name !== 'lyrics';
-  document.querySelectorAll('.pv-seg [data-insp]').forEach(b => {
-    b.classList.toggle('active', b.dataset.insp === name);
-    b.setAttribute('aria-selected', String(b.dataset.insp === name));
-  });
-}
-document.querySelectorAll('.pv-seg [data-insp]').forEach(b =>
-  b.addEventListener('click', () => showInspector(b.dataset.insp)));
-
 // ── "Estado do PSARC" completeness checklist ─────────────────────────────────
 // Reads the signals JobOut already exposes (psarc_available, has_tones,
 // cover_art, sync_edited, lyrics_status) and surfaces what would leave the
@@ -2029,12 +2233,12 @@ document.querySelectorAll('.pv-seg [data-insp]').forEach(b =>
 // blocked (honesty principle): the user can still download, but won't silently
 // ship a tone-less / cover-less / unsynced PSARC.
 const COMPLETE_ACTIONS = {
-  tones: () => { showSection('tons'); openToneBuilder(); },
-  cover: () => { showSection('capa'); },
-  sync:  () => { showSection('partitura'); showInspector('sync'); },
+  tones: () => { showTool('tons', 'criar'); openToneBuilder(); },
+  cover: () => showTool('capa', 'procurar'),
+  sync:  () => showTool('partitura', 'certa'),
   syncok:   () => setSyncConfirmed(true),
   syncundo: () => setSyncConfirmed(false),
-  lyrics: () => { showSection('letras'); },
+  lyrics: () => showTool('letras', 'procurar'),
   software: () => openSettings('software'),
   appid: () => openSettings('geral'),
 };
@@ -2059,8 +2263,10 @@ function updateArrTabs() {
     const synced = arrSynced(a);
     btn.classList.toggle('synced', synced);
     btn.title = synced ? T('Pista sincronizada') : '';
-    btn.innerHTML = `${synced ? icon('check') : ''}${esc(arrLabel(a.kind))} (${a.note_count}n/${a.chord_count}c)`;
+    btn.title = [btn.title, T('{n} notas · {c} acordes', { n: a.note_count, c: a.chord_count })].filter(Boolean).join(' · ');
+    btn.innerHTML = `${synced ? icon('check') : ''}${esc(arrLabel(a.kind))}`;
   });
+  renderHub();
 }
 
 // Mark the song (arrangement = null: every chart) or ONE chart as in sync.
@@ -2192,7 +2398,7 @@ document.getElementById('projectExportBtn').addEventListener('click', async () =
   const job = selectedJob.id;
   const pending = document.getElementById('pendingChangesInfo').textContent.trim();
   if (pending && !await confirmModal(T(
-    'Há alterações por aplicar ({changes}). O ficheiro leva o projeto tal como foi construído pela última vez — para as incluir, carrega primeiro em "Aplicar e reconstruir". Exportar mesmo assim?',
+    'Há alterações por aplicar ({changes}). O ficheiro leva o projeto tal como foi construído pela última vez — para as incluir, carrega primeiro em "Construir". Exportar mesmo assim?',
     { changes: pending }), T('Exportar'))) return;
   if (!selectedJob || selectedJob.id !== job) return;
   const stems = !document.getElementById('projectExportStemsLbl').hidden
@@ -2511,7 +2717,7 @@ const INFO = {
   'new-job': {
     title: T('Criar um novo projeto'),
     body: T(`<p><strong>A partir de Guitar Pro</strong>: notas, trastes, técnicas e secções vêm <b>exatas</b> do ficheiro GP3/GP4/GP5/GP7. Assistente de 4 passos: <b>Ficheiro</b> (escolhe o GP e inspeciona as pistas) → <b>Pistas</b> (atribui Lead/Rhythm/Combo) → <b>Gravação</b> (o áudio + o início aproximado) → <b>Detalhes</b> (título/banda, opcionais).</p>
-<p>Os <b>tons</b>, a <b>capa</b> e a <b>sincronização fina</b> fazem-se depois de criar. A lista <b>"Antes de usar"</b>, na página Exportar, mostra o que ainda falta.</p>`)
+<p>Os <b>tons</b>, a <b>capa</b> e a <b>sincronização fina</b> fazem-se depois de criar. A lista <b>"Antes de usar"</b>, na página Jogo, mostra o que ainda falta.</p>`)
   },
   'xml-psarc': {
     title: T('PSARC a partir de XML'),
@@ -2546,11 +2752,11 @@ const INFO = {
   },
   'tuning': {
     title: T('Afinação e BPM'),
-    body: T('<p>O <b>desvio</b> é quanto a gravação está afastada do Lá a 440 Hz, em cents (um cent é 1/100 de meio-tom): uma banda que afina a 432 Hz fica perto de −32. O jogo usa-o para o afinador te pedir a guitarra afinada como a gravação. É o mesmo em todas as pistas, porque a gravação é uma só.<br>"Detetar afinação" mede-o na gravação e preenche o campo; aplica-se em "Aplicar e reconstruir". Fica entre −50 e +50: mais do que isso já é outra nota.<br>A afinação das cordas (Drop D, Eb…) vem do ficheiro GP e muda-se em cada pista em "Editar info" → "Arranjos e afinação".</p>')
+    body: T('<p>O <b>desvio</b> é quanto a gravação está afastada do Lá a 440 Hz, em cents (um cent é 1/100 de meio-tom): uma banda que afina a 432 Hz fica perto de −32. O jogo usa-o para o afinador te pedir a guitarra afinada como a gravação. É o mesmo em todas as pistas, porque a gravação é uma só.<br>"Detetar afinação" mede-o na gravação e preenche o campo; aplica-se em "Construir". Fica entre −50 e +50: mais do que isso já é outra nota.<br>A afinação das cordas (Drop D, Eb…) vem do ficheiro GP e muda-se em cada pista em "Editar info" → "Arranjos e afinação".</p>')
   },
   'sync-offset': {
     title: T('Sincronização — início e tique'),
-    body: T('<p>Dá play à gravação: o cursor percorre as notas e ouves um <strong>tique</strong> em cada nota. Ajusta o slider "Início da música" até os tiques baterem certo com a gravação.<br><strong>Este valor é por pista</strong> — muda de separador (Lead/Rhythm/Combined) e o campo passa a mostrar e corrigir o início dessa pista, sem mexer nas outras. Útil quando o Lead e o Rhythm foram tabulados com um pickup/compasso de entrada diferente. A afinação continua partilhada por todos.<br>"Início = cursor" trava o valor na posição do leitor; "Detetar 1ª nota" é o mesmo fluxo guiado de 3 cliques. "Acertar pelos ataques" mede os ataques da gravação (como "Ataques da gravação"), procura o deslocamento até 0,3 s que põe mais notas em cima de um ataque e move a pista inteira por ele — para quando a pista está toda adiantada ou atrasada a mesma quantidade (por exemplo, os tempos de um vídeo do Songsterr). Se o ritmo for tão regular que dois encaixes servem igualmente, não mexe; e avisa quando a diferença cresce ao longo da música, que é um acerto de andamento. A correção fica pendente e grava com o botão normal "Aplicar e reconstruir".</p>')
+    body: T('<p>Dá play à gravação: o cursor percorre as notas e ouves um <strong>tique</strong> em cada nota. Ajusta o slider "Início da música" até os tiques baterem certo com a gravação.<br><strong>Este valor é por pista</strong> — muda de separador (Lead/Rhythm/Combined) e o campo passa a mostrar e corrigir o início dessa pista, sem mexer nas outras. Útil quando o Lead e o Rhythm foram tabulados com um pickup/compasso de entrada diferente. A afinação continua partilhada por todos.<br>"Início = cursor" trava o valor na posição do leitor; "Detetar 1ª nota" é o mesmo fluxo guiado de 3 cliques. "Acertar pelos ataques" mede os ataques da gravação (como "Ataques da gravação"), procura o deslocamento até 0,3 s que põe mais notas em cima de um ataque e move a pista inteira por ele — para quando a pista está toda adiantada ou atrasada a mesma quantidade (por exemplo, os tempos de um vídeo do Songsterr). Se o ritmo for tão regular que dois encaixes servem igualmente, não mexe; e avisa quando a diferença cresce ao longo da música, que é um acerto de andamento. A correção fica pendente e grava com o botão normal "Construir".</p>')
   },
   'bar-sync': {
     title: T('Sincronizar por compasso'),
@@ -2558,7 +2764,7 @@ const INFO = {
 <p><b>= cursor:</b> escolhe o compasso, dá play/pausa exatamente onde ele deve soar, e clica — o compasso escolhido (e tudo depois dele) alinha com o cursor.</p>
 <p><b>Sincronizar com outra pista:</b> como o número do compasso é o mesmo em todas as pistas do ficheiro Guitar Pro (vêm da mesma partitura), se já tiveres o Lead bem sincronizado podes alinhar o compasso 7 do Rhythm diretamente com o compasso 7 do Lead — sem teres de ouvir/procurar à mão.</p>
 <p><b>Andamento (BPM do compasso):</b> escreve o BPM que o compasso deve ter (vem preenchido com o atual) e, se quiseres, até que compasso aplicar — todos passam a esse BPM. O que vem depois <b>não muda de andamento</b>: só se desloca pela diferença, por isso cada compasso seguinte continua com o seu. O compasso fica marcado a âmbar na partitura, e "Guitar Pro com os andamentos corrigidos" (Exportar) grava-o no ficheiro.</p>
-<p>Como as outras ferramentas de sincronização, cria uma correção pendente por pista — grava com "Aplicar e reconstruir".</p>`)
+<p>Como as outras ferramentas de sincronização, cria uma correção pendente por pista — grava com "Construir".</p>`)
   },
   'bar-edit': {
     title: T('Compassos a mais ou a menos'),
@@ -2570,11 +2776,11 @@ const INFO = {
   },
   'backing': {
     title: T('Gravação sem um instrumento'),
-    body: T('<p>Constrói esta versão com a gravação <b>sem um dos instrumentos</b> — por exemplo sem o baixo, para o tocares tu por cima da música. O RockForge junta os outros instrumentos da mesma separação (a bateria incluída) e usa essa mistura como áudio do PSARC.</p><p>Precisa de "Separar instrumentos" (no menu Áudio ▾ da Partitura, ou o botão aqui). O título da música ganha "(sem baixo)", por isso no jogo é outra música, ao lado da que tem todos os instrumentos; instalá-la não apaga a outra.</p><p>A separação nunca é perfeita: pode ouvir-se um resto do instrumento tirado, e os outros podem soar um pouco diferentes. Aplica-se em "Aplicar e reconstruir"; "Completa" volta à gravação inteira.</p>')
+    body: T('<p>Constrói esta versão com a gravação <b>sem um dos instrumentos</b> — por exemplo sem o baixo, para o tocares tu por cima da música. O RockForge junta os outros instrumentos da mesma separação (a bateria incluída) e usa essa mistura como áudio do PSARC.</p><p>Precisa de "Separar instrumentos" (no menu Som, junto ao leitor, ou o botão aqui). O título da música ganha "(sem baixo)", por isso no jogo é outra música, ao lado da que tem todos os instrumentos; instalá-la não apaga a outra.</p><p>A separação nunca é perfeita: pode ouvir-se um resto do instrumento tirado, e os outros podem soar um pouco diferentes. Aplica-se em "Construir"; "Completa" volta à gravação inteira.</p>')
   },
   'sync-guide': {
     title: T('Como sincronizar'),
-    body: T('<p>Em <b>Simples</b> ficam só as ferramentas que a maioria das músicas precisa, pela ordem em que se usam: o início, o andamento, corrigir onde a partitura foge e, por fim, marcar a pista como sincronizada. "Mostrar" leva-te ao cartão de cada passo.</p><p>Em <b>Avançado</b> aparece o resto: a pista principal, o slider do início e "Detetar 1ª nota", a sincronização automática, os ataques da gravação e os modos Marcar, Excerto, Mover seguintes e Alinhar compasso. Nada se perde ao mudar: as correções que já fizeste continuam lá.</p><p>Cada pista sincroniza-se à parte. Tudo fica pendente até "Aplicar e reconstruir".</p>')
+    body: T('<p>Em <b>Simples</b> ficam só as ferramentas que a maioria das músicas precisa, pela ordem em que se usam: o início, o andamento, corrigir onde a partitura foge e, por fim, marcar a pista como certa. "Mostrar" leva-te à ferramenta de cada passo.</p><p>Em <b>Avançado</b> aparece o resto: Automático, Mover trecho, Compassos, Ataques, Pista principal e Princípio e fim. Nada se perde ao mudar: as correções que já fizeste continuam lá.</p><p>Cada pista sincroniza-se à parte. Tudo fica pendente até "Construir".</p>')
   },
   'sync-tempo': {
     title: T('Sincronização — andamento'),
@@ -2582,11 +2788,11 @@ const INFO = {
   },
   'beat-sync': {
     title: T('Sincronizar automaticamente (experimental)'),
-    body: T('<p><b>Experimental — pode errar.</b> Para uma tab que não bate certo com a gravação porque o andamento da gravação varia: a gravação é analisada, e cada tempo da partitura é levado para onde as notas desse tempo soam — mantendo os tempos todos, pela ordem, e deixando o andamento mudar devagar. Como a partitura diz quantos tempos há, não pode ler a música ao dobro ou a metade.</p><p><b>Antes:</b> acerta o início do compasso de onde partes (Passo 1, ou "= cursor"), com uns décimos de segundo de folga, e o andamento aproximado. <b>Depois:</b> ouve. Os compassos onde as notas não bateram com o que se ouve ficam de fora (seguem os vizinhos) e aparecem em "Verifica de ouvido", com os primeiros a seguir a uma pausa — sem som, nada segura o andamento, e aí o alinhamento pode escorregar um tempo inteiro.</p><p><b>As correções que já fizeste à mão</b> e ainda estão pendentes ficam onde as puseste, e só os compassos entre elas são alinhados (o início sozinho não conta: é o ponto de partida, afinado até um quarto de segundo). Se a primeira tentativa falhar num sítio, corrige-o à mão e carrega outra vez: o resto alinha-se à volta dessa correção. As que já foram aplicadas com uma reconstrução não contam. Para recomeçar do zero, desliga "Manter as correções que já fiz à mão".</p><p>Tudo fica como correções pendentes (Passo 3), desfaz-se de uma vez com Ctrl+Z e só vai para o PSARC com "Aplicar e reconstruir". Precisa da análise de áudio (o extra [ml], ou os componentes extra no .exe). Testado em gravações sintéticas, ainda não em músicas reais — diz-nos como correu.</p>')
+    body: T('<p><b>Experimental — pode errar.</b> Para uma tab que não bate certo com a gravação porque o andamento da gravação varia: a gravação é analisada, e cada tempo da partitura é levado para onde as notas desse tempo soam — mantendo os tempos todos, pela ordem, e deixando o andamento mudar devagar. Como a partitura diz quantos tempos há, não pode ler a música ao dobro ou a metade.</p><p><b>Antes:</b> acerta o início do compasso de onde partes (Passo 1, ou "= cursor"), com uns décimos de segundo de folga, e o andamento aproximado. <b>Depois:</b> ouve. Os compassos onde as notas não bateram com o que se ouve ficam de fora (seguem os vizinhos) e aparecem em "Verifica de ouvido", com os primeiros a seguir a uma pausa — sem som, nada segura o andamento, e aí o alinhamento pode escorregar um tempo inteiro.</p><p><b>As correções que já fizeste à mão</b> e ainda estão pendentes ficam onde as puseste, e só os compassos entre elas são alinhados (o início sozinho não conta: é o ponto de partida, afinado até um quarto de segundo). Se a primeira tentativa falhar num sítio, corrige-o à mão e carrega outra vez: o resto alinha-se à volta dessa correção. As que já foram aplicadas com uma reconstrução não contam. Para recomeçar do zero, desliga "Manter as correções que já fiz à mão".</p><p>Tudo fica como correções pendentes (Passo 3), desfaz-se de uma vez com Ctrl+Z e só vai para o PSARC com "Construir". Precisa da análise de áudio (o extra [ml], ou os componentes extra no .exe). Testado em gravações sintéticas, ainda não em músicas reais — diz-nos como correu.</p>')
   },
   'pair': {
     title: T('Duas pistas'),
-    body: T('<p>Mostra outra pista <b>por baixo da partitura</b>, no mesmo eixo do tempo (anda e faz zoom com ela), com as correções de sincronização e as edições de notas que tiver pendentes. Serve para passar notas de uma pista para a outra — por exemplo, quando uma tab dividiu por duas pistas o que é um só guitarrista.</p><p><b>Selecionar:</b> na pista de baixo, clica numa nota, Ctrl+clique junta ou tira, Shift+clique escolhe tudo entre duas notas, e arrastar num sítio vazio desenha uma caixa (só as notas dentro dela, cordas incluídas). Na partitura de cima, a seleção de sempre (clique, Ctrl/Shift+clique), e com "Duas pistas" ligado arrastar num sítio vazio também desenha uma caixa — aí escolhe-se pelo tempo, com os acordes inteiros.</p><p><b>Passar:</b> "↓ Passar para baixo" e "↑ Passar para cima" tiram as notas de uma pista e põem-nas na outra <b>exatamente onde estavam desenhadas</b>, na mesma corda; com "Copiar em vez de passar" ficam nas duas. Se as duas pistas tiverem afinações diferentes, o traste muda para o som ficar o mesmo (à oitava mais próxima — entre guitarra e baixo fica o mesmo traste). Ficam de fora, e é dito, as notas numa corda que a outra pista não tem, fora do braço ou fora da música dela; se já houver outra nota nesse sítio, nada é passado.</p><p>São edições de notas pendentes nas duas pistas: desfazem-se de uma vez com Ctrl+Z e só vão para o PSARC com "Aplicar e reconstruir".</p>')
+    body: T('<p>Mostra outra pista <b>por baixo da partitura</b>, no mesmo eixo do tempo (anda e faz zoom com ela), com as correções de sincronização e as edições de notas que tiver pendentes. Serve para passar notas de uma pista para a outra — por exemplo, quando uma tab dividiu por duas pistas o que é um só guitarrista.</p><p><b>Selecionar:</b> na pista de baixo, clica numa nota, Ctrl+clique junta ou tira, Shift+clique escolhe tudo entre duas notas, e arrastar num sítio vazio desenha uma caixa (só as notas dentro dela, cordas incluídas). Na partitura de cima, a seleção de sempre (clique, Ctrl/Shift+clique), e com "Duas pistas" ligado arrastar num sítio vazio também desenha uma caixa — aí escolhe-se pelo tempo, com os acordes inteiros.</p><p><b>Passar:</b> "↓ Passar para baixo" e "↑ Passar para cima" tiram as notas de uma pista e põem-nas na outra <b>exatamente onde estavam desenhadas</b>, na mesma corda; com "Copiar em vez de passar" ficam nas duas. Se as duas pistas tiverem afinações diferentes, o traste muda para o som ficar o mesmo (à oitava mais próxima — entre guitarra e baixo fica o mesmo traste). Ficam de fora, e é dito, as notas numa corda que a outra pista não tem, fora do braço ou fora da música dela; se já houver outra nota nesse sítio, nada é passado.</p><p>São edições de notas pendentes nas duas pistas: desfazem-se de uma vez com Ctrl+Z e só vão para o PSARC com "Construir".</p>')
   },
   'practice': {
     title: T('Tocar com a guitarra (experimental)'),
@@ -2595,27 +2801,27 @@ const INFO = {
   },
   'riff': {
     title: T('Subir a velocidade no trecho A–B'),
-    body: T('<p>Para aprender uma passagem difícil como no Riff Repeater do Rocksmith: marca o trecho com <b>A</b> e <b>B</b> (os botões junto ao play, ou <b>[</b> e <b>]</b>), escolhe a velocidade de onde começar e até onde ir, e liga <b>"Subir a velocidade no trecho A–B"</b>. O trecho repete-se e, no fim de cada passagem, a velocidade sobe um degrau (5% ou 10%) — <b>quando acertas</b> pelo menos a percentagem escolhida das notas dessa passagem (precisa da guitarra ligada em "Tocar"), ou <b>a cada passagem</b> (ou a cada 2 ou 3), sem guitarra. Nunca passa do alvo.</p><p>A música abranda sem mudar de tom quando "Ao abrandar, manter o tom" está ligado (Áudio ▾). Por baixo aparece como correu cada passagem. Deixa o B um pouco depois da última nota do trecho, para ela também contar. Desligar deixa a velocidade onde está; mudar o início recomeça daí.</p>')
+    body: T('<p>Para aprender uma passagem difícil como no Riff Repeater do Rocksmith: marca o trecho com <b>A</b> e <b>B</b> (os botões junto ao play, ou <b>[</b> e <b>]</b>), escolhe a velocidade de onde começar e até onde ir, e liga <b>"Subir a velocidade no trecho A–B"</b>. O trecho repete-se e, no fim de cada passagem, a velocidade sobe um degrau (5% ou 10%) — <b>quando acertas</b> pelo menos a percentagem escolhida das notas dessa passagem (precisa da guitarra ligada em "Tocar"), ou <b>a cada passagem</b> (ou a cada 2 ou 3), sem guitarra. Nunca passa do alvo.</p><p>A música abranda sem mudar de tom quando "Ao abrandar, manter o tom" está ligado (Som). Por baixo aparece como correu cada passagem. Deixa o B um pouco depois da última nota do trecho, para ela também contar. Desligar deixa a velocidade onde está; mudar o início recomeça daí.</p>')
   },
   'attacks': {
     title: T('Ataques da gravação'),
-    body: T('<p>Para uma tab cujo <b>ritmo</b> não bate com a gravação (comum nas tabs feitas à pressa): a gravação é analisada e cada <b>ataque</b> — o instante em que algo é tocado — fica marcado por cima da pauta. Os traços azuis são ataques com uma nota da pauta perto; a <b>laranja</b>, as diferenças: um círculo é uma nota sem ataque perto na gravação, um traço é um ataque forte sem nota na pauta. "Diferença anterior/seguinte" leva o cursor a cada uma, para ouvires e corrigires no editor de notas.</p><p>Não usa a amplitude do som, que quase não desce numa guitarra distorcida, mas o <b>fluxo espectral</b> (energia nova em cada 10 ms), que apanha cada palhetada. Em <b>Medir em</b> escolhes onde: num instrumento já separado (Áudio ▾ → Separar instrumentos) — por omissão a guitarra, e o baixo na pista Bass — ou na mistura, onde a bateria e a voz também dão ataques (sem nada separado, pede confirmação antes). A comparação segue a sincronização que está no ecrã, por isso sincroniza primeiro.</p><p>Limites: diz <b>quando</b> se toca, nunca que notas nem para que lado é a palhetada; o stem tem todas as guitarras juntas, por isso com dois guitarristas aparecem os ataques dos dois; a tolerância é de 60 ms. Não muda nada na partitura. Precisa da análise de áudio (o extra [ml], ou os componentes extra no .exe).</p>')
+    body: T('<p>Para uma tab cujo <b>ritmo</b> não bate com a gravação (comum nas tabs feitas à pressa): a gravação é analisada e cada <b>ataque</b> — o instante em que algo é tocado — fica marcado por cima da pauta. Os traços azuis são ataques com uma nota da pauta perto; a <b>laranja</b>, as diferenças: um círculo é uma nota sem ataque perto na gravação, um traço é um ataque forte sem nota na pauta. "Diferença anterior/seguinte" leva o cursor a cada uma, para ouvires e corrigires no editor de notas.</p><p>Não usa a amplitude do som, que quase não desce numa guitarra distorcida, mas o <b>fluxo espectral</b> (energia nova em cada 10 ms), que apanha cada palhetada. Em <b>Medir em</b> escolhes onde: num instrumento já separado (Som → Separar instrumentos) — por omissão a guitarra, e o baixo na pista Bass — ou na mistura, onde a bateria e a voz também dão ataques (sem nada separado, pede confirmação antes). A comparação segue a sincronização que está no ecrã, por isso sincroniza primeiro.</p><p>Limites: diz <b>quando</b> se toca, nunca que notas nem para que lado é a palhetada; o stem tem todas as guitarras juntas, por isso com dois guitarristas aparecem os ataques dos dois; a tolerância é de 60 ms. Não muda nada na partitura. Precisa da análise de áudio (o extra [ml], ou os componentes extra no .exe).</p>')
   },
   'tap-sync': {
     title: T('Marcar a ouvir'),
-    body: T('<p>Para uma tab que nunca foi sincronizada — escrita à mão num só andamento, por exemplo no Songsterr — o mais fiável é <b>marcar tu</b> quando começa cada compasso, como as pessoas fazem no Songsterr para os vídeos.</p><p>Escolhe o compasso de onde partir (o 1 começa do início da gravação; os outros, do cursor — põe-no um pouco antes) e se tocas <b>em cada compasso</b> (no primeiro tempo) ou <b>em cada tempo</b> (mais toques, mais preciso). Carrega em "Começar a marcar", ouve e carrega em <b>B</b> (ou no botão grande) a tempo. Cada toque leva esse compasso para o instante em que tocaste, e a partitura acompanha enquanto tocas. <b>Backspace</b> tira o último toque; <b>Esc</b> termina. Podes parar a meio: o que vem depois do último toque mantém o seu andamento e só se desloca com ele.</p><p>Dica: abranda a reprodução no seletor de velocidade junto ao play (90%, 75%…) para marcar com calma — os toques ficam no tempo real da gravação. "Suavizar os toques" tira o tremor da mão (alinha cada toque com os vizinhos) sem apagar as mudanças de andamento.</p><p>Tudo fica como correções pendentes (aparecem no Passo 3 e desfazem-se com Ctrl+Z, de uma vez) até "Aplicar e reconstruir". Depois afina o que faltar com "Corrigir daqui" ou arrastando notas.</p>')
+    body: T('<p>Para uma tab que nunca foi sincronizada — escrita à mão num só andamento, por exemplo no Songsterr — o mais fiável é <b>marcar tu</b> quando começa cada compasso, como as pessoas fazem no Songsterr para os vídeos.</p><p>Escolhe o compasso de onde partir (o 1 começa do início da gravação; os outros, do cursor — põe-no um pouco antes) e se tocas <b>em cada compasso</b> (no primeiro tempo) ou <b>em cada tempo</b> (mais toques, mais preciso). Carrega em "Começar a marcar", ouve e carrega em <b>B</b> (ou no botão grande) a tempo. Cada toque leva esse compasso para o instante em que tocaste, e a partitura acompanha enquanto tocas. <b>Backspace</b> tira o último toque; <b>Esc</b> termina. Podes parar a meio: o que vem depois do último toque mantém o seu andamento e só se desloca com ele.</p><p>Dica: abranda a reprodução no seletor de velocidade junto ao play (90%, 75%…) para marcar com calma — os toques ficam no tempo real da gravação. "Suavizar os toques" tira o tremor da mão (alinha cada toque com os vizinhos) sem apagar as mudanças de andamento.</p><p>Tudo fica como correções pendentes (aparecem no Passo 3 e desfazem-se com Ctrl+Z, de uma vez) até "Construir". Depois afina o que faltar com "Corrigir daqui" ou arrastando notas.</p>')
   },
   'marked-attacks': {
     title: T('Ataques marcados'),
-    body: T('<p>Em "Marcar a ouvir", escolhe <b>"Toco em cada ataque"</b>, põe o cursor um pouco antes da passagem e carrega em "Começar a marcar": a cada palhetada que ouves, carrega em <b>B</b>. Os toques <b>não mexem na partitura</b> — ficam por cima dela, a verde, para veres onde o ritmo da tab não bate com o que se ouve. Abranda a reprodução (90%, 75%…) para marcar com calma; os toques ficam no tempo real da gravação.</p><p><b>Traço verde</b>: um toque que bate com uma nota. <b>Traço alto com linha tracejada</b>: tocaste e a partitura não tem nota ali. <b>Quadrado</b>: uma nota sem toque perto (até 80 ms). "Diferença anterior/seguinte" leva o cursor a cada uma.</p><p>Para corrigir: escolhe <b>"Ataques marcados"</b> em "Encaixar em" e as notas que arrastas ou acrescentas em "Editar notas" vão para os teus toques; ou seleciona notas e carrega em <b>"Encaixar as notas selecionadas nos toques"</b> — cada nota ou acorde vai para o toque mais perto (até 250 ms). Isto muda as notas, não o andamento, e fica pendente até "Aplicar e reconstruir".</p><p>Os toques ficam guardados com o projeto, uma lista por pista. Marcar outra vez uma passagem substitui só os toques entre onde começaste e o último toque. "Desfazer" volta atrás nas mudanças desta sessão.</p>')
+    body: T('<p>Em "Marcar a ouvir", escolhe <b>"Toco em cada ataque"</b>, põe o cursor um pouco antes da passagem e carrega em "Começar a marcar": a cada palhetada que ouves, carrega em <b>B</b>. Os toques <b>não mexem na partitura</b> — ficam por cima dela, a verde, para veres onde o ritmo da tab não bate com o que se ouve. Abranda a reprodução (90%, 75%…) para marcar com calma; os toques ficam no tempo real da gravação.</p><p><b>Traço verde</b>: um toque que bate com uma nota. <b>Traço alto com linha tracejada</b>: tocaste e a partitura não tem nota ali. <b>Quadrado</b>: uma nota sem toque perto (até 80 ms). "Diferença anterior/seguinte" leva o cursor a cada uma.</p><p>Para corrigir: escolhe <b>"Ataques marcados"</b> em "Encaixar em" e as notas que arrastas ou acrescentas em "Editar notas" vão para os teus toques; ou seleciona notas e carrega em <b>"Encaixar as notas selecionadas nos toques"</b> — cada nota ou acorde vai para o toque mais perto (até 250 ms). Isto muda as notas, não o andamento, e fica pendente até "Construir".</p><p>Os toques ficam guardados com o projeto, uma lista por pista. Marcar outra vez uma passagem substitui só os toques entre onde começaste e o último toque. "Desfazer" volta atrás nas mudanças desta sessão.</p>')
   },
   'auto-sync': {
     title: T('Sincronização automática'),
-    body: T('<p>Deteta o andamento e o início da gravação (como o CDLC.AI) e propõe um ajuste. Os valores ficam em pré-visualização — confirma na partitura e clica em "Aplicar e reconstruir".<br><b>Dica importante:</b> se já tiveres corrido <b>"Separar instrumentos"</b>, a deteção do andamento passa a ser feita na <b>bateria isolada</b> — muito mais fiável em música rápida e densa (na mistura completa, o detetor de batidas engana-se no nível métrico). Separa primeiro para um resultado bem melhor.<br>Requer o extra <code>ml</code> (librosa). Refina depois com os modos manuais.</p>')
+    body: T('<p>Deteta o andamento e o início da gravação (como o CDLC.AI) e propõe um ajuste. Os valores ficam em pré-visualização — confirma na partitura e clica em "Construir".<br><b>Dica importante:</b> se já tiveres corrido <b>"Separar instrumentos"</b>, a deteção do andamento passa a ser feita na <b>bateria isolada</b> — muito mais fiável em música rápida e densa (na mistura completa, o detetor de batidas engana-se no nível métrico). Separa primeiro para um resultado bem melhor.<br>Requer o extra <code>ml</code> (librosa). Refina depois com os modos manuais.</p>')
   },
   'auto-sync-dynamic': {
     title: T('Sincronização dinâmica (segue o andamento real)'),
-    body: T('<p>A sincronização automática acima aplica UM andamento médio — não chega quando o tempo da gravação varia (o problema típico das tabs de IA). Esta segue a <b>curva de andamento real</b>: usa a grelha de batidas para o tempo local, e afina cada âncora encaixando as notas da própria tab nos ataques do áudio.<br><b>Corre "Separar instrumentos" primeiro:</b> a grelha de batidas passa a vir da <b>bateria isolada</b> e os ataques da <b>guitarra isolada</b> — muito mais fiável que a mistura completa (onde o detetor de batidas se engana no andamento). Sem separação, usa a mistura e avisa-te.<br><b>Começa na primeira nota:</b> define primeiro o início no Passo 1 (ou com "🎯 Detetar 1ª nota") — a primeira âncora é exatamente esse ponto e o alinhamento aplica-se daí para a frente.<br>Substitui as correções pendentes da pista atual por esta proposta; fica em pré-visualização — vê o <b>♩BPM por compasso</b> na partitura (âmbar = alterado pelas âncoras) e confirma com "Aplicar e reconstruir".<br><b>Limite honesto:</b> secções onde as notas da tab não batem com o áudio são assinaladas com ⚠ — aí o problema é o conteúdo da tab (notas/compassos errados), que nenhuma sincronização corrige; ajusta essas partes no Guitar Pro. Requer o extra <code>ml</code> (librosa).</p>')
+    body: T('<p>A sincronização automática acima aplica UM andamento médio — não chega quando o tempo da gravação varia (o problema típico das tabs de IA). Esta segue a <b>curva de andamento real</b>: usa a grelha de batidas para o tempo local, e afina cada âncora encaixando as notas da própria tab nos ataques do áudio.<br><b>Corre "Separar instrumentos" primeiro:</b> a grelha de batidas passa a vir da <b>bateria isolada</b> e os ataques da <b>guitarra isolada</b> — muito mais fiável que a mistura completa (onde o detetor de batidas se engana no andamento). Sem separação, usa a mistura e avisa-te.<br><b>Começa na primeira nota:</b> define primeiro o início no Passo 1 (ou com "🎯 Detetar 1ª nota") — a primeira âncora é exatamente esse ponto e o alinhamento aplica-se daí para a frente.<br>Substitui as correções pendentes da pista atual por esta proposta; fica em pré-visualização — vê o <b>♩BPM por compasso</b> na partitura (âmbar = alterado pelas âncoras) e confirma com "Construir".<br><b>Limite honesto:</b> secções onde as notas da tab não batem com o áudio são assinaladas com ⚠ — aí o problema é o conteúdo da tab (notas/compassos errados), que nenhuma sincronização corrige; ajusta essas partes no Guitar Pro. Requer o extra <code>ml</code> (librosa).</p>')
   },
   'export-gp': {
     title: T('Exportar Guitar Pro corrigido'),
@@ -2623,15 +2829,15 @@ const INFO = {
   },
   'analyse-sync': {
     title: T('Analisar sincronização'),
-    body: T('<p>Não corrige nada — <b>diagnostica</b>. Todas as outras ferramentas respondem "onde deve ficar cada nota"; esta responde <b>"que tipo de problema é este"</b>, que é o que decide a correção certa.<br>Encaixa as notas da tab nos ataques reais da gravação e analisa a curva de desvio:<br>• <b>Desvio progressivo</b> — a diferença cresce a um ritmo constante: o andamento da tab não é bem o da gravação. Corrige-se com um <b>BPM novo, só naquele troço</b>.<br>• <b>Salto</b> — a diferença dá um degrau: compasso a mais/menos, pausa em falta, repetição. <b>Nunca</b> se corrige com BPM — isso espalharia um erro local por música que estava correta.<br>• <b>Diferença estrutural</b> — as notas da tab não correspondem ao áudio ali; nenhuma correção temporal resolve, é o conteúdo que está errado.<br><b>Separa os instrumentos primeiro:</b> as notas são encaixadas nos ataques da <b>guitarra isolada</b>, bem mais fiável que a mistura.<br>Cada conclusão é aceite ou rejeitada individualmente e só entra em pré-visualização — o "Aplicar e reconstruir" continua a ser quem grava.<br><b>Limite honesto:</b> num trecho de ritmo muito regular, um compasso a mais/menos pode ser matematicamente indistinguível de notas em falta — aí verás "sincronizado" e notas sem par, não um salto.</p>')
+    body: T('<p>Não corrige nada — <b>diagnostica</b>. Todas as outras ferramentas respondem "onde deve ficar cada nota"; esta responde <b>"que tipo de problema é este"</b>, que é o que decide a correção certa.<br>Encaixa as notas da tab nos ataques reais da gravação e analisa a curva de desvio:<br>• <b>Desvio progressivo</b> — a diferença cresce a um ritmo constante: o andamento da tab não é bem o da gravação. Corrige-se com um <b>BPM novo, só naquele troço</b>.<br>• <b>Salto</b> — a diferença dá um degrau: compasso a mais/menos, pausa em falta, repetição. <b>Nunca</b> se corrige com BPM — isso espalharia um erro local por música que estava correta.<br>• <b>Diferença estrutural</b> — as notas da tab não correspondem ao áudio ali; nenhuma correção temporal resolve, é o conteúdo que está errado.<br><b>Separa os instrumentos primeiro:</b> as notas são encaixadas nos ataques da <b>guitarra isolada</b>, bem mais fiável que a mistura.<br>Cada conclusão é aceite ou rejeitada individualmente e só entra em pré-visualização — o "Construir" continua a ser quem grava.<br><b>Limite honesto:</b> num trecho de ritmo muito regular, um compasso a mais/menos pode ser matematicamente indistinguível de notas em falta — aí verás "sincronizado" e notas sem par, não um salto.</p>')
   },
   'sync-from-stem': {
     title: T('Sincronizar pela bateria (IA)'),
-    body: T('<p>O equivalente ao MIDI do RIPX, mas <b>feito dentro do RockForge</b> — sem exportares nada de um DAW. Corre um detetor de batidas <b>neural</b> (muito mais fiável que o automático normal em música rápida e densa, onde o detetor clássico se engana no nível métrico) sobre a gravação, deteta o <b>início de cada compasso</b> e alinha cada compasso da tab a esse tempo real — a mesma âncora-por-compasso do mapa de tempo MIDI.<br><b>Corre "Separar instrumentos" primeiro:</b> a deteção passa a ser feita na <b>bateria isolada</b> (o sinal de batida mais limpo); sem separação usa a mistura completa e avisa-te.<br>Respeita o <b>Passo 1</b> (fixa a 1.ª nota, o alinhamento cresce daí) e fica em pré-visualização — revê o <b>♩BPM por compasso</b> na partitura e confirma com "Aplicar e reconstruir".<br><b>Limite honesto:</b> é uma <b>estimativa neural</b>, forte mas não é verdade absoluta como um MIDI do RIPX conferido à mão — se falhar em material invulgar, importa o MIDI. Requer o extra <code>beatthis</code> (Beat This! + torch); pode demorar algum tempo.</p>')
+    body: T('<p>O equivalente ao MIDI do RIPX, mas <b>feito dentro do RockForge</b> — sem exportares nada de um DAW. Corre um detetor de batidas <b>neural</b> (muito mais fiável que o automático normal em música rápida e densa, onde o detetor clássico se engana no nível métrico) sobre a gravação, deteta o <b>início de cada compasso</b> e alinha cada compasso da tab a esse tempo real — a mesma âncora-por-compasso do mapa de tempo MIDI.<br><b>Corre "Separar instrumentos" primeiro:</b> a deteção passa a ser feita na <b>bateria isolada</b> (o sinal de batida mais limpo); sem separação usa a mistura completa e avisa-te.<br>Respeita o <b>Passo 1</b> (fixa a 1.ª nota, o alinhamento cresce daí) e fica em pré-visualização — revê o <b>♩BPM por compasso</b> na partitura e confirma com "Construir".<br><b>Limite honesto:</b> é uma <b>estimativa neural</b>, forte mas não é verdade absoluta como um MIDI do RIPX conferido à mão — se falhar em material invulgar, importa o MIDI. Requer o extra <code>beatthis</code> (Beat This! + torch); pode demorar algum tempo.</p>')
   },
   'sync-from-midi': {
     title: T('Importar mapa de tempo (MIDI)'),
-    body: T('<p>Quando a sincronização automática não fica perfeita, dá-lhe a <b>verdade em vez de uma estimativa</b>: um MIDI com o andamento por compasso (exportado do RIPX ou de qualquer DAW a partir da mesma gravação). Em vez de adivinhar o tempo pelo áudio, o RockForge lê o mapa de tempo do MIDI e alinha <b>cada compasso da tab ao seu tempo real</b> — uma âncora por compasso, o "BPM por compasso".<br>Continua a respeitar o <b>Passo 1</b>: fixa a 1.ª nota e o alinhamento cresce daí. Fica em pré-visualização — revê na partitura e confirma com "Aplicar e reconstruir".<br><b>Para resultar:</b> o MIDI tem de começar no 1.º compasso da tab (corta um intro que a tab não tenha) e ter a mesma estrutura de compassos. A precisão é a da deteção do RIPX. Só formato PPQ (o normal).</p>')
+    body: T('<p>Quando a sincronização automática não fica perfeita, dá-lhe a <b>verdade em vez de uma estimativa</b>: um MIDI com o andamento por compasso (exportado do RIPX ou de qualquer DAW a partir da mesma gravação). Em vez de adivinhar o tempo pelo áudio, o RockForge lê o mapa de tempo do MIDI e alinha <b>cada compasso da tab ao seu tempo real</b> — uma âncora por compasso, o "BPM por compasso".<br>Continua a respeitar o <b>Passo 1</b>: fixa a 1.ª nota e o alinhamento cresce daí. Fica em pré-visualização — revê na partitura e confirma com "Construir".<br><b>Para resultar:</b> o MIDI tem de começar no 1.º compasso da tab (corta um intro que a tab não tenha) e ter a mesma estrutura de compassos. A precisão é a da deteção do RIPX. Só formato PPQ (o normal).</p>')
   },
   'highway-3d': {
     title: T('Pista 3D'),
@@ -2640,7 +2846,7 @@ const INFO = {
       T('<p><strong>Câmara:</strong> arrasta a pista para a rodar — para os lados até 120° de cada lado, e de rente à pista (0°) até vista de cima (90°); depois de clicares na pista, a roda do rato aproxima ou afasta (antes disso a roda desloca a página; Esc ou um clique fora largam a pista), e um duplo clique (ou "Repor câmara") volta à vista inicial. Os mesmos três eixos estão em "Câmara", com controlos deslizantes, e a vista fica guardada para o próximo projeto.</p>') +
       T('<p><strong>Gráficos:</strong> seis efeitos, cada um com o seu interruptor (todos desligados de início, e a escolha fica guardada): <strong>brilho real</strong> (a luz das notas, das cordas e dos acertos espalha-se à volta), <strong>materiais que refletem</strong> (trastes e carrilhões de metal, as quatro cordas mais graves enroladas, madeira com relevo e verniz, embutidos de madrepérola), <strong>cordas que vibram</strong> (a corda tocada vibra do traste até ao fim enquanto soa; num bend, o dedo puxa-a), <strong>notas em gema 3D</strong> (notas sólidas com relevo e verniz, e uma sombra suave na pista), <strong>palco e luzes</strong> (projetores atrás da pista que mudam de cor em cada secção da música, piscam na cor da corda quando uma nota bate e balançam ao ritmo) e <strong>câmara viva</strong> (segue a mão como uma mola, sem solavancos, balança ligeiramente e aproxima-se um pouco nos acordes; parada se o sistema pedir menos movimento). "Todos" e "Nenhum" ligam ou desligam tudo — "Nenhum" é o aspeto de sempre. O brilho e o palco são os que mais pedem à placa gráfica: num computador mais lento, desliga-os primeiro.</p>') +
       T('<p>Segue a gravação e as correções de sincronização <strong>ainda por aplicar</strong>, tal como a partitura por baixo — serve para confirmar a sincronização a ver as notas chegar. Precisa de WebGL (aceleração gráfica) no browser.</p>') +
-      T('<p><strong>O que vai para o jogo (.sng):</strong> em vez da partitura, mostra a pista como ficou no .psarc construído — o ficheiro que o jogo lê — com o nível de dificuldade escolhido: cada frase no nível escolhido, ou no seu máximo quando não chega lá, como o jogo a mostra a quem toca nesse nível. As âncoras da mão e as frases são as do .sng. Mostra a última construção: as correções pendentes só lá entram depois de "Aplicar e reconstruir". É a nossa leitura do ficheiro: serve para ver as notas, as âncoras e os níveis sem abrir o jogo, mas não substitui tocar a música no jogo.</p>') +
+      T('<p><strong>O que vai para o jogo (.sng):</strong> em vez da partitura, mostra a pista como ficou no .psarc construído — o ficheiro que o jogo lê — com o nível de dificuldade escolhido: cada frase no nível escolhido, ou no seu máximo quando não chega lá, como o jogo a mostra a quem toca nesse nível. As âncoras da mão e as frases são as do .sng. Mostra a última construção: as correções pendentes só lá entram depois de "Construir". É a nossa leitura do ficheiro: serve para ver as notas, as âncoras e os níveis sem abrir o jogo, mas não substitui tocar a música no jogo.</p>') +
       T('<p><strong>Dificuldade de cada frase:</strong> com "O que vai para o jogo" escolhido, um gráfico por baixo da pista mostra cada frase da música com a altura do seu nível máximo, como o gráfico do Riff Repeater. A linha âmbar é o nível escolhido: as frases que chegam lá (a azul) tocam-se nele; as outras (a cinzento) ficam no seu máximo. A risca branca é onde a música vai, e por cima diz a frase e o nível em que toca. Clicar numa frase leva a música para o início dela. Na pista, a linha de cada frase diz o nível em que toca e o máximo dela (por exemplo p3 · 8/12).</p>')
   },
   'tab-viewer': {
@@ -2656,15 +2862,15 @@ const INFO = {
 <p><strong>Mover seguintes:</strong> pausa o áudio no instante certo e clica na nota deslocada — essa nota e todas as seguintes deslocam-se em bloco para o cursor.</p>
 <p><strong>Novo beat (detetar):</strong> clica numa nota onde o andamento muda — o RockForge mede o andamento da gravação a partir desse instante e re-espaça as notas seguintes.</p>
 <p><strong>Alinhar compasso:</strong> pausa a gravação onde um compasso deve soar e clica numa nota — abre um popup com o número do compasso (o da nota, já escolhido). Confirma com "= cursor" e esse compasso alinha-se ao cursor, arrastando as notas seguintes; ou "= pista" para o alinhar ao mesmo compasso de outra pista já sincronizada. Feito várias vezes ao longo da música, corrige o desvio compasso a compasso.</p>
-<p><strong>Secção:</strong> clica numa nota para nomear onde começa uma secção (intro/verso/refrão…) — nada a ver com sincronização, é só estrutura da música. Ver o painel "🏷️ Secções" abaixo.</p>
-<p><strong>Editar notas:</strong> clica numa nota existente para a editar (traste, sustain, técnicas, bend, slide) ou removê-la; <strong>duplo-clique</strong> no pentagrama vazio insere uma nota nova, encaixada na grelha de sincronização (um clique simples no vazio move o cursor, como nos outros modos). Muda o <em>conteúdo</em> da partitura — as notas deixam de vir só do ficheiro Guitar Pro — e fica pendente (contorno tracejado verde-água) até "Aplicar e reconstruir".</p>`)
+<p><strong>Secção:</strong> clica numa nota para nomear onde começa uma secção (intro/verso/refrão…) — nada a ver com sincronização, é só estrutura da música. Vê <b>Notas → Secções</b>.</p>
+<p><strong>Editar notas:</strong> clica numa nota existente para a editar (traste, sustain, técnicas, bend, slide) ou removê-la; <strong>duplo-clique</strong> no pentagrama vazio insere uma nota nova, encaixada na grelha de sincronização (um clique simples no vazio move o cursor, como nos outros modos). Muda o <em>conteúdo</em> da partitura — as notas deixam de vir só do ficheiro Guitar Pro — e fica pendente (contorno tracejado verde-água) até "Construir".</p>`)
   },
   'sections': {
     title: T('Secções da música'),
     body: T('<p>Marca e nomeia a estrutura da música (intro/verso/refrão/solo…) diretamente na partitura — útil para navegar e para o <strong>Riff Repeater</strong> no jogo, sem teres de voltar ao Guitar Pro.</p>') +
       T('<p><strong>Adicionar:</strong> ativa o modo "Secção" e clica numa nota para a nomear, ou usa "+ Adicionar no cursor" para marcar a posição atual do leitor sem precisares de acertar numa nota.</p>') +
       T('<p><strong>Editar:</strong> a lista abaixo tem o tempo e o nome de cada secção editáveis diretamente — muda o número para reposicionar, o texto para renomear, ou remove-a.</p>') +
-      T('<p>As secções são <strong>partilhadas por todos os arranjos</strong> (Lead/Rhythm/Combined) — tal como as mudanças de tom, marcadas uma vez e aplicadas a todos. Ficam em pré-visualização (etiqueta 🏷️ verde-água na partitura) até confirmares com "Aplicar e reconstruir"; sem qualquer edição, a música mantém as secções que já vinham do ficheiro Guitar Pro.</p>')
+      T('<p>As secções são <strong>partilhadas por todos os arranjos</strong> (Lead/Rhythm/Combined) — tal como as mudanças de tom, marcadas uma vez e aplicadas a todos. Ficam em pré-visualização (etiqueta 🏷️ verde-água na partitura) até confirmares com "Construir"; sem qualquer edição, a música mantém as secções que já vinham do ficheiro Guitar Pro.</p>')
   },
   'lyrics': {
     title: T('Deteção automática de letra'),
@@ -2687,7 +2893,7 @@ const INFO = {
     title: T('Acertar a letra na partitura'),
     body: T('<p>As mesmas edições da página <b>Letra</b>, ao lado das notas onde a ouves. Clica numa palavra na partitura para a escolher (arrastá-la também a move).</p>') +
       T('<p><b>Daqui em diante = cursor</b> — põe o cursor onde a palavra devia soar: ela vai para lá e todas as seguintes acompanham-na, as anteriores ficam onde estão. É a forma rápida de corrigir uma letra que sai do tempo a meio: vai de palavra em palavra onde começa a desviar. <b>Só esta = cursor</b> move apenas essa palavra; −/+ movem-na com as seguintes pelo passo indicado em cima.</p>') +
-      T('<p><b>1ª palavra = cursor</b> e −/+ em "Letra toda" movem a letra inteira (adiantada ou atrasada por igual). Tudo fica pendente até "Aplicar e reconstruir".</p>') +
+      T('<p><b>1ª palavra = cursor</b> e −/+ em "Letra toda" movem a letra inteira (adiantada ou atrasada por igual). Tudo fica pendente até "Construir".</p>') +
       T('<p><b>Acompanha as correções de sincronização da partitura</b> — quando a letra vem da própria pauta, está presa às notas: se corriges o início, o andamento ou arrastas notas, as palavras mudam com elas. Segue a pista indicada (a primeira: Lead, senão Rhythm, senão Combo). Vem desligado para uma letra do LRCLIB ou detetada na gravação, que está presa à gravação e não às notas.</p>')
   },
   'lyrics-lookup': {
@@ -2695,13 +2901,13 @@ const INFO = {
     body: T('<p>Procura a letra no <strong>LRCLIB</strong> (base de dados aberta de letras) pelo título e banda do projeto. Muitas letras vêm <strong>sincronizadas</strong> por linha; outras são <strong>só texto</strong>.</p>') +
       T('<p><strong>Usar</strong> carrega a letra sincronizada no editor com os tempos da versão em que foi feita (normalmente a oficial). Se a tua gravação é essa versão, já bate certo; se tem uma introdução diferente, <strong>1ª palavra = cursor</strong> (põe o cursor onde começa a voz) ou os botões −/+ deslocam a letra toda.</p>') +
       T('<p><strong>Sincronizar com a gravação</strong> usa o WhisperX para medir na voz da <em>tua</em> gravação o tempo de <em>cada palavra</em> da letra que está no editor — as palavras ficam as certas, só os tempos são medidos. Numa letra só texto procura na música inteira (menos fiável). Precisa dos extras <code>[ml,lyrics]</code> e demora alguns minutos.</p>') +
-      T('<p>A letra fica pendente até "Aplicar e reconstruir". Remixes de fãs e músicas feitas por IA raramente estão no LRCLIB — aí usa "Detetar letra" ou escreve-a no editor.</p>')
+      T('<p>A letra fica pendente até "Construir". Remixes de fãs e músicas feitas por IA raramente estão no LRCLIB — aí usa "Detetar letra" ou escreve-a no editor.</p>')
   },
   'lyrics-youtube': {
     title: T('A letra nas legendas do YouTube'),
     body: T('<p>Muitos vídeos de uma música trazem a letra nas <strong>legendas</strong>. Primeiro aparece o vídeo do projeto (o do Songsterr ou o de onde veio o áudio), depois os que o YouTube encontra pelo nome da música. <strong>Usar</strong> põe a letra no editor, cada palavra no tempo das legendas.</p>') +
       T('<p>As legendas escritas por pessoas são preferidas às <strong>automáticas</strong>, que o YouTube faz a ouvir o vídeo e podem ter palavras erradas. Com um <strong>Idioma da letra</strong> escolhido, são lidas as desse idioma.</p>') +
-      T('<p>Os tempos são os do vídeo escolhido: se a tua gravação é o áudio desse vídeo, já batem; senão, usa <strong>1ª palavra = cursor</strong> ou <strong>Sincronizar com a gravação</strong>. Precisa do yt-dlp (o mesmo que descarrega o áudio). A letra fica pendente até "Aplicar e reconstruir".</p>')
+      T('<p>Os tempos são os do vídeo escolhido: se a tua gravação é o áudio desse vídeo, já batem; senão, usa <strong>1ª palavra = cursor</strong> ou <strong>Sincronizar com a gravação</strong>. Precisa do yt-dlp (o mesmo que descarrega o áudio). A letra fica pendente até "Construir".</p>')
   },
   'songsterr-import': {
     title: T('Importar a tab do Songsterr'),
@@ -2738,7 +2944,7 @@ const INFO = {
   },
   'cover-art': {
     title: T('Capa do álbum'),
-    body: T('<p>Imagem JPG ou PNG incluída no bundle como <code>cover.*</code> e referenciada no <code>rockforge.rs2dlc</code> — usa-a como capa ao abrir o projeto no DLC Builder (que gera as texturas DDS do jogo).<br>O upload não reconstrói o bundle — clica em "Aplicar e reconstruir" na tab Partitura para incluir a capa.</p>')
+    body: T('<p>Imagem JPG ou PNG incluída no bundle como <code>cover.*</code> e referenciada no <code>rockforge.rs2dlc</code> — usa-a como capa ao abrir o projeto no DLC Builder (que gera as texturas DDS do jogo).<br>O upload não reconstrói o bundle — clica em "Construir" na tab Partitura para incluir a capa.</p>')
   },
   'tones': {
     title: T('Tons (amp, cabine, efeitos)'),
@@ -2762,7 +2968,7 @@ const INFO = {
     body: T(`<p>Para quando sabes — ou queres perguntar — que tons a música usa. <strong>"Copiar o pedido"</strong> põe no clipboard um pedido pronto para o ChatGPT (ou outro assistente): a música e o artista, as pistas, as secções com o compasso e o tempo de cada uma, o formato da resposta e todo o equipamento do jogo com os limites de cada controlo. Cola-o no assistente, copia a resposta toda e cola-a aqui.</p>
 <p><strong>"Ler a resposta"</strong> encontra o bloco JSON no meio do texto e mostra o que vai mudar: os tons, onde entra cada um em cada pista e <strong>cada adaptação</strong> que foi preciso fazer — um nome de equipamento lido como o mais parecido, um controlo fora dos limites, uma coluna escolhida para o amplificador, um tom a mais numa pista (o Rocksmith só troca entre 4 por pista: ficam os que soam mais tempo). Um texto que não traz o bloco é recusado; nada é adivinhado.</p>
 <p>Os momentos podem vir como "start", "bar 33", o nome de uma secção (com #2 para a segunda vez que aparece) ou um tempo da gravação ("1:23.5"). "all" são todas as guitarras; o baixo só quando é nomeado. Uma pista que a resposta não refere fica com os tons que tem.</p>
-<p><strong>"Aplicar"</strong> é como uma edição tua: desfazer/refazer, rascunho, e só fica gravado com "Aplicar e reconstruir".</p>
+<p><strong>"Aplicar"</strong> é como uma edição tua: desfazer/refazer, rascunho, e só fica gravado com "Construir".</p>
 <p><strong>Limites honestos:</strong> é a opinião do assistente, não uma medição — pode enganar-se no equipamento, nas regulações ou nos momentos, e só conhece as fontes que diz conhecer. O equipamento é o do jogo, que imita o real. Confere de ouvido.</p>`)
   },
   'tone-sections': {
@@ -2839,7 +3045,7 @@ function showShortcuts() {
   ];
   document.getElementById('infoTitle').textContent = T('Atalhos de teclado');
   document.getElementById('infoBody').innerHTML =
-    `<p>${T('Fora dos campos de texto. Os de reprodução, partitura e edição de notas valem na página Partitura.')}</p>` +
+    `<p>${T('Fora dos campos de texto. Os de reprodução, partitura e edição de notas valem onde a partitura está à vista.')}</p>` +
     groups.map(([title, rows]) => `<div class="keys-group">${esc(title)}</div><table class="keys-table">` +
       rows.map(([keys, what]) => `<tr><td>${keys}</td><td>${what}</td></tr>`).join('') + '</table>').join('');
   document.querySelector('#infoOverlay .modal').classList.add('modal-keys');
@@ -3152,6 +3358,10 @@ function closeDetail() {
   document.getElementById('detailOverlay').hidden = true;
   sectionShownFor = null;
   setSyncMode(null);
+  toolOf = {};
+  currentPage = 'centro';
+  unbuiltShownFor = null;
+  pageAfterBuild = null;
   refreshJobs();
 }
 document.getElementById('detailClose').onclick = closeDetail;
@@ -3592,6 +3802,11 @@ function renderNextStep(j, blocker) {
   const steps = projectSteps(j);
   const cur = currentStep(steps);
   nextStepState = { job: j.id, steps, cur, blocker };
+  const doneN = steps.filter(s => s.done || s.skipped).length;
+  document.getElementById('hubBar').style.width = `${100 * doneN / steps.length}%`;
+  document.getElementById('hubProgText').textContent = T('{n} de {m} prontos', { n: doneN, m: steps.length });
+  const nextPage = !blocker && cur ? { sync: 'partitura', tones: 'tons', cover: 'capa', install: 'exportar' }[cur.key] : null;
+  document.querySelectorAll('.hub-tile').forEach(b => b.classList.toggle('next', b.dataset.section === nextPage));
   if (blocker) {
     chip.className = 'pv-chip step err';
     chip.innerHTML = `${icon(blocker.ico || 'alert')}<span class="step-txt"><span class="step-name">${esc(blocker.title)}</span></span>`;
@@ -3638,6 +3853,12 @@ function closeNextStepMenu() {
 }
 function flashCard(id) {
   const card = document.getElementById(id);
+  const owner = card?.closest('[data-tools]');
+  if (owner) {
+    const [page, key] = owner.dataset.tools.split(' ')[0].split(':');
+    setInspFolded(false);
+    showTool(page, key);
+  }
   if (!card || card.hidden) return;
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   card.classList.add('guide-flash');
@@ -3646,8 +3867,6 @@ function flashCard(id) {
 function goToStep(key) {
   if (key === 'sync') {
     showSection('partitura');
-    showInspector('sync');
-    flashCard(uiSimple ? 'syncGuide' : 'syncStateCard');
   } else if (key === 'tones') showSection('tons');
   else if (key === 'cover') showSection('capa');
   else { showSection('exportar'); flashCard('installRow'); }
@@ -3802,8 +4021,8 @@ async function selectJob(id, { poll = false, force = false } = {}) {
 
   // A job that is still building (or failed) only has its Exportar page.
   const ready = j.status === 'completed' && j.bundle_available;
-  if (!ready) { setReviewReady(false); showSection('exportar'); }
-  else if (sectionShownFor !== j.id) showSection('partitura');
+  if (!ready) showUnbuilt(j.id);
+  else if (sectionShownFor !== j.id) { showSection(pageAfterBuild || 'centro'); pageAfterBuild = null; }
   sectionShownFor = ready ? j.id : null;
 
   loadCoverArt(j);
@@ -3847,8 +4066,17 @@ async function selectJob(id, { poll = false, force = false } = {}) {
 
 // A response that arrives after the user opened another project belongs to the
 // old one: applied, it put project A's charts, lyrics, tones or recording into
-// project B (and B's "Aplicar e reconstruir" then sent A's).
+// project B (and B's "Construir" then sent A's).
 function staleFor(id) { return !selectedJob || selectedJob.id !== id; }
+
+// A version still building (or failed) only has its Jogo page. The page the user was on
+// is kept, to come back to it when the build ends.
+let unbuiltShownFor = null;
+function showUnbuilt(id) {
+  setReviewReady(false);
+  if (unbuiltShownFor !== id) showSection('exportar');  // once: the polls leave the user where they went
+  unbuiltShownFor = id;
+}
 
 async function loadArrangements(id) {
   if (tapState && tapState.mode === 'attacks') finishMarkedRun();  // saved on the version it was marked on
@@ -3921,6 +4149,7 @@ async function loadArrangements(id) {
   document.getElementById('arrTabs').innerHTML = arrangements.map((a, i) =>
     `<button type="button" class="${i ? '' : 'active'}" onclick="showArr(${i})"></button>`).join('');
   updateArrTabs();
+  renderTools();  // tools that need two charts
   document.getElementById('applyToAllLabel').style.display = arrangements.length > 1 ? '' : 'none';
   document.getElementById('applyToAllChk').checked = false;
   initSync(selectedJob);
@@ -4107,7 +4336,7 @@ function scoreLegendHtml() {
     legendItem(`<path d="M20,7 Q36,-6 52,7" fill="none" stroke="${LG_BLUE}" stroke-width="2"/>${legendNote(12, 22, 5, LG_BLUE)}`, T('Arco: ligada à nota seguinte, sem nova palhetada')),
     legendItem(`${legendNote(24, 26, 7, c[3])}${bendArrow(24, 26, 13, '½')}`, T('Seta: bend, com quanto sobe (½ = meio tom, full = um tom)')),
     legendItem(`<polyline points="6,26 18,26 28,12 42,12 54,26" fill="none" stroke="#3ddcc4" stroke-width="2.5" stroke-linejoin="round"/>`, T('Linha verde-azulada sobre a cauda: a forma do bend — quando sobe, quanto tempo fica no alto, quando volta')),
-    legendItem(`${legendNote(30, 18, 5, LG_BLUE)}<circle cx="30" cy="18" r="16" fill="none" stroke="#3ddcc4" stroke-width="1.5" stroke-dasharray="2,2"/>`, T('Anel tracejado verde-água: nota editada, ainda por aplicar ("Aplicar e reconstruir")')),
+    legendItem(`${legendNote(30, 18, 5, LG_BLUE)}<circle cx="30" cy="18" r="16" fill="none" stroke="#3ddcc4" stroke-width="1.5" stroke-dasharray="2,2"/>`, T('Anel tracejado verde-água: nota editada, ainda por aplicar ("Construir")')),
     legendItem(`${legendNote(30, 18, 9, LG_BLUE)}<circle cx="30" cy="18" r="17" fill="none" stroke="#e6483c" stroke-width="2"/>`, T('Anel vermelho: fora da posição da mão que escolheste')),
     legendItem(`${legendNote(20, 18, 5, LG_BLUE)}<rect x="32" y="11" width="6" height="14" rx="2" fill="${LG_BLUE}" stroke="#fff" stroke-width="1.2"/>`, T('Pega (só em "Editar notas"): arrasta-a para mudar a duração da nota')),
     legendItem(`<path d="M4,30 L4,22 L56,22 L56,30" fill="none" stroke="#ffd479" stroke-width="1.5"/><text x="8" y="16" fill="#ffd479" font-size="11" font-style="italic">arp C</text>`, T('Arpejo: um acorde tocado nota a nota')),
@@ -4127,7 +4356,7 @@ function scoreLegendHtml() {
       T('Palavra da letra; a linha âmbar com ¶ termina uma linha da letra no jogo')),
     legendItem(`<line x1="12" y1="24" x2="12" y2="36" stroke="#5b6572" stroke-width="1.5"/><line x1="24" y1="24" x2="24" y2="36" stroke="#5b6572" stroke-width="1.5"/><line x1="36" y1="24" x2="36" y2="36" stroke="#5b6572" stroke-width="1.5"/><line x1="48" y1="24" x2="48" y2="36" stroke="#5b6572" stroke-width="1.5"/>`,
       T('Marcas curtas em baixo: a grelha onde as notas encaixam ao arrastar')),
-    legendItem(`<line x1="30" y1="0" x2="30" y2="36" stroke="#ff7a45" stroke-width="3"/>`, T('Linha laranja: o cursor de reprodução')),
+    legendItem(`<line x1="30" y1="0" x2="30" y2="36" stroke="#2fd9fa" stroke-width="3"/>`, T('Linha azul: o cursor de reprodução')),
     legendItem(`<rect x="10" y="0" width="40" height="36" fill="#7c5cff" opacity=".2"/><line x1="10" y1="0" x2="10" y2="36" stroke="#a98bff" stroke-width="1.5" stroke-dasharray="4,3"/><line x1="50" y1="0" x2="50" y2="36" stroke="#a98bff" stroke-width="1.5" stroke-dasharray="4,3"/><text x="13" y="13" fill="#c9b3ff" font-size="12" font-weight="700">A</text><text x="53" y="13" fill="#c9b3ff" font-size="12" font-weight="700">B</text>`,
       T('Faixa roxa A–B: o excerto que se repete')),
   ];
@@ -4457,11 +4686,11 @@ function showArrNow(i) {
       && currentPlayheadT <= e.time + e.length + leadInBuilt;
     const brk = e.lineBreak;  // the in-game "+" — this word ends a lyric line
     s += `<g class="lyric-word${e === lyricSelected ? ' sel' : ''}" data-li="${li}" style="cursor:grab">`;
-    s += `<text x="${x}" y="26" fill="${active ? '#ff7a45' : '#9aa0ad'}" font-size="13" font-weight="${active ? '700' : '400'}" text-anchor="middle">${esc(word)}</text>`;
+    s += `<text x="${x}" y="26" fill="${active ? '#2fd9fa' : '#9aa0ad'}" font-size="13" font-weight="${active ? '700' : '400'}" text-anchor="middle">${esc(word)}</text>`;
     // A line-break word gets a STRONGER connector (solid amber, thicker) so the
     // in-game line wrap is visible on the score; a mid-line word keeps the faint
     // dashed tick.
-    s += `<line x1="${x}" y1="30" x2="${x}" y2="${SB}" stroke="${brk ? '#ffb020' : (active ? '#ff7a45' : '#454852')}" stroke-width="${brk ? 2 : 1}" ${brk ? '' : 'stroke-dasharray="2,4"'} opacity="${brk ? '.6' : '.35'}"/>`;
+    s += `<line x1="${x}" y1="30" x2="${x}" y2="${SB}" stroke="${brk ? '#ffb020' : (active ? '#2fd9fa' : '#454852')}" stroke-width="${brk ? 2 : 1}" ${brk ? '' : 'stroke-dasharray="2,4"'} opacity="${brk ? '.6' : '.35'}"/>`;
     if (brk) s += `<text x="${x + 7}" y="18" fill="#ffb020" font-size="12" font-weight="700">¶</text>`;
     s += `</g>`;
   }
@@ -4604,7 +4833,7 @@ function showArrNow(i) {
     if (!ap.in_game && !ap.name) continue;
     s += `<text x="${x1 + 3}" y="${H - 12}" fill="#ffd479" font-size="12" font-style="italic"${ap.in_game ? '' : ' opacity=".55"'}>${esc(!ap.in_game ? ap.name : ap.name ? T('arpejo {nome}', { nome: ap.name }) : T('arpejo'))}<title>${esc(ap.in_game
       ? T('Arpejo: notas que formam um acorde, tocadas uma a uma ou duas a duas — o jogo mostra a forma por cima delas.')
-      : T('Notas que formam um acorde, detetadas pelo RockForge. Ainda não vão para o jogo: liga "Arpejos no jogo" em Exportar → Opções da construção e reconstrói.'))}</title></text>`;
+      : T('Notas que formam um acorde, detetadas pelo RockForge. Ainda não vão para o jogo: liga "Arpejos no jogo" em Jogo → Opções e reconstrói.'))}</title></text>`;
   }
   if (attacksVisible()) s += attacksSvg(groups, warp, W, SB);
   if (markedVisible()) s += markedSvg(groups, warp, W, SB);
@@ -4944,7 +5173,7 @@ function closeFhpPopup() { document.getElementById('fhpPopup').hidden = true; fh
     closeFhpPopup();
     showArr(currentArr);
     updatePendingChangesInfo();
-    toast(T('Posição da mão guardada — pendente até "Aplicar e reconstruir".'), 'ok');
+    toast(T('Posição da mão guardada — pendente até "Construir".'), 'ok');
   });
   document.getElementById('fhpDelete').addEventListener('click', () => {
     const a = arrangements[currentArr];
@@ -4956,7 +5185,7 @@ function closeFhpPopup() { document.getElementById('fhpPopup').hidden = true; fh
     closeFhpPopup();
     showArr(currentArr);
     updatePendingChangesInfo();
-    toast(list.length ? T('Posição da mão apagada — pendente até "Aplicar e reconstruir".')
+    toast(list.length ? T('Posição da mão apagada — pendente até "Construir".')
       : T('Sem posições da mão tuas: a pista volta às automáticas.'), 'ok');
   });
   pop.addEventListener('keydown', e => {
@@ -4972,7 +5201,7 @@ function closeFhpPopup() { document.getElementById('fhpPopup').hidden = true; fh
     delete fhpByKind[a.kind];
     showArr(currentArr);
     updatePendingChangesInfo();
-    toast(T('Posições da mão desta pista de volta às automáticas — pendente até "Aplicar e reconstruir".'), 'ok');
+    toast(T('Posições da mão desta pista de volta às automáticas — pendente até "Construir".'), 'ok');
   });
 })();
 
@@ -5025,13 +5254,13 @@ function pasteNotesAtCursor() {
     });
   }
   showArr(currentArr);
-  toast(T('{n} nota(s) colada(s) — pendente até "Aplicar e reconstruir".', { n: noteClipboard.length }), 'ok');
+  toast(T('{n} nota(s) colada(s) — pendente até "Construir".', { n: noteClipboard.length }), 'ok');
 }
 
 // ---- Deleting notes: every selected note (Ctrl/Shift+click, Excerto) of this
 // arrangement at once, from any mode — the single-note "Remover nota" needs
 // the "Editar notas" popup one note at a time. Same primitive as that button
-// (a deleted override), so it previews, rides "Aplicar e reconstruir" and
+// (a deleted override), so it previews, rides "Construir" and
 // round-trips like any note edit. The last delete can be undone: once a
 // built note is gone from the score there is nothing left to click to bring
 // it back, short of discarding EVERY edit of the track.
@@ -5090,7 +5319,7 @@ function deleteSelectedNotes() {
   updateSelectionInfo();
   updatePendingChangesInfo();
   showArr(currentArr);
-  toast(T('{n} nota(s) apagada(s) — Ctrl+Z desfaz; pendente até "Aplicar e reconstruir".', { n: picked.length }), 'ok');
+  toast(T('{n} nota(s) apagada(s) — Ctrl+Z desfaz; pendente até "Construir".', { n: picked.length }), 'ok');
 }
 
 function undoNoteDelete() {
@@ -5558,7 +5787,7 @@ function refBarTarget(refIdx, measure) {
 // difference, so each later bar keeps its own tempo (a passage does not get
 // re-timed just because an earlier bar was). Expressed as ordinary pending
 // anchors — the same currency as every other sync tool — so it previews live,
-// rides "Aplicar e reconstruir", is drawn in amber by barTempoTable and is what
+// rides "Construir", is drawn in amber by barTempoTable and is what
 // "Guitar Pro com os andamentos corrigidos" writes.
 
 // Chart-time span of bars [fromM..toM]: from the first bar's downbeat to the
@@ -5658,7 +5887,7 @@ function setBarsTempo(fromM, toM, bpm) {
 // ear): the human marks WHEN each bar starts, the way Songsterr's per-measure
 // video times are marked — the thing that makes those tabs line up. Each tap
 // becomes an ordinary pending anchor (that grid point's chart time → the
-// instant tapped), so it previews live, rides "Aplicar e reconstruir", undo/
+// instant tapped), so it previews live, rides "Construir", undo/
 // redo and the main-chart propagation, with no backend change.
 const TAP_SMOOTH_K = 2;  // neighbours on each side the jitter of a tap is averaged over
 
@@ -5796,7 +6025,7 @@ function stopTapSync() {
   tapState = null;
   renderTapUi();
   notePendingChange();  // the whole run is one step of undo
-  if (n) toast(T('{n} toque(s) aplicados — pendentes até "Aplicar e reconstruir".', { n }), 'ok');
+  if (n) toast(T('{n} toque(s) aplicados — pendentes até "Construir".', { n }), 'ok');
 }
 
 function renderTapUi() {
@@ -5869,7 +6098,7 @@ function fillTapBars() {
 // The server moves each of the chart's beats to where the recording plays them,
 // the tempo allowed to wander slowly (/detect-beat-sync). What comes back is
 // treated exactly like taps: each bar's downbeat → its aligned instant, through
-// planTaps, so it previews, rides "Aplicar e reconstruir" and is ONE undo step.
+// planTaps, so it previews, rides "Construir" and is ONE undo step.
 // Bars whose notes did not land on attacks are left out (the warp interpolates
 // across them) and listed, with the first bars after a rest, to check by ear.
 // The corrections the user already made (handHeld) do not move: the server
@@ -5967,7 +6196,7 @@ async function runAutoSync() {
   showArr(currentArr);
   notePendingChange();
   const lo = Math.min(...bpms), hi = Math.max(...bpms);
-  status.textContent = T('{n} compassos alinhados (♩ entre {lo} e {hi}). Ouve o resultado — um Ctrl+Z desfaz tudo; fica pendente até "Aplicar e reconstruir".', {
+  status.textContent = T('{n} compassos alinhados (♩ entre {lo} e {hi}). Ouve o resultado — um Ctrl+Z desfaz tudo; fica pendente até "Construir".', {
     n: moved.length, lo: bpms.length ? lo.toFixed(1) : '—', hi: bpms.length ? hi.toFixed(1) : '—',
   });
   if (hand.length === 1) status.textContent += ' ' + T('A correção que já tinhas feito à mão ficou onde estava.');
@@ -6133,7 +6362,7 @@ function renderAttacksCard() {
   if (!mine) { status.textContent = ''; return; }
   const src = recAttacks.source;
   const where = src === 'mix'
-    ? T('Medido na mistura completa — a bateria e a voz também contam. Para medir um só instrumento, separa os instrumentos (Áudio ▾ → Separar instrumentos) e deteta outra vez.')
+    ? T('Medido na mistura completa — a bateria e a voz também contam. Para medir um só instrumento, separa os instrumentos (Som → Separar instrumentos) e deteta outra vez.')
     : src === 'guitar'
       ? T('Medido no stem de guitarra (todas as guitarras juntas).')
       : T('Medido no instrumento separado: {name}.', { name: STEM_LABELS[src] || src });
@@ -6152,7 +6381,7 @@ async function runAttacks() {
   // Nothing separated yet: the mix is all there is, and its drums and voice
   // bury the differences — the user decides whether that is worth it.
   if (source === 'mix' && !attackSources.length && !await confirmModal(T(
-    'Ainda não há instrumentos separados, por isso os ataques vão ser medidos na mistura completa: a bateria e a voz também contam, e as diferenças com a tab ficam pouco claras. Para medir um só instrumento, separa-os primeiro (Áudio ▾ → Separar instrumentos — demora alguns minutos). Medir na mistura mesmo assim?'), T('Medir na mistura'))) return;
+    'Ainda não há instrumentos separados, por isso os ataques vão ser medidos na mistura completa: a bateria e a voz também contam, e as diferenças com a tab ficam pouco claras. Para medir um só instrumento, separa-os primeiro (Som → Separar instrumentos — demora alguns minutos). Medir na mistura mesmo assim?'), T('Medir na mistura'))) return;
   if (!selectedJob || selectedJob.id !== job || attacksBusy) return;
   attacksBusy = true;
   document.getElementById('attacksRun').disabled = true;
@@ -6287,7 +6516,7 @@ async function alignStartToAttacks() {
     msg = (r.offset > 0
       ? T('A pista avançou {ms} ms: as notas estavam antes dos ataques.', { ms: Math.abs(ms) })
       : T('A pista recuou {ms} ms: as notas estavam depois dos ataques.', { ms: Math.abs(ms) }))
-      + ' ' + T('{m} de {n} notas batem com um ataque. Fica pendente até "Aplicar e reconstruir" (Ctrl+Z desfaz).', { m: r.matched, n: r.notes });
+      + ' ' + T('{m} de {n} notas batem com um ataque. Fica pendente até "Construir" (Ctrl+Z desfaz).', { m: r.matched, n: r.notes });
     if (arrangements.length > 1 && syncMain !== a.kind)
       msg += ' ' + T('As outras pistas não mudaram: escolhe esta como "Pista principal" para elas acompanharem, ou repete em cada uma.');
   }
@@ -6584,7 +6813,7 @@ function snapSelectedToMarked() {
   updateSelectionInfo();
   showArr(currentArr);
   updatePendingChangesInfo();
-  let msg = T('{n} nota(s)/acorde(s) encaixados nos toques — pendentes até "Aplicar e reconstruir".', { n: moves.length });
+  let msg = T('{n} nota(s)/acorde(s) encaixados nos toques — pendentes até "Construir".', { n: moves.length });
   if (far) msg += ' ' + T('{n} sem toque a menos de {ms} ms ficaram onde estavam.', { n: far, ms: MARKED_SNAP_S * 1000 });
   toast(msg, 'ok');
 }
@@ -6844,7 +7073,7 @@ let susDrag = null;    // a tail being dragged in "Editar notas": {note, el, x0,
 // The list shown here is BOTH the edits already committed to the job (seeded in
 // loadArrangements) and the ones pending in this session — they are the same
 // thing to the backend, which stores the whole dict. Clearing is therefore a
-// real edit: it takes effect on the next "Aplicar e reconstruir".
+// real edit: it takes effect on the next "Construir".
 function noteEditCounts() {
   const kind = currentKind();
   const mine = (noteOverridesByKind[kind] || []).length;
@@ -6872,14 +7101,14 @@ async function clearNoteEdits(everyArrangement) {
   if (!n) return;
   const where = everyArrangement ? T('de todas as pistas') : T('da pista {kind}', { kind: arrLabel(kind) });
   if (!await confirmModal(
-    T('Descartar {n} edição(ões) de notas {where}?\n\nInclui as que já foram aplicadas em reconstruções anteriores. As notas voltam ao que está no ficheiro Guitar Pro assim que fizeres "Aplicar e reconstruir".', { n, where }))) return;
+    T('Descartar {n} edição(ões) de notas {where}?\n\nInclui as que já foram aplicadas em reconstruções anteriores. As notas voltam ao que está no ficheiro Guitar Pro assim que fizeres "Construir".', { n, where }))) return;
   if (everyArrangement) noteOverridesByKind = {};
   else delete noteOverridesByKind[kind];
   noteDeleteUndo = null;  // nothing left for it to restore on top of
   updateNoteEditsInfo();
   updatePendingChangesInfo();
   showArr(currentArr);
-  toast(T('{n} edição(ões) descartada(s) — pendente até "Aplicar e reconstruir".', { n }), 'ok');
+  toast(T('{n} edição(ões) descartada(s) — pendente até "Construir".', { n }), 'ok');
 }
 
 document.getElementById('clearNoteEdits').addEventListener('click', () => clearNoteEdits(false));
@@ -7248,7 +7477,7 @@ document.addEventListener('keydown', e => {
     neLast = { time: neContext.time, string };
     closeNoteEditPopup();
     showArr(currentArr);
-    toast(T('Nota guardada — pendente até "Aplicar e reconstruir".'), 'ok');
+    toast(T('Nota guardada — pendente até "Construir".'), 'ok');
   });
   document.getElementById('neDelete').addEventListener('click', () => {
     if (!neContext) return;
@@ -7258,7 +7487,7 @@ document.addEventListener('keydown', e => {
     });
     closeNoteEditPopup();
     showArr(currentArr);
-    toast(T('Nota removida — pendente até "Aplicar e reconstruir".'), 'ok');
+    toast(T('Nota removida — pendente até "Construir".'), 'ok');
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNoteEditPopup(); });
   document.addEventListener('pointerdown', e => {
@@ -7274,7 +7503,7 @@ function renderAnchorsList() {
   // A correction CROSSES the previous one when a later point in the score is
   // sent to an earlier instant in the recording. The timeline would have to fold
   // back on itself, so the backend refuses to build it — flag it here, while it
-  // can still be fixed, instead of failing at "Aplicar e reconstruir".
+  // can still be fixed, instead of failing at "Construir".
   el.innerHTML = syncAnchors.map(([o, n], i) => {
     const crosses = i > 0 && n <= syncAnchors[i - 1][1];
     const warn = crosses
@@ -7304,7 +7533,7 @@ function renderAnchorsList() {
   });
 }
 
-// The single "Aplicar e reconstruir": commits afinação (shared) + the job-level
+// The single "Construir": commits afinação (shared) + the job-level
 // offset_s (frozen since creation; per-track start is a pending anchor, below)
 // + the CURRENT arrangement's tempo and pending drift anchors (which include
 // any "Início da música" edit for this tab) in one rebuild. Other arrangements
@@ -7728,7 +7957,7 @@ function setTonesPerTrack(on) {
   switchToneSet();
   renderTonePanel();
 }
-// What "Aplicar e reconstruir" sends: the song-level set plus, per track, its own.
+// What "Construir" sends: the song-level set plus, per track, its own.
 // A tone change is kept in the built clock and drawn through its chart's
 // pending tempo/anchors, like a note; the build keeps the time it is given, so
 // it is sent where it is SHOWN, or a sync correction made in the same rebuild
@@ -9087,7 +9316,7 @@ async function takeCollectionTone(id, where, row) {
   }
   if (where === 'project') {
     addToneToProject(tone);
-    toast(T('Tom adicionado ao projeto — fica pendente até "Aplicar e reconstruir".'), 'ok');
+    toast(T('Tom adicionado ao projeto — fica pendente até "Construir".'), 'ok');
     return;
   }
   try {
@@ -9728,7 +9957,7 @@ document.getElementById('ilFollowChart').addEventListener('change', e => setLyri
 // score's own phrasing back after the rows replaced it.
 let lyricsBackToScore = false;
 document.getElementById('lyricsFromScore').addEventListener('click', async () => {
-  if (!(await confirmModal(T('Descartar a letra do editor e voltar a lê-la do ficheiro Guitar Pro? Acontece em "Aplicar e reconstruir"; as edições feitas aqui perdem-se.')))) return;
+  if (!(await confirmModal(T('Descartar a letra do editor e voltar a lê-la do ficheiro Guitar Pro? Acontece em "Construir"; as edições feitas aqui perdem-se.')))) return;
   lyricsEvents = [];
   lyricSelected = null;
   lyricsBackToScore = true;
@@ -9736,7 +9965,7 @@ document.getElementById('lyricsFromScore').addEventListener('click', async () =>
   renderLyricsRows();
   updatePendingChangesInfo();
   document.getElementById('lyricsInfo').textContent =
-    T('A letra da pauta volta a ser lida em "Aplicar e reconstruir".');
+    T('A letra da pauta volta a ser lida em "Construir".');
 });
 
 async function loadLyrics(id) {
@@ -9932,7 +10161,7 @@ async function useLyricsCandidate(c) {
   redrawScore();
   document.getElementById('lyricsSearchInfo').textContent =
     T('Letra carregada com os tempos do LRCLIB. Ouve-a na partitura: se estiver adiantada ou atrasada, usa "1ª palavra = cursor"; se sair do tempo a meio, "Sincronizar com a gravação".');
-  toast(T('Letra carregada — "Aplicar e reconstruir" para a incluir.'), 'ok');
+  toast(T('Letra carregada — "Construir" para a incluir.'), 'ok');
 }
 
 // ── Lyrics from a YouTube video's subtitles ─────────────────────────────────
@@ -10012,7 +10241,7 @@ async function useYoutubeLyrics(v, button) {
   info.textContent = r.same_video_as_recording
     ? T('Letra carregada das {kind} do vídeo da tua gravação — os tempos já devem bater.', { kind })
     : T('Letra carregada das {kind}. Os tempos são os desse vídeo: ouve-a na partitura e usa "1ª palavra = cursor", ou "Sincronizar com a gravação".', { kind });
-  toast(T('Letra carregada — "Aplicar e reconstruir" para a incluir.'), 'ok');
+  toast(T('Letra carregada — "Construir" para a incluir.'), 'ok');
 }
 
 function shiftLyrics(delta) {
@@ -10038,7 +10267,7 @@ document.getElementById('lyricsShiftFwd').addEventListener('click', () => shiftL
 // The Letra page's timing tools, where the words are actually heard: click a
 // word on the score and move it — alone, or with everything after it — to the
 // cursor. Same rows, same clock (playhead minus leadInBuilt), so every edit
-// here is an ordinary pending lyric edit ridden by "Aplicar e reconstruir".
+// here is an ordinary pending lyric edit ridden by "Construir".
 // The selection is the ROW OBJECT, not its index: sorting or deleting rows
 // renumbers them, and a reload replaces them (dropping the selection).
 let lyricSelected = null;
@@ -10105,7 +10334,7 @@ function renderInspLyrics() {
 
 document.getElementById('ilOpenPage').addEventListener('click', ev => {
   ev.preventDefault();
-  showSection('letras');
+  showTool('letras', 'procurar');
 });
 document.getElementById('ilFirstToCursor').addEventListener('click', () => {
   if (!lyricsEvents.length) return;
@@ -10347,7 +10576,7 @@ function applyOneTone(role, key) {
   if (!toneNames.includes(tone.key)) toneNames.push(tone.key);
   if (toneNames.length > 4) toneNames = [toneBase, ...toneNames.filter(k => k !== toneBase)].slice(0, 4);
   renderTonePanel();
-  toast(T('Tom "{name}" aplicado — "Aplicar e reconstruir" para gravar.', { name: tone.name || tone.key }), 'ok');
+  toast(T('Tom "{name}" aplicado — "Construir" para gravar.', { name: tone.name || tone.key }), 'ok');
 }
 
 // The tones on screen are the Bass's own set (per-track tones, the Bass tab):
@@ -10375,7 +10604,7 @@ function applyDetectedTones(detected) {
   toneBase = lead.key;
   toneNames = [lead.key, rhythm.key];
   renderTonePanel();
-  toast(T('Tons sugeridos aplicados — "Aplicar e reconstruir" para gravar.'), 'ok');
+  toast(T('Tons sugeridos aplicados — "Construir" para gravar.'), 'ok');
 }
 
 document.getElementById('detectTones').addEventListener('click', detectTones);
@@ -10687,8 +10916,8 @@ function applyToneSuggestion(plans) {
   renderTonePanel();
   if (arrangements.length) showArr(currentArr);
   toast(plans.length > 1
-    ? T('Tons sugeridos aplicados a todas as pistas — "Aplicar e reconstruir" para gravar.')
-    : T('Tons sugeridos aplicados a {track} — "Aplicar e reconstruir" para gravar.', { track: arrLabel(plans[0].kind) }), 'ok');
+    ? T('Tons sugeridos aplicados a todas as pistas — "Construir" para gravar.')
+    : T('Tons sugeridos aplicados a {track} — "Construir" para gravar.', { track: arrLabel(plans[0].kind) }), 'ok');
 }
 
 document.getElementById('toneSuggestApplyAll').addEventListener('click', () => {
@@ -10810,7 +11039,7 @@ function renderTonePlan() {
   box.innerHTML = `<span class="tn-label">${T('Tons')}</span><div class="tn-tones">${tones}</div>
     <span class="tn-label">${T('Onde entra cada um')}</span>${tracks}
     ${warns}${sources}
-    <p class="tn-hint">${T('São a opinião do assistente, não uma medição: confere de ouvido. "Aplicar" muda os tons como uma edição tua — podes desfazer, e só fica gravado com "Aplicar e reconstruir".')}</p>
+    <p class="tn-hint">${T('São a opinião do assistente, não uma medição: confere de ouvido. "Aplicar" muda os tons como uma edição tua — podes desfazer, e só fica gravado com "Construir".')}</p>
     <div class="tp-acts"><button type="button" id="tonePlanApply" class="tn-btn">${T('Aplicar')}</button>
       <button type="button" id="tonePlanDiscard" class="secondary tn-btn">${T('Descartar')}</button></div>`;
   box.querySelectorAll('.ts-seg[data-t]').forEach(el => el.addEventListener('click', () => {
@@ -10903,8 +11132,8 @@ function applyTonePlan(p) {
   renderTonePanel();
   if (arrangements.length) showArr(currentArr);
   toast(tracks.length
-    ? T('Tons importados — "Aplicar e reconstruir" para gravar.')
-    : T('Tons acrescentados ao projeto — "Aplicar e reconstruir" para gravar.'), 'ok');
+    ? T('Tons importados — "Construir" para gravar.')
+    : T('Tons acrescentados ao projeto — "Construir" para gravar.'), 'ok');
 }
 
 // ── Stem separation (selectable audio source for fine-tuning) ─────────────────
@@ -11091,6 +11320,10 @@ function loadCoverArt(j) {
     document.getElementById('capaSearchInfo').textContent = '';
     document.getElementById('capaYoutube').value = j.youtube_video ? `https://youtu.be/${j.youtube_video}` : '';
   }
+  const hub = document.getElementById('hubCover');
+  hub.hidden = !j.cover_art;
+  if (j.cover_art) hub.src = `/jobs/${j.id}/cover?t=${Date.now()}`; else hub.removeAttribute('src');
+  renderHub();
   const img = document.getElementById('coverArtPreview');
   const info = document.getElementById('coverArtInfo');
   if (j.cover_art) {
@@ -11112,7 +11345,7 @@ async function uploadProjectCover(file) {
   if (!b) return false;
   selectedJob.cover_art = b.cover_art;
   loadCoverArt(selectedJob);
-  toast(T('Capa carregada — "Aplicar e reconstruir" para a incluir no bundle.'), 'ok');
+  toast(T('Capa carregada — "Construir" para a incluir no bundle.'), 'ok');
   return true;
 }
 document.getElementById('coverArtFile').addEventListener('change', async ev => {
@@ -11167,7 +11400,7 @@ async function useCoverFile(where, file) {
     setWizardCoverFile(file);
     info.textContent = T('Imagem pronta — vai ser a capa do projeto.');
   } else if (await uploadProjectCover(file)) {
-    info.textContent = T('Capa carregada — "Aplicar e reconstruir" para a incluir no bundle.');
+    info.textContent = T('Capa carregada — "Construir" para a incluir no bundle.');
   }
 }
 function wireCoverElsewhere(where, names) {
@@ -11594,7 +11827,7 @@ async function applyCapaCandidate(idx) {
     return;
   }
   info.textContent = done.length ? T('Aplicado: {what}.', { what: done.join(' + ') }) : T('Esse resultado não tem capa.');
-  if (done.length) toast(T('Aplicado — "Aplicar e reconstruir" para o incluir no bundle.'), 'ok');
+  if (done.length) toast(T('Aplicado — "Construir" para o incluir no bundle.'), 'ok');
 }
 
 // The Capa page's video: a link typed there, else the one the project was
@@ -11675,6 +11908,15 @@ document.getElementById('exportLrc').addEventListener('click', () => {
   toast(T('LRC exportado.'), 'ok');
 });
 
+// Whether there is anything to build: what the line above lists, or a step of the
+// history that differs from the build (a tone or a section is in no part of the line).
+let pendingParts = 0;
+function markPending() {
+  const at = pendingHist[pendingHistAt];
+  const on = pendingParts > 0 || (pendingBase != null && at != null && at !== pendingBase);
+  document.getElementById('detailOverlay').classList.toggle('has-pending', on);
+  renderHub();
+}
 function updatePendingChangesInfo() {
   const el = document.getElementById('pendingChangesInfo');
   if (!el) return;
@@ -11698,11 +11940,17 @@ function updatePendingChangesInfo() {
   if (JSON.stringify(fhpByKind) !== fhpBuilt) parts.push(T('posições da mão'));
   if (JSON.stringify(serializeLyrics()) !== lyricsBuilt) parts.push(T('letra'));
   el.textContent = parts.length ? T('Pendente: {changes}', { changes: parts.join(', ') }) : '';
+  const count = document.getElementById('pendingCount');
+  count.textContent = parts.length || '';
+  count.hidden = !parts.length;
+  document.getElementById('applyAll').title = el.textContent || T('Nada por construir: volta a construir o projeto como está.');
+  pendingParts = parts.length;
+  markPending();
   notePendingChange();
 }
 
 // ── Undo / redo of the pending edits ─────────────────────────────────────────
-// One snapshot holds everything "Aplicar e reconstruir" would send — every
+// One snapshot holds everything "Construir" would send — every
 // chart's tempo and corrections, the note edits, the lyric rows, the sections,
 // the tones, the build options — as plain data. An edit anywhere ends up
 // calling notePendingChange (updatePendingChangesInfo, showArr and the tone,
@@ -11837,12 +12085,13 @@ function recordPending() {
 // ── Autosave: the pending edits survive closing the app ──────────────────────
 // The snapshot on screen is kept in localStorage per project VERSION (a rebuild
 // is a new version, built with them), so closing the tab, the app or the
-// machine before "Aplicar e reconstruir" does not lose an afternoon of
+// machine before "Construir" does not lose an afternoon of
 // corrections. Reopening that version offers them back. Only this browser
 // keeps them; nothing reaches the server until the rebuild.
 const DRAFT_PREFIX = 'rf-draft:';
 const DRAFT_MAX = 20;
 function saveDraft() {
+  updatePendingChangesInfo();  // a step was recorded, undone or redone
   if (!pendingHistJob || pendingHistAt < 0) return;
   const key = DRAFT_PREFIX + pendingHistJob;
   const snap = pendingHist[pendingHistAt];
@@ -11883,7 +12132,7 @@ async function offerDraft(jobId) {
     return;
   }
   recordPending();  // a step of its own: undo goes back to the version as built
-  toast(T('Alterações recuperadas — "Aplicar e reconstruir" para as guardar no projeto.'), 'ok');
+  toast(T('Alterações recuperadas — "Construir" para as guardar no projeto.'), 'ok');
 }
 
 // Called once a project version's charts, lyrics and tones are all loaded:
@@ -11895,6 +12144,7 @@ function startPendingHistory() {
   pendingHist = pendingHistJob ? [JSON.stringify(pendingSnapshot())] : [];
   pendingHistAt = pendingHist.length - 1;
   pendingBase = pendingHist[0] || null;
+  markPending();
   updateUndoButtons();
   if (pendingHistJob) offerDraft(pendingHistJob);
 }
@@ -12188,7 +12438,7 @@ function firstNoteFlowClick(e, svg) {
     shiftTrackStart(origT, firstNoteAudioT + viewOrigin);
     renderAnchorsList();
     updatePendingChangesInfo();
-    firstNoteStatus(T('Início desta pista fixado em {s}s — "Aplicar e reconstruir" para gravar.', { s: firstNoteAudioT.toFixed(2) }));
+    firstNoteStatus(T('Início desta pista fixado em {s}s — "Construir" para gravar.', { s: firstNoteAudioT.toFixed(2) }));
     toast(T('Início atualizado'), 'ok');
     showArr(currentArr);
     return true;
@@ -12805,7 +13055,7 @@ function updateSelectionInfo() {
       if (Math.abs(deltaS) > 0.005) word.time = Math.max(0, word.time + deltaS);
       // A click (or a drag) on a word opens its tools beside the score.
       lyricSelected = word;
-      showInspector('lyrics');
+      showTool('letras', 'palavra');
       renderLyricsRows();
       showArr(currentArr);
       updatePendingChangesInfo();
@@ -12966,8 +13216,8 @@ const MODE_HELP = {
   baralign: T('<b>Alinhar por compasso:</b> pausa a gravação no instante certo e clica numa nota — ou na <b>linha/número do compasso</b>, para o alinhar pelo seu início mesmo sem notas — abre um popup com esse compasso já escolhido. Confirma com "= cursor" e esse compasso alinha-se ao cursor (ou "= pista" para o mesmo compasso de outra pista). Faz-se várias vezes ao longo da música; cada correção arrasta as notas seguintes. No mesmo popup, <b>Andamento</b> muda o BPM desse compasso (ou de vários seguidos) e o resto da música acompanha, cada compasso com o seu próprio andamento.'),
   tonechange: T('<b>Mudança de tom:</b> clica numa nota para trocar para um dos tons extra a partir daí. Para mudar o tempo em que entra, arrasta a sua marca laranja.'),
   section: T('<b>Secção:</b> clica numa nota para nomear onde começa uma secção (intro/verso/refrão…). Nada a ver com sincronização — é para navegação e o Riff Repeater.'),
-  editnotes: T('<b>Editar notas:</b> clica numa nota para a editar (traste, sustain, técnicas, bend/slide) ou remover; <b>arrasta-a</b> para outro tempo ou outra corda (com <b>Shift</b>, arrasta uma cópia da nota ou do acorde); para mover um <b>acorde ou várias notas</b>, arrasta uma caixa no pentagrama vazio (ou Ctrl+clique) e arrasta uma das notas selecionadas — movem-se todas, e podem passar por outras notas; arrasta o <b>fim da cauda</b> para mudar a duração; <b>↑/↓</b> sobem ou descem um traste à última nota clicada; <b>duplo-clique</b> no pentagrama vazio insere uma nota nova, encaixada na grelha (nunca mais larga do que semicolcheias; com Alt, livre). Um clique simples no vazio move o cursor, como nos outros modos. Muda o CONTEÚDO da partitura, não o tempo — fica pendente até "Aplicar e reconstruir".'),
-  fhp: T('<b>Posição da mão (FHP):</b> a faixa <b>FHP</b> por baixo da pauta mostra onde a mão fica no jogo, de uma posição até à seguinte (cinzento = automáticas, verde-água = tuas). Clica numa nota para pôr ali uma posição nova (ou mudar a que lá começa), ou clica numa barra da faixa para mudar o traste e a largura, ou apagá-la. A primeira edição copia as automáticas, para só mudares as que estão mal. Uma nota fora da sua posição fica com um anel vermelho. Fica pendente até "Aplicar e reconstruir".'),
+  editnotes: T('<b>Editar notas:</b> clica numa nota para a editar (traste, sustain, técnicas, bend/slide) ou remover; <b>arrasta-a</b> para outro tempo ou outra corda (com <b>Shift</b>, arrasta uma cópia da nota ou do acorde); para mover um <b>acorde ou várias notas</b>, arrasta uma caixa no pentagrama vazio (ou Ctrl+clique) e arrasta uma das notas selecionadas — movem-se todas, e podem passar por outras notas; arrasta o <b>fim da cauda</b> para mudar a duração; <b>↑/↓</b> sobem ou descem um traste à última nota clicada; <b>duplo-clique</b> no pentagrama vazio insere uma nota nova, encaixada na grelha (nunca mais larga do que semicolcheias; com Alt, livre). Um clique simples no vazio move o cursor, como nos outros modos. Muda o CONTEÚDO da partitura, não o tempo — fica pendente até "Construir".'),
+  fhp: T('<b>Posição da mão (FHP):</b> a faixa <b>FHP</b> por baixo da pauta mostra onde a mão fica no jogo, de uma posição até à seguinte (cinzento = automáticas, verde-água = tuas). Clica numa nota para pôr ali uma posição nova (ou mudar a que lá começa), ou clica numa barra da faixa para mudar o traste e a largura, ou apagá-la. A primeira edição copia as automáticas, para só mudares as que estão mal. Uma nota fora da sua posição fica com um anel vermelho. Fica pendente até "Construir".'),
   null: T('Nenhum modo ativo. Clica num modo acima. <b>Dica:</b> para um desvio uniforme em todo o trecho, usa antes o <b>Andamento (BPM)</b> — não precisa de âncoras.'),
 };
 function setSyncMode(mode) {
@@ -12981,19 +13231,12 @@ function setSyncMode(mode) {
     b.classList.toggle('active-mode', bmode === syncMode);
     b.setAttribute('aria-checked', String(bmode === syncMode));
   });
-  // The "Modo" dropdown's trigger shows the active mode (or that none is).
-  const activeBtn = SYNC_MODE_BUTTONS.find(([, bmode]) => bmode === syncMode);
-  const src = activeBtn && document.getElementById(activeBtn[0]);
-  const ico = document.getElementById('modeMenuIco');
-  const lbl = document.getElementById('modeMenuLbl');
-  if (ico) ico.innerHTML = icon(src ? src.dataset.ico : 'mouse', 'dd-ico');
-  if (lbl) lbl.textContent = src ? src.dataset.name : T('Nenhum modo');
-  document.getElementById('modeMenuBtn')?.classList.toggle('has-mode', !!src);
   document.getElementById('tabsvg')?.classList.toggle('mode-baralign', syncMode === 'baralign');
   document.getElementById('tabsvg')?.classList.toggle('mode-editnotes', syncMode === 'editnotes');
   document.getElementById('tabsvg')?.classList.toggle('mode-drag', syncMode === 'drag');
   const help = document.getElementById('modeHelp');
   if (help) help.innerHTML = MODE_HELP[mode] || MODE_HELP.null;
+  followMode(mode);
 }
 
 // The tool bar's dropdowns: the trigger toggles its menu; picking an item,
@@ -13019,7 +13262,7 @@ function wireDropdown(triggerId, menuId) {
     // past the edge: flip it upward when there is more room above, and cap
     // its height to the room it gets either way.
     const t = trigger.getBoundingClientRect();
-    const box = (trigger.closest('.pv-center, .pv-inspector, .pv-scroll, .modal') || document.documentElement).getBoundingClientRect();
+    const box = (trigger.closest('.modal, .project-view') || document.documentElement).getBoundingClientRect();
     const below = Math.min(window.innerHeight, box.bottom) - t.bottom - 12;
     const above = t.top - Math.max(0, box.top) - 12;
     const up = menu.scrollHeight > below && above > below;
@@ -13055,10 +13298,10 @@ function wireDropdown(triggerId, menuId) {
     if (e.key === 'Escape' && !menu.hidden && !menu.contains(e.target)) close(true);
   });
 }
-wireDropdown('modeMenuBtn', 'modeMenu');
 wireDropdown('homeMoreBtn', 'homeMoreMenu');
 wireDropdown('nextStepMore', 'nextStepMenu');
-wireDropdown('notesMenuBtn', 'notesMenu');
+wireDropdown('loopMenuBtn', 'loopMenu');
+wireDropdown('viewMenuBtn', 'viewMenu');
 wireDropdown('audioMenuBtn', 'audioMenu');
 SYNC_MODE_BUTTONS.forEach(([id], i) => {
   const btn = document.getElementById(id);
@@ -13080,7 +13323,7 @@ setSyncMode(syncMode);  // show the help line for the initial mode
 // tools) is hidden by the CSS and waits under Avançado. Nothing is removed and no
 // edit changes. The choice is in the project's top bar and in Definições → Geral,
 // remembered per browser (uiLevelAtStart decides it the first time).
-let uiSimple = uiLevelAtStart === 'simple';
+uiSimple = uiLevelAtStart === 'simple';
 const modeOffered = id => !(uiSimple && document.getElementById(id)?.hasAttribute('data-sync-adv'));
 // What Simples hides must not stay switched on out of sight: a panel left open, a
 // loop that keeps the playback inside it, a metronome or a filter on the music.
@@ -13093,7 +13336,6 @@ function switchOffWhatSimpleHides() {
   const filter = document.getElementById('playFilter');
   if (filter && filter.value) { filter.value = ''; filter.dispatchEvent(new Event('change')); }
   if (loopA != null || loopB != null) clearLoop();
-  if (document.querySelector('.pv-seg [data-insp="sections"].active')) showInspector('sync', false);
   const page = document.querySelector('[data-settings-tab].active');
   if (page && page.hasAttribute('data-adv')) showSettingsPage('geral');
 }
@@ -13111,6 +13353,8 @@ function setUiLevel(simple, byUser = false) {
   const active = SYNC_MODE_BUTTONS.find(([, m]) => m === syncMode);
   if (active && !modeOffered(active[0])) setSyncMode(null);
   if (simple && byUser) switchOffWhatSimpleHides();
+  renderTools();
+  if (byUser) armToolMode();
 }
 document.querySelectorAll('[data-ui-level]').forEach(b =>
   b.addEventListener('click', () => setUiLevel(b.dataset.uiLevel === 'simple', true)));
@@ -13119,7 +13363,7 @@ document.querySelectorAll('[data-go-advanced]').forEach(b =>
 setUiLevel(uiSimple);
 document.querySelectorAll('#syncGuide [data-guide-go]').forEach(b =>
   b.addEventListener('click', () => flashCard(b.dataset.guideGo)));
-document.getElementById('syncGuideFix')?.addEventListener('click', () => setSyncMode('newbeat'));
+document.getElementById('syncGuideFix')?.addEventListener('click', () => showTool('partitura', 'daqui'));
 // The tutorial in the guide of the UI's language (Portuguese, else English).
 {
   const link = document.getElementById('syncTutorialLink');
@@ -14782,7 +15026,7 @@ const refreshDiTrack = () => diLayer.refresh();
 const scheduleDiTrackRefresh = () => diLayer.scheduleRefresh();
 const stopDiTrack = () => diLayer.stop();
 
-// The controls in Áudio ▾: on/off and volume are the player's (kept for all
+// The controls in Som: on/off and volume are the player's (kept for all
 // projects), where the DI starts is the project's.
 function saveLocal(key, value) { try { localStorage.setItem(key, value); } catch { /* storage blocked */ } }
 function syncDiControls() {
@@ -15190,7 +15434,7 @@ function hw3dBendCurve(n, t, at) {
 // "O que vai para o jogo": the chart as the built .sng holds it (/sng-preview), one difficulty
 // level at a time, each phrase at min(level, its own ceiling) — what a player set to that level
 // sees. Built times are the display clock with nothing pending, so no warp: pending edits are
-// not in the .sng until "Aplicar e reconstruir".
+// not in the .sng until "Construir".
 let hw3dSource = 'score';
 try { if (localStorage.getItem('rf-hw3d-source') === 'sng') hw3dSource = 'sng'; } catch { /* score */ }
 let hw3dSngLevel = null;           // null = the hardest
@@ -16912,10 +17156,10 @@ function syncFrame(ts) {
     if (w.active === active) continue;  // only touch the DOM on a real change
     w.active = active;
     if (w.txt) {
-      w.txt.setAttribute('fill', active ? '#ff7a45' : '#9aa0ad');
+      w.txt.setAttribute('fill', active ? '#2fd9fa' : '#9aa0ad');
       w.txt.setAttribute('font-weight', active ? '700' : '400');
     }
-    if (w.ln) w.ln.setAttribute('stroke', active ? '#ff7a45' : '#454852');
+    if (w.ln) w.ln.setAttribute('stroke', active ? '#2fd9fa' : '#454852');
   }
   endFrameSpan();
   if (audioIsPlaying()) syncRaf = requestAnimationFrame(syncFrame);
@@ -16941,7 +17185,7 @@ function setOffsetLive(v) {
   // Not clamped at 0: the job's offset_s may be negative (the GP's bar 1 before
   // the recording). Clamping it made the preview pad the audio by 2 s instead of
   // the built MIN_LEAD - offset_s, so the music ran ahead of the notes, and
-  // "Aplicar e reconstruir" sent offset_s 0, losing the file's sync.
+  // "Construir" sent offset_s 0, losing the file's sync.
   offsetLive = Math.max(MIN_OFFSET, v || 0);
   writeOffsetField(offsetLive);
   document.getElementById('syncOffsetRange').value = Math.max(0, offsetLive);
@@ -17155,7 +17399,7 @@ document.getElementById('centOffsetInput').addEventListener('change', e =>
       if (!r.ok) { info.textContent = ''; toast(b.detail || T('erro'), 'err'); return; }
       setCentOffsetLive(b.suggested_cent_offset);
       info.textContent =
-        T('Desvio detetado: {cents} cents. Aplica-se em "Aplicar e reconstruir". A afinação das cordas (drop/open) não é detetada — vem do ficheiro GP.',
+        T('Desvio detetado: {cents} cents. Aplica-se em "Construir". A afinação das cordas (drop/open) não é detetada — vem do ficheiro GP.',
           { cents: b.suggested_cent_offset.toFixed(1) });
       toast(T('Afinação proposta — revê e aplica'), 'ok');
     } catch {
@@ -17901,7 +18145,7 @@ function passPairNotes(down) {
     : (copy
       ? T('{n} nota(s) copiada(s) para {name}.', { n: added, name: arrLabel(toKind) })
       : T('{n} nota(s) passada(s) para {name}.', { n: plan.moves.length, name: arrLabel(toKind) }))
-      + ' ' + T('Fica pendente até "Aplicar e reconstruir" (Ctrl+Z desfaz).');
+      + ' ' + T('Fica pendente até "Construir" (Ctrl+Z desfaz).');
   if (plan.same && added) msg += ' ' + T('{n} já lá estavam iguais.', { n: plan.same });
   const left = plan.skipped.string + plan.skipped.fret + plan.skipped.time;
   if (left) msg += ' ' + T('{n} ficaram de fora: {why}', { n: left, why: pairSkipText(plan.skipped) });

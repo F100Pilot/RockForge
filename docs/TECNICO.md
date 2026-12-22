@@ -64,7 +64,7 @@ partitura se afasta por igual, e por fim corrige onde ainda foge — o modo reco
 **"Corrigir daqui"**: clicas na nota onde a partitura começa a fugir e o RockForge mede o
 andamento da gravação daí em diante. Há também arrastar notas, mover um excerto, alinhar um
 compasso ao cursor ou a outra pista, e uma pista principal cujas correções passam para as
-outras. Tudo fica pendente até "Aplicar e reconstruir", e as correções somam-se de
+outras. Tudo fica pendente até "Construir", e as correções somam-se de
 reconstrução em reconstrução. Passo a passo no
 [Guia do utilizador](GUIA.md#6-sincronizar-as-notas-com-a-gravação).
 
@@ -98,7 +98,7 @@ Lead + Rhythm do catálogo de gear do Rocksmith, prontos a usar no jogo:
 3. São propostos presets curados para Lead e Rhythm (amps, cabinets e pedais reais
    do catálogo, com knobs ajustados) que correspondem à categoria detetada.
 4. O utilizador carrega em **"Aplicar tons sugeridos"** para carregar os presets
-   no editor de tons, revê/ajusta e grava com **"Aplicar e reconstruir"**.
+   no editor de tons, revê/ajusta e grava com **"Construir"**.
 
 **Volume do tom:** como no DLC Builder, 0.1–36 e **maior = mais alto** (os tons
 do jogo andam por 18–20). Os tons sugeridos já vêm nesse nível.
@@ -582,7 +582,7 @@ silêncio e a suíte fica verde sem nunca os ter corrido.
    utilização; em CPU, uma música de 4 min demora vários minutos na etapa `separate`.
 3. **Smoke test honesto**: em "Novo projeto", usa um **GP3/GP4/GP5 ou GP7/GP8** + a
    gravação, escolhe as pistas Lead/Rhythm e cria o CDLC. Abre o job, afina a sincronização
-   no visualizador (início da música, BPM, arrastar notas) e usa "Aplicar e reconstruir".
+   no visualizador (início da música, BPM, arrastar notas) e usa "Construir".
 4. **Validar o XML**: descarrega o bundle e abre os `arrangement_*.xml` no EOF ou importa no
    DLC Builder. Esta é a validação que conta — o formato é de facto, sem schema oficial.
 5. **Com Wwise (Windows, nativo)**: corre Redis + API + worker fora do Docker

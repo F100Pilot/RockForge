@@ -19,7 +19,7 @@ se faz, vê o **[vídeo tutorial](media/tutorial-pt.mp4)** (10 min, com legendas
 8. [Tons](#8-tons)
 9. [Letra](#9-letra)
 10. [Capa e informação da música](#10-capa-e-informação-da-música)
-11. [Exportar, verificar e instalar no jogo](#11-exportar-verificar-e-instalar-no-jogo)
+11. [Verificar, instalar no jogo e exportar](#11-verificar-instalar-no-jogo-e-exportar)
 12. [Um álbum de uma vez (Lote)](#12-um-álbum-de-uma-vez-lote)
 13. [Definições](#13-definições)
 14. [Atalhos de teclado](#14-atalhos-de-teclado)
@@ -31,13 +31,13 @@ se faz, vê o **[vídeo tutorial](media/tutorial-pt.mp4)** (10 min, com legendas
 
 1. **Novo projeto**: escolhe o ficheiro da música (Guitar Pro, PDF/imagem da tab, ou um link
    do Songsterr) e a gravação, e atribui as pistas Lead/Rhythm.
-2. **Partitura**: ouve a gravação com as notas por cima e acerta a sincronização (o caminho mais
+2. **Sincronizar**: ouve a gravação com as notas por cima e acerta a sincronização (o caminho mais
    rápido está em [A forma mais eficaz](#a-forma-mais-eficaz)). Quando bater certo, marca cada
    pista como sincronizada.
 3. **Tons**, **Letra**, **Capa**: o que quiseres acrescentar (nada disto é obrigatório).
-4. **Aplicar e reconstruir** sempre que mudares algo — só a reconstrução grava as mudanças no
+4. **Construir** sempre que mudares algo — só a reconstrução grava as mudanças no
    PSARC.
-5. **Exportar**: confirma o "Antes de usar", carrega em **Instalar no jogo** (ou descarrega o
+5. **Jogo**: confirma o "Antes de usar", carrega em **Instalar no jogo** (ou descarrega o
    PSARC) e toca.
 
 Nada é inventado em silêncio: o que a aplicação não sabe ou não consegue fazer aparece como
@@ -108,7 +108,7 @@ Uma de três origens:
   seguinte (sem nova palhetada; um arco na partitura), e um acorde tocado nota a
   nota ou duas a duas (três cordas ou mais, numa só posição da mão), com ou sem **let ring**,
   fica um **arpejo** (o jogo mostra a forma por cima; uma chaveta "arpejo …" na partitura). Para
-  levar só os que têm let ring, desliga **Arpejos no jogo** em Exportar → Opções da construção.
+  levar só os que têm let ring, desliga **Arpejos no jogo** em Jogo → Opções.
 - **PDF ou imagem da tablatura** (PNG, JPEG, WebP): é convertida num GP5 pelo conversor do
   PDF-to-GP5. Vários ficheiros = uma pista cada, pela ordem (até 7). A leitura de imagens (OCR)
   é experimental: confere as notas e o ritmo na partitura depois de criar — os avisos indicam os
@@ -194,7 +194,7 @@ baixo no jogo com a referência a 220 Hz. Um baixo de 6 cordas faz-se como guita
   as notas desse compasso chegam cedo ou tarde). Ligado, cada marca que fica fora do sítio entre
   duas vizinhas que batem com o andamento da tab passa para onde a tab a põe; uma mudança de
   andamento verdadeira fica como está. Os avisos técnicos da construção dizem que compassos
-  mudaram. Também se liga ou desliga depois, em **Exportar → Opções da construção**.
+  mudaram. Também se liga ou desliga depois, em **Jogo → Opções**.
 
 ### Passo 4 — Detalhes
 
@@ -218,18 +218,40 @@ baixo no jogo com a referência a 220 Hz. Um baixo de 6 cordas faz-se como guita
 
 ## 5. A página do projeto
 
-- **Barra de cima:** ← volta à página inicial; o título com **Editar info** e, depois de uma
-  reconstrução, **Versão anterior**; o **próximo passo** (abaixo); **Simples / Avançado**; os
-  **atalhos de teclado** (a tecla, ou **?**); **Desfazer** e **Refazer**; o número de alterações
-  pendentes; **Aplicar e reconstruir**; **Descarregar**.
-- **Barra da esquerda:** as páginas **Partitura**, **Tons**, **Letra**, **Capa**, **Exportar**,
-  e **Definições** em baixo.
-- Enquanto a construção corre, vês o progresso em Exportar; quando acaba, a Partitura abre
-  sozinha.
+O projeto abre no seu **centro**: a capa, o título (com **Editar info** e, depois de uma
+reconstrução, **Versão anterior**), quanto está feito, o **próximo passo** e seis blocos. Cada
+bloco diz o seu estado (verde = feito, âmbar = falta, cinzento = nada teu ali, o que também está
+bem) e abre um ecrã só dele:
+
+| Bloco | O que fazes lá |
+|---|---|
+| **Sincronizar** | Acertar as notas com a gravação (secção 6) |
+| **Notas** | Editar, copiar e apagar notas, posições da mão, secções (secção 7) |
+| **Tons** | Os sons de cada pista (secção 8) |
+| **Letra** | Procurar, detetar e acertar a letra (secção 9) |
+| **Capa** | A imagem e os dados da música (secção 10) |
+| **Jogo** | Verificar, instalar no jogo, descarregar e exportar (secção 11) |
+
+Dentro de cada ecrã:
+
+- **À direita, as ferramentas**, em botões iguais. Escolhes uma e só os controlos dela aparecem por
+  baixo. A seta na margem do painel recolhe-o, para dar espaço à partitura.
+- **À esquerda, a partitura** ou, nas ferramentas que precisam de espaço (a lista das palavras, os
+  tons, a capa), a parte larga delas.
+- **O leitor**, igual em todos os ecrãs, por baixo da partitura.
+- **A barra de baixo** salta de um ecrã para outro sem passar pelo centro; **Projeto**, em cima à
+  esquerda, volta ao centro, e daí **Projetos** volta à página inicial.
+- **Em cima à direita:** **Desfazer** e **Refazer**, **Simples / Avançado** e **Construir**, com o
+  número de alterações por construir.
+
+Enquanto a construção corre, vês o progresso em Jogo; quando acaba, voltas ao ecrã onde estavas.
+
+Se o teu computador for mais lento, ou preferires um ecrã mais sóbrio, liga **Reduzir efeitos** em
+Definições → Geral → Aspeto.
 
 ### O próximo passo
 
-Ao lado do título, um botão diz **uma coisa a fazer a seguir**, de quatro, por esta ordem:
+No centro do projeto, um botão diz **uma coisa a fazer a seguir**, de quatro, por esta ordem:
 
 1. **Sincronizar com a gravação** — feito quando marcas todas as pistas como sincronizadas.
 2. **Escolher os tons** (opcional) — feito quando o projeto tem tons teus.
@@ -245,7 +267,7 @@ conhecidas), o botão fica vermelho e diz isso antes de qualquer passo.
 
 ### Simples ou Avançado
 
-Na barra de cima do projeto (e em Definições → Geral → **Nível de detalhe**) escolhes
+Em cima à direita, no projeto (e em Definições → Geral → **Nível de detalhe**) escolhes
 **Simples** ou **Avançado**, para a aplicação toda. **Simples** mostra só o que é preciso para
 levar uma música ao jogo; **Avançado** mostra todas as ferramentas. Quem começa a usar o
 RockForge começa em Simples; quem já o usava antes desta escolha existir fica em Avançado. Nada
@@ -253,23 +275,21 @@ se perde ao mudar: uma correção, um tom ou uma exportação feitos com uma fer
 continuam a valer. Ao passar para Simples desligam-se as vistas que ele esconde (pista 3D,
 tocar, barras de áudio, legenda, duas pistas, todas as notas, metrónomo, filtro, o trecho A–B).
 
-Em Simples ficam escondidos: na Partitura, o trecho A–B, o metrónomo e o filtro (menu Áudio), o
-encaixe, a pista 3D, tocar, a legenda, as barras de áudio, todas as notas, duas pistas, o
-separador Secções e os modos Marcar, Excerto, Mover seguintes, Alinhar compasso, Mudança de
-tom, Secção e Posição da mão (FHP); em Tons, os tons por pista, as mudanças de tom, as sugestões
-por secção e importar tons de um texto; na Letra, detetar e alinhar na gravação, ordenar,
-exportar LRC e voltar à letra da pauta; em Exportar, o bundle, o projeto .rfproj, os Guitar Pro
-corrigidos e as opções da construção; nas Definições, Tons e IA, Python ML, Stems, Volume e
-GPU.
+Em Simples ficam escondidos: no leitor, o trecho A–B, o metrónomo e o filtro; em **Vista**, a
+pista 3D, tocar, a legenda, as barras de áudio e todas as notas; em **Sincronizar**, Automático,
+Mover trecho, Compassos, Ataques, Pista principal e Princípio e fim; em **Notas**, Posição da mão,
+Secções, Duas pistas e Ficheiro GP; em **Tons**, os tons diferentes por pista, Mudança de tom,
+Sugestões e De um texto; em **Letra**, ordenar, alinhar pela voz, exportar LRC e voltar à letra da
+pauta; em **Jogo**, o bundle, as Opções, Guitar Pro, Projeto e Ajustes; nas Definições, Tons e IA,
+Python ML, Stems, Volume e GPU.
 
-### Aplicar e reconstruir
+### Construir
 
 Tudo o que mudas (sincronização, notas, secções, tons, letra, afinação) fica **pendente**: vês
-e ouves o resultado na partitura, mas o PSARC só muda quando carregas em **Aplicar e
-reconstruir**. Cada reconstrução cria uma **versão nova** do projeto e pergunta se pode apagar
+e ouves o resultado na partitura, mas o PSARC só muda quando carregas em **Construir**. Cada reconstrução cria uma **versão nova** do projeto e pergunta se pode apagar
 a anterior quando a nova ficar pronta. Se a reconstrução falhar, a anterior fica.
 
-**Desfazer / Refazer** (as setas na barra de cima, **Ctrl+Z** e **Ctrl+Shift+Z** ou **Ctrl+Y**)
+**Desfazer / Refazer** (as setas em cima à direita, **Ctrl+Z** e **Ctrl+Shift+Z** ou **Ctrl+Y**)
 andam para trás e para a frente nessas alterações pendentes, em qualquer página: uma correção
 de sincronização, um andamento, uma nota editada ou apagada, uma palavra da letra, uma secção,
 um tom. Cada passo é o que fizeste entre duas pausas (um arrastar inteiro conta como um).
@@ -280,10 +300,10 @@ As alterações pendentes também ficam **guardadas automaticamente** neste brow
 aplicação (ou o computador desligar) antes de reconstruir, ao reabrir o projeto pergunta se as
 queres recuperar. Ficam pendentes como antes; Desfazer volta à versão construída.
 
-### A página Partitura
+### A partitura e o leitor
 
-- **Transporte:** play/pausa (ou Espaço), tempo, velocidade (25–100 %), **repetir um trecho**
-  e **Áudio ▾**:
+- **O leitor:** play/pausa (ou Espaço), recuar e avançar 5 s, tempo, velocidade (25–100 %),
+  **Trecho** e **Som**:
   - **A** e **B** marcam no cursor o início e o fim do trecho (ou as teclas **[** e **]**); com
     os dois marcados o trecho repete-se sozinho, e o botão ao lado (ou **L**) liga e desliga a
     repetição. Enquanto repete, a reprodução fica entre A e B (dar play de fora começa em A);
@@ -316,11 +336,14 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
     Play fica cinzento até a pista no ecrã estar pronta, e diz em que tom e passo vai (as outras
     pistas continuam por trás). Para tocares logo, desliga **Notas**. Depois de editares, o Play continua disponível e ouves o som simples
     até o novo render acabar.
-- **Separadores das pistas:** com os nomes que o jogo lhes dá (LEAD, RHYTHM, COMBO, LEAD 2…) e
-  o número de notas (n) e acordes (c). Ficam **verdes** quando marcas a pista como sincronizada.
-- **Modo ▾**: o que acontece ao clicar numa nota (ver secções 6 e 7). **Notas ▾**: copiar,
-  colar, apagar, desfazer, limpar edições. **Encaixar**: a grelha para onde as notas arrastadas
-  saltam (compasso, tempo, ½, ¼, tercina, ou o cursor).
+- **Separadores das pistas:** com os nomes que o jogo lhes dá (LEAD, RHYTHM, COMBO, LEAD 2…) (o número de notas e acordes aparece com o rato por cima). Ganham um **✓ verde** quando marcas a
+  pista como sincronizada.
+- **O que acontece ao clicar numa nota** depende da ferramenta escolhida à direita (ver secções 6 e
+  7); em baixo do cartão, **Como funciona** explica-a em pormenor. A grelha para onde as notas
+  arrastadas saltam (compasso, tempo, ½, ¼, tercina, ou o cursor) escolhe-se em **Notas →
+  Encaixe**, e aparece também em **Arrastar**.
+- **Vista**, no leitor, escolhe o que se vê com a partitura: o zoom, a legenda, o braço, todas as
+  notas, a pista 3D, as barras de áudio e **Tocar com a guitarra**.
 - **A partitura:** o eixo é o tempo da gravação. Clicar no fundo move o cursor. Escolher uma
   posição na barra da música leva também a partitura para essa parte. Os compassos
   têm número; um compasso a âmbar tem o andamento alterado pelas tuas correções.
@@ -340,7 +363,7 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   por baixo delas, para preparares a mão. O RockForge deteta notas seguidas (uma a uma ou
   duas ao mesmo tempo) em três ou mais cordas, numa só posição da mão; é uma leitura da partitura e pode mostrar um acorde que não
   o é. No jogo as formas aparecem depois de
-  reconstruíres o projeto (ver **Arpejos no jogo** em Exportar). **Pista 3D** mostra as notas a descer como no
+  reconstruíres o projeto (ver **Arpejos no jogo** em Jogo → Opções). **Pista 3D** mostra as notas a descer como no
   Rocksmith — só com o contorno, inclinadas, a rodar até ficarem direitas quando tocam a corda (segue também as correções ainda por aplicar); quando uma nota ou acorde chega às
   cordas, um retângulo acende à volta dos trastes onde está a mão (2–5, por exemplo). Um bend é
   verde-água: o rasto da nota sobe com o bend e, na corda, a nota sobe à medida que é dobrada até à
@@ -357,7 +380,7 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   Na barra da pista, **O que vai para o jogo (.sng)** troca a partitura pelo que ficou no `.psarc`
   construído, com um **Nível** de dificuldade: cada frase nesse nível, ou no seu máximo quando não
   chega lá, com as âncoras da mão e as frases do `.sng`. Mostra a última construção (o pendente só
-  entra depois de **Aplicar e reconstruir**) e não substitui tocar a música no jogo. Por baixo
+  entra depois de **Construir**) e não substitui tocar a música no jogo. Por baixo
   aparece a **Dificuldade de cada frase**, como o gráfico do Riff Repeater: cada frase com a altura
   do seu nível máximo, a linha âmbar no nível escolhido (a azul as frases que chegam lá, a cinzento
   as que ficam no seu máximo), a risca branca onde a música vai e, por cima, a frase e o nível em
@@ -394,7 +417,7 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   marca cada batida com um pico estreito, mesmo numa guitarra distorcida, cujo volume quase não
   desce entre palhetadas; **Volume** mostra o nível do som (e é o que aparece se a análise de
   áudio não estiver instalada). E escolhes o áudio: o que está a tocar, a mistura completa ou um
-  instrumento já separado (em **Áudio ▾ → Separar instrumentos**) — por exemplo, ouvir a mistura
+  instrumento já separado (em **Som → Separar instrumentos**) — por exemplo, ouvir a mistura
   e ver as barras só da guitarra. Nos ataques podes escolher também a **bateria**, o melhor
   metrónomo para conferir as linhas de compasso. Se ligares as barras sem nada separado, a app
   pergunta se queres separar os instrumentos agora (uma vez por projeto); até lá mostra o volume
@@ -406,27 +429,23 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   duas marcas ligadas por um traço. **Ctrl + roda do rato** faz zoom onde está o rato. Funciona
   para os últimos acertos: uma nota fora por mais de metade da distância à nota seguinte fica
   ligada ao ataque da vizinha — acerta antes o início e o andamento.
-- **Inspetor (à direita):** **Sincronização**, **Secções** e **Letra**. A seta no topo recolhe-o para dar espaço à partitura.
-
 ## 6. Sincronizar as notas com a gravação
 
-### A Sincronização em Simples
+### As ferramentas de Sincronizar
 
-Em **Simples** ([secção 5](#simples-ou-avançado)) a Sincronização mostra só o que a maioria das
-músicas precisa, com o guia **Como sincronizar** por cima: os quatro passos pela ordem em que se usam (início, andamento, corrigir onde foge,
-aplicar e confirmar). Cada **Mostrar** leva-te ao cartão desse passo, e **Escolher Corrigir
-daqui** liga esse modo. No menu **Modo ▾** ficam Arrastar, Corrigir daqui e Editar
-notas.
+Em **Simples** ([secção 5](#simples-ou-avançado)) há seis, pela ordem em que se usam: **Início**,
+**BPM**, **Corrigir daqui**, **Marcar a ouvir**, **Arrastar** e **Pista certa**. Por baixo do
+cartão, **Como sincronizar** abre o caminho passo a passo.
 
-**Avançado** mostra o resto: a pista principal, o slider do início e **Detetar 1ª nota**, a
-sincronização automática, os ataques da gravação e os modos Marcar, Excerto, Mover seguintes e
-Alinhar compasso. Mudar de um para o outro não apaga nenhuma correção.
+**Avançado** junta **Automático**, **Mover trecho**, **Compassos**, **Ataques**, **Pista
+principal** e **Princípio e fim**, e mais controlos no Início (o slider e **Detetar 1ª nota**).
+Mudar de um para o outro não apaga nenhuma correção.
 
 ### Tutorial: sincronizar o projeto de exemplo
 
 Na página inicial, **Mais ▾ → Projeto de exemplo** (ou **Abrir o projeto de exemplo** no cartão de boas-vindas) cria «Exemplo de sincronização»: uma música inventada
 (um riff de guitarra, 16 compassos a 100 BPM) e uma gravação feita pelo RockForge que, de
-propósito, **não** bate com a tab em três sítios. Abre-o e, com a Sincronização em **Simples**:
+propósito, **não** bate com a tab em três sítios. Abre-o e, com a aplicação em **Simples** e o ecrã **Sincronizar**:
 
 1. **Início da música.** Dá play: na gravação o riff só começa aos 2 segundos, e na partitura
    logo no início. Pausa na primeira nota que ouves e carrega em **= cursor** (ou escreve **2**
@@ -435,9 +454,8 @@ propósito, **não** bate com a tab em três sítios. Abre-o e, com a Sincroniza
    a gravação é mais lenta do que a tab. Escreve **94** no BPM. Até ao compasso 8 tudo bate.
 3. **Corrigir onde foge.** No compasso 9 a gravação acelera e as notas ficam atrasadas. Escolhe
    **Corrigir daqui** e clica na primeira nota do compasso 9: mede o andamento dali em diante
-   (precisa da análise de áudio — no `.exe`, dos componentes extra). Sem ela: **Mais opções →
-   Sincronizar por compasso**, compasso **9**, ♩ = **100**, até ao **16**, **Aplicar**.
-4. **Aplicar e confirmar.** **Aplicar e reconstruir**, ouve outra vez do princípio ao fim e
+   (precisa da análise de áudio — no `.exe`, dos componentes extra). Sem ela: em **Avançado**, **Compassos → Sincronizar por compasso**, compasso **9**, ♩ = **100**, até ao **16**, **Aplicar**.
+4. **Aplicar e confirmar.** **Construir**, ouve outra vez do princípio ao fim e
    **Marcar esta pista como sincronizada**.
 
 As respostas: início 2 s, 94 BPM, 100 BPM a partir do compasso 9 — com elas as 112 notas ficam
@@ -460,14 +478,13 @@ O que dá menos trabalho e erra menos, por esta ordem:
    fiável para estas tabs: és tu a dizer onde começa cada compasso.
 4. **O que ainda foge:** modo **Corrigir daqui**. Ouve até a partitura começar a fugir, clica
    nessa nota, e repete ao longo da música. O que está para trás não se mexe.
-5. **Confirma com os Ataques da gravação.** Separa primeiro os instrumentos (**Áudio ▾ →
-   Separar instrumentos**) e mede num só (a guitarra, ou o baixo na pista Bass): os círculos e
+5. **Confirma com os Ataques da gravação.** Separa primeiro os instrumentos (**Som → Separar instrumentos**) e mede num só (a guitarra, ou o baixo na pista Bass): os círculos e
    traços laranja mostram onde a partitura não bate. Corrige-os com **Alinhar compasso** ou
    arrastando notas.
 6. **Várias pistas:** acerta primeiro a mais fácil de ouvir e põe-na como **Pista principal** —
    as correções passam para as outras. Com uma pista Bass, o baixo separado é o que dá ataques
    mais limpos. Depois confirma cada pista.
-7. **Aplicar e reconstruir**, ouve outra vez, e **Marcar esta pista como sincronizada**.
+7. **Construir**, ouve outra vez, e **Marcar esta pista como sincronizada**.
 
 A **Sincronizar automaticamente** (experimental) pode poupar tempo numa tab com o andamento a
 variar, mas só depois de acertares o início, e ouvindo sempre o resultado. Mede na mistura de
@@ -475,8 +492,7 @@ propósito: as batidas da bateria ajudam-na; no baixo separado erra mais.
 
 ### Passo a passo, numa tab que nunca foi sincronizada
 
-Um exemplo do princípio ao fim, para quem começa (inspetor **Sincronização**, à direita da
-partitura):
+Um exemplo do princípio ao fim, para quem começa (no ecrã **Sincronizar**):
 
 1. **Um andamento certo.** O número **♩ =** por cima das notas mostra o andamento em cada sítio.
    Se ele muda a meio da música e a gravação não, em **Andamento** escreve o BPM da gravação em
@@ -488,14 +504,14 @@ partitura):
    devia estar uma nota. Duas maneiras de levar tudo o que vem a seguir:
    - modo **Corrigir daqui**: clica nessa nota — fica tudo para trás no sítio, e o resto é
      esticado ao andamento da gravação;
-   - ou **Notas ▾ → Do cursor até ao fim** (**Shift+End**) seleciona todas as notas daí até ao
+   - ou **Notas → Selecionar → Do cursor até ao fim** (**Shift+End**) seleciona todas as notas daí até ao
      fim, e no modo **Arrastar** arrastas uma delas: movem-se todas juntas, e as de trás não
      mexem.
    Repete mais à frente, sempre do princípio para o fim.
 4. **Confirma** com a reprodução abrandada, ou com os **Ataques da gravação**, e no fim
-   **Aplicar e reconstruir** e **Marcar esta pista como sincronizada**.
+   **Construir** e **Marcar esta pista como sincronizada**.
 
-Os passos seguintes, um a um, numa pista de cada vez (em cima, no inspetor **Sincronização**):
+Os passos seguintes, um a um, numa pista de cada vez (no ecrã **Sincronizar**):
 
 ### Passo 1 — Início da música
 
@@ -537,8 +553,8 @@ mais rápido e fiável é marcares tu os compassos, no cartão **Marcar a ouvir*
    seu andamento e desloca-se com o último toque.
 
 Para marcar com calma, abranda a reprodução no seletor de velocidade ao lado do play.
-**Suavizar os toques** tira o tremor da mão. Os toques ficam como correções no passo 3 (um
-Ctrl+Z desfá-los todos) até **Aplicar e reconstruir**; depois afina o resto com **Corrigir
+**Suavizar os toques** tira o tremor da mão. Os toques ficam em **Correções por aplicar** (um
+Ctrl+Z desfá-los todos) até **Construir**; depois afina o resto com **Corrigir
 daqui**.
 
 ### O ritmo da tab não bate com o que ouves — marcar cada ataque
@@ -558,7 +574,7 @@ escrito), marca o que ouves no mesmo cartão, sem mexer na partitura:
    acrescentas em **Editar notas** vão para os toques. Ou seleciona notas (por exemplo **Do
    cursor até ao fim**) e carrega em **Encaixar as notas selecionadas nos toques** — cada nota
    ou acorde vai para o toque mais perto, até 250 ms. Isto muda as notas, não o andamento, e
-   fica pendente até **Aplicar e reconstruir**.
+   fica pendente até **Construir**.
 
 Marcar outra vez uma passagem substitui só os toques entre onde começaste e o último toque.
 **Desfazer** volta atrás e **Apagar os toques desta pista** tira-os todos.
@@ -582,7 +598,7 @@ alinhar**: o resto alinha-se à volta dessa correção. Contam as que ainda est�
 que já aplicaste com uma reconstrução; e o início sozinho não conta, é só o ponto de partida. Para
 recomeçar do zero, desliga **Manter as correções que já fiz à mão**.
 
-Fica tudo como correções no passo 3 (um Ctrl+Z desfaz tudo) até **Aplicar e reconstruir**.
+Fica tudo em **Correções por aplicar** (um Ctrl+Z desfaz tudo) até **Construir**.
 Precisa da análise de áudio (o extra de ML, ou os componentes extra no `.exe`).
 
 ### Ritmo da tab errado — Ataques da gravação
@@ -594,18 +610,17 @@ círculo numa nota sem ataque perto, um traço onde há um ataque forte sem nota
 anterior/seguinte** leva o cursor a cada uma, para ouvires e corrigires com **Editar notas**.
 
 - Sincroniza primeiro: a comparação usa a partitura tal como está no ecrã.
-- Em **Medir em** escolhes onde: num instrumento já separado (**Áudio ▾ → Separar
-  instrumentos**) — por omissão a guitarra, e o baixo na pista Bass — ou na mistura, onde a
+- Em **Medir em** escolhes onde: num instrumento já separado (**Som → Separar instrumentos**) — por omissão a guitarra, e o baixo na pista Bass — ou na mistura, onde a
   bateria e a voz também dão ataques. Sem nada separado, pergunta antes de medir na mistura.
 - **Alinhar pelo baixo:** o baixo separa-se melhor do que a guitarra. Com uma pista Bass, põe-na
-  como **Pista principal** (inspetor Sincronização), mede os ataques no baixo, corrige o baixo, e
+  como **Pista principal** (em Sincronizar, Avançado), mede os ataques no baixo, corrige o baixo, e
   as outras pistas recebem a mesma mudança de tempo.
 - Diz **quando** se toca, nunca que notas; com dois guitarristas aparecem os ataques dos dois.
 - Não muda nada na partitura. Precisa da análise de áudio, como o cartão anterior.
 
 ### Passo 3 — Correções na partitura
 
-Para o que sobra, escolhe um modo em **Modo ▾** e clica onde a partitura foge:
+Para o que sobra, escolhe a ferramenta e clica onde a partitura foge (**Marcar**, **Excerto** e **Mover seguintes** estão em **Mover trecho**; **Alinhar compasso** em **Compassos**):
 
 | Modo | O que faz |
 |---|---|
@@ -616,14 +631,14 @@ Para o que sobra, escolhe um modo em **Modo ▾** e clica onde a partitura foge:
 | **Mover seguintes** | Esta nota e todas as seguintes vão para o cursor; as anteriores ficam. |
 | **Alinhar compasso** | Clica numa nota ou na linha de um compasso: encosta esse compasso ao cursor (**= cursor**), ao mesmo compasso de outra pista (**= pista**), ou muda o BPM desse compasso até outro (**Andamento**). |
 
-As correções ficam na lista do passo 3 (podes escrever o tempo exato de cada uma ou apagá-la)
-até **Aplicar e reconstruir**. Uma correção marcada "⚠ cruza a anterior" contradiz outra e
+As correções ficam na lista **Correções por aplicar** (podes escrever o tempo exato de cada uma ou apagá-la)
+até **Construir**. Uma correção marcada "⚠ cruza a anterior" contradiz outra e
 tem de ser corrigida antes de reconstruir.
 
 ### Marcar como sincronizada
 
-Quando a pista bate certo com a gravação, em **Estado da sincronização** carrega em **Marcar
-esta pista como sincronizada**: o separador fica verde. Com todas marcadas, o projeto conta
+Quando a pista bate certo com a gravação, em **Pista certa** carrega em **Marcar
+esta pista como sincronizada**: o nome da pista ganha um ✓ verde. Com todas marcadas, o projeto conta
 como sincronizado. Um ficheiro sincronizado no Guitar Pro 8 ou pelos tempos do Songsterr deve
 já bater certo, mas só tu o confirmas, a ouvir.
 
@@ -634,10 +649,10 @@ já bater certo, mas só tu o confirmas, a ouvir.
   31 s). Cada pista pode ainda ser acertada sozinha.
 - **Aplicar a sincronização a todas as pistas:** aplica o mesmo andamento e as mesmas correções
   a todas.
-- **Sincronizar por compasso** (em Mais opções): alinha um compasso ao cursor ou ao mesmo
+- **Sincronizar por compasso** (em Compassos): alinha um compasso ao cursor ou ao mesmo
   compasso de outra pista — útil para uma pista que só entra a meio.
 
-### Mais opções
+### Compassos, princípio e fim, e o ficheiro
 
 - **Compassos a mais ou a menos**: quando a tab tem um compasso que a gravação não tem (uma
   repetição a mais) ou lhe falta um. Escolhe o compasso (ou **= cursor**) e **Inserir antes**,
@@ -647,15 +662,15 @@ já bater certo, mas só tu o confirmas, a ouvir.
   **Em todas as pistas**, todas recebem o mesmo compasso. O projeto é reconstruído logo, com as
   outras alterações pendentes (edições de notas, secções, tons e letra andam com a música); para
   desfazer, abre a versão anterior. A partir dali a numeração dos compassos muda.
-- **Silêncio inicial**: empurra música e notas para a frente.
+- **Princípio e fim → Silêncio inicial**: empurra música e notas para a frente.
 - **Fim da música**: o segundo da gravação em que o jogo acaba a música. Vazio, a música vai até
   ao fim da gravação, mesmo que a pista acabe antes (um final só de outras guitarras, um fade);
   **= cursor** marca o ponto onde está o cursor, **Fim da gravação** volta ao normal. Nunca acaba
   antes da última nota.
-- **Recarregar ficheiro GP**: depois de corrigires uma nota no Guitar Pro e exportares de novo.
+- **Notas → Ficheiro GP → Recarregar ficheiro GP**: depois de corrigires uma nota no Guitar Pro e exportares de novo.
   Mantém sincronização, tons, letra e afinação. Se o ficheiro novo trouxer áudio, passa a ser
   essa a gravação.
-- **Guardar os ajustes → Exportar / Importar**: guarda início, andamento, correções, afinação e
+- **Jogo → Ajustes → Exportar / Importar**: guarda início, andamento, correções, afinação e
   letra num JSON, para não os refazer se recriares o projeto.
 
 ## 7. Editar notas e secções
@@ -663,8 +678,7 @@ já bater certo, mas só tu o confirmas, a ouvir.
 ### Selecionar
 
 Clique = uma nota; **Shift+clique** = um intervalo; **Ctrl+clique** = junta ou tira uma nota;
-clique no fundo = limpa a seleção. O modo **Excerto** seleciona com uma caixa. **Notas ▾ → Do
-cursor até ao fim** (**Shift+End**) seleciona todas as notas desta pista do cursor ao fim. No modo
+clique no fundo = limpa a seleção. O modo **Excerto** seleciona com uma caixa. **Selecionar → Do cursor até ao fim** (**Shift+End**) seleciona todas as notas desta pista do cursor ao fim. No modo
 **Arrastar**, arrastar uma nota selecionada move a seleção toda; o resto da pista fica onde está.
 
 ### Duas pistas: passar notas de uma para a outra
@@ -684,7 +698,7 @@ quando uma tab dividiu por duas pistas o que é um só guitarrista.
   baixo fica o mesmo traste). Notas numa corda que a outra pista não tem, fora do braço ou fora da
   música dela ficam de fora, e é dito; se já houver outra nota nesse sítio, nada é passado.
 
-Fica pendente nas duas pistas até **Aplicar e reconstruir**; Ctrl+Z desfaz.
+Fica pendente nas duas pistas até **Construir**; Ctrl+Z desfaz.
 
 ### Editar notas (modo ✏️ Editar notas)
 
@@ -728,11 +742,11 @@ Fica pendente nas duas pistas até **Aplicar e reconstruir**; Ctrl+Z desfaz.
 
 ### Apagar, copiar, colar
 
-- **Delete** (ou **Apagar** / Notas ▾ → **Apagar seleção**) apaga as notas selecionadas.
+- **Delete** (ou **Apagar** / a ferramenta **Apagar**) apaga as notas selecionadas.
   **Ctrl+Z** desfaz o apagar (como qualquer outra alteração); **Desfazer apagar** repõe só o
   último apagar, mesmo depois de outras edições.
-- **Ctrl+C / Ctrl+V** (ou Notas ▾): copia a seleção e cola-a no cursor, nesta pista ou noutra.
-- Notas ▾ → **Limpar esta pista / Limpar em todas** descarta as edições de notas.
+- **Ctrl+C / Ctrl+V** (ou a ferramenta **Copiar e colar**): copia a seleção e cola-a no cursor, nesta pista ou noutra.
+- **Limpar edições → Limpar esta pista / Limpar em todas** descarta as edições de notas.
 
 ### Posições da mão (FHP)
 
@@ -745,18 +759,18 @@ No modo **Posição da mão (FHP)** (tecla **0**):
 
 A primeira edição copia as posições automáticas, por isso só mudas as que estão mal. Uma nota
 que a sua posição não cobre fica com um **anel vermelho** (joga-se na mesma, mas vale a pena
-ver). Notas ▾ → **Repor automáticas** volta às do RockForge nesta pista. Cada pista tem as
-suas; ficam pendentes até **Aplicar e reconstruir** e acompanham as correções de
+ver). **Repor automáticas** volta às do RockForge nesta pista. Cada pista tem as
+suas; ficam pendentes até **Construir** e acompanham as correções de
 sincronização feitas na mesma reconstrução.
 
 ### Secções (intro, verso, refrão…)
 
-Servem para a navegação e o Riff Repeater. No inspetor **Secções**: **+ Adicionar no cursor**,
+Servem para a navegação e o Riff Repeater. Em **Notas → Secções**: **+ Adicionar no cursor**,
 ou o modo **Secção** e um clique numa nota. O nome e o tempo editam-se na lista.
 
 ### Levar as edições para o Guitar Pro
 
-Em Exportar: **Guitar Pro com as notas editadas** cria um GP5 novo só com a pista atual, tal
+Em **Jogo → Guitar Pro**: **Guitar Pro com as notas editadas** cria um GP5 novo só com a pista atual, tal
 como está no RockForge (os tempos são arredondados à grelha de compassos; a aplicação diz
 quanto). **Guitar Pro com os andamentos corrigidos** escreve só as mudanças de andamento numa
 cópia do teu ficheiro, que fica com todas as pistas.
@@ -773,8 +787,7 @@ roda os botões (arrasta, escreve o valor, ou duplo-clique para o valor de orige
 maior = mais alto** (0,1–36). **Guardar tom**.
 
 Para só subir ou baixar um tom não precisas do editor: cada cartão em **Tons do projeto** tem
-**Volume no jogo** (o mesmo valor, 0,1–36, maior = mais alto). Conta na próxima **Aplicar e
-reconstruir**.
+**Volume no jogo** (o mesmo valor, 0,1–36, maior = mais alto). Conta na próxima **Construir**.
 
 - **Biblioteca**: guarda um tom (★) para o usares noutros projetos; **Carregar** copia-o para
   este.
@@ -808,7 +821,7 @@ Em **Tons de cada pista**:
   longo da partitura, escreve os segundos no campo ao lado da mudança, ou põe o cursor no sítio
   certo e carrega em **= cursor**. Um clique na marca põe o cursor onde a troca começa.
 
-É isto que vai para o jogo, depois de **Aplicar e reconstruir**.
+É isto que vai para o jogo, depois de **Construir**.
 
 ### Detetar o tom e as sugestões
 
@@ -846,7 +859,7 @@ texto** (depois de construir o projeto):
    **cada adaptação** que foi preciso fazer — um equipamento lido como o mais parecido, um
    controlo fora dos limites, uma coluna escolhida para o amplificador, um tom a mais numa pista
    (o jogo só troca entre 4 por pista). Um texto sem o bloco de tons é recusado.
-4. **Aplicar** muda os tons como uma edição tua (pode desfazer-se); **Aplicar e reconstruir**
+4. **Aplicar** muda os tons como uma edição tua (pode desfazer-se); **Construir**
    grava-os. Uma pista que a resposta não refere fica como estava. O mesmo gráfico fica em
    **Tons de cada pista**, com os tons da pista no ecrã (também os que marcas à mão); clicar numa
    parte leva o cursor para lá.
@@ -882,7 +895,7 @@ cada palavra (as palavras ficam as que estão; precisa do extra de ML).
 jogo mudar de linha). **Exportar LRC** guarda a letra; **Voltar à letra da pauta** troca o que
 está no editor pela letra do ficheiro GP.
 
-**Ao lado da partitura:** no inspetor **Letra**, clica numa palavra na partitura para a acertar
+**Na partitura:** em **Palavra**, clica numa palavra na partitura para a acertar
 sem mudar de página: **Daqui em diante = cursor** (a palavra vai para o cursor e as seguintes
 acompanham), **Só esta = cursor**, ◀ ▶, −/+.
 
@@ -894,7 +907,7 @@ acompanham), **Só esta = cursor**, ◀ ▶, −/+.
   Se não estiver lá, **Ou de outro sítio**:
   **Procurar no Google Imagens**, e depois cola o **Link da imagem** (→ **Usar**) ou a própria
   imagem (Ctrl+V). Vai para o PSARC na próxima reconstrução.
-- **Editar info** (barra de cima): título, artista, álbum, ano; e as pistas, a pista juntada a um
+- **Editar info** (no centro do projeto, ou **Capa → Dados**): título, artista, álbum, ano; e as pistas, a pista juntada a um
   arranjo e as afinações do Guitar Pro. Mudar só o texto não reconstrói logo (entra no PSARC na próxima reconstrução);
   mudar pistas ou afinação reconstrói.
   A afinação de cada pista tem as afinações mais usadas (das Standard ao Drop A, Open D/G/E/C/A,
@@ -902,7 +915,7 @@ acompanham), **Só esta = cursor**, ◀ ▶, −/+.
   escolheres qualquer afinação. Uma tab importada de um PDF que não diga a afinação fica em
   standard; o passo 2 do assistente diz que afinação foi lida.
 
-## 11. Exportar, verificar e instalar no jogo
+## 11. Verificar, instalar no jogo e exportar
 
 ### Antes de usar
 
@@ -911,7 +924,7 @@ Uma lista do que falta ou pode correr mal, cada linha com um botão para o resol
 - **PSARC jogável** (precisa do Wwise);
 - **PSARC verificado**: confere o ficheiro contra as regras cuja falha já fez o jogo fechar ou
   esconder a música. Não substitui tocar a música;
-- **Tons**, **Capa**, **Sincronização** (marca cada pista na Partitura, ou carrega aqui em
+- **Tons**, **Capa**, **Sincronização** (marca cada pista em Sincronizar → Pista certa, ou carrega aqui em
   **Marcar como sincronizada** para a música toda), **Letra**;
 - **AppID / propriedade**: o PSARC usa o AppID de uma DLC que o jogador tem de possuir (escolhe-o
   em **Escolher o AppID**).
@@ -939,7 +952,7 @@ posições da mão, secções, tons, letra). Serve para o levar para outro compu
 cópia antes de mexer muito ou enviá-lo a alguém. Se já separaste os instrumentos, podes
 incluí-los (o ficheiro fica maior, mas quem o abre não precisa de os separar outra vez). O
 ficheiro leva o projeto tal como foi construído pela última vez: se houver alterações por
-aplicar, a app pergunta antes — carrega primeiro em **Aplicar e reconstruir** para as incluir.
+aplicar, a app pergunta antes — carrega primeiro em **Construir** para as incluir.
 
 Para abrir um, na página inicial carrega em **Mais ▾ → Importar projeto** (ou larga o `.rfproj` no cartão
 "Arrasta um ficheiro Guitar Pro"). Fica um projeto novo, que é construído outra vez com tudo o
@@ -959,7 +972,7 @@ O áudio de um PSARC (`.wem`) só se lê com o **vgmstream** instalado (`vgmstre
 sozinho do GitHub do vgmstream na primeira vez que arranca; no `.exe` vem com os componentes extra, ou
 sozinho em **Definições → Software → Instalar só o vgmstream**.
 Sem ele, a app pede-te a gravação da música; se não começar no mesmo ponto que a do PSARC,
-acerta o **Início** na Sincronização.
+acerta o **Início** em Sincronizar.
 
 O que muda, e a app diz no fim: as notas passam a ritmo escrito numa grelha de fusas (uma
 tercina pode mexer uns milissegundos); dentro de cada compasso os tempos ficam iguais entre si
@@ -983,11 +996,11 @@ projeto).
 
 **Gravação** — **sem um instrumento**: constrói a versão com a gravação sem, por exemplo, o
 baixo, para o tocares tu por cima da música. Precisa de **Separar instrumentos** (no menu
-**Áudio ▾** da Partitura, ou o botão que aparece aqui). O RockForge junta os outros instrumentos
+**Som**, junto ao leitor, ou o botão que aparece aqui). O RockForge junta os outros instrumentos
 da mesma separação (a bateria incluída) e usa essa mistura como áudio. O título ganha "(sem
 baixo)", por isso no jogo é outra música, ao lado da que tem todos os instrumentos, e instalá-la
 não apaga a outra. A separação nunca é perfeita: pode ouvir-se um resto do instrumento tirado.
-**Completa** volta à gravação inteira. Aplica-se em **Aplicar e reconstruir**.
+**Completa** volta à gravação inteira. Aplica-se em **Construir**.
 
 ## 12. Um álbum de uma vez (Lote)
 
@@ -1054,7 +1067,7 @@ original. Não fica nenhum projeto.
 
 ## 14. Atalhos de teclado
 
-Na partitura, fora de campos de texto. **?** (ou o botão da tecla na barra de cima) mostra esta
+Na partitura, fora de campos de texto. **?** (ou **Vista → Atalhos de teclado**) mostra esta
 lista na própria aplicação.
 
 | Tecla | Faz |
@@ -1065,7 +1078,7 @@ lista na própria aplicação.
 | [ · ] · L | marca A · marca B (no cursor) · liga/desliga a repetição do trecho |
 | + / − | zoom |
 | Ctrl + roda do rato | zoom onde está o rato |
-| 1 … 9 · 0 | escolhe o modo pela ordem do menu Modo ▾ (o número aparece ao lado de cada um; o 0 é o décimo; o mesmo número outra vez tira o modo) |
+| 1 … 9 · 0 | escolhe o modo e abre a ferramenta dele (o número aparece ao lado de cada um; o 0 é o décimo; o mesmo número outra vez tira o modo) |
 | B · Backspace · Esc | em «Marcar a ouvir»: marca o compasso (o tempo, ou o ataque) · tira o último toque · termina |
 | Shift+clique · Ctrl+clique | seleciona um intervalo · junta ou tira uma nota |
 | Shift+End | seleciona todas as notas do cursor até ao fim |
@@ -1094,6 +1107,6 @@ lista na própria aplicação.
 | O Songsterr recusa o pedido (403) e diz que a resposta veio de uma página de proteção, ou mostra um motivo como "Access declined" | O Songsterr está a recusar pedidos automáticos, mesmo feitos como um browser. Tenta mais tarde, ou exporta a tab em `.gp` no Songsterr e carrega esse ficheiro. |
 | Erro de certificado ao procurar letra, capa ou Songsterr | Confirma a data e hora do PC, o antivírus (análise de HTTPS) e `pip install --upgrade certifi`. |
 | "Detetar letra/tom" ou "Separar instrumentos" não fazem nada | Falta o extra de ML (Definições → Software). No `.exe`, indica um Python em Definições → Python ML. Na CPU demora vários minutos. |
-| Mudei algo e o jogo não mudou | Carregaste em **Aplicar e reconstruir** e instalaste a versão nova? Em Exportar, "No jogo está uma versão anterior" quer dizer que não. |
-| A reconstrução falhou | A mensagem fica em Exportar; a versão anterior mantém-se. Uma nota fora dos compassos do ficheiro, ou correções de sincronização que se cruzam, são as causas mais comuns. |
+| Mudei algo e o jogo não mudou | Carregaste em **Construir** e instalaste a versão nova? Em Jogo, "No jogo está uma versão anterior" quer dizer que não. |
+| A reconstrução falhou | A mensagem fica em Jogo; a versão anterior mantém-se. Uma nota fora dos compassos do ficheiro, ou correções de sincronização que se cruzam, são as causas mais comuns. |
 | O som está baixo ou com ruído no jogo | Definições → Volume (volume alvo); no editor de tons, o Volume (maior = mais alto), o ganho do amplificador e o noise gate. |

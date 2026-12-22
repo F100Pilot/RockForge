@@ -3841,6 +3841,43 @@ new kind of mark, add it to `scoreLegendHtml`.** Browser-only; verified with
 Playwright (28 items in six groups, the ⓘ, the attacks card, PT/EN, 1440 and
 760 px with no horizontal scroll, no page errors).
 
+### The project's centre, one screen per block, and the glass look (2026-12-22)
+
+"tem muita informação/opções dispersa … um layout mais user friendly … gosto de simetria e botões
+uniformes": chosen by the user from sketches and a clickable prototype. **Where an older section
+below names a place on screen (the inspector's tabs, "Modo ▾", "Notas ▾", "Áudio ▾", "Mais opções",
+the Exportar page's cards, "Aplicar e reconstruir"), this section says where it is now**; the ids and
+the logic are the same.
+- **Pages** (`showSection`, `PROJECT_PAGES`, `currentPage`, `data-page` on `#detail` and
+  `#detailOverlay`): `centro` (`#sectionCentro`: cover, title, progress, `#nextStepWrap`, six
+  `.hub-tile`s, `renderHub`/`hubState`), then `partitura` (shown as Sincronizar), `notas`, `tons`,
+  `letras`, `capa` — all inside `#sectionPartitura` — and `exportar` (Jogo, outside `#review`: also
+  what a building project shows). The dock (`.pv-dock`) and the tiles carry `data-section`. A project
+  opens on the centre; after a build it returns to the page it was built from (`pageAfterBuild`).
+- **Tools**: the `TOOLS` table in app.js (page → tools: `mode`/`modes` the score modes, `wide` when
+  the cards take the score's place, `adv`, `when`). `renderTools` draws equal buttons and hides every
+  card whose `data-tools="página:ferramenta …"` does not name the picked one (class `tool-off`, never
+  `hidden`, which the scripts use themselves). **A new tool = a row in TOOLS + a card with
+  `data-tools`**; a card can serve several tools. `showTool(page, key)` goes there; `armToolMode`
+  sets the tool's mode, `followMode` opens the tool of a mode picked by its key; `flashCard(id)` opens
+  the tool holding that card. Which tool is picked is forgotten on closing the project (no mode may
+  wait armed).
+- **One player** (`#syncPanel`), moved between `#workTransport` and `#hubTransport`; menus Trecho
+  (`#loopMenu`), Som (`#audioMenu`), Vista (`#viewMenu`: everything shown with the score).
+- **"Construir"** (`#applyAll`, was "Aplicar e reconstruir"): the gradient only with something pending
+  (`markPending`: the line's parts, or a history step that differs from the build — tones and sections
+  included), the count in `#pendingCount`.
+- **The look** is the variables of `:root` (`--glass`, `--card`, `--ctl`, `--line`, `--accent`,
+  `--grad`…): use them, never a new grey or a hard-coded accent. One button; `.pv-primary` once per
+  screen. `body.calm` ("Reduzir efeitos", `#fxCalm`, `rf-calm`) only swaps their values. **No
+  `backdrop-filter` on the panels**: behind them there is only the page's smooth gradient, which a
+  blur does not change, and it took a playing score from 60 to 15 fps without a graphics card; it is
+  on what floats over content (menus, popups, modals). The typeface is Sora (OFL), vendored in
+  `web/vendor/sora/` and served by name.
+Verified with Playwright (PT 1440 / EN 760 / PT 400 px, Simples and Avançado): the example project
+from the start field to a clean `/psarc-check`, every tool of every page opening its card, undo/redo,
+the keys, no page errors; 60 fps playing as before. Not seen on a real graphics card.
+
 ### The layout: home page, full-screen project view, stroke icons
 
 Reworked from sketches the user approved (a Design canvas, "Novo layout"):

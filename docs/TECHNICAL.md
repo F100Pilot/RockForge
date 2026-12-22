@@ -66,7 +66,7 @@ away evenly, and finally fix wherever it still drifts — the recommended mode i
 here"**: you click the note where the score starts to drift and RockForge measures the
 recording's tempo from there on. There is also dragging notes, moving an excerpt, aligning a
 bar with the cursor or another track, and a main track whose corrections reach the others.
-Everything stays pending until "Apply and rebuild", and corrections add up from rebuild to
+Everything stays pending until "Build", and corrections add up from rebuild to
 rebuild. Step by step in the
 [User guide](GUIDE.en.md#6-syncing-the-notes-to-the-recording).
 
@@ -98,7 +98,7 @@ Rhythm tones from the Rocksmith gear catalogue, ready to use in the game:
 3. Curated Lead and Rhythm presets (real amps, cabinets and pedals from the catalogue, with
    tuned knobs) matching the detected category are proposed.
 4. The user clicks **"Apply suggested tones"** to load the presets into the tone editor,
-   reviews/adjusts them and saves with **"Apply and rebuild"**.
+   reviews/adjusts them and saves with **"Build"**.
 
 **Tone volume:** as in DLC Builder, 0.1–36 and **higher = louder** (the game's own tones sit
 around 18–20). The suggested tones already come at that level.
@@ -558,7 +558,7 @@ suite stays green without ever having run them.
    on CPU, a 4-minute song takes several minutes in the `separate` stage.
 3. **Honest smoke test**: in "New project", use a **GP3/GP4/GP5 or GP7/GP8** + the
    recording, choose the Lead/Rhythm tracks and create the CDLC. Open the job, fine-tune the
-   sync in the viewer (song start, BPM, dragging notes) and use "Apply and rebuild".
+   sync in the viewer (song start, BPM, dragging notes) and use "Build".
 4. **Validate the XML**: download the bundle and open the `arrangement_*.xml` files in EOF or
    import them into DLC Builder. This is the validation that counts — the format is de facto,
    with no official schema.

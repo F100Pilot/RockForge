@@ -8,9 +8,13 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Changes
 
+- **A new look and layout.** The project opens on a centre with the cover, the next step and six equal blocks: Sync, Notes, Tones, Lyrics, Cover and Game. Each block opens a screen of its own, with the score on the left and the tools on the right, as equal buttons; only the controls of the tool you picked show. The bar at the bottom jumps from one screen to another. No feature is gone, and "Simple / Advanced" still chooses how many tools show.
+- **One player on every screen**, with three menus: Loop, Sound and View. The switches that were under the score (fretboard, 3D highway, audio bars, legend, play along) moved to View.
+- **"Apply and rebuild" is now called "Build"** and shows how many changes are waiting. When the build ends, you are back on the screen you were on.
+- **Reduce effects**, in Settings → General → Appearance, takes away the transparencies and the glow.
 - **Only the strings about to be played stand out.** On the fretboard and the 3D highway, the strings with notes in the next second and a half (or still ringing) are clearly visible and the others almost transparent, as in Rocksmith.
 - **Arpeggios show the chord they make up.** When the single notes are a chord played one string at a time, its shape and name appear very faintly under them, on the fretboard and the 3D highway, and the name on the score too. RockForge finds them even when the tab does not mark them, with the notes one or two at a time; compared with 616 of the game's official charts, it finds about 8 in 10 of those marked there and also shows others that are not.
-- **Those arpeggios go to the game too.** On a rebuild, the chord's shape now goes into the `.psarc` (and the DLC Builder project) even with no let ring in the tab; before, only those that had it went. The notes do not change. If a song does not come out well, turn off "Arpeggios in the game" in Export → Build options.
+- **Those arpeggios go to the game too.** On a rebuild, the chord's shape now goes into the `.psarc` (and the DLC Builder project) even with no let ring in the tab; before, only those that had it went. The notes do not change. If a song does not come out well, turn off "Arpeggios in the game" in Game → Options.
 
 
 ## [0.12.0 beta 21] — 2026-12-21

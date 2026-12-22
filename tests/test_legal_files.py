@@ -18,6 +18,7 @@ VENDORED = (
     "src/rockforge/infrastructure/packaging/psarc/flatmodels",
     "src/rockforge/infrastructure/packaging/psarc/vocals_symbols.bin",
     "web/vendor/three",
+    "web/vendor/sora",
 )
 
 

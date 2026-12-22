@@ -559,7 +559,7 @@ _CARRIED_WORK_DIRS = ("demucs_stems", "stem_separation")
 
 @router.post("/jobs/{job_id}/drop-previous", response_model=JobOut)
 def drop_previous_version(job_id: str) -> JobOut:
-    """Delete the version this one was rebuilt from ("Aplicar e reconstruir"
+    """Delete the version this one was rebuilt from ("Construir"
     asks whether to). Only once THIS version is built — a failed rebuild keeps
     the old one. What the new version still uses from the old one is moved
     over first (the separated stems), and any other version rebuilt from the

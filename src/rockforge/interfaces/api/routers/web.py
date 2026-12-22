@@ -69,6 +69,10 @@ THREE_ADDONS = (
 )
 
 
+# The Sora typeface (OFL), vendored: the Latin letters and the extended ones.
+SORA_FILES = ("sora-latin-wght-normal.woff2", "sora-latin-ext-wght-normal.woff2")
+
+
 def _serve_web_js(relative: str) -> FileResponse:
     for js in api._web_file_candidates(relative):
         if js.exists():
@@ -169,6 +173,17 @@ def bar_edits_js() -> FileResponse:
 def tone_chain_js() -> FileResponse:
     """A tone as a Web Audio chain, planned from its gear's knobs (the "Ouvir")."""
     return _serve_web_js("tone-chain.js")
+
+
+@router.get("/vendor/sora/{name}", include_in_schema=False)
+def sora_font(name: str) -> FileResponse:
+    """The UI's typeface, vendored so the app looks the same offline — only its two files."""
+    if name not in SORA_FILES:
+        raise HTTPException(404, "not found")
+    for font in api._web_file_candidates(f"vendor/sora/{name}"):
+        if font.exists():
+            return FileResponse(font, media_type="font/woff2")
+    raise HTTPException(404, f"{name} not bundled")
 
 
 @router.get("/vendor/three/{name}", include_in_schema=False)
