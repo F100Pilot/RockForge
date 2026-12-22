@@ -2464,3 +2464,46 @@ With the stage and the glow on, a low and wide panel showed bright flat corners.
 - 2026-12-22 — Open: found while taking the README images
 - 2026-12-22 — Fixed: commit 523f2fd158
 - 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0462
+
+**The 3D highway stops for a moment while playing**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | 3d7b3f3 |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+With the effects on the highway was heavy: the graphics card compiled programs in the middle of the song, again and again.
+
+**Steps to reproduce:** 
+
+1. Turn on all of the highway's graphics
+2. Play
+
+**Expected:** An even picture.
+
+**Observed:** Programs compiled while playing, each a possible stop.
+
+**Root cause:** three.js frees a program with the last material that used it, and each hit made and threw away its own.
+
+**Fixes:** [FIX-0453](../FIX_LOG.md#fix-0453) (unreleased)
+
+**Verified:** manual: Playwright on a local server (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Chromium with software WebGL, an invented song, 14 s of play: programs linked while playing 24 (first run) / 14 (second) before, 0 after with every effect; 8 / 4 before and 0 after with none.
+
+**History:**
+
+- 2026-12-22 — Open: reported as "very heavy"; this cause found by measuring
+- 2026-12-22 — Fixed: commit 6d431d0976
+- 2026-12-22 — Verified: Playwright 2026-12-22; not on a real graphics card

@@ -458,6 +458,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0450](#fix-0450) | BUG-0459 | unreleased | not run | manual |
 | [FIX-0451](#fix-0451) | BUG-0460 | unreleased | not run | manual |
 | [FIX-0452](#fix-0452) | BUG-0461 | unreleased | not run | manual |
+| [FIX-0453](#fix-0453) | BUG-0462 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9947,6 +9948,27 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Components | web/highway3d.js |
 | Tests | — |
 | Manual checks | 2026-12-22: Playwright under software WebGL at 1440 and 1920 px, from the front and from the side. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0453
+
+**Bugs:** [BUG-0462](bugs/viewer.md#bug-0462)
+
+**Root cause:** three.js frees a program with the last material that used it, and each hit made and threw away its own.
+
+**Solution:** One of each kind is drawn when the highway opens or its looks change, and kept.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 6d431d097623f0622b100953b2e0edd98e73cead |
+| Components | web/highway3d.js |
+| Tests | — |
+| Manual checks | 2026-12-22: Chromium with software WebGL, an invented song, 14 s of play: programs linked while playing 24 (first run) / 14 (second) before, 0 after with every effect; 8 / 4 before and 0 after with none. |
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Low. |

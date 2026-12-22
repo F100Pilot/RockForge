@@ -11496,6 +11496,30 @@
       "test_result": "not run",
       "regression_risk": "Low.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0453",
+      "bugs": [
+        "BUG-0462"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "three.js frees a program with the last material that used it, and each hit made and threw away its own.",
+      "solution": "One of each kind is drawn when the highway opens or its looks change, and kept.",
+      "components": [
+        "web/highway3d.js"
+      ],
+      "commits": [
+        "6d431d097623f0622b100953b2e0edd98e73cead"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Chromium with software WebGL, an invented song, 14 s of play: programs linked while playing 24 (first run) / 14 (second) before, 0 after with every effect; 8 / 4 before and 0 after with none."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
     }
   ]
 }
