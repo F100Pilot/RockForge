@@ -38,6 +38,7 @@ from rockforge.domain.music import (
     expand_trills,
     extend_through_tie,
     is_composite_bend,
+    land_slides,
 )
 from rockforge.infrastructure.gpimport.playback import (
     GP5_DIRECTIONS,
@@ -659,14 +660,8 @@ def parse_gp_track(
         notes[b] = replace(notes[b], techniques=notes[b].techniques | {tech})
 
     # GP marks a pitched slide on the ORIGIN note; Rocksmith's slideTo also
-    # belongs on the origin note but needs the DESTINATION fret. Fill it in
-    # from the next note on the same string.
-    for a, b in zip(order, order[1:], strict=False):
-        if notes[a].string != notes[b].string:
-            continue
-        if Technique.SLIDE not in notes[a].techniques:
-            continue
-        notes[a] = replace(notes[a], slide_to_fret=notes[b].fret)
+    # belongs there but needs the DESTINATION fret.
+    notes = land_slides(notes)
 
     # Expand slide-into scoops into real lead-in slide notes before the gap trim.
     notes = expand_slide_ins(notes)

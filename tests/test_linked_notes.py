@@ -26,6 +26,7 @@ from rockforge.domain.music import (
     TempoMap,
     Tuning,
     apply_sustain_gap,
+    land_slides,
     resolve_links,
 )
 from rockforge.infrastructure.gpimport.parser import parse_gp_track
@@ -140,6 +141,40 @@ def test_a_gp5_shift_slide_is_picked_again(tmp_path: Path) -> None:
     notes = sorted(parse_gp_track(_gp5_slide(tmp_path, gp.SlideType.shiftSlideTo), 0).notes,
                    key=lambda n: n.time)
     assert not notes[0].link_next and notes[0].slide_to_fret == 7
+
+
+def test_a_chords_slide_lands_only_on_what_is_played_next(tmp_path: Path) -> None:
+    """Every note of a chord marked with a slide: 0-2-2 into 2-4-4 one string up.
+    The low string, not in the next chord, must not slide to a note bars later."""
+    song = gp.Song()
+    song.tempo = 120
+    voice = song.tracks[0].measures[0].voices[0]
+    slide = [gp.SlideType.shiftSlideTo]
+    for notes, slides in (({6: 0, 5: 2, 4: 2}, slide), ({5: 2, 4: 4, 3: 4}, []),
+                          ({6: 7}, []), ({6: 5}, slide)):
+        beat = gp.Beat(voice)
+        beat.status = gp.BeatStatus.normal
+        beat.duration = gp.Duration(value=4)
+        for string, fret in notes.items():
+            note = gp.Note(beat)
+            note.string, note.value, note.type = string, fret, gp.NoteType.normal
+            note.effect.slides = slides
+            beat.notes.append(note)
+        voice.beats.append(beat)
+    path = tmp_path / "chord_slide.gp5"
+    gp.write(song, str(path))
+    notes = sorted(parse_gp_track(path, 0).notes, key=lambda n: (n.time, n.string))
+    low, mid, high = notes[:3]
+    assert (low.fret, low.slide_to_fret) == (0, None) and Technique.SLIDE not in low.techniques
+    assert mid.slide_to_fret == 2 and high.slide_to_fret == 4
+    assert Technique.SLIDE not in notes[-1].techniques  # nothing after it to land on
+
+
+def test_a_slide_lands_across_a_rest_and_not_across_another_attack() -> None:
+    slide = TabNote(0, 5, 1.0, 0.5, frozenset({Technique.SLIDE}))
+    target = TabNote(0, 9, 2.0, 0.5)
+    assert land_slides([slide, target])[0].slide_to_fret == 9
+    assert land_slides([slide, TabNote(2, 3, 1.6, 0.2), target])[0].slide_to_fret is None
 
 
 def test_a_gp7_legato_slide_links_its_landing_note(tmp_path: Path) -> None:

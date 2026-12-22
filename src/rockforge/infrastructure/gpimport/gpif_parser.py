@@ -44,6 +44,7 @@ from rockforge.domain.music import (
     expand_trills,
     extend_through_tie,
     is_composite_bend,
+    land_slides,
 )
 from rockforge.infrastructure.gpimport.parser import (  # shared model + helpers
     QUARTER_TICKS,
@@ -1342,9 +1343,8 @@ def _resolve_techniques(
     """
     order = sorted(range(len(notes)), key=lambda i: (notes[i].string, notes[i].time))
     for pos, idx in enumerate(order):
-        note, hopo_dest, slide_to = raw[idx]
+        note, hopo_dest, _slide = raw[idx]
         prev_idx = order[pos - 1] if pos > 0 else None
-        next_idx = order[pos + 1] if pos + 1 < len(order) else None
 
         if hopo_dest and prev_idx is not None and notes[prev_idx].string == note.string:
             tech = (
@@ -1355,10 +1355,7 @@ def _resolve_techniques(
             notes[idx] = dataclasses.replace(
                 notes[idx], techniques=notes[idx].techniques | {tech}
             )
-
-        if slide_to and next_idx is not None and notes[next_idx].string == note.string:
-            notes[idx] = dataclasses.replace(notes[idx], slide_to_fret=notes[next_idx].fret)
-    return notes
+    return land_slides(notes)
 
 
 def _track_lyrics(

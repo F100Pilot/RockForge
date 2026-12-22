@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import guitarpro
 import pytest
 
 from rockforge.domain.errors import IngestionError
@@ -80,7 +81,9 @@ def test_techniques_survive_the_trip(tmp_path: Path) -> None:
     assert Technique.BEND in techs[2] and notes[2].bend_semitones == 2.0  # a full tone
     assert Technique.FRET_MUTE in techs[4]            # dead note
     assert {Technique.PALM_MUTE, Technique.VIBRATO} <= techs[6]  # techs[5]: the grace note
-    assert Technique.SLIDE in techs[7]
+    last = guitarpro.parse(str(dst)).tracks[0].measures[2].voices[0].beats[0].notes[0]
+    assert last.effect.slides == [guitarpro.SlideType.shiftSlideTo]
+    assert Technique.SLIDE not in techs[7]            # nothing after it to land on
 
 
 def test_what_songsterr_marks_on_the_beat_reaches_every_note_of_it(tmp_path: Path) -> None:
