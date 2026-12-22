@@ -337,8 +337,8 @@ They stay pending as before; Undo goes back to the built version.
   and a half (or still ringing) stand out; the others are almost transparent (with **All notes**
   on, the fretboard shows them all). When single notes make up a **chord played one string at a
   time**, the chord's shape and name appear very faintly under them, so you can get your hand
-  ready. RockForge detects three or more notes in a row on different strings, in a single hand
-  position; it is a reading of the score and may show a chord that is not one. In the game only
+  ready. RockForge detects notes in a row (one or two at a time) over three or more strings, in a
+  single hand position; it is a reading of the score and may show a chord that is not one. In the game only
   the shapes of notes with let ring appear.
   **3D highway** shows the notes coming down as in Rocksmith — outlined only, tilted, turning level as they reach the string (it
   follows pending corrections too); when a note or chord reaches the strings, a rectangle lights

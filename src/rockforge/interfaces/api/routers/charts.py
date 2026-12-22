@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
 from rockforge.domain.bar_edits import BarEdit, bar_edit_from_stage, source_bars
-from rockforge.domain.chords import arpeggio_spans, group_chords, name_chord
+from rockforge.domain.chords import broken_chords, group_chords, name_chord
 from rockforge.domain.music import BASS_STANDARD_MIDI, STANDARD_E_MIDI, TabNote, Technique
 from rockforge.infrastructure.db.models import Job, JobStatus
 from rockforge.infrastructure.rsxml.reader import chord_template_names, note_flags, section_elements
@@ -32,7 +32,7 @@ router = APIRouter()
 def _broken_chords(
     notes: list[ArrangementNoteOut], known: list[ArpeggioOut], open_midi: list[int], capo: int
 ) -> list[ArpeggioOut]:
-    """The chords the chart plays one string at a time that the build does not
+    """The chords the chart plays apart (a note or two at a time) that the build does not
     mark (no let ring in the tab), so the viewer can show the shape under them."""
     groups = group_chords([
         TabNote(string=n.string, fret=n.fret, time=n.time, sustain=n.sustain,
@@ -49,7 +49,7 @@ def _broken_chords(
             stretches[-1].append(g)
     out: list[ArpeggioOut] = []
     for stretch in stretches:
-        for first, _last, frets, end in arpeggio_spans(stretch, let_ring=False):
+        for first, _last, frets, end in broken_chords(stretch):
             start = stretch[first][0].time
             following = min((k.start for k in known if k.start > start), default=end)
             # An open string under a capo sounds at the capo.

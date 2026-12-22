@@ -4501,6 +4501,8 @@ function showArrNow(i) {
   // does not frame gets a red ring (playable, but worth a look).
   const fhps = fhpList(a);
   const checkFhp = fhpEdited(a) && fhps.length > 0;
+  // A pair inside a chord played apart leaves the row to that chord's name.
+  const arps = arpeggiosOf(a, notes);
   let fk = 0;
   for (const g of groups) {
     const sel = selectedTimes.has(g.time) ? ' selected' : '';
@@ -4514,7 +4516,7 @@ function showArrNow(i) {
       // Derived chord name (best-effort, from the notes' pitches). Drawn in the
       // dark band below the staff (a fixed chord row, well clear of the lowest
       // string's notes) so names never overlap the notes and all line up.
-      const cn = g.notes.find(n => n.chord_name);
+      const cn = arps.some(ap => ap.name && g.time >= ap.start - 0.001 && g.time < ap.end) ? null : g.notes.find(n => n.chord_name);
       // Skip a name that would overlap the previous one. Chord names are wide
       // and centred, so on a dense chart every group printing its own turned the
       // row into an unreadable smear; the omitted ones are still identifiable
@@ -4592,10 +4594,9 @@ function showArrNow(i) {
     }
     s += `</g>`;
   }
-  // Arpeggios: a chord played one string at a time — a bracket in the chord-name
-  // row (chords end an arpeggio, so the two never share it), with the chord it
-  // spells. Dashed and faint: found by RockForge, not marked in the built chart.
-  for (const ap of arpeggiosOf(a, notes)) {
+  // Arpeggios: a chord played apart, a note or two at a time — a bracket in the chord-name
+  // row, with the chord it spells. Dashed and faint: found by RockForge, not marked in the built chart.
+  for (const ap of arps) {
     const x1 = timeToX(warp(previewScale(ap.start))), x2 = timeToX(warp(previewScale(ap.end)));
     if (x2 < 24 || x1 > W - 4) continue;
     s += `<path d="M${x1},${H - 20} L${x1},${H - 25} L${x2},${H - 25} L${x2},${H - 20}" fill="none" stroke="#ffd479" stroke-width="1.5" ${ap.in_game ? 'opacity=".8"' : 'opacity=".4" stroke-dasharray="5 4"'}/>`;

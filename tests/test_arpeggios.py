@@ -10,7 +10,7 @@ Guitar Pro carries no arpeggio marking a chart can use, so they are derived
 from __future__ import annotations
 
 from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, SongMetadata
-from rockforge.domain.chords import arpeggio_spans
+from rockforge.domain.chords import arpeggio_spans, broken_chords
 from rockforge.domain.music import Beat, TabNote, Technique, TempoMap, Tuning
 from rockforge.infrastructure.packaging.psarc.sng import (
     CHORD_MASK_ARPEGGIO,
@@ -152,7 +152,7 @@ def _picked(shape: tuple[tuple[int, int], ...], t0: float = 10.0) -> list[TabNot
 def test_a_chord_played_apart_without_let_ring_is_found_for_the_viewer_only() -> None:
     groups = _groups(_picked(C_SHAPE))
     assert arpeggio_spans(groups) == []  # the built chart keeps the strict rule
-    [(first, last, shape, _end)] = arpeggio_spans(groups, let_ring=False)
+    [(first, last, shape, _end)] = broken_chords(groups)
     assert (first, last, shape) == (0, 3, (-1, 3, 2, 0, 1, -1))
 
 
@@ -160,13 +160,13 @@ def test_a_melody_that_stays_on_a_string_is_not_a_chord_played_apart() -> None:
     # The same note twice in a row on one string: one fret per string, one hand
     # position, three strings, yet a melody.
     melody = _groups(_picked(((1, 3), (1, 3), (2, 2), (2, 2), (3, 0), (3, 0))))
-    assert arpeggio_spans(melody, let_ring=False) == []
+    assert broken_chords(melody) == []
 
 
 def test_a_dead_note_ends_a_chord_played_apart() -> None:
     notes = _picked(C_SHAPE)
     notes[1] = TabNote(2, 2, notes[1].time, 0.0, frozenset({Technique.FRET_MUTE}))
-    assert arpeggio_spans(_groups(notes), let_ring=False) == []
+    assert broken_chords(_groups(notes)) == []
 
 
 def test_the_bass_note_of_the_next_chord_is_not_taken_by_the_one_before() -> None:
@@ -174,6 +174,20 @@ def test_the_bass_note_of_the_next_chord_is_not_taken_by_the_one_before() -> Non
     c = ((1, 3), (2, 2), (3, 0), (4, 1), (3, 0), (2, 2))
     g = ((0, 3), (2, 0), (3, 0), (4, 3))
     groups = _groups(_picked((*c, *g)))
-    spans = arpeggio_spans(groups, let_ring=False)
+    spans = broken_chords(groups)
     assert [(a, b, shape) for a, b, shape, _ in spans] == [
         (0, 5, (-1, 3, 2, 0, 1, -1)), (6, 9, (3, -1, 0, 0, 3, -1))]
+
+
+def test_a_chord_played_apart_can_strike_two_strings_together() -> None:
+    # An F: the B string alone, then the D and G strings together.
+    f = [TabNote(4, 1, 10.0, 0.25), TabNote(2, 3, 10.25, 1.0), TabNote(3, 2, 10.25, 1.0)]
+    assert [shape for *_, shape, _ in broken_chords(_groups(f))] == [(-1, -1, 3, 2, 1, -1)]
+
+
+def test_a_riff_of_pairs_or_a_whole_chord_is_not_a_chord_played_apart() -> None:
+    pairs = [TabNote(s, 5, 10.0 + 0.25 * k, 0.0) for k in range(4)
+             for s in ((0, 1) if k % 2 else (2, 3))]
+    assert broken_chords(_groups(pairs)) == []
+    chord = [TabNote(s, 2, 10.0, 0.0) for s in (1, 2, 3)]
+    assert broken_chords(_groups([*chord, TabNote(4, 3, 10.25, 0.0)])) == []

@@ -8031,11 +8031,12 @@ while a note on it sounds or comes within 1.5 s (`STRING_AHEAD_S`/`STRING_AHEAD`
 apart holds it; the others fade to `STRING_FAINT`. "Todas as notas" keeps the whole neck. The 3D
 strings are transparent materials with `renderOrder` -1 and `depthWrite` only while visible.
 **The shape**: `ArrangementOut.arpeggios` now carries `frets` and `in_game` — the built chart's "-arp"
-shapes plus those `charts._broken_chords` finds with `arpeggio_spans(groups, let_ring=False)`
-(≥ 3 single notes on ≥ 3 strings, one fret each, four frets, each on another string than the one
-before; `_next_chords_notes` gives the next chord's bass back to it). **Viewer only**: the build keeps
-the let-ring rule, so the PSARC is unchanged. Measured on 616 official charts: 69 % of the 1275
-arpeggio shapes the game marks (50 % the exact shape), 56 % of what it finds in those charts overlaps
+shapes plus those `charts._broken_chords` finds with `chords.broken_chords`
+(notes one or two at a time over ≥ 3 strings, one fret each, four frets, each group on other strings
+than the one before; `_next_chords_notes` gives the next chord's bass back to it). **Viewer only**: the build keeps
+the let-ring rule, so the PSARC is unchanged. Measured on 616 official charts: 79 % of the 1275
+arpeggio shapes the game marks (59 % the exact shape; 69 % with single notes only, and groups of
+three only add unmarked ones), 56 % of what it finds in those charts overlaps
 one — the rest are chords the authors did not mark, or not chords; official notes never ring into the
 next, so sustain says nothing. `arpeggiosOf` drops one whose notes were edited off its shape. The
 `.sng` source shows only the SNG's own Fingerprints2 (`preview._arpeggios`). Known limit: a stray bass
