@@ -2251,3 +2251,89 @@ The line over the neck grew when the name of the chord or note appeared, and pus
 - 2026-12-22 — Open: reported with screenshots
 - 2026-12-22 — Fixed: commit d73d65ee25
 - 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0456
+
+**The neck is cut off under the score**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | c9e09af |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+With the audio bars on, or in a window about 800 px high, the score's area had to be scrolled to see the neck.
+
+**Steps to reproduce:** 
+
+1. Open Sync
+2. Turn the audio bars on
+
+**Expected:** The score and the neck are whole on the screen.
+
+**Observed:** The neck was cut off and a scrollbar appeared.
+
+**Root cause:** The staff, the bars and the neck had fixed heights, whatever the window's.
+
+**Fixes:** [FIX-0447](../FIX_LOG.md#fix-0447) (unreleased)
+
+**Verified:** manual: Playwright on a local server (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright at 1920x950, 1440x810, 1366x650, 760x860 with the audio bars and metronome, and 400x820 with the bars: score and neck whole, no vertical scroll. Several views at once in a low window (second chart with bars and metronome at 1440x810) still scroll.
+
+**History:**
+
+- 2026-12-22 — Open: reported with a screenshot
+- 2026-12-22 — Fixed: commit f16a9ddd39
+- 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0457
+
+**The button that opens the folded tools is cut in half**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | c9e09af |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+With the tools folded, half of the button was hidden inside an empty strip.
+
+**Steps to reproduce:** 
+
+1. Open Sync
+2. Fold the tools
+
+**Expected:** A whole button that opens them again.
+
+**Observed:** Half a button on an empty strip.
+
+**Root cause:** A rule of the earlier layout still hid what overflowed the folded panel.
+
+**Fixes:** [FIX-0448](../FIX_LOG.md#fix-0448) (unreleased)
+
+**Verified:** manual: Playwright on a local server (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright at 1440 px: the folded button is whole, both edges answer the click, and it opens the tools.
+
+**History:**
+
+- 2026-12-22 — Open: reported with a screenshot
+- 2026-12-22 — Fixed: commit f16a9ddd39
+- 2026-12-22 — Verified: Playwright 2026-12-22

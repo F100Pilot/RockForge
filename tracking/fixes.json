@@ -11347,6 +11347,55 @@
       "test_result": "not run",
       "regression_risk": "Low.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0447",
+      "bugs": [
+        "BUG-0456"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The staff, the bars and the neck had fixed heights, whatever the window's.",
+      "solution": "fitScore sets their heights together from the room there is; extra panels go after the neck when nothing smaller fits.",
+      "components": [
+        "web/app.js",
+        "web/index.html"
+      ],
+      "commits": [
+        "f16a9ddd392af75df175008dd28bc594fb53a58b"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright at 1920x950, 1440x810, 1366x650, 760x860 with the audio bars and metronome, and 400x820 with the bars: score and neck whole, no vertical scroll. Several views at once in a low window (second chart with bars and metronome at 1440x810) still scroll."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
+    },
+    {
+      "id": "FIX-0448",
+      "bugs": [
+        "BUG-0457"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "A rule of the earlier layout still hid what overflowed the folded panel.",
+      "solution": "The rule is gone; folded, only the button is left.",
+      "components": [
+        "web/index.html"
+      ],
+      "commits": [
+        "f16a9ddd392af75df175008dd28bc594fb53a58b"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright at 1440 px: the folded button is whole, both edges answer the click, and it opens the tools."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
     }
   ]
 }

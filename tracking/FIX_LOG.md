@@ -452,6 +452,8 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0444](#fix-0444) | BUG-0453 | unreleased | not run | manual |
 | [FIX-0445](#fix-0445) | BUG-0454 | unreleased | not run | manual |
 | [FIX-0446](#fix-0446) | BUG-0455 | unreleased | not run | manual |
+| [FIX-0447](#fix-0447) | BUG-0456 | unreleased | not run | manual |
+| [FIX-0448](#fix-0448) | BUG-0457 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9815,6 +9817,48 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Components | web/index.html |
 | Tests | — |
 | Manual checks | 2026-12-22: Playwright, 5 s of playback at 1440, 760 and 400 px: the neck stays at one position whatever name shows (before: 2 px lower with a name). |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0447
+
+**Bugs:** [BUG-0456](bugs/viewer.md#bug-0456)
+
+**Root cause:** The staff, the bars and the neck had fixed heights, whatever the window's.
+
+**Solution:** fitScore sets their heights together from the room there is; extra panels go after the neck when nothing smaller fits.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | f16a9ddd392af75df175008dd28bc594fb53a58b |
+| Components | web/app.js; web/index.html |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright at 1920x950, 1440x810, 1366x650, 760x860 with the audio bars and metronome, and 400x820 with the bars: score and neck whole, no vertical scroll. Several views at once in a low window (second chart with bars and metronome at 1440x810) still scroll. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0448
+
+**Bugs:** [BUG-0457](bugs/viewer.md#bug-0457)
+
+**Root cause:** A rule of the earlier layout still hid what overflowed the folded panel.
+
+**Solution:** The rule is gone; folded, only the button is left.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | f16a9ddd392af75df175008dd28bc594fb53a58b |
+| Components | web/index.html |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright at 1440 px: the folded button is whole, both edges answer the click, and it opens the tools. |
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Low. |

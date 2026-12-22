@@ -36,6 +36,8 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0453](bugs/viewer.md#bug-0453) A notice with a long file path runs off the right edge of the window (Low, now Verified)
 - [BUG-0454](bugs/viewer.md#bug-0454) In English the lyrics' and cover's search tools are called "Browse" (Low, now Verified)
 - [BUG-0455](bugs/viewer.md#bug-0455) The neck on the project's centre moves down when a chord name appears (Low, now Verified)
+- [BUG-0456](bugs/viewer.md#bug-0456) The neck is cut off under the score (Medium, now Verified)
+- [BUG-0457](bugs/viewer.md#bug-0457) The button that opens the folded tools is cut in half (Low, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
