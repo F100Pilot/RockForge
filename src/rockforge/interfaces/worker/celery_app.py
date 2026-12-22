@@ -496,6 +496,7 @@ def generate_cdlc(job_id: str) -> None:
                     ),
                     cover_art=cover_art,
                     dynamic_difficulty=bool(params.get("dynamic_difficulty", True)),
+                    broken_chords=bool(params.get("broken_chords", True)),
                 )
                 result = gp_use_case.run(
                     spec=spec,

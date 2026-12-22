@@ -9,7 +9,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 ### Alterações
 
 - **Só se destacam as cordas que vão ser tocadas.** No braço e na pista 3D, as cordas com notas no próximo segundo e meio (ou que ainda soam) ficam bem visíveis e as outras quase transparentes, como no Rocksmith.
-- **Os arpejos mostram o acorde que formam.** Quando as notas soltas são um acorde tocado corda a corda, a forma e o nome aparecem muito leves por baixo delas, no braço e na pista 3D, e o nome também na partitura. O RockForge encontra-os mesmo que a tab não os marque, com as notas uma a uma ou duas ao mesmo tempo; comparado com 616 pistas oficiais do jogo, encontra cerca de 8 em cada 10 dos que lá estão marcados e mostra também outros que não estão. É só para o ecrã: no jogo continuam a aparecer apenas os que têm let ring.
+- **Os arpejos mostram o acorde que formam.** Quando as notas soltas são um acorde tocado corda a corda, a forma e o nome aparecem muito leves por baixo delas, no braço e na pista 3D, e o nome também na partitura. O RockForge encontra-os mesmo que a tab não os marque, com as notas uma a uma ou duas ao mesmo tempo; comparado com 616 pistas oficiais do jogo, encontra cerca de 8 em cada 10 dos que lá estão marcados e mostra também outros que não estão.
+- **Esses arpejos também vão para o jogo.** Ao reconstruir, a forma do acorde passa a ir no `.psarc` (e no projeto para o DLC Builder) mesmo sem let ring na tab; antes só iam os que o tinham. As notas não mudam. Se numa música não ficar bem, desliga "Arpejos no jogo" em Exportar → Opções da construção.
 
 
 ## [0.12.0 beta 21] — 2026-12-21

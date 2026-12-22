@@ -10,7 +10,7 @@ from dataclasses import replace
 
 from rockforge.application.ports import VocalEvent
 from rockforge.domain.arrangement import Arrangement, Section, number_sections
-from rockforge.domain.chords import arpeggio_spans, chord_display, group_chords, hand_shape_spans
+from rockforge.domain.chords import chart_arpeggios, chord_display, group_chords, hand_shape_spans
 from rockforge.domain.hand import HandPosition, auto_windows, fixed_windows, position_pin
 from rockforge.domain.music import (
     TabNote,
@@ -442,11 +442,21 @@ def _level_positions(
     return out
 
 
-def _build_fingerprints(notes: list[SngNote]) -> list[SngFingerprint]:
+def _build_fingerprints(
+    notes: list[SngNote], arpeggios: Sequence[tuple[int, float, float]] = ()
+) -> list[SngFingerprint]:
     """The level's hand shapes, stamping each note inside one with its index
     (``notes`` is mutated in place: DLC Builder's ``findFingerPrintId`` gives
-    every note in ``[start, end)`` that shape's index)."""
-    spans = hand_shape_spans([(n.time, n.sustain, n.chord_id) for n in notes])
+    every note in ``[start, end)`` that shape's index).
+
+    Strings struck together inside an arpeggio get none of their own: the hand
+    is already holding the arpeggio's shape (1200 of the 1364 chords inside the
+    game's own arpeggios have none)."""
+    spans = hand_shape_spans([
+        (n.time, n.sustain,
+         -1 if any(a <= n.time < b for _, a, b in arpeggios) else n.chord_id)
+        for n in notes
+    ])
     times = [n.time for n in notes]
     fingerprints: list[SngFingerprint] = []
     for k, (chord_id, first, last, end) in enumerate(spans):
@@ -511,7 +521,7 @@ def _hold_through_arpeggios(
         span = next(((a, b) for _, a, b in arpeggios if a <= t < b), None)
         if span is not None and span == span_of and out:
             ft, _, fr, _pin = out[-1]
-            out[-1] = (ft, lt, fr + frets, -1)  # single notes: the hand is free
+            out[-1] = (ft, lt, fr + frets, -1)  # no one index fret: the hand is free
         else:
             # From where the arpeggio starts: its first notes may be open
             # strings (no anchor of their own) or not at this level.
@@ -523,18 +533,18 @@ def _hold_through_arpeggios(
 def _arpeggio_templates(
     arrangement: Arrangement, groups: list[list[TabNote]], first_id: int
 ) -> tuple[list[SngChordTemplate], list[tuple[int, float, float]]]:
-    """Templates for the chart's arpeggios (``arpeggio_spans``, the same the
+    """Templates for the chart's arpeggios (``chart_arpeggios``, the same the
     XML writes as "-arp"), numbered after the chords', and the shapes
     ``(template, start, end)`` over them."""
     open_midi = arrangement.tuning.midi
     ids: dict[tuple[int, ...], int] = {}
     templates: list[SngChordTemplate] = []
     shapes: list[tuple[int, float, float]] = []
-    for first, last, key, end in arpeggio_spans(groups):
+    for first, last, key, end in chart_arpeggios(groups, arrangement.broken_chords):
         if key not in ids:
             ids[key] = first_id + len(ids)
             fingers, name = chord_display(
-                key, [g[0] for g in groups[first:last + 1]], open_midi, arrangement.capo
+                key, [n for g in groups[first:last + 1] for n in g], open_midi, arrangement.capo
             )
             templates.append(SngChordTemplate(
                 mask=CHORD_MASK_ARPEGGIO,
@@ -689,7 +699,15 @@ def _build_level(
         if (n.anchor_fret, n.anchor_width) != (a.fret, a.width):
             linked[gi] = replace(n, anchor_fret=a.fret, anchor_width=a.width)
 
-    fingerprints = _build_fingerprints(linked)
+    # Linked notes: the note a linked note runs into is its Child and points
+    # back at it by its index in THIS level (XmlToSngNote's ParentPrevNote).
+    for parent, child in _link_pairs(linked, chord_notes_list, link_children):
+        linked[child] = replace(
+            linked[child], mask=linked[child].mask | NOTE_MASK_CHILD, parent_prev_note=parent
+        )
+    # (Before the shapes: a shape's last note time depends on the Child mark.)
+
+    fingerprints = _build_fingerprints(linked, arpeggios)
     arpeggio_prints = _build_arpeggio_prints(linked, arpeggios)
 
     # A chord repeating what the hand holds is an empty frame, as in the game's
@@ -698,13 +716,6 @@ def _build_level(
     panels = chord_panel_masks(linked, [t.frets for t in chord_templates])
     linked = [n if n.mask == m else replace(n, mask=m)
               for n, m in zip(linked, panels, strict=True)]
-
-    # Linked notes: the note a linked note runs into is its Child and points
-    # back at it by its index in THIS level (XmlToSngNote's ParentPrevNote).
-    for parent, child in _link_pairs(linked, chord_notes_list, link_children):
-        linked[child] = replace(
-            linked[child], mask=linked[child].mask | NOTE_MASK_CHILD, parent_prev_note=parent
-        )
 
     numbers = note_numbers(linked, [t.frets for t in chord_templates])
     linked = [replace(n, note_flags=f) for n, f in zip(linked, numbers, strict=True)]
@@ -768,17 +779,22 @@ def _assign_beat_phrase_iterations(
     ]
 
 
-def _chart_hand_shapes(groups: list[list[TabNote]]) -> list[tuple[float, float]]:
+def _chart_hand_shapes(
+    groups: list[list[TabNote]], broken_chords: bool = False
+) -> list[tuple[float, float]]:
     """``(start, end)`` of the full chart's hand shapes, arpeggios included —
     the ones the XML hands DLC Builder (same ``hand_shape_spans`` and
-    ``arpeggio_spans``), which its phrase generator avoids."""
+    ``chart_arpeggios``), which its phrase generator avoids."""
+    arpeggios = chart_arpeggios(groups, broken_chords)
+    held = {k for first, last, *_ in arpeggios for k in range(first, last + 1)}
     keys: dict[tuple[int, ...], int] = {}
     rows = []
-    for g in groups:
-        cid = keys.setdefault(_chord_template_key(g), len(keys)) if len(g) > 1 else -1
+    for i, g in enumerate(groups):
+        cid = (keys.setdefault(_chord_template_key(g), len(keys))
+               if len(g) > 1 and i not in held else -1)
         rows.append((g[0].time, max(n.sustain for n in g), cid))
     shapes = [(rows[a][0], end) for _, a, _, end in hand_shape_spans(rows)]
-    shapes += [(groups[a][0].time, end) for a, _, _, end in arpeggio_spans(groups)]
+    shapes += [(groups[a][0].time, end) for a, _, _, end in arpeggios]
     return sorted(shapes)
 
 
@@ -857,7 +873,7 @@ def _prepare_sections(arrangement: Arrangement, song_length: float) -> list[Sect
     chart_groups = _group_chords(notes)
     singles = [g[0] for g in chart_groups if len(g) == 1]
     chart_chords = [g for g in chart_groups if len(g) > 1]
-    shapes = _chart_hand_shapes(chart_groups)
+    shapes = _chart_hand_shapes(chart_groups, arrangement.broken_chords)
     content_start = notes[0].time
     content_end = max(n.time + max(n.sustain, 0.0) for n in notes)
     # END where the XML we hand DLC Builder puts it (the last beat, or just past

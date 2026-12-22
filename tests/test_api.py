@@ -664,6 +664,19 @@ def test_rebuild_stores_dynamic_difficulty_flag(client: TestClient) -> None:
     assert r.json()["dynamic_difficulty"] is False
 
 
+def test_the_arpeggios_switch_is_on_until_turned_off_and_then_kept(client: TestClient) -> None:
+    original = _create_job(client)
+    assert original["broken_chords"] is True
+    off = client.post(f"/jobs/{original['id']}/rebuild", json={"broken_chords": False}).json()
+    assert off["broken_chords"] is False
+    again = client.post(f"/jobs/{off['id']}/rebuild", json={}).json()
+    assert again["broken_chords"] is False  # an unrelated rebuild leaves it
+    import rockforge.interfaces.api.app as app_module
+
+    with pytest.raises(app_module.HTTPException):  # a .rfproj's own params
+        app_module._check_imported_params({"broken_chords": "sim"})
+
+
 def test_a_cent_offset_past_half_a_semitone_is_refused(client: TestClient) -> None:
     """Past ±50 cents a recording is nearer the next semitone — a tuning, set
     per chart in "Editar info", not a deviation from A440."""
@@ -1159,7 +1172,7 @@ def test_arrangements_show_linked_notes_and_arpeggios(client: TestClient) -> Non
             TabNote(2, 5, 0.5, 0.5, link_next=True), TabNote(2, 5, 1.0, 0.2),
             *[TabNote(s, f, 2.0 + 0.25 * k, 0.5, ring)
               for k, (s, f) in enumerate(((1, 3), (2, 2), (3, 0), (4, 1)))],
-            # an E minor played apart with no let ring: for the viewer only
+            # an E minor played apart with no let ring, built with the switch off
             *[TabNote(s, f, 4.0 + 0.25 * k, 0.0)
               for k, (s, f) in enumerate(((0, 0), (1, 2), (3, 0)))],
         ],

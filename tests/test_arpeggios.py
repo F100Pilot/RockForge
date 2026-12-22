@@ -9,8 +9,10 @@ Guitar Pro carries no arpeggio marking a chart can use, so they are derived
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, SongMetadata
-from rockforge.domain.chords import arpeggio_spans, broken_chords
+from rockforge.domain.chords import arpeggio_spans, broken_chords, chart_arpeggios
 from rockforge.domain.music import Beat, TabNote, Technique, TempoMap, Tuning
 from rockforge.infrastructure.packaging.psarc.sng import (
     CHORD_MASK_ARPEGGIO,
@@ -20,6 +22,12 @@ from rockforge.infrastructure.packaging.psarc.sng import (
     write_sng,
 )
 from rockforge.infrastructure.packaging.psarc.sng_build import _chart_hand_shapes
+from rockforge.infrastructure.packaging.psarc.sng_model import (
+    NOTE_MASK_CHORD,
+    NOTE_MASK_STRUM,
+    SngNote,
+    chord_panel_masks,
+)
 from rockforge.infrastructure.packaging.psarc.verify import check_sng
 from rockforge.infrastructure.rsxml.writer import render_arrangement
 
@@ -149,9 +157,10 @@ def _picked(shape: tuple[tuple[int, int], ...], t0: float = 10.0) -> list[TabNot
     return [TabNote(s, f, t0 + 0.25 * k, 0.0) for k, (s, f) in enumerate(shape)]
 
 
-def test_a_chord_played_apart_without_let_ring_is_found_for_the_viewer_only() -> None:
+def test_a_chord_played_apart_without_let_ring_is_found_when_asked() -> None:
     groups = _groups(_picked(C_SHAPE))
-    assert arpeggio_spans(groups) == []  # the built chart keeps the strict rule
+    assert arpeggio_spans(groups) == chart_arpeggios(groups, broken=False) == []
+    assert chart_arpeggios(groups, broken=True) == broken_chords(groups)
     [(first, last, shape, _end)] = broken_chords(groups)
     assert (first, last, shape) == (0, 3, (-1, 3, 2, 0, 1, -1))
 
@@ -191,3 +200,100 @@ def test_a_riff_of_pairs_or_a_whole_chord_is_not_a_chord_played_apart() -> None:
     assert broken_chords(_groups(pairs)) == []
     chord = [TabNote(s, 2, 10.0, 0.0) for s in (1, 2, 3)]
     assert broken_chords(_groups([*chord, TabNote(4, 3, 10.25, 0.0)])) == []
+
+
+def test_a_let_ring_arpeggio_and_one_without_it_do_not_run_into_each_other() -> None:
+    # An A minor picked with no let ring right before a C that rings.
+    before = [TabNote(s, f, 9.25 + 0.25 * k, 0.5)
+              for k, (s, f) in enumerate(((1, 0), (2, 2), (3, 2)))]
+    groups = _groups([*before, *_c_arpeggio(10.0)])
+    spans = chart_arpeggios(groups, broken=True)
+    assert [(a, b) for a, b, *_ in spans] == [(0, 2), (3, 6)]
+    assert spans[0][3] == 10.0
+
+
+def _f_chart(**kw: object) -> Arrangement:
+    """The B string alone, then D and G together (the user's screenshot), and
+    an ordinary chord after it."""
+    f = [TabNote(4, 1, 20.0, 0.25), TabNote(2, 3, 20.25, 0.5), TabNote(3, 2, 20.25, 0.5)]
+    chord = [TabNote(s, 5, 22.0, 0.3) for s in (1, 2)]
+    return replace(_chart([*_melody(), *f, *chord]), **kw)  # type: ignore[arg-type]
+
+
+def test_strings_struck_together_inside_an_arpeggio_reach_the_game_as_its_own_charts_do() -> None:
+    model = from_arrangement(_f_chart(broken_chords=True))
+    [arp] = [i for i, t in enumerate(model.chord_templates) if t.mask & CHORD_MASK_ARPEGGIO]
+    assert model.chord_templates[arp].frets == (255, 255, 3, 2, 1, 255)
+    for m in (model, read_sng(write_sng(model))):
+        assert check_sng(m) == []
+        top = next(lv for lv in reversed(m.arrangements)
+                   if any(abs(n.time - 20.25) < 1e-4 for n in lv.notes))
+        [fp] = top.fingerprints2
+        assert (fp.chord_id, round(fp.start_time, 3), round(fp.end_time, 3)) == (arp, 20.0, 20.751)
+        pair = next(n for n in top.notes if abs(n.time - 20.25) < 1e-4)
+        # A chord of its own template, the arpeggio's mask and shape, and no
+        # hand shape of its own.
+        assert pair.chord_id >= 0 and pair.chord_id != arp
+        assert pair.fingerprint_id == (-1, 0) and pair.mask & NOTE_MASK_ARPEGGIO
+        assert all(round(f.start_time, 2) != 20.25 for f in top.fingerprints1)
+    chord = next(n for lv in model.arrangements for n in lv.notes if n.time == 22.0)
+    assert chord.fingerprint_id[0] >= 0 and chord.fingerprint_id[1] == -1
+
+
+def test_a_pair_the_arpeggio_has_just_played_is_an_empty_frame() -> None:
+    """The panel rule reads the arpeggio's shape when the pair has none of its
+    own: drawn whole unless the note before it, in that arpeggio, is part of it."""
+    frets = [(255, 255, 3, 2, 255, 255)]
+
+    def pair_after(string: int, fret: int, shape: int) -> bool:
+        before = SngNote(1.0, string, fret, 0.0, 0.0, 0, fingerprint_id=(-1, shape))
+        pair = SngNote(1.5, -1, -1, 0.0, 0.0, NOTE_MASK_CHORD, chord_id=0,
+                       fingerprint_id=(-1, 0))
+        return bool(chord_panel_masks([before, pair], frets)[1] & NOTE_MASK_STRUM)
+
+    assert pair_after(4, 1, 0)  # another string of the arpeggio
+    assert not pair_after(2, 3, 0)  # one of the pair's own notes
+    assert pair_after(2, 3, 1)  # the same note, in the arpeggio before
+
+
+def test_the_xml_gives_the_same_shapes_and_switched_off_it_is_as_before() -> None:
+    def shapes(arr: Arrangement) -> list[tuple[str, str]]:
+        song = render_arrangement(arr)
+        names = [t.get("displayName") or "" for t in song.iter("chordTemplate")]
+        return [(h.get("startTime", ""), names[int(h.get("chordId", "0"))][-4:])
+                for h in song.iter("handShape")]
+
+    on, off = shapes(_f_chart(broken_chords=True)), shapes(_f_chart())
+    assert [t for t, _ in on] == ["20.000", "22.000"] and on[0][1] == "-arp"
+    assert [t for t, _ in off] == ["20.250", "22.000"]
+    assert all(not name.endswith("-arp") for _, name in off)
+    model = from_arrangement(_f_chart())
+    assert not any(lv.fingerprints2 for lv in model.arrangements)
+    assert not any(t.mask & CHORD_MASK_ARPEGGIO for t in model.chord_templates)
+
+
+def test_a_verse_on_one_chord_still_has_phrases() -> None:
+    """No phrase starts inside a shape, so one chord played apart for half a
+    minute would be a single phrase: the shape starts again every few seconds."""
+    pattern = (*C_SHAPE, (3, 0), (2, 2))
+    notes = [TabNote(*pattern[k % 6], 1.0 + 0.25 * k, 0.2) for k in range(132)]
+    arr = replace(_chart(notes), broken_chords=True)
+    spans = chart_arpeggios(_groups(notes), broken=True)
+    assert len(spans) >= 4 and all(b[0] == a[1] + 1 for a, b in zip(spans, spans[1:], strict=False))
+    assert {shape for *_, shape, _ in spans} == {(-1, 3, 2, 0, 1, -1)}
+    model = from_arrangement(arr)
+    assert check_sng(model) == []
+    # The phrase the 8-bar rule puts at 17 s waits for that shape to end.
+    held = [(notes[a].time, end) for a, _, _, end in spans]
+    inner = [p.start_time for p in model.phrase_iterations if 2.0 < p.start_time < 33.0]
+    assert inner and not any(a + 1e-6 < t < e - 1e-6 for t in inner for a, e in held)
+    assert len([p for p in model.phrase_iterations if p.start_time < 34.0]) >= len([
+        p for p in from_arrangement(replace(arr, broken_chords=False)).phrase_iterations
+        if p.start_time < 34.0]) - 1
+
+
+def test_the_checker_refuses_a_chord_of_another_shape_inside_an_arpeggio() -> None:
+    model = from_arrangement(_f_chart(broken_chords=True))
+    [arp] = [i for i, t in enumerate(model.chord_templates) if t.mask & CHORD_MASK_ARPEGGIO]
+    model.chord_templates[arp] = replace(model.chord_templates[arp], frets=(255, 255, 4, 2, 1, 255))
+    assert "arpeggio_wrong_notes" in {p.code for p in check_sng(model)}

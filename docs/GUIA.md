@@ -105,10 +105,10 @@ Uma de três origens:
   tempo, compassos e secções vêm exatamente do ficheiro. Só o GP6 (`.gpx`) não é lido —
   exporta-o como GP5 ou GP7 no Guitar Pro/TuxGuitar. Duas coisas que o Guitar Pro não diz
   como o Rocksmith e que o RockForge traduz: um **slide legato** fica uma nota ligada à
-  seguinte (sem nova palhetada; um arco na partitura), e notas soltas em **let ring** sobre a
-  forma de um acorde (três ou mais, em cordas diferentes, numa só posição) ficam um **arpejo**
-  (o jogo mostra a forma por cima; uma chaveta "arpejo …" na partitura). Para não ter um
-  arpejo, tira o let ring dessas notas no Guitar Pro.
+  seguinte (sem nova palhetada; um arco na partitura), e um acorde tocado nota a
+  nota ou duas a duas (três cordas ou mais, numa só posição da mão), com ou sem **let ring**,
+  fica um **arpejo** (o jogo mostra a forma por cima; uma chaveta "arpejo …" na partitura). Para
+  levar só os que têm let ring, desliga **Arpejos no jogo** em Exportar → Opções da construção.
 - **PDF ou imagem da tablatura** (PNG, JPEG, WebP): é convertida num GP5 pelo conversor do
   PDF-to-GP5. Vários ficheiros = uma pista cada, pela ordem (até 7). A leitura de imagens (OCR)
   é experimental: confere as notas e o ritmo na partitura depois de criar — os avisos indicam os
@@ -339,7 +339,8 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   soltas formam um **acorde tocado corda a corda**, a forma e o nome do acorde aparecem muito leves
   por baixo delas, para preparares a mão. O RockForge deteta notas seguidas (uma a uma ou
   duas ao mesmo tempo) em três ou mais cordas, numa só posição da mão; é uma leitura da partitura e pode mostrar um acorde que não
-  o é. No jogo só aparecem as formas das notas com let ring. **Pista 3D** mostra as notas a descer como no
+  o é. No jogo as formas aparecem depois de
+  reconstruíres o projeto (ver **Arpejos no jogo** em Exportar). **Pista 3D** mostra as notas a descer como no
   Rocksmith — só com o contorno, inclinadas, a rodar até ficarem direitas quando tocam a corda (segue também as correções ainda por aplicar); quando uma nota ou acorde chega às
   cordas, um retângulo acende à volta dos trastes onde está a mão (2–5, por exemplo). Um bend é
   verde-água: o rasto da nota sobe com o bend e, na corda, a nota sobe à medida que é dobrada até à
@@ -975,7 +976,8 @@ campo. A afinação das cordas (Drop D, Eb…) muda-se em cada pista em **Editar
 e afinação**.
 
 Importar palm mute / slap / tap, e **Dificuldade dinâmica** (desliga para uma única dificuldade com
-todas as notas, se o DD der problemas numa música). Numa música sincronizada pelos tempos de
+todas as notas, se o DD der problemas numa música). **Arpejos no jogo** leva para o jogo os acordes
+tocados nota a nota que o RockForge deteta; desligado, só vão os que têm let ring na tab. Numa música sincronizada pelos tempos de
 um vídeo do Songsterr aparece também **Suavizar os tempos do vídeo** (ver o passo 3 do novo
 projeto).
 

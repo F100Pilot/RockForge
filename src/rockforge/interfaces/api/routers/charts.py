@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 
 from rockforge.domain.bar_edits import BarEdit, bar_edit_from_stage, source_bars
-from rockforge.domain.chords import broken_chords, group_chords, name_chord
+from rockforge.domain.chords import broken_chords_between, group_chords, name_chord
 from rockforge.domain.music import BASS_STANDARD_MIDI, STANDARD_E_MIDI, TabNote, Technique
 from rockforge.infrastructure.db.models import Job, JobStatus
 from rockforge.infrastructure.rsxml.reader import chord_template_names, note_flags, section_elements
@@ -33,29 +33,20 @@ def _broken_chords(
     notes: list[ArrangementNoteOut], known: list[ArpeggioOut], open_midi: list[int], capo: int
 ) -> list[ArpeggioOut]:
     """The chords the chart plays apart (a note or two at a time) that the build does not
-    mark (no let ring in the tab), so the viewer can show the shape under them."""
+    mark (built before that, or with it switched off), so the viewer can show the shape."""
     groups = group_chords([
         TabNote(string=n.string, fret=n.fret, time=n.time, sustain=n.sustain,
                 techniques=frozenset({Technique.FRET_MUTE} if "mute" in n.techniques else ()),
                 slide_to_fret=n.slide_to if n.slide_to >= 0 else None)
         for n in notes
     ])
-    # The stretches between the known ones: their notes are spoken for.
-    stretches: list[list[list[TabNote]]] = [[]]
-    for g in groups:
-        if any(k.start - 1e-3 <= g[0].time < k.end for k in known):
-            stretches.append([])
-        else:
-            stretches[-1].append(g)
     out: list[ArpeggioOut] = []
-    for stretch in stretches:
-        for first, _last, frets, end in broken_chords(stretch):
-            start = stretch[first][0].time
-            following = min((k.start for k in known if k.start > start), default=end)
-            # An open string under a capo sounds at the capo.
-            pitches = [open_midi[s] + (f or capo) for s, f in enumerate(frets) if f >= 0]
-            out.append(ArpeggioOut(start=start, end=min(end, following), frets=list(frets),
-                                   name=name_chord(pitches) or "", in_game=False))
+    for first, _last, frets, end in broken_chords_between(
+            groups, [(k.start, k.end) for k in known]):
+        # An open string under a capo sounds at the capo.
+        pitches = [open_midi[s] + (f or capo) for s, f in enumerate(frets) if f >= 0]
+        out.append(ArpeggioOut(start=groups[first][0].time, end=end, frets=list(frets),
+                               name=name_chord(pitches) or "", in_game=False))
     return out
 
 

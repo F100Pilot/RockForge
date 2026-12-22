@@ -77,6 +77,7 @@ class JobOut(BaseModel):
     tempo_scale: float
     import_mutes: bool
     dynamic_difficulty: bool = True
+    broken_chords: bool = True
     # The chart is timed on a YouTube video's per-bar marks (Songsterr) — not
     # the tab's own tempo map — and whether those marks are smoothed.
     video_bar_times: bool = False
@@ -191,6 +192,8 @@ class RebuildIn(BaseModel):
     import_mutes: bool | None = None
     # When False, the native PSARC's SNG is a single full-chart level (no DD).
     dynamic_difficulty: bool | None = None
+    # When False, only the arpeggios the tab lets ring go to the game.
+    broken_chords: bool | None = None
     # GP with a video's bar times (Songsterr): move the marks that sit off
     # between their neighbours back where the tab's tempo puts them. None
     # leaves it unchanged.

@@ -106,10 +106,10 @@ One of three sources:
   bars and sections come exactly from the file. Only GP6 (`.gpx`) cannot be read — export it as
   GP5 or GP7 in Guitar Pro/TuxGuitar. Two things Guitar Pro does not say the way Rocksmith does,
   which RockForge translates: a **legato slide** becomes a note linked into the next (no new
-  pick; an arc on the score), and single notes **let ring** over one chord shape (three or
-  more, on different strings, in one hand position) become an **arpeggio** (the game shows the
-  shape above them; an "arpeggio …" bracket on the score). To avoid an arpeggio, take the let
-  ring off those notes in Guitar Pro.
+  pick; an arc on the score), and a chord played one or two notes at a time (three
+  strings or more, in one hand position), with or without **let ring**, becomes an **arpeggio**
+  (the game shows the shape above it; an "arpeggio …" bracket on the score). To take only those
+  with let ring, turn off **Arpeggios in the game** in Export → Build options.
 - **A PDF or picture of the tab** (PNG, JPEG, WebP): converted into a GP5 by PDF-to-GP5's
   converter. Several files = one track each, in order (up to 7). Reading pictures (OCR) is
   experimental: check the notes and rhythm on the score after creating the project — the
@@ -338,8 +338,8 @@ They stay pending as before; Undo goes back to the built version.
   on, the fretboard shows them all). When single notes make up a **chord played one string at a
   time**, the chord's shape and name appear very faintly under them, so you can get your hand
   ready. RockForge detects notes in a row (one or two at a time) over three or more strings, in a
-  single hand position; it is a reading of the score and may show a chord that is not one. In the game only
-  the shapes of notes with let ring appear.
+  single hand position; it is a reading of the score and may show a chord that is not one. In the game
+  the shapes appear once you rebuild the project (see **Arpeggios in the game** in Export).
   **3D highway** shows the notes coming down as in Rocksmith — outlined only, tilted, turning level as they reach the string (it
   follows pending corrections too); when a note or chord reaches the strings, a rectangle lights
   up around the frets the hand is in (2–5, for example). A bend is teal: the note's trail rises with
@@ -974,7 +974,8 @@ field. The strings' tuning (Drop D, Eb…) is changed per track in **Edit info**
 and tuning**.
 
 Import palm mute / slap / tap, and **Dynamic difficulty** (untick for a single difficulty with
-every note, if DD misbehaves on a song). On a song synced to a Songsterr video's times there
+every note, if DD misbehaves on a song). **Arpeggios in the game** takes the chords played one or
+two notes at a time that RockForge detects to the game; when off, only those with let ring in the tab go. On a song synced to a Songsterr video's times there
 is also **Smooth the video's bar times** (see step 3 of a new project).
 
 **Recording** — **without one instrument**: builds the version with the recording without, for

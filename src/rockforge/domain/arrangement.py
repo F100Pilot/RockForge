@@ -160,6 +160,9 @@ class Arrangement:
     # The user's fret-hand positions (the tab viewer's FHP editor). Empty: the
     # FHPs are placed automatically; otherwise these are all of them.
     hand_positions: list[HandPosition] = field(default_factory=list)
+    # Chords played apart (a note or two at a time) that the tab does not let
+    # ring are built as arpeggios too (``chords.chart_arpeggios``).
+    broken_chords: bool = False
 
     def switch_slots(self) -> list[str]:
         """The tones in slots A-D as the game sees them: the switchable names that

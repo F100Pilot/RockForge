@@ -62,7 +62,7 @@ PORTABLE_KEYS = frozenset({
     "bass_track", "merge_tracks", "tuning_overrides", "bass_reference",
     "backing_without",
     "import_mute_techniques",
-    "dynamic_difficulty",
+    "dynamic_difficulty", "broken_chords",
     "recording_from_gp",
     "youtube_video",
     "tones", "tone_base", "tone_names", "tone_changes", "arrangement_tones", "tone_swaps",

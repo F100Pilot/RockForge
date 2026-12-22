@@ -377,6 +377,8 @@ def rebuild_job(job_id: str, payload: RebuildIn) -> JobOut:
             params["import_mute_techniques"] = payload.import_mutes
         if payload.dynamic_difficulty is not None:
             params["dynamic_difficulty"] = payload.dynamic_difficulty
+        if payload.broken_chords is not None:
+            params["broken_chords"] = payload.broken_chords
         if payload.smooth_bar_times is not None:
             if payload.smooth_bar_times:
                 params["bar_times_smooth"] = True

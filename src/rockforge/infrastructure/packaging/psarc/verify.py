@@ -224,13 +224,25 @@ def _check_level(lv: SngArrangementLevel, model: SngModel, bounds: list[float]) 
     return out
 
 
+def _part_of_shape(n: SngNote, fp: SngFingerprint, model: SngModel) -> bool:
+    """A single note, or a chord whose every fret is the arpeggio's own."""
+    if n.chord_id < 0:
+        return True
+    if n.chord_id >= len(model.chord_templates):
+        return False
+    shape = model.chord_templates[fp.chord_id].frets
+    return all(not 0 <= f <= 24 or f == s
+               for f, s in zip(model.chord_templates[n.chord_id].frets, shape, strict=True))
+
+
 def _check_shapes(
     fps: list[SngFingerprint], notes: list[SngNote], model: SngModel, *, arpeggio: bool
 ) -> list[tuple[str, float]]:
     """Hand shapes (Fingerprints1) or arpeggio shapes (Fingerprints2), as DLC
     Builder converts them: in order, apart, each over notes of its own (chords
-    of its own template for a hand shape, single notes for an arpeggio, whose
-    template is marked Arpeggio), first/last note times as ``convertHandshape``,
+    of its own template for a hand shape; for an arpeggio, whose template is
+    marked Arpeggio, single notes or strings of its shape struck together, as
+    in the game's own charts), first/last note times as ``convertHandshape``,
     and every note pointing at the shape ``findFingerPrintId`` finds — for an
     arpeggio also carrying the Arpeggio mask exactly when inside one."""
     out: list[tuple[str, float]] = []
@@ -250,7 +262,8 @@ def _check_shapes(
         if fp.end_time <= fp.start_time or not inside:
             out.append((f"{p}_empty", fp.start_time))
             continue
-        if any((n.chord_id >= 0) if arpeggio else (n.chord_id != fp.chord_id) for n in inside):
+        if any(not _part_of_shape(n, fp, model) if arpeggio else n.chord_id != fp.chord_id
+               for n in inside):
             out.append((f"{p}_wrong_notes", fp.start_time))
         last = inside[-1]
         # Either DLC Builder's convertHandshape (-1, or the last note's end
@@ -270,7 +283,7 @@ def _check_shapes(
         elif arpeggio:
             if bool(n.mask & NOTE_MASK_ARPEGGIO) != (expected >= 0):
                 out.append(("note_arpeggio_mask", n.time))
-        elif n.chord_id >= 0 and expected < 0:
+        elif n.chord_id >= 0 and expected < 0 and n.fingerprint_id[1] < 0:
             out.append(("chord_outside_handshape", n.time))
         elif n.chord_id < 0 and expected >= 0:
             out.append(("single_note_in_handshape", n.time))
@@ -479,7 +492,8 @@ def describe(code: str) -> str:
         "arpeggio_bad_chord": ("arpejo aponta para uma forma que não é de arpejo",
                                "an arpeggio points at a shape that is not an arpeggio's"),
         "arpeggio_empty": ("arpejo sem notas", "an arpeggio over no note"),
-        "arpeggio_wrong_notes": ("arpejo sobre um acorde", "an arpeggio over a chord"),
+        "arpeggio_wrong_notes": ("arpejo sobre um acorde de outra forma",
+                                 "an arpeggio over a chord of another shape"),
         "arpeggio_times": ("arpejo com tempos de 1.ª/última nota errados",
                            "an arpeggio with wrong first/last note times"),
         "note_arpeggio_mismatch": ("nota aponta para o arpejo errado",

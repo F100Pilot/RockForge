@@ -3810,6 +3810,7 @@ async function selectJob(id, { poll = false, force = false } = {}) {
 
   document.getElementById('muteChk').checked = j.import_mutes !== false;
   document.getElementById('ddChk').checked = j.dynamic_difficulty !== false;
+  document.getElementById('arpChk').checked = j.broken_chords !== false;
   document.getElementById('smoothBarChk').checked = !!j.smooth_bar_times;
   document.getElementById('smoothBarRow').hidden = !j.video_bar_times;
   renderBackingRow();
@@ -4109,7 +4110,7 @@ function scoreLegendHtml() {
     legendItem(`${legendNote(30, 18, 5, LG_BLUE)}<circle cx="30" cy="18" r="16" fill="none" stroke="#3ddcc4" stroke-width="1.5" stroke-dasharray="2,2"/>`, T('Anel tracejado verde-água: nota editada, ainda por aplicar ("Aplicar e reconstruir")')),
     legendItem(`${legendNote(30, 18, 9, LG_BLUE)}<circle cx="30" cy="18" r="17" fill="none" stroke="#e6483c" stroke-width="2"/>`, T('Anel vermelho: fora da posição da mão que escolheste')),
     legendItem(`${legendNote(20, 18, 5, LG_BLUE)}<rect x="32" y="11" width="6" height="14" rx="2" fill="${LG_BLUE}" stroke="#fff" stroke-width="1.2"/>`, T('Pega (só em "Editar notas"): arrasta-a para mudar a duração da nota')),
-    legendItem(`<path d="M4,30 L4,22 L56,22 L56,30" fill="none" stroke="#ffd479" stroke-width="1.5"/><text x="8" y="16" fill="#ffd479" font-size="11" font-style="italic">arp C</text>`, T('Arpejo: notas deixadas a soar sobre a forma de um acorde')),
+    legendItem(`<path d="M4,30 L4,22 L56,22 L56,30" fill="none" stroke="#ffd479" stroke-width="1.5"/><text x="8" y="16" fill="#ffd479" font-size="11" font-style="italic">arp C</text>`, T('Arpejo: um acorde tocado nota a nota')),
     legendItem(`<path d="M4,30 L4,22 L56,22 L56,30" fill="none" stroke="#ffd479" stroke-width="1.5" stroke-dasharray="5 4" opacity=".5"/><text x="8" y="16" fill="#ffd479" font-size="11" font-style="italic" opacity=".7">C</text>`, T('Notas soltas que formam um acorde (detetado; não vai para o jogo)')),
   ];
   const staff = [
@@ -4602,8 +4603,8 @@ function showArrNow(i) {
     s += `<path d="M${x1},${H - 20} L${x1},${H - 25} L${x2},${H - 25} L${x2},${H - 20}" fill="none" stroke="#ffd479" stroke-width="1.5" ${ap.in_game ? 'opacity=".8"' : 'opacity=".4" stroke-dasharray="5 4"'}/>`;
     if (!ap.in_game && !ap.name) continue;
     s += `<text x="${x1 + 3}" y="${H - 12}" fill="#ffd479" font-size="12" font-style="italic"${ap.in_game ? '' : ' opacity=".55"'}>${esc(!ap.in_game ? ap.name : ap.name ? T('arpejo {nome}', { nome: ap.name }) : T('arpejo'))}<title>${esc(ap.in_game
-      ? T('Arpejo: notas soltas deixadas a soar sobre a forma de um acorde — o jogo mostra a forma por cima delas.')
-      : T('Notas soltas que formam um acorde, detetadas pelo RockForge. A forma aparece aqui no braço e na pista 3D; no jogo só aparecem as que têm let ring.'))}</title></text>`;
+      ? T('Arpejo: notas que formam um acorde, tocadas uma a uma ou duas a duas — o jogo mostra a forma por cima delas.')
+      : T('Notas que formam um acorde, detetadas pelo RockForge. Ainda não vão para o jogo: liga "Arpejos no jogo" em Exportar → Opções da construção e reconstrói.'))}</title></text>`;
   }
   if (attacksVisible()) s += attacksSvg(groups, warp, W, SB);
   if (markedVisible()) s += markedSvg(groups, warp, W, SB);
@@ -7350,6 +7351,7 @@ async function applyAllNow(opts = {}) {
       other_sync: applyToAll ? null : otherPendingSync(),
       import_mutes: document.getElementById('muteChk').checked,
       dynamic_difficulty: document.getElementById('ddChk').checked,
+      broken_chords: document.getElementById('arpChk').checked,
       smooth_bar_times: selectedJob && selectedJob.video_bar_times ? document.getElementById('smoothBarChk').checked : null,
       // Sent only when changed: null keeps it, "" is the whole recording again.
       backing_without: isGpJob() && document.getElementById('backingSel').value !== (selectedJob.backing_without || '')
@@ -11688,6 +11690,9 @@ function updatePendingChangesInfo() {
   if (selectedJob && isGpJob() && document.getElementById('backingSel').value !== (selectedJob.backing_without || '')) {
     parts.push(T('gravação'));
   }
+  if (selectedJob && isGpJob() && document.getElementById('arpChk').checked !== (selectedJob.broken_chords !== false)) {
+    parts.push(T('arpejos no jogo'));
+  }
   if (syncAnchors.length) parts.push(T('{n} ponto(s) de correção', { n: syncAnchors.length }));
   if (JSON.stringify(noteOverridesByKind) !== noteOverridesBuilt) parts.push(T('edições de notas'));
   if (JSON.stringify(fhpByKind) !== fhpBuilt) parts.push(T('posições da mão'));
@@ -11736,6 +11741,7 @@ function pendingSnapshot() {
     songEnd: document.getElementById('songEndS').value,
     mutes: document.getElementById('muteChk').checked,
     dd: document.getElementById('ddChk').checked,
+    arps: document.getElementById('arpChk').checked,
     smooth: document.getElementById('smoothBarChk').checked,
     backing: document.getElementById('backingSel').value,
     tempo, anchors, auto,
@@ -11761,6 +11767,7 @@ function restorePending(snap) {
     document.getElementById('songEndS').value = snap.songEnd || '';
     document.getElementById('muteChk').checked = snap.mutes;
     document.getElementById('ddChk').checked = snap.dd;
+    document.getElementById('arpChk').checked = snap.arps !== false;
     document.getElementById('smoothBarChk').checked = !!snap.smooth;
     const bsel = document.getElementById('backingSel');
     if (bsel && [...bsel.options].some(o => o.value === (snap.backing || ''))) bsel.value = snap.backing || '';
@@ -11924,7 +11931,7 @@ function updateUndoButtons() {
 }
 document.getElementById('undoBtn').addEventListener('click', undoPending);
 document.getElementById('redoBtn').addEventListener('click', redoPending);
-for (const id of ['leadInS', 'songEndS', 'muteChk', 'ddChk', 'smoothBarChk', 'backingSel'])
+for (const id of ['leadInS', 'songEndS', 'muteChk', 'ddChk', 'arpChk', 'smoothBarChk', 'backingSel'])
   document.getElementById(id).addEventListener('change', () => { updatePendingChangesInfo(); notePendingChange(); });
 // "Fim da música": seconds of the recording file, the clock the lyrics use
 // (the playhead minus the built intro silence). Empty = the recording's end.

@@ -34,7 +34,7 @@ SHAPES = [
 ]
 
 
-def _random_chart(seed: int) -> Arrangement:
+def _random_chart(seed: int, broken: bool = False) -> Arrangement:
     rnd = random.Random(seed)
     length = rnd.uniform(20, 90)
     step = rnd.choice([0.4, 0.5, 0.6])
@@ -75,6 +75,18 @@ def _random_chart(seed: int) -> Arrangement:
                                      ring if rnd.random() < 0.9 else frozenset()))
                 t += rnd.choice([0.15, 0.25, 0.5])
             continue
+        elif rnd.random() < 0.25:  # a chord played apart with no let ring, pairs too
+            strings = [s for s, f in enumerate(shape) if f >= 0]
+            at, step_ = 0, rnd.choice([0.15, 0.25])
+            for _ in range(rnd.randint(3, 9)):
+                for _ in range(rnd.choice([1, 1, 2])):
+                    s = strings[at % len(strings)]
+                    at += 1
+                    if not notes or (notes[-1].time, notes[-1].string) != (round(t, 4), s):
+                        notes.append(TabNote(s, shape[s], round(t, 4),
+                                             rnd.choice([0.0, step_ * 0.8])))
+                t += step_
+            continue
         elif rnd.random() < 0.3:  # a single note held or slid into the next
             s, f = rnd.randrange(6), rnd.randrange(3, 15)
             held = rnd.choice([0.25, 0.5, 0.75])
@@ -99,7 +111,7 @@ def _random_chart(seed: int) -> Arrangement:
         kind=rnd.choice([ArrangementKind.LEAD, ArrangementKind.RHYTHM]),
         metadata=SongMetadata(title="F", artist="Z", song_length=length + 2),
         tuning=Tuning(), notes=resolve_links(notes), sections=sections,
-        tempo_map=TempoMap(beats=beats, average_bpm=60 / step),
+        tempo_map=TempoMap(beats=beats, average_bpm=60 / step), broken_chords=broken,
     )
 
 
@@ -114,9 +126,10 @@ def _check_levels(model) -> None:
 
 
 @pytest.mark.parametrize("dd", [True, False])
-def test_hand_shapes_hold_on_hundreds_of_random_charts(dd: bool) -> None:
-    for seed in range(150):
-        model = from_arrangement(_random_chart(seed), dynamic_difficulty=dd)
+@pytest.mark.parametrize("broken", [True, False])
+def test_hand_shapes_hold_on_hundreds_of_random_charts(dd: bool, broken: bool) -> None:
+    for seed in range(150 if broken else 75):
+        model = from_arrangement(_random_chart(seed, broken), dynamic_difficulty=dd)
         _check_levels(model)
         again = read_sng(write_sng(model))
         _check_levels(again)
@@ -131,7 +144,7 @@ def test_the_xml_hand_shapes_are_the_full_charts_own() -> None:
     """DLC Builder builds its SNG from the XML's shapes: they must be the same
     as the native full-chart level's, and as valid."""
     for seed in range(80):
-        arr = _random_chart(seed)
+        arr = _random_chart(seed, broken=seed % 2 == 0)
         song = render_arrangement(arr)
         n_templates = len(song.findall("chordTemplates/chordTemplate"))
         xml_shapes = [(int(h.get("chordId")), float(h.get("startTime")), float(h.get("endTime")))

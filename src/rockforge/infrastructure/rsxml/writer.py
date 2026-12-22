@@ -15,7 +15,7 @@ from pathlib import Path
 
 from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, number_sections
 from rockforge.domain.chords import (
-    arpeggio_spans,
+    chart_arpeggios,
     chord_display,
     group_chords,
     hand_shape_spans,
@@ -315,13 +315,13 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
     # Arpeggios get templates of their own after the chords' — an "-arp"
     # displayName is what makes DLC Builder read one as an arpeggio
     # (ChordTemplate.IsArpeggio), even with the frets of a chord in the song.
-    arpeggios = arpeggio_spans(groups)
+    arpeggios = chart_arpeggios(groups, arr.broken_chords)
     arp_ids: dict[tuple[int, ...], int] = {}
     arp_group: dict[tuple[int, ...], list[TabNote]] = {}
     for first, last, key, _end in arpeggios:
         if key not in arp_ids:
             arp_ids[key] = len(template_ids) + len(arp_ids)
-            arp_group[key] = [g[0] for g in groups[first:last + 1]]
+            arp_group[key] = [n for g in groups[first:last + 1] for n in g]
 
     template_pins: dict[tuple[int, ...], int] = {}  # where each chord's index finger is
     templates_el = ET.SubElement(
@@ -428,7 +428,7 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
         inside = next((a for a in arpeggios if a[0] < i <= a[1]), None)
         if inside is not None and anchor_groups:
             anchor_groups[-1] = anchor_groups[-1] + g
-            pins[-1] = -1  # an arpeggio's single notes: the hand is free
+            pins[-1] = -1  # an arpeggio has no one index fret: the hand is free
         else:
             anchor_groups.append(g)
             starts_arp = any(a[0] == i for a in arpeggios)
@@ -443,10 +443,12 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
         ET.SubElement(anchors, "anchor", time=_fmt(time), fret=str(fret), width=_fmt(float(width)))
     # One hand shape per run of identical chords — what the game draws the
     # chord's fingers from (hand_shape_spans, the same as the native SNG).
+    # Strings struck together inside an arpeggio are held by the arpeggio's.
+    held = {k for first, last, *_ in arpeggios for k in range(first, last + 1)}
     shape_groups = [
         (g[0].time, max(n.sustain for n in g),
-         template_ids[_chord_template_key(g)] if len(g) > 1 else -1)
-        for g in groups
+         template_ids[_chord_template_key(g)] if len(g) > 1 and i not in held else -1)
+        for i, g in enumerate(groups)
     ]
     spans = [(shape_groups[first][0], chord_id, end)
              for chord_id, first, _last, end in hand_shape_spans(shape_groups)]

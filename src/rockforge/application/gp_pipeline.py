@@ -470,6 +470,9 @@ class GpJobSpec:
     # When False, the native PSARC's SNG is built with a single full-chart level
     # (no Dynamic Difficulty) — a safety valve for songs where DD misbehaves.
     dynamic_difficulty: bool = True
+    # Chords played apart that the tab does not let ring are built as arpeggios
+    # too; False keeps only those with let ring.
+    broken_chords: bool = True
     # Per-arrangement tuning override, keyed by ArrangementKind.value → the six
     # MIDI pitches (low to high; four for the Bass). An arrangement absent here
     # keeps the tuning read from its GP track. Lets the user re-tune an
@@ -1220,6 +1223,7 @@ class GenerateFromGpUseCase:
                 tone_changes=list(tone_setups[kind][0].tone_changes),
                 tones=tone_setups[kind][1],
                 hand_positions=sorted(spec.hand_positions.get(kind.value) or []),
+                broken_chords=spec.broken_chords,
             )
             for kind, p in parsed.items()
         ]

@@ -527,15 +527,18 @@ def chord_panel_masks(notes: Sequence[SngNote],
     such a repeat is an empty frame. 381 094 of 382 235 official chords agree
     (616 charts). It is also how the game draws a fast chug of one chord: the
     native Rocksmith 2014 charts never use HIGHDENSITY for it (9 of 376 875
-    chords; only the songs ported from Rocksmith 1 do)."""
+    chords; only the songs ported from Rocksmith 1 do). Strings struck together
+    inside an arpeggio have no hand shape of their own; there the shape held is
+    the arpeggio's (1140 of the 1200 official ones agree)."""
     out: list[int] = []
     prev: SngNote | None = None
     for note in notes:
         mask = note.mask
         if mask & NOTE_MASK_CHORD:
-            shape = note.fingerprint_id[0]
+            slot = 0 if note.fingerprint_id[0] != -1 else 1
+            shape = note.fingerprint_id[slot]
             repeat = False
-            if prev is not None and shape != -1 and prev.fingerprint_id[0] == shape:
+            if prev is not None and shape != -1 and prev.fingerprint_id[slot] == shape:
                 if prev.mask & NOTE_MASK_CHORD:
                     repeat = prev.chord_id == note.chord_id
                 elif 0 <= prev.string < 6 and 0 <= note.chord_id < len(chord_frets):

@@ -317,19 +317,26 @@ def arpeggio_spans(
 
 # How many notes may start together inside a chord played apart (broken_chords).
 BROKEN_CHORD_MAX_TOGETHER = 2
+# A chord played apart over and over is one shape for this long at most, then a
+# new one where the pattern starts again. The game's own last 1.2 s (median) and
+# 11 s at most; no phrase is placed inside a shape, so a verse on one chord
+# would otherwise be one phrase.
+BROKEN_CHORD_MAX_S = 8.0
 
 
 def broken_chords(
     groups: Sequence[Sequence[TabNote]],
 ) -> list[tuple[int, int, tuple[int, ...], float]]:
-    """Chords played apart that the tab does not mark, for the viewer only (the
-    built chart keeps :func:`arpeggio_spans`, let ring and all). Same answer.
+    """Chords played apart that the tab does not mark (no let ring). Same answer
+    as :func:`arpeggio_spans`; :func:`chart_arpeggios` puts the two together.
 
     A run of single notes and pairs that add up to one hand shape: one fret per
     string, inside ``ARPEGGIO_MAX_FRET_SPAN``, at least ``ARPEGGIO_MIN_NOTES``
     strings and one single note, no slide, no dead note, no rest longer than
     ``HAND_SHAPE_BREAK_S``, and each group on other strings than the one before
     — what tells a chord played apart from a melody or a riff of double stops.
+    One that goes on past ``BROKEN_CHORD_MAX_S`` starts a new shape where its
+    pattern starts again.
 
     Measured on the 616 charts of two official packs: it finds 79 % of the 1275
     arpeggios the game's own charts mark, 59 % with the game's exact shape (69 %
@@ -366,6 +373,11 @@ def broken_chords(
             close()
             run = []
             continue
+        if (run and g[0].time - groups[run[0]][0].time >= BROKEN_CHORD_MAX_S
+                and shape_of([i]) == shape_of([run[0]])):
+            close()
+            run = [i]
+            continue
         if run:
             prev = groups[run[-1]]
             frets = shape_of(run)
@@ -384,6 +396,45 @@ def broken_chords(
         run = [*carried, i]
     close()
     return spans
+
+
+def broken_chords_between(
+    groups: Sequence[Sequence[TabNote]], taken: Sequence[tuple[float, float]]
+) -> list[tuple[int, int, tuple[int, ...], float]]:
+    """:func:`broken_chords` over the stretches that the ``(start, end)`` times
+    in ``taken`` leave free (their notes are spoken for), none of them running
+    into the next taken one."""
+    spans: list[tuple[int, int, tuple[int, ...], float]] = []
+    stretch: list[int] = []
+
+    def flush(limit: float | None) -> None:
+        for first, last, frets, end in broken_chords([groups[k] for k in stretch]):
+            spans.append((stretch[first], stretch[last], frets,
+                          end if limit is None else min(end, limit)))
+        stretch.clear()
+
+    for i, g in enumerate(groups):
+        t = g[0].time
+        start = next((a for a, b in taken if a - HAND_SHAPE_TAIL_S <= t < b), None)
+        if start is None:
+            stretch.append(i)
+        elif stretch:
+            flush(start)
+    flush(None)
+    return spans
+
+
+def chart_arpeggios(
+    groups: Sequence[Sequence[TabNote]], broken: bool
+) -> list[tuple[int, int, tuple[int, ...], float]]:
+    """Every arpeggio the built chart carries, in order: those the tab lets ring
+    (:func:`arpeggio_spans`) and, with ``broken``, the chords it plays apart
+    without saying so. The XML and the SNG both read this one list."""
+    ringing = arpeggio_spans(groups)
+    if not broken:
+        return ringing
+    taken = [(groups[first][0].time, end) for first, _last, _frets, end in ringing]
+    return sorted([*ringing, *broken_chords_between(groups, taken)])
 
 
 def _next_chords_notes(run: Sequence[int], groups: Sequence[Sequence[TabNote]]) -> list[int]:

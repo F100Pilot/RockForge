@@ -8031,10 +8031,9 @@ while a note on it sounds or comes within 1.5 s (`STRING_AHEAD_S`/`STRING_AHEAD`
 apart holds it; the others fade to `STRING_FAINT`. "Todas as notas" keeps the whole neck. The 3D
 strings are transparent materials with `renderOrder` -1 and `depthWrite` only while visible.
 **The shape**: `ArrangementOut.arpeggios` now carries `frets` and `in_game` — the built chart's "-arp"
-shapes plus those `charts._broken_chords` finds with `chords.broken_chords`
+shapes plus those `charts._broken_chords` finds with `chords.broken_chords_between`
 (notes one or two at a time over ≥ 3 strings, one fret each, four frets, each group on other strings
-than the one before; `_next_chords_notes` gives the next chord's bass back to it). **Viewer only**: the build keeps
-the let-ring rule, so the PSARC is unchanged. Measured on 616 official charts: 79 % of the 1275
+than the one before; `_next_chords_notes` gives the next chord's bass back to it). Measured on 616 official charts: 79 % of the 1275
 arpeggio shapes the game marks (59 % the exact shape; 69 % with single notes only, and groups of
 three only add unmarked ones), 56 % of what it finds in those charts overlaps
 one — the rest are chords the authors did not mark, or not chords; official notes never ring into the
@@ -8044,6 +8043,25 @@ note right before a chord joins it ("C/G"). Guarded by `test_arpeggios.py`,
 `test_arrangements_show_linked_notes_and_arpeggios`,
 `test_the_arpeggio_shapes_are_the_ones_the_sng_holds`; the drawing with Playwright on an invented GP5
 under software WebGL (PT 1440 / EN 760 px).
+
+**They go to the game too** ("Implementa os arpegios no jogo", the same day; the first answer had
+been no). `chords.chart_arpeggios(groups, broken)` — the let-ring ones plus, with
+`Arrangement.broken_chords`, `broken_chords` in the stretches between — is the ONE list the XML and
+the SNG read. New in it: **strings struck together inside an arpeggio**, written as the game's own
+charts write them (1364 such chords in 616 charts, all levels): the Arpeggio mask and the arpeggio's
+Fingerprints2 id on all, no hand shape of their own (88 %), a chord template of their own, the
+ChordPanel off when the note before, in that arpeggio, is part of it (`chord_panel_masks` reads the
+arpeggio's id when the hand shape's is -1; 1140 of 1200). `check_sng` accepts a chord inside an
+arpeggio only when its frets are the arpeggio's. A chord played apart for longer than
+`BROKEN_CHORD_MAX_S` (8 s) starts a new shape where its pattern restarts: no phrase is placed inside
+a shape, so a verse on one chord was a single phrase. The Child marks are now set BEFORE the shapes
+(`_build_level`): a thinned level whose arpeggio ends on a linked note's Child wrote a last-note time
+the checker refused (found by the fuzz). Switch «Arpejos no jogo» (`#arpChk`, `params["broken_chords"]`,
+absent = on, `GpJobSpec`/`RebuildIn`/`JobOut`, portable, a pending edit); off = only let ring, as
+before. An existing project changes at its next rebuild; until then the viewer draws them dashed.
+Guarded by `test_arpeggios.py`, the fuzz (chords played apart, pairs, on and off),
+`test_the_arpeggios_switch_*`. **Not seen in game from here** — geometry the game reads while
+playing, so a crash there is the first thing to suspect it for.
 
 ## The code review of 2026-10-18, lot 1 (BUG-0298…0308)
 

@@ -9,7 +9,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 ### Changes
 
 - **Only the strings about to be played stand out.** On the fretboard and the 3D highway, the strings with notes in the next second and a half (or still ringing) are clearly visible and the others almost transparent, as in Rocksmith.
-- **Arpeggios show the chord they make up.** When the single notes are a chord played one string at a time, its shape and name appear very faintly under them, on the fretboard and the 3D highway, and the name on the score too. RockForge finds them even when the tab does not mark them, with the notes one or two at a time; compared with 616 of the game's official charts, it finds about 8 in 10 of those marked there and also shows others that are not. It is for the screen only: in the game, only those with let ring still appear.
+- **Arpeggios show the chord they make up.** When the single notes are a chord played one string at a time, its shape and name appear very faintly under them, on the fretboard and the 3D highway, and the name on the score too. RockForge finds them even when the tab does not mark them, with the notes one or two at a time; compared with 616 of the game's official charts, it finds about 8 in 10 of those marked there and also shows others that are not.
+- **Those arpeggios go to the game too.** On a rebuild, the chord's shape now goes into the `.psarc` (and the DLC Builder project) even with no let ring in the tab; before, only those that had it went. The notes do not change. If a song does not come out well, turn off "Arpeggios in the game" in Export → Build options.
 
 
 ## [0.12.0 beta 21] — 2026-12-21
