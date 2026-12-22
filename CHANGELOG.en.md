@@ -18,6 +18,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 ### Fixes
 
 - **The PDF converter no longer upsets the other tools' install.** Installed on its own by `start.bat`, it brought a `numpy` version that stem separation and lyric detection do not accept. The next start puts the right version back.
+- **`.m4a` recordings with no warnings when analysed.** RockForge converts them with ffmpeg before measuring attacks, tempo, tuning and tone, instead of using a reader that is going away. The results are the same.
 
 ## [0.12.0 beta 22] — 2026-12-22
 

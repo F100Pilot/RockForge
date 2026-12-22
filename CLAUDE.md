@@ -7587,6 +7587,11 @@ tone analyzer was already right for this: the librosa half produces seven
 scalars, and the calibration that maps them to a `ToneProfile`
 (`profile_from_features`) is pure and stays where CI can test it.
 
+**The runner opens a recording only through `load_audio`** (2026-12-22): what libsndfile
+cannot open (a YouTube `.m4a`) is decoded by ffmpeg to a temporary float WAV at its own
+rate, because librosa's audioread fallback goes away in 1.0. Everything else is loaded as
+before. Guarded by `test_librosa_load.py`.
+
 **`ml_python.availability()` is the ONE place that decides whom to ask.** With
 nothing configured and not frozen, this process IS the interpreter that will do
 the work, so `find_spec` answers exactly and instantly — spawning a probe to

@@ -265,6 +265,11 @@ def test_the_runner_really_answers_over_the_subprocess_transport(
         "def estimate_tuning(**kw):\n"
         "    return 0.125\n"
     )
+    (stub / "soundfile.py").write_text(
+        "SoundFileError = OSError\n"
+        "def info(path):\n"
+        "    pass\n"
+    )
     runner = Path(ml_python.__file__).resolve().parent / "_librosa_runner.py"
     proc = subprocess.run(
         [sys.executable, str(runner), "tuning", "--audio", "song.wav"],

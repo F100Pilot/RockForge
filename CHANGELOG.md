@@ -18,6 +18,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 ### Correções
 
 - **O conversor de PDF já não estraga a instalação das outras ferramentas.** Instalado à parte pelo `start.bat`, trazia uma versão do `numpy` que a separação de instrumentos e a deteção da letra não aceitam. O próximo arranque repõe a versão certa.
+- **Gravações `.m4a` sem avisos na análise.** O RockForge converte-as com o ffmpeg antes de medir ataques, andamento, afinação e tom, em vez de usar um leitor que vai desaparecer. Os resultados são os mesmos.
 
 ## [0.12.0 beta 22] — 2026-12-22
 

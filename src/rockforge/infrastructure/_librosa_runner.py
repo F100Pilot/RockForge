@@ -26,9 +26,48 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
+import tempfile
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
+
+DECODE_TIMEOUT_S = 300
+
+
+def load_audio(audio: str, sr: int | None = None, offset: float = 0.0) -> tuple[Any, int]:
+    """``librosa.load(..., mono=True)`` for any recording ffmpeg reads.
+
+    What libsndfile opens (WAV, FLAC, OGG, MP3) goes straight in. The rest (the .m4a
+    of a YouTube video) would go through librosa's audioread fallback, deprecated
+    since 0.10 and gone in 1.0: ffmpeg turns it into a WAV first, at its own rate and
+    channels, so the samples and the clock are the ones measured before."""
+    import librosa
+    import soundfile
+
+    try:
+        soundfile.info(audio)
+    except soundfile.SoundFileError:
+        with tempfile.TemporaryDirectory(prefix="rf-decode-") as tmp:
+            wav = str(Path(tmp) / "audio.wav")
+            _decode(audio, wav)
+            y, rate = librosa.load(wav, sr=sr, mono=True, offset=offset)
+    else:
+        y, rate = librosa.load(audio, sr=sr, mono=True, offset=offset)
+    return y, int(rate)
+
+
+def _decode(audio: str, wav: str) -> None:
+    done = subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", audio, "-map", "0:a:0", "-vn",
+         "-c:a", "pcm_f32le", wav],
+        stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace",
+        timeout=DECODE_TIMEOUT_S, check=False,
+    )
+    if done.returncode:
+        last = (done.stderr.strip().splitlines() or ["no message"])[-1]
+        raise ValueError(f"ffmpeg could not read the recording: {last}")
 
 
 def tempo_from(audio: str, start_s: float, expected_bpm: float | None = None) -> float:
@@ -47,7 +86,7 @@ def tempo_from(audio: str, start_s: float, expected_bpm: float | None = None) ->
     import librosa
     import numpy as np
 
-    y, sr = librosa.load(audio, sr=None, mono=True, offset=max(0.0, start_s))
+    y, sr = load_audio(audio, offset=max(0.0, start_s))
     if len(y) == 0:
         raise ValueError("no audio after the requested start point")
     kwargs = {"start_bpm": float(expected_bpm)} if expected_bpm and expected_bpm > 0 else {}
@@ -59,7 +98,7 @@ def tuning_cents(audio: str) -> float:
     """The recording's reference-pitch deviation from A440, in cents."""
     import librosa
 
-    y, sr = librosa.load(audio, sr=None, mono=True)
+    y, sr = load_audio(audio)
     return float(librosa.estimate_tuning(y=y, sr=sr)) * 100.0
 
 
@@ -128,7 +167,7 @@ def tone_report(audio: str) -> dict[str, object]:
     import librosa
     import numpy as np
 
-    y, sr = librosa.load(audio, sr=None, mono=True)
+    y, sr = load_audio(audio)
     if len(y) == 0:
         raise ValueError("empty audio file")
     frames, active, n = _frame_features(y, sr)
@@ -200,7 +239,7 @@ def bass_flatness(audio: str) -> dict[str, float]:
     import numpy as np
 
     sr = 22050
-    y, _ = librosa.load(audio, sr=sr, mono=True)
+    y, _ = load_audio(audio, sr=sr)
     peak = float(np.max(np.abs(y))) if len(y) else 0.0
     if peak <= 0:
         return {"flatness": -1.0, "windows": 0}
@@ -449,10 +488,9 @@ def onset_envelope(
     import librosa
     import numpy as np
 
-    y, rate = librosa.load(audio, sr=22050, mono=True)
+    y, sr = load_audio(audio, sr=22050)
     if len(y) == 0:
         raise ValueError("empty audio file")
-    sr = int(rate)
     hop_len = max(1, int(round(hop * sr)))
     mel = _blocked_mel(y, sr, hop_len)
     del y
