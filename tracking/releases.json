@@ -1056,7 +1056,7 @@
     },
     {
       "version": "0.12.0-beta.21",
-      "status": "Beta",
+      "status": "Superseded",
       "created": "2026-12-21",
       "published": "2026-12-21",
       "commit": "pending",
@@ -1077,10 +1077,12 @@
       "version": "0.12.0-beta.22",
       "status": "Beta",
       "created": "2026-12-22",
-      "published": "pending",
+      "published": "2026-12-22",
       "commit": "pending",
       "build": "GitHub Actions release workflow",
-      "artifacts": [],
+      "artifacts": [
+        "https://github.com/F100Pilot/RockForge/releases/tag/v0.12.0-beta.22"
+      ],
       "goal": "New layout, lighter score and 3D highway, arpeggios in the game",
       "features": [],
       "improvements": [],
