@@ -4,6 +4,7 @@
 // attribute with its whitespace collapsed. Strict JSON between the braces:
 // tests/test_i18n.py reads it, and fails if a text the UI uses has no entry.
 (self.I18N_DICTS = self.I18N_DICTS || {}).en = {
+  "O braço da guitarra, com as notas que estão a tocar": "The guitar neck, with the notes being played",
   "Só o vgmstream (poucos MB): lê o som que vem dentro de um PSARC ao importá-lo": "Only vgmstream (a few MB): reads the sound inside a PSARC when you import it",
   "Instalar só o vgmstream": "Install only vgmstream",
   "vgmstream (som dos PSARC importados)": "vgmstream (sound of imported PSARCs)",

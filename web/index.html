@@ -658,6 +658,7 @@
     background:var(--panel-2); border:1px solid var(--line); border-left:4px solid var(--err);
     border-radius:8px; padding:.6rem .9rem; font-size:.85rem; box-shadow:var(--shadow);
     max-width:320px; animation:slidein .2s ease-out;
+    overflow-wrap:anywhere;  /* a long path has no space to break at */
   }
   .toast.ok { border-left-color:var(--ok); }
   @keyframes slidein { from { transform:translateX(20px); opacity:0; } to { transform:translateX(0); opacity:1; } }
@@ -1319,7 +1320,7 @@ input[type=checkbox]:disabled { opacity:.45; }
 
 /* ── the project's centre ── */
 .hub { max-width:74rem; margin:0 auto; padding:clamp(.8rem, 3vh, 2.4rem) 1.25rem 1.6rem; }
-.hub-hero { display:grid; grid-template-columns:12.5rem minmax(0, 1fr); gap:1.9rem; align-items:center; margin-bottom:clamp(1.1rem, 3.5vh, 2.2rem); }
+.hub-hero { display:grid; grid-template-columns:10.5rem minmax(0, 1fr); gap:1.9rem; align-items:center; margin-bottom:clamp(.9rem, 2.4vh, 1.8rem); }
 .hub-cover { position:relative; aspect-ratio:1; border-radius:22px; overflow:hidden; border:1px solid var(--line-2); box-shadow:var(--halo); display:grid; place-items:center; color:var(--muted);
   background:linear-gradient(145deg, rgba(139,92,255,.42), rgba(47,214,245,.22)); }
 .hub-cover .ic { width:4rem; height:4rem; }
@@ -1334,16 +1335,21 @@ input[type=checkbox]:disabled { opacity:.45; }
 .hub-bar i { display:block; height:100%; width:0; border-radius:inherit; background:var(--grad); transition:width .5s; }
 .hub-intro { margin-bottom:1rem; }
 .hub-tiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1rem; }
-button.hub-tile { display:grid; grid-template-columns:3.3rem minmax(0, 1fr); gap:.2rem 1rem; align-items:center; min-height:7rem; padding:1.1rem 1.2rem; text-align:left; border-radius:var(--radius); background:var(--glass); border:1px solid var(--line); }
+button.hub-tile { display:grid; grid-template-columns:3.3rem minmax(0, 1fr); gap:.2rem 1rem; align-items:center; min-height:5.5rem; padding:.8rem 1.1rem; text-align:left; border-radius:var(--radius); background:var(--glass); border:1px solid var(--line); }
 button.hub-tile:hover:not(:disabled) { box-shadow:var(--halo); }
 button.hub-tile.next { border-color:var(--accent); }
 .hub-ico { grid-row:span 2; width:3.3rem; height:3.3rem; border-radius:15px; display:grid; place-items:center; background:var(--ctl); border:1px solid var(--line); }
 .hub-ico .ic { width:1.6rem; height:1.6rem; margin:0; }
 .hub-tile b { font-size:1.15rem; font-weight:600; align-self:end; }
 .hub-st { display:flex; align-items:center; gap:.5rem; align-self:start; font-size:.88rem; color:var(--muted); font-weight:400; }
-#hubTransport { margin-top:1rem; }
+/* The song on the centre: the neck, lit as it plays, and the player under it. */
+.hub-player { margin-top:1rem; padding:.7rem 1.1rem .4rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); }
+.neck-line { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:1rem; min-height:1.9rem; font-size:.88rem; color:var(--muted); }
+.neck-line b { grid-column:2; grid-row:1; font-size:1.35rem; font-weight:700; color:var(--text); text-align:center; min-width:4rem; }
+.neck-track { grid-column:1; grid-row:1; font-weight:600; color:var(--accent); } .neck-part { grid-column:3; grid-row:1; text-align:right; }
+#hubNeck { display:block; width:100%; height:clamp(8.5rem, 22vh, 11.5rem); }
 #hubTransport .tr-side, #hubTransport .tr-mid .pv-icon-btn, #hubTransport .pv-live-bpm, #hubTransport .pv-live-tone { display:none; }
-#hubTransport #syncPanel { display:flex; align-items:center; gap:1rem; }
+#hubTransport #syncPanel { display:flex; align-items:center; gap:1rem; border:0; background:none; box-shadow:none; padding:.3rem 0; margin:0; }
 #hubTransport .pv-transport { display:block; }
 #hubTransport .tr-seek { flex:1; }
 .hub .next-step { max-width:100%; }
@@ -1710,7 +1716,11 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
 <button type="button" class="hub-tile" data-section="capa"><span class="hub-ico"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span><b>Capa</b><span class="hub-st"><i class="st-dot" data-dot="capa"></i><span id="hubSt-capa"></span></span></button>
 <button type="button" class="hub-tile" data-section="exportar"><span class="hub-ico"><svg class="ic" aria-hidden="true"><use href="#i-gamepad"/></svg></span><b>Jogo</b><span class="hub-st"><i class="st-dot" data-dot="exportar"></i><span id="hubSt-exportar"></span></span></button>
       </div>
-      <div id="hubTransport"></div>
+      <div id="hubPlayer" class="hub-player needs-review">
+        <div class="neck-line"><span id="hubNeckTrack" class="neck-track"></span><span id="hubNeckPart" class="neck-part"></span><b id="hubNeckNow" aria-live="off"></b></div>
+        <canvas id="hubNeck" role="img" aria-label="O braço da guitarra, com as notas que estão a tocar"></canvas>
+        <div id="hubTransport"></div>
+      </div>
     </div>
 
     <div id="review" style="display:none">

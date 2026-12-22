@@ -2019,7 +2019,7 @@ const TOOLS = {
     { k: 'ouvir', n: T('Ouvir melhor'), ico: 'headphones', wide: true, when: () => !uiSimple || document.body.classList.contains('wwise-tones') },
   ],
   letras: [
-    { k: 'procurar', n: T('Procurar'), ico: 'search', wide: true },
+    { k: 'procurar', n: T('Procurar online'), ico: 'search', wide: true },
     { k: 'youtube', n: T('YouTube'), ico: 'play', wide: true },
     { k: 'detetar', n: T('Detetar'), ico: 'mic', wide: true },
     { k: 'toda', n: T('Letra toda'), ico: 'arrows-h' },
@@ -2027,7 +2027,7 @@ const TOOLS = {
     { k: 'lista', n: T('Lista'), ico: 'list', wide: true },
   ],
   capa: [
-    { k: 'procurar', n: T('Procurar'), ico: 'search', wide: true },
+    { k: 'procurar', n: T('Procurar online'), ico: 'search', wide: true },
     { k: 'ficheiro', n: T('Do computador'), ico: 'upload', wide: true },
     { k: 'link', n: T('Link ou colar'), ico: 'copy', wide: true },
     { k: 'dados', n: T('Dados'), ico: 'tag', wide: true },
@@ -2147,6 +2147,8 @@ function showSection(name) {
   // The tone changes' times are shown as the score draws them, so a sync edit
   // made on the score since they were listed must reach the list.
   if (name === 'tons' && arrangements.length) renderToneChangesList(false);
+  // Each neck is drawn only while it is on screen: catch up with the cursor.
+  if (reviewReady && arrangements.length) redrawFretboard();
 }
 document.querySelectorAll('#detailOverlay [data-section]').forEach(b =>
   b.addEventListener('click', () => showSection(b.dataset.section)));
@@ -15280,6 +15282,8 @@ function fretLitPlan(notes, warp, nStr) {
   return fretLitCache;
 }
 function updateFretboard(vtDisp, warp) {
+  // The project's centre has a neck of its own; the score's is out of sight there.
+  if (currentPage === 'centro') { drawHubNeck(vtDisp, warp); return; }
   if (!fretboardOn) return;
   const ov = document.getElementById('fretOverlay');
   if (!ov) return;
@@ -15334,7 +15338,7 @@ function updateFretboard(vtDisp, warp) {
 }
 function redrawFretboard() {
   drawFretboard();
-  if (fretboardOn) updateFretboard(playheadDisplay(heardTime()));
+  updateFretboard(playheadDisplay(heardTime()));
 }
 document.getElementById('showFretboard')?.addEventListener('change', e => {
   fretboardOn = e.target.checked;
@@ -15363,6 +15367,179 @@ document.getElementById('fretboard')?.addEventListener('click', e => {
   fbPick = fbPick && fbPick.s === s && fbPick.f === f ? null : { s, f };
   redrawFretboard();
 });
+
+// ---- The neck on the project's centre: the same notes as the fretboard under the
+// score (fretLitPlan), on a neck drawn as a real one — frets closing up towards the
+// body, wood, pearl inlays, wound strings. A note about to be played is a ring that
+// closes on its place; the one playing glows, and its string vibrates from there on.
+const NECK_AHEAD_S = 1.1, NECK_MIN_W = 860;
+let neckBase = null;     // the neck with nothing playing, drawn once: {key, canvas, g}
+let neckPan = 0;         // a narrow screen shows a part of the neck, following the hand
+function neckShape(W, H, nStr) {
+  const w = Math.max(W, NECK_MIN_W), nut = 74, end = w - 26;
+  const k = (end - nut) / (1 - 2 ** (-FB.frets / 12));
+  const fretX = f => nut + k * (1 - 2 ** (-f / 12));
+  const top = 14, bottom = H - 28, pad = (bottom - top) / (nStr * 2);
+  return { w, nut, end, top, bottom, fretX,
+    midX: f => f <= 0 ? nut - 15 : (fretX(f - 1) + fretX(f)) / 2,
+    y: s => top + pad + (nStr - 1 - s) * (bottom - top - pad * 2) / Math.max(1, nStr - 1) };
+}
+function neckStatic(W, H, dpr, a) {
+  const nStr = stringCount(a), offs = (a && a.tuning_offsets) || [0, 0, 0, 0, 0, 0], capo = (a && a.capo) || 0;
+  const key = [W, H, dpr, nStr, offs.join(), capo, isBassArr(a)].join('|');
+  if (neckBase && neckBase.key === key) return neckBase;
+  const g = neckShape(W, H, nStr), cv = document.createElement('canvas');
+  cv.width = Math.round(g.w * dpr); cv.height = Math.round(H * dpr);
+  const c = cv.getContext('2d');
+  c.scale(dpr, dpr);
+  const h = g.bottom - g.top;
+  // The head's end, then the board: rosewood with its grain, bound in ivory.
+  const head = c.createLinearGradient(0, 0, g.nut, 0);
+  head.addColorStop(0, 'rgba(58,33,20,0)'); head.addColorStop(1, '#4a2b1a');
+  c.fillStyle = head; c.fillRect(0, g.top + 3, g.nut, h - 6);
+  const wood = c.createLinearGradient(0, g.top, 0, g.bottom);
+  [[0, '#2a1710'], [.12, '#4b2c1c'], [.5, '#5a3623'], [.88, '#452818'], [1, '#22120c']].forEach(([o, col]) => wood.addColorStop(o, col));
+  c.fillStyle = wood; c.fillRect(g.nut, g.top, g.end - g.nut, h);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  c.lineWidth = 1;
+  for (let i = 0; i < 150; i++) {
+    const x = g.nut + rnd() * (g.end - g.nut), y = g.top + rnd() * h, len = 40 + rnd() * 190;
+    c.strokeStyle = rnd() < .6 ? `rgba(18,8,4,${.12 + rnd() * .2})` : `rgba(190,130,90,${.04 + rnd() * .09})`;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + len / 2, y + rnd() * 5 - 2.5, Math.min(g.end, x + len), y + rnd() * 3 - 1.5); c.stroke();
+  }
+  c.fillStyle = '#d9cfae'; c.fillRect(g.nut, g.top - 2, g.end - g.nut, 2); c.fillRect(g.nut, g.bottom, g.end - g.nut, 2);
+  // Pearl inlays.
+  const pearl = (x, y, r) => {
+    const q = c.createRadialGradient(x - r * .4, y - r * .4, 1, x, y, r);
+    q.addColorStop(0, '#ffffff'); q.addColorStop(.45, '#d5e4ea'); q.addColorStop(.75, '#e9d9ec'); q.addColorStop(1, '#93a4b4');
+    c.fillStyle = q; c.globalAlpha = .82; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalAlpha = 1;
+  };
+  const mid = (g.top + g.bottom) / 2;
+  for (const f of [3, 5, 7, 9, 15, 17, 19, 21]) pearl(g.midX(f), mid, Math.min(8, h / 15));
+  for (const f of [12, 24]) for (const o of [-.26, .26]) pearl(g.midX(f), mid + h * o, Math.min(8, h / 15));
+  // Fret wires, rounded by the light, then the bone nut (and a capo, when there is one).
+  for (let f = 1; f <= FB.frets; f++) {
+    const x = g.fretX(f), m = c.createLinearGradient(x - 2, 0, x + 2.5, 0);
+    m.addColorStop(0, '#6d7480'); m.addColorStop(.4, '#f4f7fb'); m.addColorStop(1, '#59606b');
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x + 1.5, g.top, 3, h);
+    c.fillStyle = m; c.fillRect(x - 1.7, g.top, 3.6, h);
+  }
+  const bone = c.createLinearGradient(g.nut - 7, 0, g.nut, 0);
+  bone.addColorStop(0, '#a99f80'); bone.addColorStop(.5, '#fffbe9'); bone.addColorStop(1, '#c9bf9f');
+  c.fillStyle = bone; c.fillRect(g.nut - 7, g.top - 3, 7, h + 6);
+  if (capo > 0 && capo <= FB.frets) {
+    const x = g.fretX(capo) - Math.min(12, (g.fretX(capo) - g.fretX(capo - 1)) * .4);
+    c.fillStyle = '#11141f'; c.strokeStyle = '#7f8bb0'; c.beginPath(); c.roundRect(x - 5, g.top - 7, 10, h + 14, 5); c.fill(); c.stroke();
+  }
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = '600 11px Sora, sans-serif'; c.fillStyle = '#8d9ac4';
+  for (const f of [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]) c.fillText(String(f), g.midX(f), g.bottom + 16);
+  for (let i = 0; i < nStr; i++) {
+    const y = g.y(i);
+    c.font = '700 12px Sora, sans-serif'; c.fillStyle = STRING_COLORS[i];
+    c.fillText(stringLabel(i, offs), 20, y);
+  }
+  neckBase = { key, canvas: cv, g };
+  return neckBase;
+}
+const neckStill = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+function drawHubNeck(vt, warp) {
+  const cv = document.getElementById('hubNeck'), a = arrangements[currentArr];
+  if (!cv || !a || !cv.clientWidth) return;
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  warp = warp || buildTimeWarp(syncAnchors);
+  const nStr = stringCount(a), { canvas, g } = neckStatic(W, H, dpr, a);
+  const plan = fretLitPlan(soundingNotes(a), warp, nStr), lit = plan.lit;
+  const calm = document.body.classList.contains('calm') || neckStill.matches;
+  let lo = 0, hi = lit.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (lit[m].on < vt - plan.longest) lo = m + 1; else hi = m; }
+  const now = [], next = [];
+  for (let i = lo; i < lit.length && lit[i].on <= vt + NECK_AHEAD_S; i++) {
+    if (vt >= lit[i].from && vt <= lit[i].to) now.push(lit[i]);
+    else if (lit[i].from > vt) next.push(lit[i]);
+  }
+  // Follow the hand where the whole neck does not fit.
+  const span = g.w - W, near = now.length ? now : next.slice(0, 1);
+  if (span <= 0) neckPan = 0;
+  else if (near.length) {
+    const x = near.reduce((p, o) => p + g.midX(o.n.fret), 0) / near.length;
+    const goal = Math.max(0, Math.min(span, x - W / 2));
+    neckPan = playing ? neckPan + (goal - neckPan) * .08 : goal;
+  }
+  neckPan = Math.min(neckPan, Math.max(0, span));
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.translate(-neckPan, 0);
+  c.drawImage(canvas, 0, 0, g.w, H);
+  // The strings: lit while they sound, vibrating from the fret to the bridge.
+  for (let i = 0; i < nStr; i++) {
+    const y = g.y(i), o = now.find(x => x.n.string === i), dead = o && (o.n.techniques || []).includes('mute');
+    const thick = 1.3 + (nStr - 1 - i) * .5 + (isBassArr(a) ? 1 : 0), col = STRING_COLORS[i];
+    const from = o ? (o.n.fret > 0 ? g.fretX(o.n.fret) : g.nut) : g.nut;
+    const string = (x0, x1, amp) => {
+      const path = off => {
+        c.beginPath(); c.moveTo(x0, y + off);
+        if (!amp) c.lineTo(x1, y + off);
+        else for (let x = x0; x <= x1; x += 6) c.lineTo(x, y + off + amp * Math.sin(Math.PI * (x - x0) / (x1 - x0)));
+        c.stroke();
+      };
+      c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = thick; path(2.2);
+      c.strokeStyle = '#8b93a6'; c.lineWidth = thick; path(0);
+      c.strokeStyle = col; c.globalAlpha = o ? .95 : .5; path(0); c.globalAlpha = 1;
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(.6, thick * .28); path(-thick * .22);
+    };
+    if (!o || dead) { string(38, g.end, 0); continue; }
+    const age = Math.max(0, vt - o.on), fade = Math.exp(-age * 2.2);
+    if (from > 38) string(38, from, 0);
+    if (!calm) { c.shadowColor = col; c.shadowBlur = 6 + 14 * fade; }
+    string(from, g.end, calm ? 0 : (1.2 + thick * .5) * fade * Math.sin(age * 95));
+    c.shadowBlur = 0;
+  }
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const R = Math.max(9, Math.min(13, (g.bottom - g.top) / nStr / 2 - .5));
+  // What comes next: the ring closes on the place as the note arrives.
+  for (const o of next.slice(0, 18).reverse()) {
+    const k = 1 - (o.on - vt) / NECK_AHEAD_S, x = g.midX(o.n.fret), y = g.y(o.n.string), col = STRING_COLORS[o.n.string];
+    c.globalAlpha = .12 + .68 * k * k;
+    c.strokeStyle = col; c.lineWidth = 2;
+    c.beginPath(); c.arc(x, y, R + (calm ? 0 : (1 - k) * 11), 0, 7); c.stroke();
+    if (k > .45) { c.fillStyle = 'rgba(8,11,28,.72)'; c.beginPath(); c.arc(x, y, R - 1, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '700 11px Sora, sans-serif'; c.fillText(String(o.n.fret), x, y + .5); }
+  }
+  c.globalAlpha = 1;
+  for (const o of now) {
+    const x = g.midX(o.n.fret), y = g.y(o.n.string), age = Math.max(0, vt - o.on);
+    const dead = (o.n.techniques || []).includes('mute'), col = dead ? '#8a90a0' : STRING_COLORS[o.n.string];
+    if (!calm && !dead) {
+      const q = c.createRadialGradient(x, y, R * .6, x, y, R * 2.6);
+      q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = .35 + .5 * Math.exp(-age * 5); c.fillStyle = q; c.beginPath(); c.arc(x, y, R * 2.6, 0, 7); c.fill();
+      if (age < .35) { c.globalAlpha = 1 - age / .35; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R + age * 48, 0, 7); c.stroke(); }
+      c.globalAlpha = 1;
+    }
+    c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = 1.6;
+    c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#10131f'; c.font = '700 12.5px Sora, sans-serif'; c.fillText(dead ? 'X' : String(o.n.fret), x, y + .5);
+  }
+  neckText(a, now, vt, warp, plan);
+}
+// The line over the neck: the track, the part of the song, and what is sounding.
+function neckText(a, now, vt, warp, plan) {
+  const put = (id, t) => { const el = document.getElementById(id); if (el.textContent !== t) el.textContent = t; };
+  let part = '';
+  for (const s of songSections) if (warp(previewScale(s.time)) <= vt + .02) part = s.name; else break;
+  put('hubNeckTrack', arrLabel(a.kind));
+  put('hubNeckPart', part);
+  const played = now.filter(o => !(o.n.techniques || []).includes('mute'));
+  const chord = played.find(o => o.n.chord_name), arp = plan.arps.find(x => x.name && x.from <= vt && x.to > vt);
+  const pitches = [...new Set(played.map(o => NOTE_NAMES[((noteMidi(a, o.n.string, o.n.fret) % 12) + 12) % 12]))];
+  put('hubNeckNow', chord && played.length > 1 ? chord.n.chord_name : arp ? arp.name : pitches.join(' '));
+}
+if (window.ResizeObserver) new ResizeObserver(() => {
+  if (currentPage === 'centro' && reviewReady && arrangements.length) drawHubNeck(playheadDisplay(heardTime()));
+}).observe(document.getElementById('hubNeck'));
 
 // --- Pista 3D (web/highway3d.js, three.js loaded on first use) ---------------------------------
 // Same clock as the score: each note at warp(previewScale(t)) — so pending
@@ -17301,7 +17478,12 @@ function setTempoLive(scale) {
   const rangeEl = document.getElementById('tempoRange');
   if (!bpmEl) return;
   const fromBpm = b => { if (gpBpm > 0 && b > 0) setTempoLive(gpBpm / b); };
-  bpmEl.addEventListener('input', e => fromBpm(parseFloat(e.target.value)));
+  // Typed, so applied when confirmed (Enter, leaving the field, its arrows): on every
+  // key, the "9" of "94" was applied at once, clamped to 25 and written over the field.
+  bpmEl.addEventListener('change', e => {
+    fromBpm(parseFloat(e.target.value));
+    updateTempoControls();  // an empty or impossible value goes back to the current one
+  });
   rangeEl.addEventListener('input', e => fromBpm(parseFloat(e.target.value)));
   document.getElementById('tempoReset').addEventListener('click', () => setTempoLive(1));
 })();
