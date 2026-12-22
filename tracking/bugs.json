@@ -23010,6 +23010,53 @@
           "note": "2026-12-22: an Asus2 with every note marked, written to a GP5 and read back: only the fretted strings slide. Not seen in the game yet."
         }
       ]
+    },
+    {
+      "id": "BUG-0466",
+      "title": "The first click on Mark as synced is lost after typing a value",
+      "detected": "2026-12-22",
+      "reported_by": "Claude (AI coding assistant)",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "20a3c42",
+      "module": "viewer",
+      "description": "With the cursor still in the Start field, clicking Mark as synced beside the tracks did nothing.",
+      "steps": [
+        "Open Sync and type a start, Enter",
+        "Click Mark as synced beside the tracks' names"
+      ],
+      "expected": "The track is marked.",
+      "observed": "Nothing happens; a second click works.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Verified",
+      "root_cause": "Leaving the field redraws the score, which replaced the button's label between the press and the release, so the browser sent no click.",
+      "fixes": [
+        "FIX-0458"
+      ],
+      "verified_by": "Claude (AI coding assistant)",
+      "verification": "2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is.",
+      "evidence": [
+        "2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "found while recording a tutorial"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit a894bfab48"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is."
+        }
+      ]
     }
   ]
 }

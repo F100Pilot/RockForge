@@ -463,6 +463,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0455](#fix-0455) | BUG-0464 | unreleased | not run | manual |
 | [FIX-0456](#fix-0456) | BUG-0465 | unreleased | passed | automated |
 | [FIX-0457](#fix-0457) | BUG-0463 | unreleased | passed | automated |
+| [FIX-0458](#fix-0458) | BUG-0466 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -10059,4 +10060,25 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Manual checks | — |
 | Test result | passed |
 | Validation | automated |
+| Regression risk | Low. |
+
+## FIX-0458
+
+**Bugs:** [BUG-0466](bugs/viewer.md#bug-0466)
+
+**Root cause:** The label was rewritten on every redraw.
+
+**Solution:** The label is written only when it changes.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | a894bfab48b97ce4f530141baed732b5e742590f |
+| Components | web/app.js |
+| Tests | — |
+| Manual checks | 2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is. |
+| Test result | not run |
+| Validation | manual |
 | Regression risk | Low. |

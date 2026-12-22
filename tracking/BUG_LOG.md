@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 157 | 88 | 220 |
+| 157 | 89 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -475,3 +475,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0463](bugs/import.md#bug-0463) | A string slides to a note bars later when its chord slides | import | Medium | P2 | Verified | 0.12.0-beta.21 | — |
 | [BUG-0464](bugs/viewer.md#bug-0464) | The amber line of a lyric line's end turns grey while playing | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
 | [BUG-0465](bugs/import.md#bug-0465) | The open strings of a sliding chord sweep off the highway in the game | import | Medium | P2 | Verified | 0.12.0-beta.21 | — |
+| [BUG-0466](bugs/viewer.md#bug-0466) | The first click on Mark as synced is lost after typing a value | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |

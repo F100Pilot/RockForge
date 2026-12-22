@@ -11617,6 +11617,30 @@
       "test_result": "passed",
       "regression_risk": "Low.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0458",
+      "bugs": [
+        "BUG-0466"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The label was rewritten on every redraw.",
+      "solution": "The label is written only when it changes.",
+      "components": [
+        "web/app.js"
+      ],
+      "commits": [
+        "a894bfab48b97ce4f530141baed732b5e742590f"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
     }
   ]
 }

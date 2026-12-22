@@ -2550,3 +2550,46 @@ The highlight of the word being sung wrote its colour on every line, the amber o
 - 2026-12-22 — Open: They turned grey.
 - 2026-12-22 — Fixed: commit 77a9124672
 - 2026-12-22 — Verified: 2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now.
+
+## BUG-0466
+
+**The first click on Mark as synced is lost after typing a value**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | Claude (AI coding assistant) |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | 20a3c42 |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+With the cursor still in the Start field, clicking Mark as synced beside the tracks did nothing.
+
+**Steps to reproduce:** 
+
+1. Open Sync and type a start, Enter
+2. Click Mark as synced beside the tracks' names
+
+**Expected:** The track is marked.
+
+**Observed:** Nothing happens; a second click works.
+
+**Root cause:** Leaving the field redraws the score, which replaced the button's label between the press and the release, so the browser sent no click.
+
+**Fixes:** [FIX-0458](../FIX_LOG.md#fix-0458) (unreleased)
+
+**Verified:** 2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is.
+
+**History:**
+
+- 2026-12-22 — Open: found while recording a tutorial
+- 2026-12-22 — Fixed: commit a894bfab48
+- 2026-12-22 — Verified: 2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is.
