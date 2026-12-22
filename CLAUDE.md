@@ -8421,7 +8421,8 @@ python.org/winget folders, `python`), Git, ffmpeg and Deno through `:winget_inst
 theirs by presence (checking those versions too could rerun pip on every start), and
 RockForge itself installed from THIS folder. pip runs when that fails or `pyproject.toml`
 differs from `logs\pyproject.installed`; a failed pip is fatal only when the core
-(`check_deps.py psarc`) is not there. An extra installed there must be checked there
+(`check_deps.py psarc`) is not there. The `[pdf]` step asks for ALL the extras: alone, pip
+puts numpy 2 over the ML stack (BUG-0467). An extra installed there must be checked there
 (`test_start_bat.py`). Not installed: Wwise, Redis, the CUDA PyTorch. **No Redis is not
 an error**: it sets `ROCKFORGE_WORKER_MODE=inprocess` and runs the tasks inside the API,
 as the `.exe` does — Memurai needs admin rights to install, which a work laptop may

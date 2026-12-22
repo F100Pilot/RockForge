@@ -14,6 +14,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 - **The request carries what RockForge measured.** After "Detect tone", the distortion, the brightness and the low end of each section and of each of those passages go too, even when you copy the request to paste it elsewhere.
 - **`start.bat` checks the dependencies on every start and downloads what is missing.** Nothing has to be installed first any more: if Python 3.11, Git, ffmpeg or Deno is missing it is installed with winget, and every package is looked for too, not only when the list changes. With no internet it warns and starts with what is there, as long as the essentials are installed. Windows may ask for permission during an install. Wwise is still yours to install.
 
+### Fixes
+
+- **The PDF converter no longer upsets the other tools' install.** Installed on its own by `start.bat`, it brought a `numpy` version that stem separation and lyric detection do not accept. The next start puts the right version back.
+
 ## [0.12.0 beta 22] — 2026-12-22
 
 ### Changes

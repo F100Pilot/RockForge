@@ -115,12 +115,14 @@ if defined NEED_DEPS (
 REM --- The PDF/picture converter (PDF-to-GP5, the [pdf] extra) in a step of its
 REM own: it comes from GitHub, and failing to fetch it must not stop the rest of
 REM RockForge from starting. Retried on every start until it is there.
+REM Asked for WITH the other extras: alone, pip gives its OCR a numpy 2, which the
+REM ML stack refuses.
 %PY% tools\check_deps.py pdf >nul 2>&1
 if errorlevel 1 set "NEED_PDF=1"
 if defined NEED_PDF (
   echo A instalar o conversor de PDF ^(PDF-to-GP5^)...
   echo Installing the PDF converter ^(PDF-to-GP5^)...
-  %PY% -m pip install --disable-pip-version-check --no-warn-script-location -q -e ".[pdf]"
+  %PY% -m pip install --disable-pip-version-check --no-warn-script-location -q -e ".[ml,lyrics,psarc,youtube,pdf]"
   if errorlevel 1 echo AVISO: o conversor de PDF nao foi instalado ^(precisa de internet e do git^). O resto do RockForge funciona.
   if errorlevel 1 echo WARNING: the PDF converter was not installed ^(it needs the internet and git^). The rest of RockForge works.
 )

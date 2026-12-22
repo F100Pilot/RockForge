@@ -34,3 +34,10 @@ def test_start_bat_checks_every_extra_it_installs() -> None:
     checks = re.findall(r"%PY% tools\\check_deps\.py ([a-z ]+)", text)
     checked = {e for m in checks for e in m.split()}
     assert installed == checked
+
+
+def test_the_pdf_converter_is_installed_with_the_ml_stacks_limits() -> None:
+    """Alone, pip gave its OCR a numpy 2, which the ML stack refuses (BUG-0467)."""
+    text = START_BAT.read_text(encoding="ascii")
+    lines = [m.split(",") for m in re.findall(r'-e "\.\[([\w,]+)\]"', text)]
+    assert [m for m in lines if "pdf" in m and "ml" not in m] == []
