@@ -16,6 +16,9 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 - **Caixas uniformes.** As caixas lado a lado nessas páginas têm a mesma altura, os campos da mesma linha ficam alinhados, e nos cartões dos tons o volume e o botão de ouvir ficam na mesma linha de cartão para cartão.
 - **Tons standard com «Ouvir».** Uma música sem tons teus mostra em Tons os que o jogo vai usar, com o botão de ouvir.
 - **Só a pista 3D.** Em Vista, «Só a pista 3D» esconde a partitura e o braço, e a pista ocupa o espaço todo. Se escolheres uma ferramenta que precisa da partitura, ela volta a aparecer enquanto a usas.
+- **Pista 3D mais leve.** Desenha as notas em conjunto (menos de metade das ordens por imagem), pede a placa gráfica mais rápida do portátil, calcula o brilho a metade da resolução e, em pausa, não gasta nada. As cordas paradas deixam de brilhar.
+- **Medir desempenho**, em Definições → Geral: toca a música do projeto aberto uns segundos em cada configuração e dá um resumo para copiar. Nada é enviado.
+- **Metrónomo mais forte.** O clique soa bem mais alto na mesma posição, e o volume vai agora até ao dobro, sem distorcer.
 - **Um leitor igual em todos os ecrãs**, com três menus: Trecho, Som e Vista. Os interruptores que estavam por baixo da partitura (braço, pista 3D, barras de áudio, legenda, tocar) passaram para Vista.
 - **«Aplicar e reconstruir» chama-se agora «Construir»** e mostra quantas alterações estão por construir. Quando a construção acaba, voltas ao ecrã onde estavas.
 - **O centro do projeto mostra o braço da guitarra enquanto ouves a música.** O play que lá estava só tinha a barra do tempo. Agora tem por cima um braço desenhado como um a sério (madeira, trastes, marcas), com as notas a acender, a corda a vibrar e um anel a anunciar a nota seguinte.
@@ -26,6 +29,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **Soluços da pista 3D ao tocar.** A placa gráfica tinha de preparar os efeitos a meio da música, porque eram apagados e refeitos. Agora ficam prontos ao abrir a pista.
 - **Tom por defeito também pelo Wwise.** Uma pista sem tons teus tocava com a voz simples; agora ouve-se com o tom standard que leva no jogo, pelo Wwise se o tiveres. Um baixo só com tons de guitarra no projeto ouve-se com o tom standard do baixo, como é construído.
 - **Pista 3D em painéis baixos e largos.** O palco já não mostra cantos verdes, e o braço aparece maior.
 - **O campo BPM já se deixa escrever.** Em Sincronizar → BPM, cada tecla era aplicada logo: ao escrever «94», o «9» passava a 25 e o resto perdia-se. Agora o valor é aplicado quando carregas em Enter ou sais do campo.

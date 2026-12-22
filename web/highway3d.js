@@ -151,6 +151,13 @@
   const BLOOM = { strength: 0.55, radius: 0.4, threshold: 0.88 };
   // The stage's light colours, a pair per section of the song, in turn.
   const STAGE_COLORS = [[0xff3d78, 0x6a5cff], [0x19c6ff, 0xffa526], [0x3fdc7a, 0xff5ad1], [0xffc23d, 0x3d7bff]];
+  // More pixels than this per CSS pixel cost much and show little.
+  const MAX_PIXEL_RATIO = 1.5;
+  const SETTLE_MS = 1800; // drawn for this long after the last change: strings and glows die away
+  // What is see-through is drawn in this order (the strings are -1, the hits 0): the pieces of all
+  // the notes in view go out batched by kind, so their order is by kind and not by distance.
+  const ORDER = { trail: -0.95, shadow: -0.9, stem: -0.8, fill: -0.7, halo: -0.6, ring: -0.5, cross: -0.45, accent: -0.4, mark: -0.3, face: -0.2 };
+  const HIDDEN = 30; // a layer no camera sees: the pieces drawn through a batch
   const WIDE_ASPECT = 2.8; // wider than this, the lens narrows instead of showing more of the sides
   const MIN_FOV = 34; // but never past the point where the six strings and the fret numbers fit
   const BRIDGE_X = FRETS + 0.3; // where the strings end
@@ -249,7 +256,9 @@
   function addOutline(group, shapes, mats) {
     const fill = new THREE.Mesh(shapes.fill, mats.fill); fill.position.z = -0.01;
     const halo = new THREE.Mesh(shapes.halo, mats.halo); halo.position.z = -0.005;
-    group.add(fill, halo, new THREE.Mesh(shapes.ring, mats.ring));
+    const ring = new THREE.Mesh(shapes.ring, mats.ring);
+    fill.renderOrder = ORDER.fill; halo.renderOrder = ORDER.halo; ring.renderOrder = ORDER.ring;
+    group.add(fill, halo, ring);
   }
   // Palm mute: a translucent cross from corner to corner inside the note's outline, in the string's
   // colour. Two bars, each clipped to the inner rectangle.
@@ -277,6 +286,7 @@
     const size = n.fret === 0 ? `${(Math.round((width - 0.15) * 4) / 4).toFixed(2)}:0.26` : "0.82:0.4";
     const cross = new THREE.Mesh(resources().cross(size), material);
     cross.position.z = fx.gems ? 0.1 : 0.002; // on a gem: on its front
+    cross.renderOrder = ORDER.cross;
     group.add(cross);
   }
   function outlineMats(color, clip, lit = false) {
@@ -345,6 +355,12 @@
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(text, 128, 68);
         });
+      }),
+      frameGeo: cache((key) => { // the frame around a chord (width:height)
+        const [w, h] = key.split(":").map(Number);
+        const outer = roundedRect(w, h, 0.12);
+        outer.holes.push(roundedRect(w - 0.09, h - 0.09, 0.08));
+        return new THREE.ShapeGeometry(outer, 8);
       }),
       frameMat: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, clippingPlanes: clip }),
       barMat: new THREE.MeshBasicMaterial({ color: 0xaab6e0, transparent: true, opacity: 0.85, depthWrite: false }),
@@ -448,6 +464,7 @@
   }
   function turnCamera(next) {
     options = { ...options, ...clampCamera({ ...options, ...next }) };
+    wake();
     if (onCamera) onCamera({ yaw: options.yaw, pitch: options.pitch, dist: options.dist });
   }
   // Drag to turn (sideways = around, up/down = from above or below), the wheel for the
@@ -488,11 +505,12 @@
     const swap = (mesh, mats, geos = null) => { swaps.push({ mesh, mats, geos }); return mesh; };
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true });
+      // A laptop with two graphics cards gives a page the slow one unless it asks.
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     } catch {
       throw new Error(T("Este browser não tem WebGL (aceleração gráfica) ativo: a pista 3D não está disponível."));
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
     renderer.localClippingEnabled = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -503,6 +521,8 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x06080d);
+    scene.matrixWorldAutoUpdate = false; // once a frame, in drawStage, for both passes
+    renderer.info.autoReset = false;
     scene.fog = new THREE.Fog(0x06080d, FAR * 0.5, FAR * 1.02);
     const hemi = new THREE.HemisphereLight(0xbfd2ff, 0x1a1208, 0.9);
     const key = new THREE.DirectionalLight(0xffffff, 1.7);
@@ -525,6 +545,7 @@
       camera.fov = camera.aspect < 1 ? 50 + 22 * (1 - camera.aspect) : camera.aspect > WIDE_ASPECT
         ? Math.max(MIN_FOV, 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(23)) * WIDE_ASPECT / camera.aspect))) : 46;
       camera.updateProjectionMatrix();
+      wake();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
@@ -572,24 +593,22 @@
       new THREE.BoxGeometry(0.05, neckH, 0.05),
       new THREE.CylinderGeometry(0.038, 0.038, neckH, 16),
     ];
-    for (let f = 1; f <= FRETS; f += 1) {
-      const wire = swap(new THREE.Mesh(wireGeos[0], wireMats[0]), wireMats, wireGeos);
-      wire.position.set(f, neckY, NECK_FACE + 0.01);
-      scene.add(toBack(wire));
-    }
+    const place = new THREE.Matrix4();
+    const many = (geometry, material, spots) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, spots.length);
+      spots.forEach((at, i) => mesh.setMatrixAt(i, place.makeTranslation(...at)));
+      return mesh;
+    };
+    const wires = Array.from({ length: FRETS }, (_, i) => [i + 1, neckY, NECK_FACE + 0.01]);
+    scene.add(toBack(swap(many(wireGeos[0], wireMats[0], wires), wireMats, wireGeos)));
     const pearlMats = [
       new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.35, emissive: 0x2a2822, transparent: true, opacity: INLAY_OPACITY }),
       new THREE.MeshPhysicalMaterial({ color: 0xf4f0e6, roughness: 0.12, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 820], emissive: 0x1e1c18, transparent: true, opacity: INLAY_OPACITY }),
     ];
     const dotGeo = new THREE.CircleGeometry(0.13, 28);
-    for (const f of INLAYS) {
-      // Between the middle strings; the 12ths two, between the next pairs.
-      for (const ds of f % 12 === 0 ? [-1, 1] : [0]) {
-        const dot = swap(new THREE.Mesh(dotGeo, pearlMats[0]), pearlMats);
-        dot.position.set(fretX(f), stringY(2.5 + ds), NECK_FACE + 0.005);
-        scene.add(toBack(dot));
-      }
-    }
+    // Between the middle strings; the 12ths two, between the next pairs.
+    const dots = [...INLAYS].flatMap((f) => (f % 12 === 0 ? [-1, 1] : [0]).map((ds) => [fretX(f), stringY(2.5 + ds), NECK_FACE + 0.005]));
+    scene.add(toBack(swap(many(dotGeo, pearlMats[0], dots), pearlMats)));
     // Fret numbers: as in Rocksmith they light up (amber, with a halo; same place and size) as a
     // note on their fret comes — see lightFrets.
     const fretLabels = [];
@@ -679,15 +698,9 @@
     ];
     const bushing = new THREE.CylinderGeometry(0.13, 0.13, 0.1, 28).rotateX(Math.PI / 2);
     const post = new THREE.CylinderGeometry(0.055, 0.055, 0.3, 16).rotateX(Math.PI / 2);
-    const pegs = [];
-    for (let s = 0; s <= 5; s += 1) {
-      const b = swap(new THREE.Mesh(bushing, pegMats[0]), pegMats);
-      b.position.set(pegX(s), stringY(s), -0.22);
-      const p = swap(new THREE.Mesh(post, pegMats[0]), pegMats);
-      p.position.set(pegX(s), stringY(s), -0.08);
-      headstock.add(b, p);
-      pegs.push([b, p]);
-    }
+    const pegs = [[bushing, -0.22], [post, -0.08]].map(([geometry, z]) =>
+      swap(many(geometry, pegMats[0], [0, 1, 2, 3, 4, 5].map((s) => [pegX(s), stringY(s), z])), pegMats));
+    headstock.add(...pegs);
 
     // Strings from each tuner to the end of the neck, with a glow band that lights on a hit. Many
     // segments along the length, so a string can vibrate and bend ("Gráficos" → vibrate); the
@@ -703,7 +716,7 @@
         transparent: true, color: STRING_COLORS[s], emissive: STRING_COLORS[s], emissiveIntensity: 0.18,
         metalness: wound ? 0.8 : 0.95, roughness: wound ? 0.3 : 0.16, bumpMap: wound ? winding : null, bumpScale: 1.2,
       });
-      const geometry = new THREE.CylinderGeometry(radius, radius, length, 12, 160).rotateZ(Math.PI / 2);
+      const geometry = new THREE.CylinderGeometry(radius, radius, length, 12, 96).rotateZ(Math.PI / 2);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.set((x0 + x1) / 2, stringY(s), 0);
       mesh.renderOrder = -1; // see-through, but still drawn before the notes, as when it was solid
@@ -713,7 +726,7 @@
       glow.position.set((FRETS + 1) / 2 - 0.5, stringY(s), 0.03);
       scene.add(glow);
       strings.push({
-        material, today: material, real, glowMat, glow: 0, mesh, glowMesh: glow, pegs: pegs[s],
+        material, today: material, real, glowMat, glow: 0, mesh, glowMesh: glow,
         geometry, base: Float32Array.from(geometry.attributes.position.array), flat: true,
         amp: 0, phase: s * 1.3, from: 0, bend: 0, bendTarget: 0, bendX: 0, shown: STRING_FAINT,
       });
@@ -722,7 +735,7 @@
     const lane = new THREE.Group(); // notes, chord frames, bar lines: everything that moves
     scene.add(lane);
     built = {
-      host, renderer, scene, camera, backCamera, observer, anchor, edges, headstock, strings, fretLabels, lane,
+      host, renderer, scene, camera, backCamera, observer, pegs, batches: new Map(), anchor, edges, headstock, strings, fretLabels, lane,
       nutLabels: [], effects: [], cameraX: 2.5, anchorFirst: 1, anchorWidth: 4, stringCount: 6,
       window: { group: windowFrame, fill: windowFill, core: windowCore, halo: windowHalo, sides: windowSides, glow: 0, first: 1, width: 4 },
       swaps, composer: null, bloom: null, env: null, gemMats: null, scenery: null,
@@ -737,9 +750,9 @@
     stage.strings.forEach((str, s) => {
       const on = s < count;
       str.mesh.visible = on;
-      str.glowMesh.visible = on;
-      for (const m of str.pegs) m.visible = on;
+      str.glowMesh.visible = false; // until it lights (updateEffects)
     });
+    for (const m of stage.pegs) m.count = count;
   }
 
   function setTuning(offsets, count = 6) {
@@ -861,6 +874,7 @@
     song = { notes, chords, arpeggios, lines, fhps, sectionTimes, beatTimes, live: new Map(), liveLines: new Map(), back: Math.min(8, maxSustain) + 0.8 };
     setTuning(data.tuning || [0, 0, 0, 0, 0, 0], count);
     lastNow = null;
+    wake();
   }
 
   // The note's face: the fret number (only with "Fret on the note"; Rocksmith lights the neck's
@@ -883,6 +897,7 @@
       decal.position.z = 0.125;
       decal.userData.number = !muted; // X always shows
       decal.visible = muted || options.numbers;
+      decal.renderOrder = ORDER.face;
       group.add(decal);
     }
     const legato = LEGATO.find((tech) => n.techniques.includes(tech));
@@ -891,12 +906,14 @@
       arrow.scale.set(0.24, 0.24, 1);
       arrow.position.z = 0.126;
       arrow.userData.arrow = true;
+      arrow.renderOrder = ORDER.face;
       group.add(arrow);
     }
     if (n.techniques.includes("accent")) {
       const frame = new THREE.Mesh(r.square, own(r.accentMat));
       frame.scale.set(n.fret > 0 ? 1.1 : width + 0.35, 0.6, 1);
       frame.position.z = 0.124;
+      frame.renderOrder = ORDER.accent;
       group.add(frame);
     }
     layoutFace(group);
@@ -919,6 +936,7 @@
       const icon = new THREE.Mesh(r.square, r.iconMat(kind));
       icon.scale.set(0.34, 0.34, 1);
       icon.position.set((k - (kinds.length - 1) / 2) * 0.38, 0.38, 0);
+      icon.renderOrder = ORDER.mark;
       group.add(icon);
     });
     let y = kinds.length ? 0.74 : 0.38;
@@ -926,6 +944,7 @@
       const icon = new THREE.Mesh(r.square, r.iconMat(`bend${n.bend <= 1 ? 1 : n.bend <= 2 ? 2 : 3}|#3ddcc4`));
       icon.scale.set(0.34, 0.34, 1);
       icon.position.set(0, y, 0);
+      icon.renderOrder = ORDER.mark;
       group.add(icon);
       y += 0.36;
     }
@@ -933,6 +952,7 @@
       const label = new THREE.Mesh(r.square, r.markMat("LR"));
       label.scale.set(0.8, 0.4, 1);
       label.position.set(0, y, 0);
+      label.renderOrder = ORDER.mark;
       group.add(label);
     }
   }
@@ -1008,6 +1028,7 @@
       const stem = new THREE.Mesh(r.square, r.stemMats[s]);
       stem.scale.set(0.035, h, 1);
       stem.position.set(0, -0.15 - h / 2, -0.02);
+      stem.renderOrder = ORDER.stem;
       group.add(stem);
     }
     addFace(head, n, width);
@@ -1024,10 +1045,11 @@
       const g = trailGeometry(n, trailLength, dx, span);
       owned.push(g);
       trail = new THREE.Mesh(g, bent ? r.bendTrailMat : r.trailMats[s]);
+      trail.renderOrder = ORDER.trail;
       group.add(trail);
     }
     stage.lane.add(group);
-    return { group, head, trail, trailLength, x, width, note: n, owned };
+    return batched({ group, head, trail, trailLength, x, width, note: n, owned });
   }
 
   // "Gráficos" → gems: the note as a solid bevelled gem in the string's colour (index 6 = a muted
@@ -1054,6 +1076,7 @@
     shadow.rotation.x = -Math.PI / 2;
     shadow.scale.set(width * spread * 1.2, 0.75 * spread, 1);
     shadow.position.set(0, 0.006 - y, 0);
+    shadow.renderOrder = ORDER.shadow;
     group.add(shadow);
   }
 
@@ -1073,20 +1096,67 @@
   function makeChordFrame(c) {
     const r = resources();
     const { left, right, top, bottom, cx, cy } = c.box || (c.box = chordBox(c));
-    const outer = roundedRect(right - left, top - bottom, 0.12);
-    outer.holes.push(roundedRect(right - left - 0.09, top - bottom - 0.09, 0.08));
-    const geometry = new THREE.ShapeGeometry(outer, 8);
     const group = new THREE.Group();
-    group.add(new THREE.Mesh(geometry, r.frameMat));
+    const frame = new THREE.Mesh(r.frameGeo(`${(right - left).toFixed(2)}:${(top - bottom).toFixed(2)}`), r.frameMat);
+    frame.renderOrder = ORDER.ring;
+    group.add(frame);
     if (c.name) {
       const label = new THREE.Mesh(r.square, r.markMat(c.name));
       label.scale.set(1.8, 0.9, 1);
       label.position.set(0, (top - bottom) / 2 + 0.36, 0);
+      label.renderOrder = ORDER.mark;
       group.add(label);
     }
     group.position.set(cx, cy, 0);
     stage.lane.add(group);
-    return { group, trail: null, owned: [geometry] };
+    return batched({ group, trail: null, owned: [] });
+  }
+
+  // The notes in view are made of a few shared shapes in a few shared materials: each such pair is
+  // drawn once for all of them (an InstancedMesh) instead of once per note. The pieces themselves
+  // stay in the scene, on a layer no camera sees, for their place and for what looks them up.
+  function batched(obj) {
+    obj.pieces = [];
+    obj.group.traverse((o) => {
+      if (!o.isMesh || obj.owned.includes(o.geometry)) return;
+      o.layers.set(HIDDEN);
+      obj.pieces.push(o);
+    });
+    return obj;
+  }
+  function fillBatches() {
+    const { batches, scene } = stage;
+    for (const b of batches.values()) b.count = 0;
+    const all = [...(song ? song.live.values() : []), ...(stage.warm && stage.warm.fresh ? stage.warm.notes : [])];
+    for (const obj of all) if (obj.pieces) for (const piece of obj.pieces) {
+      if (!piece.visible) continue;
+      const key = piece.geometry.id * 1e6 + piece.material.id;
+      let batch = batches.get(key);
+      const capacity = batch ? batch.instanceMatrix.count : 0;
+      if (!batch || batch.count === capacity) {
+        const bigger = new THREE.InstancedMesh(piece.geometry, piece.material, Math.max(32, capacity * 2));
+        bigger.frustumCulled = false;
+        bigger.renderOrder = piece.renderOrder;
+        bigger.count = 0;
+        if (batch) {
+          bigger.instanceMatrix.array.set(batch.instanceMatrix.array);
+          bigger.count = capacity;
+          scene.remove(batch);
+          batch.dispose();
+        }
+        scene.add(bigger);
+        batches.set(key, batch = bigger);
+      }
+      piece.matrixWorld.toArray(batch.instanceMatrix.array, batch.count * 16);
+      batch.count += 1;
+    }
+    for (const b of batches.values()) {
+      b.visible = b.count > 0;
+      if (!b.visible) continue;
+      b.instanceMatrix.clearUpdateRanges();
+      b.instanceMatrix.addUpdateRange(0, b.count * 16);
+      b.instanceMatrix.needsUpdate = true;
+    }
   }
 
   // A chord played one string at a time: the outline of its shape, almost invisible, comes with
@@ -1250,7 +1320,6 @@
   }
 
   function hit(obj) {
-    const r = resources();
     const n = obj.note, s = n.string, color = STRING_COLORS[s];
     const st = stage.strings[s];
     st.glow = 1;
@@ -1259,6 +1328,12 @@
     if (n.chord) stage.kick = 1;
     flashBeam(obj.x, color);
     flashWindow(n.t);
+    stage.effects.push(makeEffect(obj));
+  }
+  // What a hit shows: the flash, its white core, the sparks and the note held on the string.
+  function makeEffect(obj) {
+    const r = resources();
+    const n = obj.note, s = n.string, color = STRING_COLORS[s];
     const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: r.glowTex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: r.glowTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     flash.position.set(obj.x, stringY(s), 0.08);
@@ -1273,10 +1348,37 @@
     geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ color, size: 0.09, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     stage.scene.add(sparks);
-    stage.effects.push({
+    return {
       flash, core, sparks, velocities, age: 0, width: obj.width, hold: n.sustain || 0, string: s,
       held: heldNote(obj), keep: Math.max(HOLD_MIN, n.sustain || 0),
-    });
+    };
+  }
+
+  // The graphics card compiles a program the first time a kind of material is drawn, and three.js
+  // throws it away with the last material that used it: a note struck after a rest stopped the
+  // picture for that. One of each kind is drawn once, too small to see, when the stage opens or
+  // its looks change, and then kept.
+  function warmUp() {
+    const old = stage.warm;
+    const note = { t: 0, sustain: 1, string: 1, fret: 5, bend: 1, bendCurve: [[0, 0], [1, 1]], slideTo: -1, techniques: ["palmMute", "accent", LEGATO[0], ABOVE[0]] };
+    const notes = [note, { ...note, bendCurve: [], bend: 0, techniques: ["letRing"] }].map(makeNote);
+    const effect = makeEffect(notes[0]);
+    const shown = [...notes.map((o) => o.group), effect.flash, effect.core, effect.sparks, effect.held.group, effect.held.bend.push, effect.held.bend.target];
+    for (const o of shown) {
+      o.scale.setScalar(1e-4);
+      o.position.set(stage.cameraX, 1, 0);
+      o.traverse((x) => { x.frustumCulled = false; });
+    }
+    for (const st of stage.strings) st.glowMesh.visible = true;
+    stage.window.group.visible = true;
+    stage.warm = { notes, effect, fresh: true };
+    if (old) removeEffect(old.effect);
+  }
+  function warmedUp() {
+    stage.warm.fresh = false;
+    for (const o of stage.warm.notes) stage.lane.remove(o.group);
+    const e = stage.warm.effect;
+    stage.scene.remove(e.flash, e.core, e.sparks, e.held.group, e.held.bend.push, e.held.bend.target);
   }
 
   // A verdict of "Tocar" on the strings: for each note judged a ring around it, in the colour of
@@ -1412,6 +1514,7 @@
       st.glow = Math.max(0, st.glow - dt * 2.2);
       st.material.emissiveIntensity = (fx.materials ? 0.18 : 0.35) + (fx.bloom ? 1.4 : 2.2) * st.glow;
       st.glowMat.opacity = 0.85 * st.glow;
+      st.glowMesh.visible = st.glow > 0;
       st.amp *= Math.exp(-dt * 2.6);
       st.phase += dt * Math.PI * 2 * 17;
       st.bend += (st.bendTarget - st.bend) * Math.min(1, dt * 20);
@@ -1569,6 +1672,9 @@
     front.clearDepth = true;
     composer.addPass(front);
     stage.bloom = new addons.UnrealBloomPass(new THREE.Vector2(w, h), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
+    // At half the size: a glow is a blur, and what it costs is its pixels.
+    const bloomSize = stage.bloom.setSize;
+    stage.bloom.setSize = (width, height) => bloomSize.call(stage.bloom, width / 2, height / 2);
     composer.addPass(stage.bloom);
     composer.addPass(new addons.OutputPass());
     composer.setSize(w, h);
@@ -1578,6 +1684,8 @@
   // Puts the chosen looks on the stage (and on the notes, which are made again for gems).
   function applyFx() {
     if (!stage) return;
+    wake();
+    stage.toWarm = true;
     const r = resources();
     if (fx.materials || fx.gems) ensureEnv();
     stage.scene.environment = fx.materials ? stage.env : null;
@@ -1638,6 +1746,7 @@
       l.sprite.material.opacity = 0.55 + 0.45 * level;
       l.sprite.material.color.lerpColors(fretShades[0], fretShades[1], level);
       l.halo.material.opacity = level;
+      l.halo.visible = level > 0;
     }
   }
 
@@ -1647,6 +1756,10 @@
     if (!head) return;
     head.rotation.z = angle;
   }
+
+  // Still — paused, and everything at rest — nothing is drawn: the last picture stays.
+  let awakeUntil = 0;
+  function wake() { awakeUntil = performance.now() + SETTLE_MS; }
 
   // --- Frame --------------------------------------------------------------------------------------
   // The cap on frames per second (Definições → Geral, window.RF_MAX_FPS: 0 = the display's own
@@ -1664,11 +1777,16 @@
     raf = requestAnimationFrame(frame);
     if (!stage.host.getClientRects().length) return; // its page or panel is not shown: nothing to draw
     if (!frameDue(ms)) return;
-    const dt = lastFrame ? Math.min((ms - lastFrame) / 1000, 0.1) : 0;
-    lastFrame = ms;
     let now = 0, playing = false;
     try { ({ t: now, playing } = getNow()); } catch { /* keep the last frame's time */ }
     if (!Number.isFinite(now)) now = 0;
+    if (playing || now !== lastNow || stage.effects.length || stage.judgements.length) wake();
+    else if (ms > awakeUntil) {
+      // The stage's lights and the live camera go on, at 30 a second.
+      if (!(fx.camera || fx.stage) || reduceMotion() || ms - lastFrame < 32) return;
+    }
+    const dt = lastFrame ? Math.min((ms - lastFrame) / 1000, 0.1) : 0;
+    lastFrame = ms;
 
     if (song) {
       // A jump (seek, a new sync preview) must not fire a burst of old hits.
@@ -1676,15 +1794,15 @@
       if (jumped) clearEffects();
       const from = now - song.back, to = now + AHEAD + 0.4;
       // Notes and chord frames in view: create what just came into view, drop what left it.
-      const wanted = new Set();
+      const tick = song.tick = (song.tick || 0) + 1; // what is wanted this frame carries it
       const notes = song.notes;
       for (let i = lowerBound(notes, from, (n) => n.t); i < notes.length && notes[i].t <= to; i += 1) {
         const n = notes[i];
         if (n.t + (n.sustain || 0) < now - 0.1) continue;
         const key = `n${i}`;
-        wanted.add(key);
         let obj = song.live.get(key);
         if (!obj) { obj = makeNote(n); song.live.set(key, obj); }
+        obj.tick = tick;
         obj.group.position.set(obj.x, stringY(n.string), -(n.t - now) * SPEED);
         rollNote(obj, comesLevel(n) ? 0 : noteRoll(n.t - now));
         if (obj.trail) obj.trail.scale.z = obj.trailLength;
@@ -1694,35 +1812,35 @@
       const chords = song.chords;
       for (let i = lowerBound(chords, now - 0.3, (c) => c.t); i < chords.length && chords[i].t <= to; i += 1) {
         const key = `c${i}`;
-        wanted.add(key);
         let obj = song.live.get(key);
         if (!obj) { obj = makeChordFrame(chords[i]); song.live.set(key, obj); }
+        obj.tick = tick;
         obj.group.position.z = -(chords[i].t - now) * SPEED;
       }
       for (let i = 0; i < song.arpeggios.length && song.arpeggios[i].t <= to; i += 1) {
         const ap = song.arpeggios[i];
         if (ap.end + FADE < now) continue;
         const key = `a${i}`;
-        wanted.add(key);
         let obj = song.live.get(key);
         if (!obj) { obj = makeArpeggio(ap); song.live.set(key, obj); }
+        obj.tick = tick;
         obj.group.position.z = -Math.max(0, ap.t - now) * SPEED;
         const left = Math.min(1, Math.max(0, (ap.end + FADE - now) / FADE));
         for (const m of obj.materials) m.opacity = m.userData.base * left;
       }
       showStrings(now, dt, jumped);
       for (const [key, obj] of song.live) {
-        if (!wanted.has(key)) { dropLive(obj); song.live.delete(key); }
+        if (obj.tick !== tick) { dropLive(obj); song.live.delete(key); }
       }
-      const lines = song.lines, wantedLines = new Set();
+      const lines = song.lines;
       for (let i = lowerBound(lines, now - 0.2, (l) => l.t); i < lines.length && lines[i].t <= to; i += 1) {
-        wantedLines.add(i);
         let obj = song.liveLines.get(i);
         if (!obj) { obj = makeLine(lines[i]); song.liveLines.set(i, obj); }
+        obj.userData.tick = tick;
         obj.position.z = -(lines[i].t - now) * SPEED;
       }
       for (const [i, obj] of song.liveLines) {
-        if (!wantedLines.has(i)) { stage.lane.remove(obj); song.liveLines.delete(i); }
+        if (obj.userData.tick !== tick) { stage.lane.remove(obj); song.liveLines.delete(i); }
       }
       // The hand window, a little ahead of the notes, and the camera following it.
       const a = anchorAt(now + 0.15);
@@ -1774,6 +1892,10 @@
   // and set aside while the passes run.
   function drawStage(dt) {
     const { renderer, scene, camera, backCamera } = stage;
+    renderer.info.reset();
+    if (!stage.warm || stage.toWarm) { stage.toWarm = false; if (song) warmUp(); }
+    scene.updateMatrixWorld();
+    fillBatches();
     backCamera.copy(camera);
     backCamera.layers.set(BACK);
     const background = scene.background;
@@ -1798,6 +1920,7 @@
       scene.background = background;
       renderer.setClearColor(clearColor, 1);
     }
+    if (stage.warm && stage.warm.fresh) warmedUp();
   }
 
   let openGen = 0;  // each open/close; an open that finds it moved on gives up
@@ -1826,6 +1949,13 @@
       lastNow = null;
     },
     get ready() { return !!stage; },
+    // What the last picture cost, and on what (for "Medir desempenho").
+    info() {
+      if (!stage) return null;
+      const gl = stage.renderer.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info");
+      const { calls, triangles } = stage.renderer.info.render, canvas = stage.renderer.domElement;
+      return { calls, triangles, width: canvas.width, height: canvas.height, gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) };
+    },
     // What is on the highway right now (for checking it from the console).
     stats() {
       return song ? {
@@ -1867,6 +1997,7 @@
     setOptions(next) {
       options = { ...options, ...next };
       options = { ...options, ...clampCamera(options) };
+      wake();
       if (!stage) return;
       const show = (obj) => {
         obj.traverse((o) => { if (o.userData.number) o.visible = options.numbers; });

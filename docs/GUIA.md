@@ -319,7 +319,7 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
     ou 10% — quando acertas a percentagem escolhida das notas (com a guitarra ligada) ou a cada
     1, 2 ou 3 passagens (sem guitarra). Por baixo diz como correu cada passagem;
   - volumes da música e das notas, **Tique por nota**;
-  - **Metrónomo** (o volume do clique) e **Clique em cada tempo**: um clique em cada tempo da
+  - **Metrónomo** (o volume do clique, até 400 %) e **Clique em cada tempo**: um clique em cada tempo da
     partitura, como está desenhada (com as correções ainda por aplicar), o 1.º tempo de cada
     compasso mais agudo — ouve-se se a grelha de compassos bate com a música. Com as **Barras de
     áudio** ligadas aparece também a faixa do metrónomo: cada tempo verde quando um ataque da

@@ -14274,18 +14274,31 @@ function isDownbeat(a, t) {
   if (!set) { set = new Set((a.bars || []).map(b => Math.round(b.time * 1000))); downbeatCache.set(a, set); }
   return set.has(Math.round(t * 1000));
 }
+const METRO_BUS = 6;  // the most a click may exceed full scale before it is rounded off
+let metroBus = null;
 function playClick(accent, when = null) {
   if (!audioCtx || !(metroGain > 0)) return null;
+  if (!metroBus || metroBus.context !== audioCtx) {
+    // As loud as asked without breaking up: what passes full scale is rounded off, not cut.
+    const lim = audioCtx.createWaveShaper(), n = 2049, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) curve[i] = 0.98 * Math.tanh(METRO_BUS * (2 * i / (n - 1) - 1));
+    lim.curve = curve; lim.oversample = '4x';
+    metroBus = audioCtx.createGain();
+    metroBus.gain.value = 1 / METRO_BUS;
+    metroBus.connect(lim).connect(audioCtx.destination);
+  }
   const t0 = when ?? audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const g = audioCtx.createGain();
   osc.type = 'triangle';
   osc.frequency.value = accent ? 1760 : 1320;
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.45 * metroGain * (accent ? 1 : 0.7), t0 + 0.002);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
-  osc.connect(g).connect(audioCtx.destination);
-  osc.start(t0); osc.stop(t0 + 0.07);
+  const level = 1.1 * metroGain * (accent ? 1 : 0.7);
+  g.gain.exponentialRampToValueAtTime(level, t0 + 0.002);
+  g.gain.setValueAtTime(level, t0 + 0.02);  // held a moment: the ear takes length for loudness
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
+  osc.connect(g).connect(metroBus);
+  osc.start(t0); osc.stop(t0 + 0.09);
   return osc;
 }
 
@@ -15974,6 +15987,108 @@ function applyOnly3d() {
   refitScore();
   if (!only && arrangements.length) centreScoreOn(currentPlayheadT);  // hidden, it lost its place
 }
+
+// ---- "Medir desempenho" (Definições → Geral): the open project's music played for a few
+// seconds in each configuration, and what the pictures did. Everything goes back as it was; the
+// answer is text to copy, never sent.
+const PERF_TEST_S = 4;
+let perfTesting = false;
+function perfSample(seconds) {
+  return new Promise(done => {
+    const dts = [];
+    let first = 0, last = 0;
+    const step = ts => {
+      if (last) dts.push(ts - last); else first = ts;
+      last = ts;
+      if (ts - first < seconds * 1000) requestAnimationFrame(step); else done(dts);
+    };
+    requestAnimationFrame(step);
+  });
+}
+async function runPerfTest() {
+  if (perfTesting) return;
+  if (!selectedJob || !arrangements.length || !playBuffer) { toast(T('Abre primeiro um projeto e espera que a partitura apareça.'), 'err'); return; }
+  perfTesting = true;
+  const chkOnly = document.getElementById('only3d'), sleep = s => new Promise(r => setTimeout(r, s * 1000));
+  const before = { page: currentPage, at: currentPlayheadT, hw: hw3dOn, only: chkOnly.checked, levels: levelsOn, max: maxFps, fx: { ...hw3dFx }, mode: syncMode };
+  const all = on => Object.fromEntries(HW3D_FX.map(k => [k, on]));
+  const steps = [
+    [T('Partitura'), {}],
+    [T('Partitura e barras de áudio'), { levels: true }],
+    [T('Partitura e pista 3D sem efeitos'), { hw: true, fx: all(false) }],
+    [T('Partitura e pista 3D com todos os efeitos'), { hw: true, fx: all(true) }],
+    [T('Só a pista 3D, sem efeitos'), { hw: true, only: true, fx: all(false) }],
+    [T('Só a pista 3D, com todos os efeitos'), { hw: true, only: true, fx: all(true) }],
+  ];
+  const rows = [];
+  let info = null, volume = null;
+  document.getElementById('settingsOverlay').hidden = true;
+  try {
+    stopPlayback();
+    setMaxFps('max');
+    if (syncMode) setSyncMode(null);
+    showSection('partitura');
+    for (const [i, [name, c]] of steps.entries()) {
+      toast(T('A medir {i} de {n}: {name}', { i: i + 1, n: steps.length, name }), 'ok');
+      if (levelsOn !== !!c.levels) setLevels(!!c.levels);
+      chkOnly.checked = !!c.only;
+      if (hw3dOn !== !!c.hw) await setHw3d(!!c.hw);
+      applyOnly3d();
+      if (c.hw && window.Highway3D?.ready) window.Highway3D.setEffects(c.fx);
+      audioSeek(Math.min(before.at || 0, Math.max(0, waveDuration - 10)));
+      audioPlay();
+      if (playGain) { volume = volume ?? playGain.gain.value; playGain.gain.value = 0; }
+      await sleep(1.2);  // what opening costs is not what playing costs
+      const dts = (await perfSample(PERF_TEST_S)).sort((a, b) => a - b);
+      if (c.hw) info = window.Highway3D?.info?.() || info;
+      stopPlayback();
+      rows.push({ name, dts, info: c.hw ? info : null });
+    }
+  } catch (err) {
+    toast(T('Não consegui medir: {msg}', { msg: err.message || err }), 'err');
+  } finally {
+    stopPlayback();
+    if (playGain && volume != null) playGain.gain.value = volume;
+    setMaxFps(before.max || 'max');
+    if (levelsOn !== before.levels) setLevels(before.levels);
+    chkOnly.checked = before.only;
+    if (hw3dOn !== before.hw) await setHw3d(before.hw);
+    window.Highway3D?.ready && window.Highway3D.setEffects(before.fx);
+    if (before.mode) setSyncMode(before.mode);
+    applyOnly3d();
+    audioSeek(before.at || 0);
+    showSection(before.page);
+    perfTesting = false;
+  }
+  if (rows.length) showPerfReport(rows, info);
+}
+function showPerfReport(rows, info) {
+  const at = (d, q) => d[Math.min(d.length - 1, Math.floor(d.length * q))];
+  // The display's own rate: the shortest usual gap between two pictures of all the runs.
+  const period = Math.min(...rows.map(r => at(r.dts, 0.5)));
+  const lines = [
+    `RockForge ${document.getElementById('appVersion')?.textContent || ''}`.trim(),
+    T('Ecrã: {hz} Hz · janela {w}×{h} · escala {dpr}', { hz: Math.round(1000 / period), w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio }),
+    T('Placa gráfica: {gpu}', { gpu: (info && info.gpu) || '?' }),
+    '',
+    ...rows.map(r => {
+      const sum = r.dts.reduce((a, b) => a + b, 0), late = r.dts.filter(d => d > period * 1.5).length;
+      return `${r.name}: ${T('{fps} fps · 99 % até {p99} ms · pior {worst} ms · {late} % atrasadas', {
+        fps: Math.round(1000 * r.dts.length / sum), p99: Math.round(at(r.dts, 0.99)), worst: Math.round(r.dts[r.dts.length - 1]), late: Math.round(100 * late / r.dts.length),
+      })}${r.info ? ` · ${r.info.width}×${r.info.height}, ${r.info.calls}` : ''}`;
+    }),
+  ];
+  const text = lines.join('\n');
+  document.getElementById('infoTitle').textContent = T('Desempenho');
+  document.getElementById('infoBody').innerHTML = `<pre class="perf-report">${esc(text)}</pre><button type="button" class="pv-btn" id="perfCopy">${T('Copiar o resumo')}</button>`;
+  document.querySelector('#infoOverlay .modal').classList.remove('modal-keys');
+  document.getElementById('infoOverlay').hidden = false;
+  document.getElementById('perfCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text); toast(T('Copiado.'), 'ok'); }
+    catch (e) { toast(T('Não foi possível copiar: {err}', { err: e.message || e }), 'err'); }
+  });
+}
+document.getElementById('perfTest').addEventListener('click', runPerfTest);
 
 // ---- Practice mode ("Tocar"): play along with the guitar plugged in --------
 // The guitar comes in through the browser (a Real Tone Cable or a sound card),

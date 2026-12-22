@@ -1134,6 +1134,7 @@ details.pv-warn > summary { cursor:pointer; font-size:.88rem; color:var(--muted)
 .set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]):not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); align-content:start; gap:1rem; }
 .set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]) > :first-child { grid-column:1 / -1; }
 @media (min-width:1150px) { .set-page[data-settings-page=sobre]:not([hidden]) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+.perf-report { white-space:pre-wrap; font-size:.85rem; line-height:1.6; padding:.8rem 1rem; border-radius:12px; background:var(--inset); border:1px solid var(--line); }
 /* Boxes side by side end at the same height: a row stretches, and in a column the last box takes what is left. */
 [data-step="1"] :is(.file-drop, .syncctrls > input, .syncctrls > button) { height:3.4rem; box-sizing:border-box; }
 .col > .pv-card:not([hidden]):not(:has(~ :not([hidden]))) { flex-grow:1; }
@@ -2074,7 +2075,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
                     <label class="pv-field">Começa em (s) <input type="number" id="diOffset" min="0" step="0.1" value="0" style="width:5.5rem"> <button type="button" id="diOffsetCursor" class="secondary">= cursor</button></label>
                     <label class="pv-field">A minha guitarra <input type="range" id="diVolume" min="0" max="4" step="0.05" value="1"></label>
                   </div>
-                  <label class="pv-field" data-adv>Metrónomo <input type="range" id="metroVolume" min="0" max="2" step="0.05" value="1"></label>
+                  <label class="pv-field" data-adv>Metrónomo <input type="range" id="metroVolume" min="0" max="4" step="0.05" value="1"></label>
                   <label class="check" data-adv title="Um clique em cada tempo da partitura, como está desenhada (com as correções por aplicar); o 1.º tempo de cada compasso mais agudo. Ouve-se se a grelha de compassos bate com a música, e nas Barras de áudio aparece a faixa do metrónomo, para comparar cada tempo com os ataques (da bateria, por exemplo)"><input type="checkbox" id="syncMetro"> Clique em cada tempo</label>
                   <div class="dd-cap" data-adv>Ouvir melhor <button class="info-btn" data-info="listen-help">ⓘ</button></div>
                   <label class="check" data-adv title="Abrandada, a música mantém o tom em vez de ficar mais grave"><input type="checkbox" id="keepPitch" checked> Ao abrandar, manter o tom</label>
@@ -2800,6 +2801,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
             </select>
           </label>
           <label class="check"><input type="checkbox" id="sShowFps"> Mostrar fps enquanto a música toca</label>
+          <button type="button" id="perfTest" class="pv-btn" title="Toca a música do projeto aberto uns segundos em cada configuração e dá um resumo para copiar. Nada é enviado."><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Medir desempenho</button>
           <div class="pv-card-desc">«Máximo do ecrã» segue a frequência do teu ecrã (60, 120, 144 Hz…; num ecrã de menos de 60 Hz, essa). 60 ou 30 poupam o processador. «Mostrar fps» põe, no painel lateral do projeto (por baixo de Exportar), as imagens por segundo, um gráfico das últimas imagens, a pior imagem dos últimos 5 s (MAX), quantas passaram do limite e a última tarefa longa — para me mandares o número se a imagem travar. Guarda-se logo, sem «Guardar».</div>
         </div>
         <div class="pv-card pv-card-lg" data-adv>

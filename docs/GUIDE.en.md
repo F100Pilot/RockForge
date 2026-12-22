@@ -322,7 +322,7 @@ They stay pending as before; Undo goes back to the built version.
     guitar connected) or every 1, 2 or 3 passes (without a guitar). How each pass went shows
     underneath;
   - music and note volumes, **Tick per note**;
-  - **Metronome** (the click's volume) and **Click on every beat**: a click on every beat of the
+  - **Metronome** (the click's volume, up to 400%) and **Click on every beat**: a click on every beat of the
     score as drawn (with the corrections still to apply), the 1st beat of each bar higher — you
     hear whether the bar grid matches the music. With the **Audio bars** on, the metronome lane
     appears too: each beat green when an attack of the lane above (pick the separated drums) falls

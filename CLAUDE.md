@@ -3878,6 +3878,15 @@ the logic are the same.
   it first and `_fitObserver` refits on any size change. Never write one of those numbers by hand in the
   score. When not even the minimums fit (`.tight`: 3D or practice in a low window) the extra panels go
   after the neck; many views at once in a low window can still scroll.
+- **What the 3D highway costs** (2026-12-22, `web/highway3d.js`; the plan's stages 1-2, the score's own
+  virtualising and an automatic quality come next, after the user's numbers): the pieces of the notes in view
+  stay in the scene on a layer no camera sees (`HIDDEN`) and go out as one `InstancedMesh` per shared
+  geometry + material (`batched`, `fillBatches`), so their order is `ORDER`, by kind; **a new piece of a note must
+  use a shared geometry and material and an `ORDER`**. Paused and at rest nothing is drawn (`wake()` after anything that
+  changes the picture). three.js frees a shader program with its last material, so each kind is drawn once,
+  tiny, and kept (`warmUp`): a new kind of effect goes in there. `Highway3D.info()` = draws, size, card.
+  "Medir desempenho" (`runPerfTest`) is the user's measurement: there is no real GPU here. Measured (invented
+  3.5-minute song, all effects): 330 → 150 draws, 24 → 0 programs compiled while playing, ~5 → 2 ms of script.
 - **The form pages fill the width** (2026-12-22, "as opções distribuidas pelo ecran … para não ser
   necessário rolar"): in `.set-page`, `.cols` is a grid of cards and `.col` a stack inside one column;
   Geral/Jogo/Sobre are such a grid themselves. **Boxes side by side end at the same height** (rows
