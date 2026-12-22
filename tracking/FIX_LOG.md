@@ -462,6 +462,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0454](#fix-0454) | BUG-0463 | unreleased | passed | automated |
 | [FIX-0455](#fix-0455) | BUG-0464 | unreleased | not run | manual |
 | [FIX-0456](#fix-0456) | BUG-0465 | unreleased | passed | automated |
+| [FIX-0457](#fix-0457) | BUG-0463 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -10032,6 +10033,27 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | By | Claude (AI coding assistant) |
 | Version | unreleased |
 | Commits | cf2ab06cc56278108cc2c8abdf4e0ba323f0bc1e |
+| Components | src/rockforge/domain/music.py |
+| Tests | tests/test_linked_notes.py |
+| Manual checks | — |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low. |
+
+## FIX-0457
+
+**Bugs:** [BUG-0463](bugs/import.md#bug-0463)
+
+**Root cause:** FIX-0454 still accepted a landing note after a rest.
+
+**Solution:** The landing note must start where the slide ends.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | b54cb6c7eafcf4214da1091563fd652671622899 |
 | Components | src/rockforge/domain/music.py |
 | Tests | tests/test_linked_notes.py |
 | Manual checks | — |

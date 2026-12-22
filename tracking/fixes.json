@@ -11593,6 +11593,30 @@
       "test_result": "passed",
       "regression_risk": "Low.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0457",
+      "bugs": [
+        "BUG-0463"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "FIX-0454 still accepted a landing note after a rest.",
+      "solution": "The landing note must start where the slide ends.",
+      "components": [
+        "src/rockforge/domain/music.py"
+      ],
+      "commits": [
+        "b54cb6c7eafcf4214da1091563fd652671622899"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_linked_notes.py"
+      ],
+      "manual_checks": [],
+      "test_result": "passed",
+      "regression_risk": "Low.",
+      "validation": "automated"
     }
   ]
 }

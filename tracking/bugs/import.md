@@ -3101,15 +3101,16 @@ In a chord whose every note is marked with a slide, a string the next chord does
 
 **Root cause:** Both parsers took the next note on the string, with no limit.
 
-**Fixes:** [FIX-0454](../FIX_LOG.md#fix-0454) (unreleased)
+**Fixes:** [FIX-0454](../FIX_LOG.md#fix-0454) (unreleased), [FIX-0457](../FIX_LOG.md#fix-0457) (unreleased)
 
-**Verified:** 2026-12-22: the tests listed in FIX-0454 pass and fail with the old rule; not tried on the user's file. (by Claude (AI coding assistant))
+**Verified:** 2026-12-22: the tests listed in FIX-0454 and FIX-0457 pass; not tried on the user's file. (by Claude (AI coding assistant))
 
 **Resolved:** 2026-12-22 · **Closed:** _pending_
 
 **Evidence:**
 
 - 2026-12-22: a GP5 written by the test. The user's own file was not seen, only a picture.
+- 2026-12-22: a picture of the user's score showed the same chord followed by a rest, where FIX-0454 still let the slide through; that chord rebuilt as a GP5 has no slide now.
 
 **History:**
 
