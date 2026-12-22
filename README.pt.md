@@ -14,7 +14,7 @@ tons e letra, e instala a música no jogo com um clique.
 
 [![Paga-me um café](https://img.shields.io/badge/Paga--me%20um%20caf%C3%A9-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/F100Pilot)
 
-[![O RockForge a tocar uma música: a pista 3D por cima da partitura — clica para ver o vídeo tutorial completo](docs/media/demo-pt.gif)](docs/media/tutorial-pt.mp4)
+[![O RockForge a tocar uma música: a pista 3D por cima da partitura — clica para ver o vídeo tutorial completo](docs/media/demo-pt.webp)](docs/media/tutorial-pt.mp4)
 
 ▶ **[Ver o vídeo tutorial](docs/media/tutorial-pt.mp4)** (10 min, com legendas e capítulos): todas as páginas da aplicação, de um ficheiro Guitar Pro até à música instalada no jogo.
 
@@ -74,12 +74,16 @@ tons e letra, e instala a música no jogo com um clique.
 
 | | |
 |---|---|
-| ![Página dos projetos](docs/media/home-pt.png) | ![Pista 3D](docs/media/highway-pt.png) |
-| ![Página Exportar com a lista "Antes de usar" e Instalar no jogo](docs/media/export-pt.png) | ![A partitura sobre a onda da gravação, com as ferramentas de sincronização à direita](docs/media/score-pt.png) |
+| ![Página dos projetos](docs/media/home-pt.webp) | ![Um projeto: a capa, o progresso e os seis blocos](docs/media/project-pt.webp) |
+| ![O ecrã Sincronizar: a partitura sobre a onda da gravação, com as ferramentas à direita](docs/media/score-pt.webp) | ![Pista 3D](docs/media/highway-pt.webp) |
+| ![O ecrã Tons](docs/media/tones-pt.webp) | ![O ecrã Jogo: a lista "Antes de usar" e Instalar no jogo](docs/media/export-pt.webp) |
 
 ### Vídeo tutorial
 
 [tutorial-pt.mp4](docs/media/tutorial-pt.mp4) — feito com uma música inventada, cada passo no ecrã com uma legenda:
+
+> O vídeo foi gravado antes do novo layout: os passos são os mesmos, mas os ecrãs têm outro aspeto e
+> *Aplicar e reconstruir* chama-se agora *Construir*. O [guia](docs/GUIA.md) descreve os ecrãs atuais.
 
 | | |
 |---|---|

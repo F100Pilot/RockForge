@@ -14,7 +14,7 @@ song in the game with one click.
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/F100Pilot)
 
-[![RockForge playing a song: the 3D note highway over the score — click for the full tutorial video](docs/media/demo-en.gif)](docs/media/tutorial-en.mp4)
+[![RockForge playing a song: the 3D note highway over the score — click for the full tutorial video](docs/media/demo-en.webp)](docs/media/tutorial-en.mp4)
 
 ▶ **[Watch the tutorial](docs/media/tutorial-en.mp4)** (9 min, captions and chapters): every page of the app, from a Guitar Pro file to the song installed in the game.
 
@@ -67,12 +67,16 @@ song in the game with one click.
 
 | | |
 |---|---|
-| ![Projects page](docs/media/home-en.png) | ![3D note highway](docs/media/highway-en.png) |
-| ![Export page with the checklist and Install in the game](docs/media/export-en.png) | ![The score over the recording's waveform, with the sync tools on the right](docs/media/score-en.png) |
+| ![Projects page](docs/media/home-en.webp) | ![A project: its cover, progress and six blocks](docs/media/project-en.webp) |
+| ![The Sync screen: the score over the recording's waveform, with the tools on the right](docs/media/score-en.webp) | ![3D note highway](docs/media/highway-en.webp) |
+| ![The Tones screen](docs/media/tones-en.webp) | ![The Game screen: the checklist and Install in the game](docs/media/export-en.webp) |
 
 ### Tutorial video
 
 [tutorial-en.mp4](docs/media/tutorial-en.mp4) — made with an invented song, every step on screen with a caption:
+
+> The video was recorded before the new layout: the steps are the same, but the screens look different and
+> *Apply and rebuild* is now called *Build*. The [user guide](docs/GUIDE.en.md) describes the current screens.
 
 | | |
 |---|---|
