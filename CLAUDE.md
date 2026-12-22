@@ -3871,6 +3871,13 @@ the logic are the same.
   sets the tool's mode, `followMode` opens the tool of a mode picked by its key; `flashCard(id)` opens
   the tool holding that card. Which tool is picked is forgotten on closing the project (no mode may
   wait armed).
+- **The score and the neck always fit** (`fitScore`, 2026-12-22, "a partitura e o braço 2D tem de ficar
+  sempre completamente visiveis"): `STAFF_ROW`/`STAFF_H`/`STAFF_SB`/`NOTE_R`, the levels lanes, the
+  second chart's rows, the 3D highway's height and `neckScale` are set together from the height of
+  `#scoreArea` (one column: the window's), each between its usual size and a minimum; `showArrNow` calls
+  it first and `_fitObserver` refits on any size change. Never write one of those numbers by hand in the
+  score. When not even the minimums fit (`.tight`: 3D or practice in a low window) the extra panels go
+  after the neck; many views at once in a low window can still scroll.
 - **One player** (`#syncPanel`), moved between `#workTransport` and `#hubTransport`; menus Trecho
   (`#loopMenu`), Som (`#audioMenu`), Vista (`#viewMenu`: everything shown with the score).
 - **"Construir"** (`#applyAll`, was "Aplicar e reconstruir"): the gradient only with something pending

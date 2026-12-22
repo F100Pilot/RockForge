@@ -176,6 +176,7 @@
      elements and thousands of px — an attribute written there repaints the whole svg. */
   #tabwrap > .ph { position:absolute; left:0; width:2px; margin-left:-1px; background:var(--accent); opacity:.9; pointer-events:none; will-change:transform; }
   #tabsvg, #levelsSvg, #pairSvg { contain:layout paint; }
+  #tabsvg { display:block; }
   #levelsSvg { display:block; cursor:pointer; }
   #pairSvg { display:block; user-select:none; touch-action:none; }
   #pairSvg .pair-note { cursor:pointer; }
@@ -937,7 +938,6 @@ button.next-step-more .ic { margin:0; }
 .pv-insp-fold:hover { background:var(--ctl); color:var(--text); filter:none; }
 .pv-insp-fold .ic { transform:rotate(180deg); }
 /* Folded: a strip with the tabs on their side, the room goes to the score. */
-.pv-inspector.folded { width:3.4rem; padding:1rem .35rem; overflow:hidden auto; }
 .pv-inspector.folded .pv-insp-body { display:none; }
 .pv-inspector.folded .pv-insp-fold .ic { transform:none; }
 .pv-inspector.folded .pv-seg button.active { background:transparent; color:var(--muted); }
@@ -1031,7 +1031,7 @@ button.pv-loop-btn[aria-pressed="true"] { background:#2d2350; color:#e2d6ff; bor
 .pv-zoom button { height:2.1rem; min-width:2.1rem; padding:0 .55rem; }
 .pv-zoom .meta { min-width:2.8rem; text-align:center; }
 #tabwrap { margin-top:0; border-radius:14px; background:var(--inset); border-color:var(--line); }
-.hw3d { position:relative; height:clamp(260px, 46vh, 560px); background:var(--inset); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:10px; }
+.hw3d { position:relative; height:var(--hw3d-h, clamp(260px, 46vh, 560px)); background:var(--inset); border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:10px; }
 .hw3d:fullscreen { height:100%; border-radius:0; border:0; }
 .hw3d-canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
 .hw3d-canvas.turning { cursor:grabbing; }
@@ -1370,7 +1370,9 @@ button.hub-tile.next { border-color:var(--accent); }
 .pv-partitura { gap:.9rem; padding:.2rem 1.25rem .3rem; }
 .pv-center { padding:0; gap:.75rem; overflow:visible; min-height:0; }
 .pv-inspector { width:22.5rem; padding:1rem; background:var(--glass); border:1px solid var(--line); position:relative; gap:1rem; }
-.work-tabs { display:flex; justify-content:center; }
+.work-tabs { display:flex; justify-content:center; align-items:center; gap:.6rem; flex-wrap:wrap; }
+.sync-mark { height:2.6rem; border-radius:14px; background:var(--glass); font-size:.85rem; } .sync-mark[aria-pressed=true] .ic { color:var(--ok); } .sync-mark[aria-pressed=false] .ic { opacity:.45; }
+#detailOverlay:not([data-page=partitura]) .sync-mark { display:none; }
 [data-page=capa] .work-tabs { display:none; }
 .tabnav { background:var(--glass); border:1px solid var(--line); border-radius:14px; flex-wrap:wrap; justify-content:center; }
 .tabnav button { border:0; background:none; color:var(--muted); height:2.2rem; border-radius:10px; font-weight:500; }
@@ -1379,7 +1381,7 @@ button.hub-tile.next { border-color:var(--accent); }
 .pv-center > .score-area, .pv-center > .wide-area { flex:1 1 0; min-height:0; overflow:auto; display:flex; flex-direction:column; }
 .score-area { padding:.7rem; gap:.6rem; }
 .score-area > * { flex-shrink:0; margin-top:0; margin-bottom:0; }
-.score-area > #tabwrap { margin-top:auto; } .score-area > :last-child { margin-bottom:auto; } .score-area > #fretboardWrap { margin-bottom:auto; }
+.score-area.tight > :not(#tabwrap, #fretboardWrap) { order:1; } .score-area > #tabwrap { margin-top:auto; } .score-area > :last-child { margin-bottom:auto; } .score-area > #fretboardWrap { margin-bottom:auto; }
 #tabwrap, #fretboardWrap { border-radius:12px; background:var(--inset); border-color:var(--line); }
 #tabwrap > .ph { background:var(--accent); box-shadow:0 0 9px var(--accent-line); }
 .wide-area { padding:0; }
@@ -1479,7 +1481,17 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
 .pv-insp-fold { position:absolute; top:50%; left:-.75rem; z-index:2; width:1.4rem; height:3rem; border-radius:9px; background:var(--panel-2); border:1px solid var(--line-2); padding:0; }
 .pv-insp-fold .ic { width:.95rem; height:.95rem; margin:0; }
 .pv-inspector { overflow:visible; } .pv-inspector > .tool-body { flex:1 1 0; min-height:0; overflow:auto; margin-right:-.6rem; padding-right:.6rem; } .pv-inspector > .tool-body > * { flex-shrink:0; }
-.pv-inspector.folded { width:1.2rem; padding:0; } .pv-inspector.folded > :not(.pv-insp-fold) { display:none; }
+.pv-inspector.folded > :not(.pv-insp-fold) { display:none; }
+@media (min-width:1001px) { /* folded: only the button that opens it again */
+  .pv-inspector.folded { width:1.5rem; padding:0; border:0; background:none; box-shadow:none; }
+  .pv-inspector.folded .pv-insp-fold { left:0; width:1.5rem; height:5rem; margin-top:-2.5rem; }
+}
+/* a low window: the bars around the score give it their spare room */
+@media (max-height:760px) {
+  #detailOverlay .pv-top { min-height:3.3rem; padding-block:.25rem; } .dock-in button { height:2.2rem; } .dock-in { padding:.25rem; } .pv-dock { padding:.25rem .8rem .4rem; }
+  #workTransport #syncPanel { padding:.35rem 1rem; } #workTransport #playBtn { width:2.7rem; height:2.7rem; } #workTransport .tr-seek { margin-top:.1rem; }
+  .pv-center { gap:.45rem; } .score-area { padding:.45rem; gap:.4rem; }
+}
 
 /* ── home, settings, wizard ── */
 .home-top { padding:1rem 1.6rem .4rem; } .brand h1 { color:var(--text); font-weight:700; }
@@ -1732,7 +1744,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
            (página:ferramenta — a tabela TOOLS do app.js). -->
       <div id="sectionPartitura" class="pv-partitura" hidden>
         <div class="pv-center">
-          <div class="work-tabs"><div class="tabnav" id="arrTabs"></div></div>
+          <div class="work-tabs"><div class="tabnav" id="arrTabs"></div><button type="button" id="syncMarkTop" class="sync-mark" hidden></button></div>
           <div id="scoreArea" class="score-area glass">
           <!-- Bars whose rhythm PDF-to-GP5 estimated from the note spacing (renderEstimatedBars) -->
           <div class="est-bars" id="barEstimatedRow" style="display:none">
@@ -1835,7 +1847,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           </div>
           <!-- Fretboard: lights up the (string, fret) of each note as it plays -->
           <div id="fretboardWrap">
-            <svg id="fretboard" height="150" style="display:inline-block"></svg>
+            <svg id="fretboard" height="150" style="display:inline-block; vertical-align:top"></svg>
             <div id="fbInfo" class="fb-info" hidden></div>
           </div>
           <div id="scoreLegend" class="score-legend" hidden></div>

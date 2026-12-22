@@ -281,7 +281,7 @@ continuam a valer. Ao passar para Simples desligam-se as vistas que ele esconde 
 tocar, barras de áudio, legenda, duas pistas, todas as notas, metrónomo, filtro, o trecho A–B).
 
 Em Simples ficam escondidos: no leitor, o trecho A–B, o metrónomo e o filtro; em **Vista**, a
-pista 3D, tocar, a legenda, as barras de áudio e todas as notas; em **Sincronizar**, Automático,
+pista 3D, tocar, a legenda, as barras de áudio e todas as notas; em **Sincronizar**, Sincronização automática,
 Mover trecho, Compassos, Ataques, Pista principal e Princípio e fim; em **Notas**, Posição da mão,
 Secções, Duas pistas e Ficheiro GP; em **Tons**, os tons diferentes por pista, Mudança de tom,
 Sugestões e De um texto; em **Letra**, ordenar, alinhar pela voz, exportar LRC e voltar à letra da
@@ -439,10 +439,11 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
 ### As ferramentas de Sincronizar
 
 Em **Simples** ([secção 5](#simples-ou-avançado)) há seis, pela ordem em que se usam: **Início**,
-**BPM**, **Corrigir daqui**, **Marcar a ouvir**, **Arrastar** e **Pista certa**. Por baixo do
+**BPM**, **Corrigir daqui**, **Marcar a ouvir**, **Arrastar** e **Marcar como
+sincronizada** (também ao lado do nome das pistas, por cima da partitura). Por baixo do
 cartão, **Como sincronizar** abre o caminho passo a passo.
 
-**Avançado** junta **Automático**, **Mover trecho**, **Compassos**, **Ataques**, **Pista
+**Avançado** junta **Sincronização automática**, **Mover trecho**, **Compassos**, **Ataques**, **Pista
 principal** e **Princípio e fim**, e mais controlos no Início (o slider e **Detetar 1ª nota**).
 Mudar de um para o outro não apaga nenhuma correção.
 
@@ -642,7 +643,7 @@ tem de ser corrigida antes de reconstruir.
 
 ### Marcar como sincronizada
 
-Quando a pista bate certo com a gravação, em **Pista certa** carrega em **Marcar
+Quando a pista bate certo com a gravação, em **Marcar como sincronizada** carrega em **Marcar
 esta pista como sincronizada**: o nome da pista ganha um ✓ verde. Com todas marcadas, o projeto conta
 como sincronizado. Um ficheiro sincronizado no Guitar Pro 8 ou pelos tempos do Songsterr deve
 já bater certo, mas só tu o confirmas, a ouvir.
@@ -929,7 +930,7 @@ Uma lista do que falta ou pode correr mal, cada linha com um botão para o resol
 - **PSARC jogável** (precisa do Wwise);
 - **PSARC verificado**: confere o ficheiro contra as regras cuja falha já fez o jogo fechar ou
   esconder a música. Não substitui tocar a música;
-- **Tons**, **Capa**, **Sincronização** (marca cada pista em Sincronizar → Pista certa, ou carrega aqui em
+- **Tons**, **Capa**, **Sincronização** (marca cada pista em Sincronizar → Marcar como sincronizada, ou carrega aqui em
   **Marcar como sincronizada** para a música toda), **Letra**;
 - **AppID / propriedade**: o PSARC usa o AppID de uma DLC que o jogador tem de possuir (escolhe-o
   em **Escolher o AppID**).

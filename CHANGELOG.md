@@ -9,6 +9,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 ### Alterações
 
 - **Aspeto e organização novos.** O projeto abre num centro com a capa, o próximo passo e seis blocos iguais: Sincronizar, Notas, Tons, Letra, Capa e Jogo. Cada bloco abre um ecrã só dele, com a partitura à esquerda e as ferramentas à direita, em botões iguais; só se veem os controlos da ferramenta escolhida. A barra de baixo salta de um ecrã para outro. Nenhuma função desapareceu, e «Simples / Avançado» continua a escolher quantas ferramentas aparecem.
+- **A partitura e o braço cabem sempre no ecrã.** Ao ligar as barras de áudio, o metrónomo ou outra vista, ou com uma janela baixa, tudo encolhe um pouco para caber, em vez de o braço ficar cortado. Se ligares várias vistas numa janela pequena, são as vistas extra que ficam para baixo.
+- **«Marcar como sincronizada» está ao lado do nome das pistas**, por cima da partitura, em Sincronizar.
 - **Um leitor igual em todos os ecrãs**, com três menus: Trecho, Som e Vista. Os interruptores que estavam por baixo da partitura (braço, pista 3D, barras de áudio, legenda, tocar) passaram para Vista.
 - **«Aplicar e reconstruir» chama-se agora «Construir»** e mostra quantas alterações estão por construir. Quando a construção acaba, voltas ao ecrã onde estavas.
 - **O centro do projeto mostra o braço da guitarra enquanto ouves a música.** O play que lá estava só tinha a barra do tempo. Agora tem por cima um braço desenhado como um a sério (madeira, trastes, marcas), com as notas a acender, a corda a vibrar e um anel a anunciar a nota seguinte.

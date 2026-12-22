@@ -1987,8 +1987,8 @@ const TOOLS = {
     { k: 'daqui', n: T('Corrigir daqui'), ico: 'forward', mode: 'newbeat' },
     { k: 'marcar', n: T('Marcar a ouvir'), ico: 'headphones' },
     { k: 'arrastar', n: T('Arrastar'), ico: 'arrows-h', mode: 'drag' },
-    { k: 'certa', n: T('Pista certa'), ico: 'check' },
-    { k: 'auto', n: T('Automático'), ico: 'wand', adv: true },
+    { k: 'certa', n: T('Marcar como sincronizada'), ico: 'check' },
+    { k: 'auto', n: T('Sincronização automática'), ico: 'wand', adv: true },
     { k: 'trecho', n: T('Mover trecho'), ico: 'select', adv: true, modes: ['tap', 'excerpt', 'movefrom'] },
     { k: 'compassos', n: T('Compassos'), ico: 'ruler', adv: true, modes: ['baralign'] },
     { k: 'ataques', n: T('Ataques'), ico: 'activity', adv: true },
@@ -2323,6 +2323,15 @@ function renderSyncState(j) {
   if (!card) return;
   const a = arrangements[currentArr];
   const gp = !!j && j.source_type === 'gp' && j.status === 'completed' && !!a;
+  // The same mark beside the tracks, so it is at hand whatever tool is picked.
+  const top = document.getElementById('syncMarkTop');
+  top.hidden = !gp;
+  if (gp) {
+    top.setAttribute('aria-pressed', String(!!a.sync_confirmed));
+    top.innerHTML = `${icon('check')}<span>${a.sync_confirmed ? T('Sincronizada') : T('Marcar como sincronizada')}</span>`;
+    top.title = a.sync_confirmed ? T('Desmarcar esta pista') : T('Marcar esta pista como sincronizada');
+    top.onclick = () => setSyncConfirmed(!a.sync_confirmed, a.kind);
+  }
   card.hidden = !gp;
   if (!gp) return;
   const label = esc(arrLabel(a.kind));
@@ -3080,13 +3089,79 @@ let builtScale = 1, tempoScaleLive = 1, gpBpm = 0;
 let leadInBuilt = 0;
 const BASE_PX = 80;
 let zoomLevel = 1.25;  // start 25% more zoomed in than the base scale
-// Staff layout constants (showArr recomputes H/SB/ROW/R identically every
-// call — they never vary with zoom/song) hoisted here so the note editor's
-// click handler can convert a click's Y position to a string index without
-// duplicating showArr's internals.
+// Staff layout, shared so the note editor's click handler can convert a click's
+// Y position to a string index without duplicating showArr's internals. They
+// change only in fitScore, which draws everything at a height that fits.
 // The band under the staff holds, top to bottom: the correction pins, the tone
 // labels, the fret-hand positions (FHP) and the chord names.
-const STAFF_H = 330, STAFF_SB = STAFF_H - 85, STAFF_ROW = 40, NOTE_R = 13;
+const STAFF_BANDS = 130;  // what the staff needs above its first string and below its last
+let STAFF_ROW = 40, NOTE_R = 13, STAFF_H = STAFF_BANDS + 5 * STAFF_ROW, STAFF_SB = STAFF_H - 85;
+let neckScale = 1;  // the neck under the score, drawn smaller when the window is low
+
+// The score and the neck are always whole on the screen: what is shown together
+// (staff, audio bars, second chart, 3D highway, neck) shares the height there is,
+// each between its usual size and the smallest that still reads. Returns true
+// when a size changed, so the score has to be drawn again. The legend is left
+// out: it comes after them, and is the only thing to scroll to.
+const FIT_STAFF_ROW = [40, 16], FIT_LANE = [46, 16], FIT_METRO = [30, 14], FIT_PAIR = [26, 11], FIT_NECK = [1, 0.55];
+function fitScore() {
+  const area = document.getElementById('scoreArea');
+  if (!area || !area.offsetHeight || !arrangements.length) return false;
+  const css = window.getComputedStyle(area);
+  let room = area.clientHeight;
+  if (css.flexGrow === '0') {  // one column: the page scrolls, so what counts is the window
+    const page = document.getElementById('detail'), player = document.getElementById('workTransport');
+    room = page.clientHeight - (area.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop)
+      - player.offsetHeight - 14;
+  }
+  room -= parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + 2;
+  const seen = id => { const el = document.getElementById(id); return el && el.offsetHeight ? el : null; };
+  const frame = el => el.offsetHeight - el.clientHeight;  // borders and scrollbar
+  const wrap = document.getElementById('tabwrap'), hw = seen('hw3dWrap'), neck = fretboardOn && seen('fretboardWrap');
+  let shown = 0;
+  for (const el of area.children) {
+    if (!el.offsetHeight || el.id === 'scoreLegend') continue;
+    shown++;
+    if (el !== wrap && el !== hw && el !== neck) room -= el.offsetHeight;
+  }
+  room -= Math.max(0, shown - 1) * (parseFloat(css.rowGap) || 0) + frame(wrap);
+  let usual = 0, least = 0;
+  const add = ([a, b], times) => { usual += a * times; least += b * times; };
+  room -= STAFF_BANDS; add(FIT_STAFF_ROW, 5);
+  if (levelsOn) {
+    room -= 3 * LEVELS_PAD; add(FIT_LANE, 2);
+    if (document.getElementById('syncMetro')?.checked) { room -= LEVELS_PAD; add(FIT_METRO, 1); }
+  }
+  const pair = pairIdx();
+  if (pair >= 0) { room -= PAIR_TOP + 22; add(FIT_PAIR, stringCount(arrangements[pair]) - 1); }
+  if (neck) {
+    const info = document.getElementById('fbInfo');
+    room -= frame(neck) + (info ? info.offsetHeight : 0);
+    add(FIT_NECK, neckHeight(stringCount(arrangements[currentArr])));
+  }
+  const hw3d = [Math.min(560, Math.max(260, window.innerHeight * 0.46)), 150];
+  if (hw) add(hw3d, 1);
+  // Not even the smallest sizes fit: the extra panels go after the neck, so that
+  // what is left to scroll to is them, never the score.
+  area.classList.toggle('tight', room < least);
+  const f = usual > least ? Math.min(1, Math.max(0, (room - least) / (usual - least))) : 1;
+  const at = ([a, b], step) => Math.floor((b + (a - b) * f) / step + 1e-6) * step;
+  if (hw) hw.style.setProperty('--hw3d-h', `${at(hw3d, 1)}px`);
+  const next = [at(FIT_STAFF_ROW, 0.5), at(FIT_LANE, 1), at(FIT_METRO, 1), at(FIT_PAIR, 0.5), at(FIT_NECK, 0.01)];
+  const now = [STAFF_ROW, LEVELS_LANE_H, METRO_LANE_H, PAIR_ROW, neckScale];
+  if (next.every((v, i) => Math.abs(v - now[i]) < 1e-6)) return false;
+  if (next[1] !== LEVELS_LANE_H || next[2] !== METRO_LANE_H) levelsCache = {};  // paths drawn at the old height
+  [STAFF_ROW, LEVELS_LANE_H, METRO_LANE_H, PAIR_ROW, neckScale] = next;
+  STAFF_H = STAFF_BANDS + 5 * STAFF_ROW; STAFF_SB = STAFF_H - 85;
+  NOTE_R = Math.min(13, Math.max(7.5, STAFF_ROW * 0.42));
+  PAIR_R = Math.min(10, Math.max(6, PAIR_ROW * 0.42));
+  return true;
+}
+// A window or a panel that changed size: the sizes no longer match what is
+// drawn, so this redraw does not wait for the music to stop.
+function refitScore() {
+  if (arrangements.length && fitScore()) perfTask('showArr', () => showArrNow(currentArr));
+}
 
 function setZoom(z, clientX) {
   // Keep the currently-centered time in view across the zoom change — tabPx
@@ -4397,11 +4472,12 @@ function scoreLegendHtml() {
     + `</div>`;
 }
 // "Barras de áudio" (see renderLevels)
-const LEVELS_LANE_H = 46, LEVELS_PAD = 5, LEVELS_DB = 36;  // dB shown below the loudest peak
+let LEVELS_LANE_H = 46;  // set by fitScore
+const LEVELS_PAD = 5, LEVELS_DB = 36;  // dB shown below the loudest peak
 const LEVELS_AUDIO_COLOR = { '': '#4c9ed9', stem: '#3fb27f' }, LEVELS_NOTES_COLOR = '#e0a54a';
 // The metronome lane, under the audio lane while the metronome is on: one mark per beat of the
 // chart as drawn, coloured by whether a clear attack of the audio lane falls on it.
-const METRO_LANE_H = 30;
+let METRO_LANE_H = 30;
 const METRO_COLOR = { hit: '#5fd38d', off: '#ffb454', none: '#6b7080' };
 let levelsOn = false;
 try { levelsOn = localStorage.getItem('rf-levels') === '1'; } catch { /* no storage */ }
@@ -4527,6 +4603,7 @@ function showArrNow(i) {
   lyricsFollowSync();  // lyrics timed on the score move with its pending sync
   for (const [idx, btn] of document.querySelectorAll('#arrTabs button').entries())
     btn.classList.toggle('active', idx === i);
+  fitScore();
   const a = arrangements[i];
   const applyKindEl = document.getElementById('applyKind');
   if (applyKindEl) applyKindEl.textContent = arrLabel(a.kind);
@@ -4800,7 +4877,7 @@ function showArrNow(i) {
       // does: drawn as its fret it read as a note to be played, while the game
       // plays that string muted. Its fret is kept, in the tooltip.
       const dead = n.techniques.includes('mute');
-      s += `<text x="${x}" y="${y+5}" fill="#14151a" font-size="14" font-weight="700" text-anchor="middle">${dead ? 'X' : n.fret}</text>`;
+      s += `<text x="${x}" y="${(y + R * 0.38).toFixed(1)}" fill="#14151a" font-size="${Math.min(14, R + 2.5)}" font-weight="700" text-anchor="middle">${dead ? 'X' : n.fret}</text>`;
       if (dead) s += `<title>${esc(T('Nota abafada (X, dead note) no traste {f}: no jogo esta corda toca-se abafada', { f: n.fret }))}</title>`;
       // "Editar notas": the end of the tail is a handle that sets the sustain —
       // kept clear of the next note on the string, and left out where there is
@@ -15209,6 +15286,7 @@ const STRING_AHEAD_S = 1.5;
 const STRING_FAINT = 0.14;
 let _lastFretStrings = null;
 let _lastFretHTML = null;  // skip redundant #fretOverlay innerHTML churn (see updateFretboard)
+function neckHeight(strings) { return FB.y0 + (strings - 1) * (fbAllOn ? 24 : 20) + 26; }
 function drawFretboard() {
   const svg = document.getElementById('fretboard');
   if (!svg) return;
@@ -15223,15 +15301,17 @@ function drawFretboard() {
   FB.fw = fbAllOn ? 36 : 26;
   FB.sh = fbAllOn ? 24 : 20;
   const neckH = (nStr - 1) * FB.sh, top = FB.y0, bottom = FB.y0 + neckH;
-  const W = FB.x0 + FB.frets * FB.fw + 14, H = bottom + 26;
-  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const W = FB.x0 + FB.frets * FB.fw + 14, H = neckHeight(nStr);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', W * neckScale); svg.setAttribute('height', H * neckScale);
   const offs = (a && a.tuning_offsets) || [0, 0, 0, 0, 0, 0];
   let s = `<rect x="${FB.x0}" y="${top}" width="${FB.frets * FB.fw}" height="${neckH}" fill="#3a2e24"/>`;
+  const readable = size => (size * Math.min(1.45, 1 / neckScale)).toFixed(1);  // the neck shrinks, its labels less
   const dot = (f, cy) => `<circle cx="${FB.x0 + (f - 0.5) * FB.fw}" cy="${cy}" r="4" fill="#6b5b4a"/>`;
   for (const f of [3, 5, 7, 9, 15, 17, 19, 21]) s += dot(f, top + neckH / 2);
   for (const f of [12, 24]) s += dot(f, top + neckH * 0.3) + dot(f, top + neckH * 0.7);  // octave markers
   for (const f of [3, 5, 7, 9, 12, 15, 17, 19, 21, 24])
-    s += `<text x="${FB.x0 + (f - 0.5) * FB.fw}" y="${bottom + 16}" fill="#7d8aa5" font-size="10" text-anchor="middle">${f}</text>`;
+    s += `<text x="${FB.x0 + (f - 0.5) * FB.fw}" y="${bottom + 17}" fill="#7d8aa5" font-size="${readable(10)}" text-anchor="middle">${f}</text>`;
   for (let f = 0; f <= FB.frets; f++) {
     const x = FB.x0 + f * FB.fw;
     s += `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="${f === 0 ? '#e8e8e8' : '#59606d'}" stroke-width="${f === 0 ? 4 : 1.5}"/>`;
@@ -15240,7 +15320,7 @@ function drawFretboard() {
     const y = FB.y0 + (nStr - 1 - i) * FB.sh;
     s += `<line class="fb-str" data-s="${i}" x1="${FB.x0}" y1="${y}" x2="${FB.x0 + FB.frets * FB.fw}" y2="${y}" stroke="${STRING_COLORS[i]}" stroke-width="${1 + (nStr - 1 - i) * 0.35 + (isBassArr(a) ? 0.8 : 0)}"/>`;
     // With every note named, the open string's own name is its label.
-    if (!fbAllOn || (fbScope === 'same' && !fbPick)) s += `<text x="${FB.x0 - 16}" y="${y + 4}" fill="${STRING_COLORS[i]}" font-size="12" font-weight="700" text-anchor="middle">${stringLabel(i, offs)}</text>`;
+    if (!fbAllOn || (fbScope === 'same' && !fbPick)) s += `<text x="${FB.x0 - 16}" y="${y + 4}" fill="${STRING_COLORS[i]}" font-size="${readable(12)}" font-weight="700" text-anchor="middle">${stringLabel(i, offs)}</text>`;
   }
   if (fbAllOn) s += fbAllNotesSvg(a);
   s += `<g id="fretOverlay"></g>`;
@@ -18143,6 +18223,11 @@ function layoutPlayheads() {
 const _wrapObserver = new ResizeObserver(() => { _wrapHalf = _tabwrapEl.clientWidth / 2; layoutPlayheads(); });
 _wrapObserver.observe(_tabwrapEl);
 for (const p of PLAYHEADS) _wrapObserver.observe(p.svg);
+// Anything that takes or gives back height beside the score refits it.
+const _fitObserver = new ResizeObserver(refitScore);
+for (const el of [...document.getElementById('scoreArea').children, document.getElementById('scoreArea'),
+  document.getElementById('detail'), document.getElementById('workTransport'), document.getElementById('fbInfo')])
+  if (el.id !== 'scoreLegend') _fitObserver.observe(el);
 
 // ── "Duas pistas": another chart under the score, notes passed between them ──
 // "mostrar duas pistas uma em cima e outra em baixo e poder selecionar as notas
@@ -18154,7 +18239,8 @@ for (const p of PLAYHEADS) _wrapObserver.observe(p.svg);
 // at the time where the SOURCE chart shows them now, taken back through the
 // destination chart's own pending map, so a note lands exactly where it was
 // drawn even when the two charts carry different corrections. One undo step.
-const PAIR_ROW = 26, PAIR_TOP = 30, PAIR_R = 10;
+let PAIR_ROW = 26, PAIR_R = 10;  // set by fitScore
+const PAIR_TOP = 30;
 function pairKey(t, s) { return `${t}|${s}`; }
 function pairShown() { return pairOn && arrangements.length > 1 && isGpJob(); }
 function pairIdx() {
@@ -18222,7 +18308,7 @@ function renderPair(W) {
     s += `<g class="pair-note${sel ? ' selected' : ''}" data-t="${m.time}" data-s="${m.string}">`;
     if (w > PAIR_R) s += `<rect x="${x}" y="${y - 3}" width="${w}" height="6" rx="3" fill="${STRING_COLORS[m.string]}" opacity=".35"/>`;
     s += `<circle cx="${x}" cy="${y}" r="${PAIR_R}" fill="${STRING_COLORS[m.string]}" stroke="${sel ? '#fff' : '#101116'}" stroke-width="${sel ? 3 : 1.5}"/>`
-      + `<text x="${x}" y="${y + 4}" fill="#101116" font-size="11" font-weight="800" text-anchor="middle">${m.fret}</text></g>`;
+      + `<text x="${x}" y="${(y + PAIR_R * 0.38).toFixed(1)}" fill="#101116" font-size="${Math.min(11, PAIR_R + 2)}" font-weight="800" text-anchor="middle">${m.fret}</text></g>`;
   }
   s += `<text x="34" y="13" fill="#c9ced8" font-size="11" font-weight="700">▼ ${esc(arrLabel(b.kind))} · ${esc(T('pista de baixo'))}</text>`;
   svg.innerHTML = s;

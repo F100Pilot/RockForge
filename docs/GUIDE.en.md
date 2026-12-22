@@ -284,7 +284,7 @@ views it hides (3D highway, Play, audio bars, legend, two tracks, all notes, met
 filter, the A–B passage).
 
 Simple hides: in the player, the A–B passage, the metronome and the filter; in **View**, the 3D
-highway, Play, the legend, the audio bars and all notes; in **Sync**, Automatic, Move a passage,
+highway, Play, the legend, the audio bars and all notes; in **Sync**, Automatic sync, Move a passage,
 Bars, Attacks, Main track and Start and end; in **Notes**, Fret-hand position, Sections, Two tracks and
 GP file; in **Tones**, different tones per track, Tone change, Suggestions and From a text; in
 **Lyrics**, sorting, aligning by the voice, exporting LRC and going back to the score's lyrics; in
@@ -440,10 +440,11 @@ They stay pending as before; Undo goes back to the built version.
 ### The Sync tools
 
 In **Simple** ([section 5](#simple-or-advanced)) there are six, in the order you use them:
-**Start**, **BPM**, **Fix from here**, **Mark by ear**, **Drag** and **Track in sync**. Under
+**Start**, **BPM**, **Fix from here**, **Mark by ear**, **Drag** and **Mark as synced**
+(also beside the tracks' names, over the score). Under
 the card, **How to sync** opens the path step by step.
 
-**Advanced** adds **Automatic**, **Move a passage**, **Bars**, **Attacks**, **Main track** and
+**Advanced** adds **Automatic sync**, **Move a passage**, **Bars**, **Attacks**, **Main track** and
 **Start and end**, and more controls in Start (the slider and **Detect 1st note**). Switching
 between them deletes no correction.
 
