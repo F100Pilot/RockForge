@@ -4,6 +4,43 @@
 
 Every version, newest first. What a version fixed and the bugs it still carried come from the bug and fix registers. Process: [docs/RELEASE_PROCESS.md](../docs/RELEASE_PROCESS.md).
 
+## 0.12.0-beta.22
+
+| | |
+|---|---|
+| Status | Beta |
+| Created | 2026-12-22 |
+| Published | _pending_ |
+| Commit | _pending_ |
+| Build | GitHub Actions release workflow |
+| Artifacts | — |
+| Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
+| Approved by | the maintainer (asked for the release) |
+
+**Goal:** New layout, lighter score and 3D highway, arpeggios in the game
+
+**Bugs fixed:** 
+
+- [BUG-0452](bugs/sync.md#bug-0452) The BPM field cannot be typed into: each key applies the value and the field rewrites itself
+- [BUG-0453](bugs/viewer.md#bug-0453) A notice with a long file path runs off the right edge of the window
+- [BUG-0454](bugs/viewer.md#bug-0454) In English the lyrics' and cover's search tools are called "Browse"
+- [BUG-0455](bugs/viewer.md#bug-0455) The neck on the project's centre moves down when a chord name appears
+- [BUG-0456](bugs/viewer.md#bug-0456) The neck is cut off under the score
+- [BUG-0457](bugs/viewer.md#bug-0457) The button that opens the folded tools is cut in half
+- [BUG-0458](bugs/tones.md#bug-0458) A chart with no tone of its own is not heard through Wwise
+- [BUG-0459](bugs/viewer.md#bug-0459) Boxes side by side have different heights
+- [BUG-0460](bugs/viewer.md#bug-0460) Settings opens with its long explanations uncut
+- [BUG-0461](bugs/viewer.md#bug-0461) Bright green corners beside the 3D highway's stage
+- [BUG-0462](bugs/viewer.md#bug-0462) The 3D highway stops for a moment while playing
+- [BUG-0463](bugs/import.md#bug-0463) A string slides to a note bars later when its chord slides
+- [BUG-0464](bugs/viewer.md#bug-0464) The amber line of a lyric line's end turns grey while playing
+- [BUG-0465](bugs/import.md#bug-0465) The open strings of a sliding chord sweep off the highway in the game
+- [BUG-0466](bugs/viewer.md#bug-0466) The first click on Mark as synced is lost after typing a value
+
+**Known bugs it carried:** —
+
+**Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
+
 ## 0.12.0-beta.21
 
 | | |

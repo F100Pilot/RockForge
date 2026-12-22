@@ -2309,7 +2309,7 @@ In Sync → BPM the tempo was applied on every input event, clamped to a quarter
 
 **Root cause:** web/app.js wired #tempoBpm on 'input' to setTempoLive, whose updateTempoControls writes toFixed(1) into the field.
 
-**Fixes:** [FIX-0443](../FIX_LOG.md#fix-0443) (unreleased)
+**Fixes:** [FIX-0443](../FIX_LOG.md#fix-0443) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server, 1440 px (by the developer (Playwright))
 

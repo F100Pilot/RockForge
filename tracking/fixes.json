@@ -11267,7 +11267,7 @@
       "commits": [
         "8ee416fce1738e280cb132135c2e4f64b39c3177"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright on a local server: 94 typed key by key and Enter → 94.0 BPM, 94% of the GP tempo, the bars drawn at 94; before, 25.0."
@@ -11291,7 +11291,7 @@
       "commits": [
         "8ee416fce1738e280cb132135c2e4f64b39c3177"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright: the 'Instalado em C:\\…' notice wraps inside its box; before, it was cut."
@@ -11315,7 +11315,7 @@
       "commits": [
         "8ee416fce1738e280cb132135c2e4f64b39c3177"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright in English: the button reads 'Search online' on Lyrics and Cover."
@@ -11339,7 +11339,7 @@
       "commits": [
         "d73d65ee250a09efbf6ea03c77ecf6859df09ce8"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright, 5 s of playback at 1440, 760 and 400 px: the neck stays at one position whatever name shows (before: 2 px lower with a name)."
@@ -11364,7 +11364,7 @@
       "commits": [
         "f16a9ddd392af75df175008dd28bc594fb53a58b"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright at 1920x950, 1440x810, 1366x650, 760x860 with the audio bars and metronome, and 400x820 with the bars: score and neck whole, no vertical scroll. Several views at once in a low window (second chart with bars and metronome at 1440x810) still scroll."
@@ -11388,7 +11388,7 @@
       "commits": [
         "f16a9ddd392af75df175008dd28bc594fb53a58b"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright at 1440 px: the folded button is whole, both edges answer the click, and it opens the tools."
@@ -11414,7 +11414,7 @@
       "commits": [
         "523f2fd1580285bb0ac35cbe34d32d5a8d0f54da"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [
         "tests/test_api.py::test_the_tones_a_chart_without_its_own_is_built_with_are_handed_out"
       ],
@@ -11440,7 +11440,7 @@
       "commits": [
         "523f2fd1580285bb0ac35cbe34d32d5a8d0f54da"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright at 1920, 1440, 1366 and 1280 px over every form page: no two boxes of a row end apart."
@@ -11464,7 +11464,7 @@
       "commits": [
         "523f2fd1580285bb0ac35cbe34d32d5a8d0f54da"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright: Settings opened directly at 1440 px has its explanations cut and does not scroll."
@@ -11488,7 +11488,7 @@
       "commits": [
         "523f2fd1580285bb0ac35cbe34d32d5a8d0f54da"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Playwright under software WebGL at 1440 and 1920 px, from the front and from the side."
@@ -11512,7 +11512,7 @@
       "commits": [
         "6d431d097623f0622b100953b2e0edd98e73cead"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Chromium with software WebGL, an invented song, 14 s of play: programs linked while playing 24 (first run) / 14 (second) before, 0 after with every effect; 8 / 4 before and 0 after with none."
@@ -11537,7 +11537,7 @@
       "commits": [
         "b96e1ae391332ab80cc0c05814909c96679f70f1"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [
         "tests/test_linked_notes.py"
       ],
@@ -11561,7 +11561,7 @@
       "commits": [
         "77a912467295e680dbf301c10f7f0f5d8a9f01ae"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: Chromium, an invented song: 50 amber lines before playing, 0 while playing with the old code; 4 on the page and 4 while playing now."
@@ -11585,7 +11585,7 @@
       "commits": [
         "cf2ab06cc56278108cc2c8abdf4e0ba323f0bc1e"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [
         "tests/test_linked_notes.py"
       ],
@@ -11609,7 +11609,7 @@
       "commits": [
         "b54cb6c7eafcf4214da1091563fd652671622899"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [
         "tests/test_linked_notes.py"
       ],
@@ -11633,7 +11633,7 @@
       "commits": [
         "a894bfab48b97ce4f530141baed732b5e742590f"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.22",
       "tests": [],
       "manual_checks": [
         "2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is."

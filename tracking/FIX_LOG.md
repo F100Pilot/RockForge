@@ -448,22 +448,22 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0440](#fix-0440) | BUG-0449 | 0.12.0-beta.21 | not run | manual |
 | [FIX-0441](#fix-0441) | BUG-0450 | 0.12.0-beta.21 | passed | confirmed by user |
 | [FIX-0442](#fix-0442) | BUG-0451 | 0.12.0-beta.21 | not run | confirmed by user |
-| [FIX-0443](#fix-0443) | BUG-0452 | unreleased | not run | manual |
-| [FIX-0444](#fix-0444) | BUG-0453 | unreleased | not run | manual |
-| [FIX-0445](#fix-0445) | BUG-0454 | unreleased | not run | manual |
-| [FIX-0446](#fix-0446) | BUG-0455 | unreleased | not run | manual |
-| [FIX-0447](#fix-0447) | BUG-0456 | unreleased | not run | manual |
-| [FIX-0448](#fix-0448) | BUG-0457 | unreleased | not run | manual |
-| [FIX-0449](#fix-0449) | BUG-0458 | unreleased | passed | manual |
-| [FIX-0450](#fix-0450) | BUG-0459 | unreleased | not run | manual |
-| [FIX-0451](#fix-0451) | BUG-0460 | unreleased | not run | manual |
-| [FIX-0452](#fix-0452) | BUG-0461 | unreleased | not run | manual |
-| [FIX-0453](#fix-0453) | BUG-0462 | unreleased | not run | manual |
-| [FIX-0454](#fix-0454) | BUG-0463 | unreleased | passed | automated |
-| [FIX-0455](#fix-0455) | BUG-0464 | unreleased | not run | manual |
-| [FIX-0456](#fix-0456) | BUG-0465 | unreleased | passed | automated |
-| [FIX-0457](#fix-0457) | BUG-0463 | unreleased | passed | automated |
-| [FIX-0458](#fix-0458) | BUG-0466 | unreleased | not run | manual |
+| [FIX-0443](#fix-0443) | BUG-0452 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0444](#fix-0444) | BUG-0453 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0445](#fix-0445) | BUG-0454 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0446](#fix-0446) | BUG-0455 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0447](#fix-0447) | BUG-0456 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0448](#fix-0448) | BUG-0457 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0449](#fix-0449) | BUG-0458 | 0.12.0-beta.22 | passed | manual |
+| [FIX-0450](#fix-0450) | BUG-0459 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0451](#fix-0451) | BUG-0460 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0452](#fix-0452) | BUG-0461 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0453](#fix-0453) | BUG-0462 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0454](#fix-0454) | BUG-0463 | 0.12.0-beta.22 | passed | automated |
+| [FIX-0455](#fix-0455) | BUG-0464 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0456](#fix-0456) | BUG-0465 | 0.12.0-beta.22 | passed | automated |
+| [FIX-0457](#fix-0457) | BUG-0463 | 0.12.0-beta.22 | passed | automated |
+| [FIX-0458](#fix-0458) | BUG-0466 | 0.12.0-beta.22 | not run | manual |
 
 ## FIX-0001
 
@@ -9759,7 +9759,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 8ee416fce1738e280cb132135c2e4f64b39c3177 |
 | Components | web/app.js |
 | Tests | — |
@@ -9780,7 +9780,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 8ee416fce1738e280cb132135c2e4f64b39c3177 |
 | Components | web/index.html |
 | Tests | — |
@@ -9801,7 +9801,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 8ee416fce1738e280cb132135c2e4f64b39c3177 |
 | Components | web/app.js |
 | Tests | — |
@@ -9822,7 +9822,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | d73d65ee250a09efbf6ea03c77ecf6859df09ce8 |
 | Components | web/index.html |
 | Tests | — |
@@ -9843,7 +9843,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | f16a9ddd392af75df175008dd28bc594fb53a58b |
 | Components | web/app.js; web/index.html |
 | Tests | — |
@@ -9864,7 +9864,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | f16a9ddd392af75df175008dd28bc594fb53a58b |
 | Components | web/index.html |
 | Tests | — |
@@ -9885,7 +9885,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 523f2fd1580285bb0ac35cbe34d32d5a8d0f54da |
 | Components | web/app.js; src/rockforge/interfaces/api/routers/tones.py; src/rockforge/infrastructure/packaging/gear/default_tones.py |
 | Tests | tests/test_api.py::test_the_tones_a_chart_without_its_own_is_built_with_are_handed_out |
@@ -9906,7 +9906,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 523f2fd1580285bb0ac35cbe34d32d5a8d0f54da |
 | Components | web/index.html |
 | Tests | — |
@@ -9927,7 +9927,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 523f2fd1580285bb0ac35cbe34d32d5a8d0f54da |
 | Components | web/app.js |
 | Tests | — |
@@ -9948,7 +9948,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 523f2fd1580285bb0ac35cbe34d32d5a8d0f54da |
 | Components | web/highway3d.js |
 | Tests | — |
@@ -9969,7 +9969,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 6d431d097623f0622b100953b2e0edd98e73cead |
 | Components | web/highway3d.js |
 | Tests | — |
@@ -9990,7 +9990,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | b96e1ae391332ab80cc0c05814909c96679f70f1 |
 | Components | src/rockforge/domain/music.py; src/rockforge/infrastructure/gpimport |
 | Tests | tests/test_linked_notes.py |
@@ -10011,7 +10011,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | 77a912467295e680dbf301c10f7f0f5d8a9f01ae |
 | Components | web/app.js |
 | Tests | — |
@@ -10032,7 +10032,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | cf2ab06cc56278108cc2c8abdf4e0ba323f0bc1e |
 | Components | src/rockforge/domain/music.py |
 | Tests | tests/test_linked_notes.py |
@@ -10053,7 +10053,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | b54cb6c7eafcf4214da1091563fd652671622899 |
 | Components | src/rockforge/domain/music.py |
 | Tests | tests/test_linked_notes.py |
@@ -10074,7 +10074,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.22 |
 | Commits | a894bfab48b97ce4f530141baed732b5e742590f |
 | Components | web/app.js |
 | Tests | — |

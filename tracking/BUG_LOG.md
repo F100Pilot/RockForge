@@ -461,18 +461,18 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0449](bugs/tones.md#bug-0449) | Notes of a stretch between tone changes up to 40 ms off in the Wwise sound | tones | Medium | P2 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
 | [BUG-0450](bugs/tones.md#bug-0450) | The Wwise render never got past 0 of 3 tracks and Play stayed grey | tones | High | P1 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
 | [BUG-0451](bugs/tones.md#bug-0451) | Play stayed grey: the notes for the Wwise render took minutes to prepare | tones | High | P1 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
-| [BUG-0452](bugs/sync.md#bug-0452) | The BPM field cannot be typed into: each key applies the value and the field rewrites itself | sync | Medium | P2 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0453](bugs/viewer.md#bug-0453) | A notice with a long file path runs off the right edge of the window | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0454](bugs/viewer.md#bug-0454) | In English the lyrics' and cover's search tools are called "Browse" | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0455](bugs/viewer.md#bug-0455) | The neck on the project's centre moves down when a chord name appears | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0456](bugs/viewer.md#bug-0456) | The neck is cut off under the score | viewer | Medium | P2 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0457](bugs/viewer.md#bug-0457) | The button that opens the folded tools is cut in half | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0458](bugs/tones.md#bug-0458) | A chart with no tone of its own is not heard through Wwise | tones | Medium | P2 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0459](bugs/viewer.md#bug-0459) | Boxes side by side have different heights | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0460](bugs/viewer.md#bug-0460) | Settings opens with its long explanations uncut | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0461](bugs/viewer.md#bug-0461) | Bright green corners beside the 3D highway's stage | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0462](bugs/viewer.md#bug-0462) | The 3D highway stops for a moment while playing | viewer | Medium | P2 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0463](bugs/import.md#bug-0463) | A string slides to a note bars later when its chord slides | import | Medium | P2 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0464](bugs/viewer.md#bug-0464) | The amber line of a lyric line's end turns grey while playing | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0465](bugs/import.md#bug-0465) | The open strings of a sliding chord sweep off the highway in the game | import | Medium | P2 | Verified | 0.12.0-beta.21 | — |
-| [BUG-0466](bugs/viewer.md#bug-0466) | The first click on Mark as synced is lost after typing a value | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
+| [BUG-0452](bugs/sync.md#bug-0452) | The BPM field cannot be typed into: each key applies the value and the field rewrites itself | sync | Medium | P2 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0453](bugs/viewer.md#bug-0453) | A notice with a long file path runs off the right edge of the window | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0454](bugs/viewer.md#bug-0454) | In English the lyrics' and cover's search tools are called "Browse" | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0455](bugs/viewer.md#bug-0455) | The neck on the project's centre moves down when a chord name appears | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0456](bugs/viewer.md#bug-0456) | The neck is cut off under the score | viewer | Medium | P2 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0457](bugs/viewer.md#bug-0457) | The button that opens the folded tools is cut in half | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0458](bugs/tones.md#bug-0458) | A chart with no tone of its own is not heard through Wwise | tones | Medium | P2 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0459](bugs/viewer.md#bug-0459) | Boxes side by side have different heights | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0460](bugs/viewer.md#bug-0460) | Settings opens with its long explanations uncut | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0461](bugs/viewer.md#bug-0461) | Bright green corners beside the 3D highway's stage | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0462](bugs/viewer.md#bug-0462) | The 3D highway stops for a moment while playing | viewer | Medium | P2 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0463](bugs/import.md#bug-0463) | A string slides to a note bars later when its chord slides | import | Medium | P2 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0464](bugs/viewer.md#bug-0464) | The amber line of a lyric line's end turns grey while playing | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0465](bugs/import.md#bug-0465) | The open strings of a sliding chord sweep off the highway in the game | import | Medium | P2 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
+| [BUG-0466](bugs/viewer.md#bug-0466) | The first click on Mark as synced is lost after typing a value | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |

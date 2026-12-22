@@ -2151,7 +2151,7 @@ The text of a toast did not break inside a long word, so a path wider than the b
 
 **Root cause:** .toast had a max-width and no rule for breaking a long word.
 
-**Fixes:** [FIX-0444](../FIX_LOG.md#fix-0444) (unreleased)
+**Fixes:** [FIX-0444](../FIX_LOG.md#fix-0444) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server, 1440 px (by the developer (Playwright))
 
@@ -2193,7 +2193,7 @@ The tools of the new layout used the text of the file pickers' button, translate
 
 **Root cause:** One Portuguese key, 'Procurar', for two meanings.
 
-**Fixes:** [FIX-0445](../FIX_LOG.md#fix-0445) (unreleased)
+**Fixes:** [FIX-0445](../FIX_LOG.md#fix-0445) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server, 1440 px (by the developer (Playwright))
 
@@ -2236,7 +2236,7 @@ The line over the neck grew when the name of the chord or note appeared, and pus
 
 **Root cause:** The line had a minimum height smaller than the name's own line height.
 
-**Fixes:** [FIX-0446](../FIX_LOG.md#fix-0446) (unreleased)
+**Fixes:** [FIX-0446](../FIX_LOG.md#fix-0446) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server, 1440, 760 and 400 px (by the developer (Playwright))
 
@@ -2279,7 +2279,7 @@ With the audio bars on, or in a window about 800 px high, the score's area had t
 
 **Root cause:** The staff, the bars and the neck had fixed heights, whatever the window's.
 
-**Fixes:** [FIX-0447](../FIX_LOG.md#fix-0447) (unreleased)
+**Fixes:** [FIX-0447](../FIX_LOG.md#fix-0447) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server (by the developer (Playwright))
 
@@ -2322,7 +2322,7 @@ With the tools folded, half of the button was hidden inside an empty strip.
 
 **Root cause:** A rule of the earlier layout still hid what overflowed the folded panel.
 
-**Fixes:** [FIX-0448](../FIX_LOG.md#fix-0448) (unreleased)
+**Fixes:** [FIX-0448](../FIX_LOG.md#fix-0448) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server (by the developer (Playwright))
 
@@ -2364,7 +2364,7 @@ On New project, Batch, Edit info and Settings the boxes on one row ended at diff
 
 **Root cause:** The grids aligned their boxes to the top.
 
-**Fixes:** [FIX-0450](../FIX_LOG.md#fix-0450) (unreleased)
+**Fixes:** [FIX-0450](../FIX_LOG.md#fix-0450) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server (by the developer (Playwright))
 
@@ -2406,7 +2406,7 @@ The two-line cut only appeared after changing section.
 
 **Root cause:** They were measured while the page was still hidden.
 
-**Fixes:** [FIX-0451](../FIX_LOG.md#fix-0451) (unreleased)
+**Fixes:** [FIX-0451](../FIX_LOG.md#fix-0451) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server (by the developer (Playwright))
 
@@ -2449,7 +2449,7 @@ With the stage and the glow on, a low and wide panel showed bright flat corners.
 
 **Root cause:** The backdrop was too narrow, and the empty colour was encoded twice when the glow was on.
 
-**Fixes:** [FIX-0452](../FIX_LOG.md#fix-0452) (unreleased)
+**Fixes:** [FIX-0452](../FIX_LOG.md#fix-0452) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server (by the developer (Playwright))
 
@@ -2492,7 +2492,7 @@ With the effects on the highway was heavy: the graphics card compiled programs i
 
 **Root cause:** three.js frees a program with the last material that used it, and each hit made and threw away its own.
 
-**Fixes:** [FIX-0453](../FIX_LOG.md#fix-0453) (unreleased)
+**Fixes:** [FIX-0453](../FIX_LOG.md#fix-0453) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server (by the developer (Playwright))
 
@@ -2535,7 +2535,7 @@ The highlight of the word being sung wrote its colour on every line, the amber o
 
 **Root cause:** The highlight did not tell the two kinds of line apart.
 
-**Fixes:** [FIX-0455](../FIX_LOG.md#fix-0455) (unreleased)
+**Fixes:** [FIX-0455](../FIX_LOG.md#fix-0455) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server (by the developer (Playwright))
 
@@ -2578,7 +2578,7 @@ With the cursor still in the Start field, clicking Mark as synced beside the tra
 
 **Root cause:** Leaving the field redraws the score, which replaced the button's label between the press and the release, so the browser sent no click.
 
-**Fixes:** [FIX-0458](../FIX_LOG.md#fix-0458) (unreleased)
+**Fixes:** [FIX-0458](../FIX_LOG.md#fix-0458) (0.12.0-beta.22)
 
 **Verified:** 2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is. (by Claude (AI coding assistant))
 

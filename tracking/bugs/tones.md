@@ -1359,7 +1359,7 @@ A project with only the default tones played the score with the plain voice, eve
 
 **Root cause:** The page only knew the project's own tones; the default ones existed only in the build.
 
-**Fixes:** [FIX-0449](../FIX_LOG.md#fix-0449) (unreleased)
+**Fixes:** [FIX-0449](../FIX_LOG.md#fix-0449) (0.12.0-beta.22)
 
 **Verified:** manual: Playwright on a local server (by the developer (Playwright))
 

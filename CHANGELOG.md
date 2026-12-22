@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 22] — 2026-12-22
+
 ### Alterações
 
 - **Aspeto e organização novos.** O projeto abre num centro com a capa, o próximo passo e seis blocos iguais: Sincronizar, Notas, Tons, Letra, Capa e Jogo. Cada bloco abre um ecrã só dele, com a partitura à esquerda e as ferramentas à direita, em botões iguais; só se veem os controlos da ferramenta escolhida. A barra de baixo salta de um ecrã para outro. Nenhuma função desapareceu, e «Simples / Avançado» continua a escolher quantas ferramentas aparecem.

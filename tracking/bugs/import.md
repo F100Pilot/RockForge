@@ -3101,7 +3101,7 @@ In a chord whose every note is marked with a slide, a string the next chord does
 
 **Root cause:** Both parsers took the next note on the string, with no limit.
 
-**Fixes:** [FIX-0454](../FIX_LOG.md#fix-0454) (unreleased), [FIX-0457](../FIX_LOG.md#fix-0457) (unreleased)
+**Fixes:** [FIX-0454](../FIX_LOG.md#fix-0454) (0.12.0-beta.22), [FIX-0457](../FIX_LOG.md#fix-0457) (0.12.0-beta.22)
 
 **Verified:** 2026-12-22: the tests listed in FIX-0454 and FIX-0457 pass; not tried on the user's file. (by Claude (AI coding assistant))
 
@@ -3145,7 +3145,7 @@ In an Asus2 whose notes are all marked with a slide, the open strings were sent 
 
 **Root cause:** Both parsers gave every note marked with a slide a landing fret, whether or not a finger was on the string.
 
-**Fixes:** [FIX-0456](../FIX_LOG.md#fix-0456) (unreleased)
+**Fixes:** [FIX-0456](../FIX_LOG.md#fix-0456) (0.12.0-beta.22)
 
 **Verified:** 2026-12-22: the tests listed in FIX-0456 pass; not tried on the user's file nor in the game. (by Claude (AI coding assistant))
 

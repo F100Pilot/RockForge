@@ -6,6 +6,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.12.0 beta 22] — 2026-12-22
+
 ### Changes
 
 - **A new look and layout.** The project opens on a centre with the cover, the next step and six equal blocks: Sync, Notes, Tones, Lyrics, Cover and Game. Each block opens a screen of its own, with the score on the left and the tools on the right, as equal buttons; only the controls of the tool you picked show. The bar at the bottom jumps from one screen to another. No feature is gone, and "Simple / Advanced" still chooses how many tools show.
