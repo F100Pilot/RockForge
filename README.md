@@ -16,7 +16,7 @@ song in the game with one click.
 
 [![RockForge playing a song: the 3D note highway over the score — click for the full tutorial video](docs/media/demo-en.webp)](docs/media/tutorial-en.mp4)
 
-▶ **[Watch the tutorial](docs/media/tutorial-en.mp4)** (9 min, captions and chapters): every page of the app, from a Guitar Pro file to the song installed in the game.
+▶ **[Watch the tutorial](docs/media/tutorial-en.mp4)** (8 min, captions and chapters): every page of the app, from a Guitar Pro file to the song installed in the game.
 
 ## Features
 
@@ -75,22 +75,20 @@ song in the game with one click.
 
 [tutorial-en.mp4](docs/media/tutorial-en.mp4) — made with an invented song, every step on screen with a caption:
 
-> The video was recorded before the new layout: the steps are the same, but the screens look different and
-> *Apply and rebuild* is now called *Build*. The [user guide](docs/GUIDE.en.md) describes the current screens.
-
 | | |
 |---|---|
-| 0:10 | The home page |
-| 0:26 | New project: file, tracks, recording, details |
-| 1:40 | The Score page: playback, tracks, audio sources, A–B repeat |
-| 2:38 | Syncing the notes: song start, tempo, corrections, marking a track as synced |
-| 4:11 | Editing notes, sections and lyrics on the score |
-| 5:21 | The 3D highway and the fretboard |
-| 6:02 | Tones |
-| 7:03 | Lyrics, cover and song information |
-| 7:23 | Apply and rebuild |
-| 7:43 | Export, check and install in the game |
-| 8:20 | Settings and batch (album) |
+| 0:03 | The home page |
+| 0:25 | New project: file, tracks, recording, details |
+| 1:15 | The project’s centre: progress, the six blocks, Simple and Advanced, the neck |
+| 2:00 | The score and the player: tracks, loop, sound, view |
+| 2:54 | Sync: start, BPM, "Fix from here", drag, automatic, marking a track |
+| 4:07 | Notes: edit, move, add, sections, two tracks |
+| 4:42 | The 3D highway and the fretboard |
+| 5:42 | Tones |
+| 6:18 | Lyrics and cover |
+| 6:45 | Build |
+| 7:13 | Game: check, install, download, export |
+| 7:42 | Settings and batch (album) |
 
 ## What it does not do
 

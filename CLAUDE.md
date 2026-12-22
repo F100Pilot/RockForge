@@ -3848,6 +3848,15 @@ uniformes": chosen by the user from sketches and a clickable prototype. **Where 
 below names a place on screen (the inspector's tabs, "Modo ▾", "Notas ▾", "Áudio ▾", "Mais opções",
 the Exportar page's cards, "Aplicar e reconstruir"), this section says where it is now**; the ids and
 the logic are the same.
+- **The neck on the centre** (`#hubPlayer`, `drawHubNeck`, 2026-12-22, "o play nesta página não faz sentido, excepto
+  se existir também somente o braço 2D da guitarra mas com mais detalhes visuais"): a canvas over the
+  player, drawn from `fretLitPlan` like the score's fretboard (`updateFretboard` hands over to it while
+  `currentPage === 'centro'`; `showSection` redraws whichever neck comes into view). `neckStatic` paints the
+  board once per size/tuning/capo; each frame adds the rings of the next `NECK_AHEAD_S`, the lit notes and the
+  vibrating strings. Under `NECK_MIN_W` it pans after the hand; `body.calm` and reduced motion take the glow
+  and the vibration away. 60 fps in headless Chromium at 1440/760/400 px; not seen on the user's PC.
+- **The tutorial videos** (`docs/media/tutorial-*.mp4`, WebP pictures beside them) were recorded with Playwright on
+  invented songs, chapter by chapter, captions in a band under the page; the scripts are not in the repo.
 - **Pages** (`showSection`, `PROJECT_PAGES`, `currentPage`, `data-page` on `#detail` and
   `#detailOverlay`): `centro` (`#sectionCentro`: cover, title, progress, `#nextStepWrap`, six
   `.hub-tile`s, `renderHub`/`hubState`), then `partitura` (shown as Sincronizar), `notas`, `tons`,

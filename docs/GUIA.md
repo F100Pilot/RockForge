@@ -5,7 +5,7 @@
 Como usar o RockForge, do ficheiro da música até tocá-la no Rocksmith 2014. Para instalar,
 vê a [página inicial](../README.pt.md#começar) (em detalhe: [TECNICO.md](TECNICO.md)). Cada ferramenta da aplicação tem também um **ⓘ** com a sua
 explicação curta; este guia junta tudo pela ordem em que se trabalha. Para ver primeiro como
-se faz, vê o **[vídeo tutorial](media/tutorial-pt.mp4)** (10 min, com legendas e capítulos).
+se faz, vê o **[vídeo tutorial](media/tutorial-pt.mp4)** (8 min, com legendas e capítulos).
 
 **Conteúdo**
 
@@ -231,6 +231,11 @@ bem) e abre um ecrã só dele:
 | **Letra** | Procurar, detetar e acertar a letra (secção 9) |
 | **Capa** | A imagem e os dados da música (secção 10) |
 | **Jogo** | Verificar, instalar no jogo, descarregar e exportar (secção 11) |
+
+Por baixo dos blocos está **a música, com o braço da guitarra**: carrega em play e vês as notas da
+pista que tens aberta a acender no sítio delas, com a corda a vibrar. Um anel a fechar-se anuncia a
+nota seguinte. Por cima do braço aparecem a pista, o acorde ou a nota que soa e a parte da música.
+Para ver outra pista, escolhe-a em Sincronizar.
 
 Dentro de cada ecrã:
 

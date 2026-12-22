@@ -16,7 +16,7 @@ tons e letra, e instala a música no jogo com um clique.
 
 [![O RockForge a tocar uma música: a pista 3D por cima da partitura — clica para ver o vídeo tutorial completo](docs/media/demo-pt.webp)](docs/media/tutorial-pt.mp4)
 
-▶ **[Ver o vídeo tutorial](docs/media/tutorial-pt.mp4)** (10 min, com legendas e capítulos): todas as páginas da aplicação, de um ficheiro Guitar Pro até à música instalada no jogo.
+▶ **[Ver o vídeo tutorial](docs/media/tutorial-pt.mp4)** (8 min, com legendas e capítulos): todas as páginas da aplicação, de um ficheiro Guitar Pro até à música instalada no jogo.
 
 ## O que faz
 
@@ -82,22 +82,20 @@ tons e letra, e instala a música no jogo com um clique.
 
 [tutorial-pt.mp4](docs/media/tutorial-pt.mp4) — feito com uma música inventada, cada passo no ecrã com uma legenda:
 
-> O vídeo foi gravado antes do novo layout: os passos são os mesmos, mas os ecrãs têm outro aspeto e
-> *Aplicar e reconstruir* chama-se agora *Construir*. O [guia](docs/GUIA.md) descreve os ecrãs atuais.
-
 | | |
 |---|---|
-| 0:10 | A página inicial |
-| 0:26 | Novo projeto: ficheiro, pistas, gravação, detalhes |
-| 1:40 | A página Partitura: reprodução, pistas, fontes de áudio, repetir um trecho |
-| 2:42 | Sincronizar as notas: início, andamento, correções, marcar a pista como sincronizada |
-| 4:14 | Editar notas, secções e letra na partitura |
-| 5:25 | A pista 3D e o braço da guitarra |
-| 6:08 | Tons |
-| 7:19 | Letra, capa e informação da música |
-| 7:39 | Aplicar e reconstruir |
-| 8:11 | Exportar, verificar e instalar no jogo |
-| 8:52 | Definições e lote (álbum) |
+| 0:03 | A página inicial |
+| 0:25 | Novo projeto: ficheiro, pistas, gravação, detalhes |
+| 1:13 | O centro do projeto: o que falta, os seis blocos, Simples e Avançado, o braço |
+| 1:58 | A partitura e o leitor: pistas, trecho, som, vista |
+| 2:52 | Sincronizar: início, BPM, «Corrigir daqui», arrastar, automático, marcar a pista |
+| 4:05 | Notas: editar, mover, acrescentar, secções, duas pistas |
+| 4:40 | A pista 3D e o braço da guitarra |
+| 5:41 | Tons |
+| 6:19 | Letra e capa |
+| 6:46 | Construir |
+| 7:10 | Jogo: verificar, instalar, descarregar, exportar |
+| 7:40 | Definições e lote (álbum) |
 
 ## O que não faz
 

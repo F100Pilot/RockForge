@@ -5,7 +5,7 @@
 How to use RockForge, from the song's file to playing it in Rocksmith 2014. To install it, see
 the [home page](../README.md#get-started) (in detail: [TECHNICAL.md](TECHNICAL.md)). Every tool in the app also has an **ⓘ** with its short
 explanation; this guide puts it all together in the order you work. To see it done first,
-watch the **[tutorial video](media/tutorial-en.mp4)** (9 min, captions and chapters).
+watch the **[tutorial video](media/tutorial-en.mp4)** (8 min, captions and chapters).
 
 The interface can be in English (PT/EN at the top of the home page, or Settings → General);
 the names below are the English ones.
@@ -232,6 +232,11 @@ too) and opens a screen of its own:
 | **Lyrics** | Search for, detect and time the lyrics (section 9) |
 | **Cover** | The image and the song's details (section 10) |
 | **Game** | Check, install in the game, download and export (section 11) |
+
+Under the blocks is **the song, with the guitar's neck**: press play and you see the notes of the
+track you have open light up in their places, with the string vibrating. A closing ring announces the
+next note. Over the neck are the track, the chord or note sounding and the part of the song. To see
+another track, pick it in Sync.
 
 On each screen:
 
