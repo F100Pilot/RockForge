@@ -38,6 +38,10 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0455](bugs/viewer.md#bug-0455) The neck on the project's centre moves down when a chord name appears (Low, now Verified)
 - [BUG-0456](bugs/viewer.md#bug-0456) The neck is cut off under the score (Medium, now Verified)
 - [BUG-0457](bugs/viewer.md#bug-0457) The button that opens the folded tools is cut in half (Low, now Verified)
+- [BUG-0458](bugs/tones.md#bug-0458) A chart with no tone of its own is not heard through Wwise (Medium, now Verified)
+- [BUG-0459](bugs/viewer.md#bug-0459) Boxes side by side have different heights (Low, now Verified)
+- [BUG-0460](bugs/viewer.md#bug-0460) Settings opens with its long explanations uncut (Low, now Verified)
+- [BUG-0461](bugs/viewer.md#bug-0461) Bright green corners beside the 3D highway's stage (Low, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

@@ -22633,6 +22633,193 @@
           "note": "Playwright 2026-12-22"
         }
       ]
+    },
+    {
+      "id": "BUG-0458",
+      "title": "A chart with no tone of its own is not heard through Wwise",
+      "detected": "2026-12-22",
+      "reported_by": "the user",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "cd423ee",
+      "module": "tones",
+      "description": "A project with only the default tones played the score with the plain voice, even with the player's Wwise there. A bass in a project with only guitar tones was heard through a guitar tone.",
+      "steps": [
+        "Have Wwise 2013",
+        "Open a project with no tones",
+        "Play the notes"
+      ],
+      "expected": "The notes go through the default tone the chart is built with.",
+      "observed": "The plain voice.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Verified",
+      "root_cause": "The page only knew the project's own tones; the default ones existed only in the build.",
+      "fixes": [
+        "FIX-0449"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server",
+      "evidence": [
+        "2026-12-22: Playwright with the Wwise render faked (PT 1440 / EN 760 px): Combo+Bass and Lead+Rhythm+Bass projects with no tones asked for the Plexi, the AD50 and the Eden, one render each."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "reported with a screenshot"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit 523f2fd158"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "Playwright 2026-12-22"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0459",
+      "title": "Boxes side by side have different heights",
+      "detected": "2026-12-22",
+      "reported_by": "the user",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "cd423ee",
+      "module": "viewer",
+      "description": "On New project, Batch, Edit info and Settings the boxes on one row ended at different heights.",
+      "steps": [
+        "New project"
+      ],
+      "expected": "Boxes on a row end at the same height.",
+      "observed": "Each as tall as its content.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Verified",
+      "root_cause": "The grids aligned their boxes to the top.",
+      "fixes": [
+        "FIX-0450"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server",
+      "evidence": [
+        "2026-12-22: Playwright at 1920, 1440, 1366 and 1280 px over every form page: no two boxes of a row end apart."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "reported with a screenshot"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit 523f2fd158"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "Playwright 2026-12-22"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0460",
+      "title": "Settings opens with its long explanations uncut",
+      "detected": "2026-12-22",
+      "reported_by": "the developer",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "cd423ee",
+      "module": "viewer",
+      "description": "The two-line cut only appeared after changing section.",
+      "steps": [
+        "Open Settings"
+      ],
+      "expected": "Long explanations show two lines.",
+      "observed": "All of the text, and a page that scrolls.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Verified",
+      "root_cause": "They were measured while the page was still hidden.",
+      "fixes": [
+        "FIX-0451"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server",
+      "evidence": [
+        "2026-12-22: Playwright: Settings opened directly at 1440 px has its explanations cut and does not scroll."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "found while taking the README images"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit 523f2fd158"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "Playwright 2026-12-22"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0461",
+      "title": "Bright green corners beside the 3D highway's stage",
+      "detected": "2026-12-22",
+      "reported_by": "the developer",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "cd423ee",
+      "module": "viewer",
+      "description": "With the stage and the glow on, a low and wide panel showed bright flat corners.",
+      "steps": [
+        "Turn on all of the highway's graphics",
+        "Use a low, wide panel"
+      ],
+      "expected": "A dark stage up to the edges.",
+      "observed": "Bright green corners.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Verified",
+      "root_cause": "The backdrop was too narrow, and the empty colour was encoded twice when the glow was on.",
+      "fixes": [
+        "FIX-0452"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server",
+      "evidence": [
+        "2026-12-22: Playwright under software WebGL at 1440 and 1920 px, from the front and from the side."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "found while taking the README images"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit 523f2fd158"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "Playwright 2026-12-22"
+        }
+      ]
     }
   ]
 }

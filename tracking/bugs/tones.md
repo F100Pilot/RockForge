@@ -1330,3 +1330,47 @@ The page stayed at 'A preparar esta pista no Wwise' and the log showed no render
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0442; to be confirmed with a real Wwise
 - 2026-12-21 — Verified: confirmed by the maintainer with a real Wwise
+
+## BUG-0458
+
+**A chart with no tone of its own is not heard through Wwise**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | cd423ee |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+A project with only the default tones played the score with the plain voice, even with the player's Wwise there. A bass in a project with only guitar tones was heard through a guitar tone.
+
+**Steps to reproduce:** 
+
+1. Have Wwise 2013
+2. Open a project with no tones
+3. Play the notes
+
+**Expected:** The notes go through the default tone the chart is built with.
+
+**Observed:** The plain voice.
+
+**Root cause:** The page only knew the project's own tones; the default ones existed only in the build.
+
+**Fixes:** [FIX-0449](../FIX_LOG.md#fix-0449) (unreleased)
+
+**Verified:** manual: Playwright on a local server (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright with the Wwise render faked (PT 1440 / EN 760 px): Combo+Bass and Lead+Rhythm+Bass projects with no tones asked for the Plexi, the AD50 and the Eden, one render each.
+
+**History:**
+
+- 2026-12-22 — Open: reported with a screenshot
+- 2026-12-22 — Fixed: commit 523f2fd158
+- 2026-12-22 — Verified: Playwright 2026-12-22

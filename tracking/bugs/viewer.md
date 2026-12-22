@@ -2337,3 +2337,130 @@ With the tools folded, half of the button was hidden inside an empty strip.
 - 2026-12-22 — Open: reported with a screenshot
 - 2026-12-22 — Fixed: commit f16a9ddd39
 - 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0459
+
+**Boxes side by side have different heights**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | cd423ee |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+On New project, Batch, Edit info and Settings the boxes on one row ended at different heights.
+
+**Steps to reproduce:** 
+
+1. New project
+
+**Expected:** Boxes on a row end at the same height.
+
+**Observed:** Each as tall as its content.
+
+**Root cause:** The grids aligned their boxes to the top.
+
+**Fixes:** [FIX-0450](../FIX_LOG.md#fix-0450) (unreleased)
+
+**Verified:** manual: Playwright on a local server (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright at 1920, 1440, 1366 and 1280 px over every form page: no two boxes of a row end apart.
+
+**History:**
+
+- 2026-12-22 — Open: reported with a screenshot
+- 2026-12-22 — Fixed: commit 523f2fd158
+- 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0460
+
+**Settings opens with its long explanations uncut**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the developer |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | cd423ee |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+The two-line cut only appeared after changing section.
+
+**Steps to reproduce:** 
+
+1. Open Settings
+
+**Expected:** Long explanations show two lines.
+
+**Observed:** All of the text, and a page that scrolls.
+
+**Root cause:** They were measured while the page was still hidden.
+
+**Fixes:** [FIX-0451](../FIX_LOG.md#fix-0451) (unreleased)
+
+**Verified:** manual: Playwright on a local server (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright: Settings opened directly at 1440 px has its explanations cut and does not scroll.
+
+**History:**
+
+- 2026-12-22 — Open: found while taking the README images
+- 2026-12-22 — Fixed: commit 523f2fd158
+- 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0461
+
+**Bright green corners beside the 3D highway's stage**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the developer |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | cd423ee |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+With the stage and the glow on, a low and wide panel showed bright flat corners.
+
+**Steps to reproduce:** 
+
+1. Turn on all of the highway's graphics
+2. Use a low, wide panel
+
+**Expected:** A dark stage up to the edges.
+
+**Observed:** Bright green corners.
+
+**Root cause:** The backdrop was too narrow, and the empty colour was encoded twice when the glow was on.
+
+**Fixes:** [FIX-0452](../FIX_LOG.md#fix-0452) (unreleased)
+
+**Verified:** manual: Playwright on a local server (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright under software WebGL at 1440 and 1920 px, from the front and from the side.
+
+**History:**
+
+- 2026-12-22 — Open: found while taking the README images
+- 2026-12-22 — Fixed: commit 523f2fd158
+- 2026-12-22 — Verified: Playwright 2026-12-22

@@ -11396,6 +11396,106 @@
       "test_result": "not run",
       "regression_risk": "Low.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0449",
+      "bugs": [
+        "BUG-0458"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The page only knew the project's own tones; the default ones existed only in the build.",
+      "solution": "The server hands out the default tones and the page picks each chart's tone as the build does.",
+      "components": [
+        "web/app.js",
+        "src/rockforge/interfaces/api/routers/tones.py",
+        "src/rockforge/infrastructure/packaging/gear/default_tones.py"
+      ],
+      "commits": [
+        "523f2fd1580285bb0ac35cbe34d32d5a8d0f54da"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_api.py::test_the_tones_a_chart_without_its_own_is_built_with_are_handed_out"
+      ],
+      "manual_checks": [
+        "2026-12-22: Playwright with the Wwise render faked (PT 1440 / EN 760 px): Combo+Bass and Lead+Rhythm+Bass projects with no tones asked for the Plexi, the AD50 and the Eden, one render each."
+      ],
+      "test_result": "passed",
+      "regression_risk": "Low.",
+      "validation": "manual"
+    },
+    {
+      "id": "FIX-0450",
+      "bugs": [
+        "BUG-0459"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The grids aligned their boxes to the top.",
+      "solution": "Rows stretch, the last box of a column takes what is left, and fields on a row line up.",
+      "components": [
+        "web/index.html"
+      ],
+      "commits": [
+        "523f2fd1580285bb0ac35cbe34d32d5a8d0f54da"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright at 1920, 1440, 1366 and 1280 px over every form page: no two boxes of a row end apart."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
+    },
+    {
+      "id": "FIX-0451",
+      "bugs": [
+        "BUG-0460"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "They were measured while the page was still hidden.",
+      "solution": "The page is shown before they are measured.",
+      "components": [
+        "web/app.js"
+      ],
+      "commits": [
+        "523f2fd1580285bb0ac35cbe34d32d5a8d0f54da"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright: Settings opened directly at 1440 px has its explanations cut and does not scroll."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
+    },
+    {
+      "id": "FIX-0452",
+      "bugs": [
+        "BUG-0461"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The backdrop was too narrow, and the empty colour was encoded twice when the glow was on.",
+      "solution": "A wider backdrop, the colour handed over linear, and a narrower lens in wide panels.",
+      "components": [
+        "web/highway3d.js"
+      ],
+      "commits": [
+        "523f2fd1580285bb0ac35cbe34d32d5a8d0f54da"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright under software WebGL at 1440 and 1920 px, from the front and from the side."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
     }
   ]
 }

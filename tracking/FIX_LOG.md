@@ -454,6 +454,10 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0446](#fix-0446) | BUG-0455 | unreleased | not run | manual |
 | [FIX-0447](#fix-0447) | BUG-0456 | unreleased | not run | manual |
 | [FIX-0448](#fix-0448) | BUG-0457 | unreleased | not run | manual |
+| [FIX-0449](#fix-0449) | BUG-0458 | unreleased | passed | manual |
+| [FIX-0450](#fix-0450) | BUG-0459 | unreleased | not run | manual |
+| [FIX-0451](#fix-0451) | BUG-0460 | unreleased | not run | manual |
+| [FIX-0452](#fix-0452) | BUG-0461 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9859,6 +9863,90 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Components | web/index.html |
 | Tests | — |
 | Manual checks | 2026-12-22: Playwright at 1440 px: the folded button is whole, both edges answer the click, and it opens the tools. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0449
+
+**Bugs:** [BUG-0458](bugs/tones.md#bug-0458)
+
+**Root cause:** The page only knew the project's own tones; the default ones existed only in the build.
+
+**Solution:** The server hands out the default tones and the page picks each chart's tone as the build does.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 523f2fd1580285bb0ac35cbe34d32d5a8d0f54da |
+| Components | web/app.js; src/rockforge/interfaces/api/routers/tones.py; src/rockforge/infrastructure/packaging/gear/default_tones.py |
+| Tests | tests/test_api.py::test_the_tones_a_chart_without_its_own_is_built_with_are_handed_out |
+| Manual checks | 2026-12-22: Playwright with the Wwise render faked (PT 1440 / EN 760 px): Combo+Bass and Lead+Rhythm+Bass projects with no tones asked for the Plexi, the AD50 and the Eden, one render each. |
+| Test result | passed |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0450
+
+**Bugs:** [BUG-0459](bugs/viewer.md#bug-0459)
+
+**Root cause:** The grids aligned their boxes to the top.
+
+**Solution:** Rows stretch, the last box of a column takes what is left, and fields on a row line up.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 523f2fd1580285bb0ac35cbe34d32d5a8d0f54da |
+| Components | web/index.html |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright at 1920, 1440, 1366 and 1280 px over every form page: no two boxes of a row end apart. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0451
+
+**Bugs:** [BUG-0460](bugs/viewer.md#bug-0460)
+
+**Root cause:** They were measured while the page was still hidden.
+
+**Solution:** The page is shown before they are measured.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 523f2fd1580285bb0ac35cbe34d32d5a8d0f54da |
+| Components | web/app.js |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright: Settings opened directly at 1440 px has its explanations cut and does not scroll. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0452
+
+**Bugs:** [BUG-0461](bugs/viewer.md#bug-0461)
+
+**Root cause:** The backdrop was too narrow, and the empty colour was encoded twice when the glow was on.
+
+**Solution:** A wider backdrop, the colour handed over linear, and a narrower lens in wide panels.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 523f2fd1580285bb0ac35cbe34d32d5a8d0f54da |
+| Components | web/highway3d.js |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright under software WebGL at 1440 and 1920 px, from the front and from the side. |
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Low. |
