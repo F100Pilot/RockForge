@@ -870,6 +870,17 @@ text** card (once the project is built):
    **Tones of each track**, with the tones of the track on screen (also the ones you mark by
    hand); clicking a part takes the cursor there.
 
+**Where each guitar is heard clearly** (optional): write the passages where each track is heard on
+its own, for example `LEAD: 0:45–1:02`, or set A and B in the player and press the track's name. It
+goes in the request, so the AI does not mix the Lead with the Rhythm, and is kept with the project.
+If you have run **Detect tone**, the request also carries the distortion, the brightness and the low
+end RockForge measured in each section and in each of those passages.
+
+**Also send the recording** shows when the chosen AI hears audio. The separated guitar goes, if you
+have separated the instruments, or else the full recording, as an MP3. It is always off when a
+project opens and you are asked first, because the music leaves your computer. It helps with the
+character of the sound and with when it changes; it does not guarantee the right amp.
+
 With an assistant connected in **Settings → Tones and AI**, **Ask the AI** does steps 1 and 2
 by itself: it sends the request, puts the answer in the box and shows what will change. Before a
 paid model it says how much the request should cost and asks. If the AI answers something else,
@@ -1053,10 +1064,16 @@ project is made.
       the browser; when you come back, the key is stored. You can also paste a key. Under
       **Model**, "Free" (the default) or a paid one, with its price per million tokens; before
       each request to a paid model RockForge says how much it should cost and asks.
+    - **Claude**: a key of your own from Anthropic's API (platform.claude.com), paid by use. It
+      does not hear the recording.
+    - **GPT**: a key of your own from OpenAI's API (platform.openai.com/api-keys), paid by use.
+      Some models hear the recording: they have "hears audio" beside their name.
     - **Google Gemini**: a key of your own from Google AI Studio (aistudio.google.com/apikey),
-      with a free quota.
+      with a free quota. It hears the recording.
     - **Ollama**: a model on your computer, free and offline (e.g. `ollama pull qwen2.5:14b`).
       Small models get the values wrong more often.
+  - Claude and ChatGPT subscriptions do not include the API: the key has credits of its own.
+    Before each paid request RockForge says how large it is and asks.
   - The AI is yours: costs and limits are between you and the provider. The key stays on this
     computer, is only sent to that provider and never appears in the technical log. Nothing is
     asked until you press the button.

@@ -71,6 +71,19 @@ class PlanContext:
     pad_s: float                         # the recording sits this much later in the build
     charts: list[ChartContext]
     album: str = ""
+    measured: list[MeasuredPart] = field(default_factory=list)
+    notes: str = ""                      # where each guitar is heard alone, the user's words
+
+
+@dataclass
+class MeasuredPart:
+    """What "Detetar tom" heard in the guitar over one part of the song (0-1)."""
+
+    label: str
+    gain: float
+    brightness: float
+    low_end: float
+    playing: float                       # how much of the part the guitar plays in
 
 
 @dataclass
@@ -1012,11 +1025,86 @@ _EXAMPLE = """{
 }"""
 
 
-def build_prompt(ctx: PlanContext, guitar: str = "") -> str:
+_AT_CLOCK = r"(\d{1,2}):(\d{2}(?:[.,]\d+)?)"
+_SPAN = re.compile(_AT_CLOCK + r"\s*(?:-|–|—|a|to|até)\s*" + _AT_CLOCK, re.IGNORECASE)
+
+
+def note_spans(notes: str) -> list[tuple[str, float, float]]:
+    """The passages written in the user's notes ("LEAD: 0:45–1:02"), as (the
+    words before the times with them, start, end) in seconds of the recording."""
+    out = []
+    for line in notes.splitlines():
+        head = ""
+        last = 0
+        for m in _SPAN.finditer(line):
+            head = line[last:m.start()].strip(" ,;:·-") or head
+            last = m.end()
+            a = int(m[1]) * 60 + float(m[2].replace(",", "."))
+            b = int(m[3]) * 60 + float(m[4].replace(",", "."))
+            if b > a:
+                out.append((f"{head} {_fmt(a)}–{_fmt(b)}".strip(), a, b))
+    return out[:40]
+
+
+def _notes_text(notes: str) -> str:
+    if not notes.strip():
+        return ""
+    return tr("Onde se ouve bem cada guitarra, dito por quem está a fazer a música (tempos da "
+              "gravação). Decide o tom de cada pista pelo que soa nos momentos dela, e não "
+              "pela mistura das guitarras:",
+              "Where each guitar is heard clearly, as told by the person making the song (times "
+              "in the recording). Decide each track's tone from what sounds at its own moments, "
+              "not from the guitars together:") + "\n" + notes.strip()
+
+
+def _measured_text(parts: list[MeasuredPart]) -> str:
+    if not parts:
+        return ""
+    head = tr(
+        "Medido pelo RockForge na guitarra da gravação, de 0 a 1 (todas as guitarras juntas; é "
+        "uma estimativa do carácter do som, não do equipamento). Usa-o para saber onde o som "
+        "fica mais limpo ou mais distorcido:",
+        "Measured by RockForge in the recording's guitar, from 0 to 1 (every guitar together; "
+        "it estimates the character of the sound, not the gear). Use it to tell where the sound "
+        "gets cleaner or more distorted:")
+    rows = []
+    for p in parts:
+        if p.playing < 0.1:
+            rows.append(f"- {p.label}: " + tr("quase sem guitarra", "hardly any guitar"))
+            continue
+        rows.append(
+            f"- {p.label}: " + tr("distorção", "distortion") + f" {p.gain:.2f}, "
+            + tr("brilho", "brightness") + f" {p.brightness:.2f}, "
+            + tr("graves", "low end") + f" {p.low_end:.2f}")
+    return "\n".join([head, *rows])
+
+
+def _audio_text(source: str) -> str:
+    """What the attached recording is, "" when none goes along."""
+    if not source:
+        return ""
+    what = (tr("a guitarra separada da gravação (todas as guitarras juntas, com restos dos "
+               "outros instrumentos)",
+               "the guitar separated from the recording (every guitar together, with traces of "
+               "the other instruments)")
+            if source == "guitar" else
+            tr("a gravação completa", "the full recording"))
+    return tr(
+        f"Vai em anexo {what}, com os mesmos tempos indicados acima. Ouve-a para decidir quão "
+        "limpo ou distorcido é o som, que efeitos se ouvem e em que momentos muda. Se o que "
+        "ouves contrariar o que sabes da música, segue o que ouves e di-lo em \"description\".",
+        f"Attached is {what}, on the same times given above. Listen to it to decide how clean or "
+        "distorted the sound is, which effects are heard and when it changes. If what you hear "
+        "contradicts what you know of the song, follow what you hear and say so in "
+        "\"description\".")
+
+
+def build_prompt(ctx: PlanContext, guitar: str = "", audio: str = "") -> str:
     """The request for an assistant, in the user's language (the format and the
     gear list stay in English: they are what its answer must use verbatim).
     ``guitar`` is what the player plays (``guitar_profile.describe``), "" when
-    they did not say."""
+    they did not say; ``audio`` which recording goes along ("guitar", "mix", ""
+    for none)."""
     bass = any(c.bass for c in ctx.charts)
     ref = next((c for c in ctx.charts if not c.bass), ctx.charts[0] if ctx.charts else None)
     song_end = max((c.end for c in ctx.charts), default=ctx.pad_s) - ctx.pad_s
@@ -1092,6 +1180,9 @@ def build_prompt(ctx: PlanContext, guitar: str = "") -> str:
         head,
         tr(rules_pt, rules_en),
         f"{song}:\n- {dur}: {_fmt(song_end)}\n{tracks}:\n{charts}\n{secs}:\n{sections}",
+        _measured_text(ctx.measured),
+        _notes_text(ctx.notes),
+        _audio_text(audio),
         guitar,
         f"{gear}:\n{gear_list(bass)}",
     ] if part)

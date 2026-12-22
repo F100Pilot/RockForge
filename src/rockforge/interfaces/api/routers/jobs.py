@@ -450,6 +450,7 @@ def reload_gp(
             # separated guitar would put the attacks and the stem sources elsewhere.
             for key in ("stems", "stems_status", "stems_log", "detected_tones",
                         "tone_detection_status", "tone_detection_log", "marked_attacks",
+                        "tone_notes",
                         "backing_without"):
                 params.pop(key, None)
         elif recording_gone:

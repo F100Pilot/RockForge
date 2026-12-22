@@ -76,7 +76,7 @@ def test_nothing_is_ready_until_chosen_and_a_key_never_comes_back(ai) -> None:
     mod, _ = ai
     state = mod.public_state()
     assert state["provider"] == "" and state["ready"] is False
-    assert state["has_key"] == {"openrouter": False, "gemini": False}
+    assert not any(state["has_key"].values()) and len(state["has_key"]) == 4
     state = mod.update(provider="gemini", key=("gemini", "AIzaSECRETkey0123456789012345678901"),
                        model=("gemini", "gemini-3.8-flash"))
     assert state["ready"] is True and state["has_key"]["gemini"] is True
@@ -209,7 +209,8 @@ def test_the_models_and_their_prices_are_listed(ai) -> None:
     models = mod.list_models("openrouter")
     assert models[0]["id"] == mod.OPENROUTER_FREE and models[0]["free"] is True
     assert models[1] == {"id": "meta/llama:free", "name": "Llama (free)", "free": True,
-                         "prompt_price": 0.0, "completion_price": 0.0, "context": 131072}
+                         "prompt_price": 0.0, "completion_price": 0.0, "context": 131072,
+                         "audio": False, "audio_price": None}
     assert models[2]["free"] is False and models[2]["completion_price"] == pytest.approx(1.5e-5)
     assert len(models) == 3
     assert "authorization" not in net.sent[0]["headers"]   # the list needs no key
@@ -261,3 +262,145 @@ def test_the_keys_never_reach_the_technical_log(ai) -> None:
                   "AIzaSyA0123456789012345678901234567890 and x-goog-api-key: zzz")
     assert "PLAINKEY" not in line and "sk-or-v1-feed" not in line
     assert "AIzaSyA0" not in line and "zzz" not in line
+
+
+def _use(mod, provider: str, key: str, model: str) -> None:
+    mod.update(provider=provider, key=(provider, key), model=(provider, model))
+
+
+def test_claude_is_asked_with_its_key_and_only_its_text_read(ai) -> None:
+    mod, net = ai
+    _use(mod, "anthropic", "sk-ant-api03-0123456789abcdef", "claude-x")
+    assert mod.public_state()["ready"] is True and mod.public_state()["hears_audio"] is False
+    net.queue.append({"model": "claude-x-1", "stop_reason": "end_turn", "content": [
+        {"type": "thinking", "thinking": "hm"}, {"type": "text", "text": '{"tones":'},
+        {"type": "text", "text": " []}"}], "usage": {"input_tokens": 7, "output_tokens": 2}})
+    ans = mod.ask("p")
+    sent = net.sent[0]
+    assert sent["url"] == "https://api.anthropic.com/v1/messages"
+    assert sent["headers"]["x-api-key"] == "sk-ant-api03-0123456789abcdef"
+    assert sent["headers"]["anthropic-version"] == mod.ANTHROPIC_VERSION
+    assert sent["body"] == {"model": "claude-x", "max_tokens": mod.ANTHROPIC_MAX_TOKENS,
+                            "messages": [{"role": "user", "content": "p"}]}
+    assert (ans.text, ans.model, ans.prompt_tokens) == ('{"tones": []}', "claude-x-1", 7)
+    for stop in ("max_tokens", "refusal"):  # half an answer is not an answer
+        net.queue.append({"stop_reason": stop, "content": [{"type": "text", "text": "{"}]})
+        with pytest.raises(mod.AiError):
+            mod.ask("p")
+    # it takes no recording: refused before anything is sent
+    n = len(net.sent)
+    with pytest.raises(mod.AiError) as e:
+        mod.ask("p", audio=b"mp3")
+    assert e.value.status == 409 and len(net.sent) == n
+
+
+def test_gpt_text_goes_to_responses_and_is_not_kept_there(ai) -> None:
+    mod, net = ai
+    _use(mod, "openai", "sk-proj-0123456789abcdef", "gpt-6")
+    net.queue.append({"status": "completed", "model": "gpt-6", "output": [
+        {"type": "reasoning", "content": [{"type": "reasoning_text", "text": "hm"}]},
+        {"type": "message", "content": [{"type": "output_text", "text": '{"tones": []}'}]}],
+        "usage": {"input_tokens": 9, "output_tokens": 4}})
+    ans = mod.ask("p")
+    sent = net.sent[0]
+    assert sent["url"] == "https://api.openai.com/v1/responses"
+    assert sent["headers"]["authorization"] == "Bearer sk-proj-0123456789abcdef"
+    assert sent["body"] == {"model": "gpt-6", "store": False, "input": [
+        {"role": "user", "content": [{"type": "input_text", "text": "p"}]}]}
+    assert ans.text == '{"tones": []}' and ans.completion_tokens == 4
+    net.queue.append({"status": "incomplete", "output": []})
+    with pytest.raises(mod.AiError):
+        mod.ask("p")
+    net.queue.append({"status": "completed", "output": [
+        {"type": "message", "content": [{"type": "refusal", "refusal": "no way"}]}]})
+    with pytest.raises(mod.AiError, match="no way"):
+        mod.ask("p")
+
+
+def test_the_recording_goes_along_in_each_providers_own_shape(ai) -> None:
+    mod, net = ai
+    b64 = base64.b64encode(b"mp3!").decode()
+    part = {"type": "input_audio", "input_audio": {"data": b64, "format": "mp3"}}
+    chat = {"choices": [{"message": {"content": "{}"}}]}
+    _use(mod, "openai", "sk-proj-0123456789abcdef", "gpt-audio-1.5")
+    net.queue.append(chat)
+    mod.ask("p", audio=b"mp3!")
+    assert net.sent[-1]["url"] == "https://api.openai.com/v1/chat/completions"
+    assert net.sent[-1]["body"]["modalities"] == ["text"]
+    assert net.sent[-1]["body"]["messages"][0]["content"] == [{"type": "text", "text": "p"}, part]
+    _use(mod, "openai", "sk-proj-0123456789abcdef", "gpt-6.3-astra")
+    net.queue.append({"output": [{"type": "message", "content": [
+        {"type": "output_text", "text": "{}"}]}]})
+    mod.ask("p", audio=b"mp3!")
+    assert net.sent[-1]["url"].endswith("/responses")
+    assert net.sent[-1]["body"]["input"][0]["content"][1] == part
+    _use(mod, "gemini", "AIzaKEY01234567890123456789012345", "gemini-3.8-flash")
+    net.queue.append({"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+    mod.ask("p", audio=b"mp3!")
+    assert net.sent[-1]["body"]["contents"][0]["parts"] == [
+        {"text": "p"}, {"inlineData": {"mimeType": "audio/mp3", "data": b64}}]
+    _use(mod, "openrouter", "sk-or-v1-0123456789abcdef", "google/gemini-x")
+    net.queue.append(chat)
+    mod.ask("p", audio=b"mp3!")
+    assert net.sent[-1]["body"]["messages"][0]["content"] == [{"type": "text", "text": "p"}, part]
+
+
+def test_the_lists_say_which_models_hear_and_leave_out_what_answers_no_text(ai) -> None:
+    mod, net = ai
+    _use(mod, "openai", "sk-proj-0123456789abcdef", "gpt-6")
+    net.queue.append({"data": [
+        {"id": "gpt-5", "created": 1}, {"id": "gpt-audio-1.5", "created": 2},
+        {"id": "gpt-6", "created": 3}, {"id": "gpt-realtime-2", "created": 9},
+        {"id": "gpt-4o-mini-tts", "created": 9}, {"id": "text-embedding-3", "created": 9},
+        {"id": "gpt-image-2", "created": 9}]})
+    assert [(m["id"], m["audio"]) for m in mod.list_models("openai")] == [
+        ("gpt-6", False), ("gpt-audio-1.5", True), ("gpt-5", False)]
+    _use(mod, "anthropic", "sk-ant-api03-0123456789abcdef", "claude-x")
+    net.queue.append({"data": [{"id": "claude-x", "display_name": "Claude X",
+                                "max_input_tokens": 1000000}]})
+    (m,) = mod.list_models("anthropic")
+    assert (m["name"], m["context"], m["audio"]) == ("Claude X", 1000000, False)
+    net.queue.append({"data": [{"id": "g/x", "architecture": {
+        "input_modalities": ["text", "audio"]}, "pricing": {
+            "prompt": "0.000001", "completion": "0.000002", "audio": "0.000003"}}]})
+    m = mod.list_models("openrouter")[1]
+    assert m["audio"] is True and m["audio_price"] == 0.000003
+
+
+def test_the_recording_is_sent_small_and_with_nothing_about_the_computer(tmp_path) -> None:
+    import shutil
+    import subprocess
+
+    from rockforge.infrastructure import ai_assistant, ai_audio
+
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg")
+    src = tmp_path / "private name.flac"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=440:duration=4",
+                    "-ac", "2", "-metadata", "title=SECRET", str(src)], check=True)
+    data = ai_audio.small_mp3(src)
+    assert 60_000 < len(data) < 130_000  # 4 s at 192 kbit/s
+    assert b"SECRET" not in data and b"private" not in data
+    with pytest.raises(ai_assistant.AiError):
+        ai_audio.small_mp3(tmp_path / "gone.wav")
+
+
+def test_a_long_recording_goes_at_the_low_rate_and_a_longer_one_is_refused(
+        tmp_path, monkeypatch) -> None:
+    from rockforge.infrastructure import ai_assistant, ai_audio
+
+    rates: list[str] = []
+    sizes = {"192k": ai_audio.MAX_BYTES + 1, "64k": 10}
+
+    def run(cmd: list[str], **_kw: object) -> None:
+        rate = cmd[cmd.index("-b:a") + 1]
+        rates.append(rate)
+        with open(cmd[-1], "wb") as f:
+            f.write(b"x" * sizes[rate])
+
+    monkeypatch.setattr(ai_audio.subprocess, "run", run)
+    assert len(ai_audio.small_mp3(tmp_path / "a.wav")) == 10 and rates == ["192k", "64k"]
+    sizes["64k"] = ai_audio.MAX_BYTES + 1
+    with pytest.raises(ai_assistant.AiError) as e:
+        ai_audio.small_mp3(tmp_path / "a.wav")
+    assert e.value.status == 413

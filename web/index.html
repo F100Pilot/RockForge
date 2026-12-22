@@ -344,7 +344,9 @@
   .tp-step { display:flex; align-items:center; gap:.9rem; flex-wrap:wrap; font-size:1.05rem; }
   .tp-step-text { flex:1 1 18rem; color:var(--soft); }
   .tp-num { flex:0 0 2rem; height:2rem; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700; display:inline-flex; align-items:center; justify-content:center; }
+  .tp-notes .tp-step { margin-top:.5rem; } .tp-note-btns { display:flex; gap:.5rem; flex-wrap:wrap; }
   .tp-text { width:100%; box-sizing:border-box; min-height:9rem; font:.9rem/1.4 ui-monospace,Consolas,monospace; background:var(--inset); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:.75rem .9rem; resize:vertical; }
+  .tp-notes-text { min-height:4.6rem; font-family:inherit; }
   .tp-track { border:1px solid var(--line); border-radius:14px; padding:1rem 1.25rem; display:flex; flex-direction:column; gap:.6rem; }
   .tp-track-name { font-size:1.2rem; font-weight:700; }
   .tp-note { font-size:.95rem; color:var(--muted); font-style:italic; }
@@ -1960,9 +1962,17 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           </div>
           <p class="tn-hint ts-note">Pede os tons da música ao ChatGPT (ou a outro assistente) e cola aqui a resposta: os tons, com o equipamento e as regulações, e onde entra cada um, passam para o projeto. Com uma IA ligada em Definições → Tons e IA, «Perguntar à IA» faz isto sozinho.</p>
           <div class="tp-steps">
+            <div class="tp-notes">
+              <label class="set-field"><span>Onde se ouve bem cada guitarra (opcional)</span>
+                <textarea id="toneNotes" class="tp-text tp-notes-text" rows="3" maxlength="2000" placeholder="ex.: LEAD: 0:45–1:02 (solo)"></textarea></label>
+              <div class="tp-step"><span id="toneNoteBtns" class="tp-note-btns"></span>
+                <span class="tn-hint">Marca A e B no leitor e carrega na pista: o trecho fica escrito. Vai no pedido, para a IA não misturar as guitarras.</span></div>
+            </div>
             <div class="tp-step"><span class="tp-num">1</span><span class="tp-step-text">Copia o pedido — já leva a música, as pistas, as secções com os compassos e o equipamento do jogo — e cola-o no assistente.</span>
               <button type="button" id="tonePlanCopy" class="secondary tn-btn"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar o pedido</button>
               <button type="button" id="tonePlanAsk" class="tn-btn" title="Envia o pedido à IA escolhida em Definições → Tons e IA e lê a resposta, sem copiar e colar"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg>Perguntar à IA</button></div>
+            <label class="check" id="tonePlanAudioRow" hidden><input type="checkbox" id="tonePlanAudio"> <span id="tonePlanAudioText"></span></label>
+            <span id="tonePlanMeasured" class="tn-hint"></span>
             <span id="tonePlanAskInfo" class="tn-hint" aria-live="polite"></span>
             <div class="tp-step"><span class="tp-num">2</span><span class="tp-step-text">Cola aqui a resposta toda (com o bloco JSON).</span></div>
             <textarea id="tonePlanText" class="tp-text" rows="8" spellcheck="false" aria-label="Resposta do assistente" placeholder="Cola aqui a resposta do assistente…"></textarea>
@@ -2924,7 +2934,9 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           <div class="ai-providers" role="radiogroup" aria-label="Assistente de IA">
             <label class="ai-prov"><input type="radio" name="aiProvider" value=""><span class="ai-prov-name">Nenhum</span><span class="meta">Só copiar e colar</span></label>
             <label class="ai-prov"><input type="radio" name="aiProvider" value="openrouter"><span class="ai-prov-name">OpenRouter</span><span class="meta">Muitos modelos, alguns grátis — entras com a tua conta</span></label>
-            <label class="ai-prov"><input type="radio" name="aiProvider" value="gemini"><span class="ai-prov-name">Google Gemini</span><span class="meta">A tua chave do Google AI Studio, com uma quota grátis</span></label>
+            <label class="ai-prov"><input type="radio" name="aiProvider" value="anthropic"><span class="ai-prov-name">Claude</span><span class="meta">A tua chave da API da Anthropic, paga por uso. Não ouve a gravação</span></label>
+            <label class="ai-prov"><input type="radio" name="aiProvider" value="openai"><span class="ai-prov-name">GPT</span><span class="meta">A tua chave da API da OpenAI, paga por uso. Alguns modelos ouvem a gravação</span></label>
+            <label class="ai-prov"><input type="radio" name="aiProvider" value="gemini"><span class="ai-prov-name">Google Gemini</span><span class="meta">A tua chave do Google AI Studio, com uma quota grátis. Ouve a gravação</span></label>
             <label class="ai-prov"><input type="radio" name="aiProvider" value="ollama"><span class="ai-prov-name">Ollama</span><span class="meta">Um modelo neste computador: grátis e sem internet, mas os pequenos erram mais nas regulações</span></label>
           </div>
           <div id="aiOpenrouterBox" class="ai-box" hidden>
@@ -2937,6 +2949,18 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
               <div class="pv-row"><input type="password" id="aiOrKey" autocomplete="off" placeholder="sk-or-…" aria-label="Chave do OpenRouter">
                 <button type="button" id="aiOrKeySave" class="pv-btn">Guardar a chave</button></div>
             </details>
+          </div>
+          <div id="aiAnthropicBox" class="ai-box" hidden>
+            <div class="pv-row"><input type="password" id="aiAnKey" autocomplete="off" placeholder="sk-ant-…" aria-label="Chave do Claude">
+              <button type="button" id="aiAnKeySave" class="pv-btn">Guardar a chave</button>
+              <button type="button" id="aiAnForget" class="pv-btn" hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Esquecer a chave</button></div>
+            <div class="pv-card-desc"><span id="aiAnState"></span> Cria uma chave em <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. A assinatura do Claude não inclui a API: a chave tem créditos próprios.</div>
+          </div>
+          <div id="aiOpenaiBox" class="ai-box" hidden>
+            <div class="pv-row"><input type="password" id="aiOaKey" autocomplete="off" placeholder="sk-…" aria-label="Chave do GPT">
+              <button type="button" id="aiOaKeySave" class="pv-btn">Guardar a chave</button>
+              <button type="button" id="aiOaForget" class="pv-btn" hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Esquecer a chave</button></div>
+            <div class="pv-card-desc"><span id="aiOaState"></span> Cria uma chave em <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. A assinatura do ChatGPT não inclui a API: a chave tem créditos próprios.</div>
           </div>
           <div id="aiGeminiBox" class="ai-box" hidden>
             <div class="pv-row"><input type="password" id="aiGeKey" autocomplete="off" placeholder="AIza…" aria-label="Chave do Gemini">

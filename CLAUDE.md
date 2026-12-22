@@ -5017,6 +5017,20 @@ does — features only, none of its code or prompts):
   texto", `POST /jobs/{id}/tone-plan/ask`) and `#toneDescAsk`. Keys are redacted
   from every log (`app_logging`: the stored keys, `sk-or-…`, `AIza…`,
   `x-goog-api-key`). Nothing is contacted until a button is pressed.
+- **Claude, GPT and the recording** (2026-12-23). `anthropic` (`/v1/messages`, no
+  temperature and no effort: older and newer models refuse one or the other;
+  `max_tokens`/`refusal` stops are errors) and `openai` (`/v1/responses` with
+  `store: false`; the `gpt-audio` family only on `/v1/chat/completions`). `hears_audio`
+  is by model id (None on OpenRouter: its list's `input_modalities` says; Claude has no
+  audio). `POST /tone-plan/ask {with_audio}` sends `ai_audio.small_mp3` (mono 192 kbit/s,
+  64 for a long one, ≤ 12 MB, metadata stripped) of the separated guitar, else the
+  recording. The tick is off on every project load and `aiReadyToAsk` always asks.
+  **The request itself** (copied or asked) now carries `_measured_parts` (the "Detetar
+  tom" timeline per section) and `params["tone_notes"]` (`PATCH /tone-notes`, portable,
+  dropped by `/reload-gp`): the user's "LEAD: 0:45–1:02" passages, each measured on its
+  own (`note_spans`). OpenAI's docs could not be opened from here and **no provider was
+  ever contacted**. Guarded by the new tests in `test_ai_assistant.py` and
+  `test_the_tones_request_carries_the_measurements_the_notes_and_the_recording`.
 Guarded by `test_guitar_profile.py`, `test_ai_assistant.py` (a fake opener: the
 bodies, the PKCE exchange once, the error mapping, the Ollama rule),
 `test_the_players_guitar_reaches_the_requests_and_fits_the_handed_out_presets`,

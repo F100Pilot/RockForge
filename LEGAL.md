@@ -93,10 +93,12 @@ serviço aplicam-se a quem faz o pedido.
     as encontrares.
   - Servem para o teu projeto, não para redistribuir.
 
-- **OpenRouter, Google Gemini e Ollama** («Perguntar à IA», Definições → Tons e
+- **OpenRouter, Anthropic (Claude), OpenAI (GPT), Google Gemini e Ollama** («Perguntar à IA», Definições → Tons e
   IA). São da tua escolha e usados com a tua conta ou a tua chave, que fica só
   no teu computador e só é enviada a esse fornecedor. O pedido leva a música,
-  as pistas, as secções e o que disseste da tua guitarra. Os termos, os custos
+  as pistas, as secções, o que o RockForge mediu no som e o que escreveste sobre
+  a tua guitarra e a música. A gravação só vai se ligares essa opção e
+  confirmares, a cada pedido: envia só gravações que tenhas o direito de enviar. Os termos, os custos
   e os limites são entre ti e o fornecedor. O que a IA responde é a opinião
   dela, não uma medição.
 
@@ -191,10 +193,13 @@ whoever makes the request.
   - Covers belong to their rights holders, wherever you find them.
   - They are for your project, not for redistribution.
 
-- **OpenRouter, Google Gemini and Ollama** ("Ask the AI", Settings → Tones and
+- **OpenRouter, Anthropic (Claude), OpenAI (GPT), Google Gemini and Ollama** ("Ask the AI", Settings → Tones and
   AI). They are your choice and used with your account or your key, which stays
   on your computer only and is only sent to that provider. The request carries
-  the song, the tracks, the sections and what you said about your guitar. Terms,
+  the song, the tracks, the sections, what RockForge measured in the sound and
+  what you wrote about your guitar and the song. The recording goes only if you
+  turn that option on and confirm, on each request: only send recordings you have
+  the right to send. Terms,
   costs and limits are between you and the provider. What the AI answers is its
   opinion, not a measurement.
 

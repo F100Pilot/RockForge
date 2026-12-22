@@ -21,6 +21,8 @@ from rockforge.interfaces.api.schemas import (
     JobOut,
     ToneChangeIn,
     ToneCollectionScanIn,
+    ToneNotesIn,
+    TonePlanAskIn,
     TonePlanIn,
     TonePlanOut,
     TonePlanTrackOut,
@@ -109,7 +111,6 @@ def get_tone_suggestions(job_id: str) -> ToneSuggestionsOut:
     import xml.etree.ElementTree as ET
 
     from rockforge.infrastructure.rsxml.reader import read_arrangement_xml
-    from rockforge.infrastructure.tone_analysis.analyzer import WindowProfile
     from rockforge.infrastructure.tone_analysis.sections import TrackChart, plan_tones, segments_for
 
     with api._session_factory() as session:
@@ -127,11 +128,7 @@ def get_tone_suggestions(job_id: str) -> ToneSuggestionsOut:
             "no tone-over-time analysis yet — run «Detect tone» (again, if it ran "
             "before this version)",
         ))
-    windows = [
-        WindowProfile(t=float(r[0]), gain_level=float(r[1]), brightness=float(r[2]),
-                      low_end=float(r[3]), active=bool(r[4]))
-        for r in raw if isinstance(r, list) and len(r) >= 5
-    ]
+    windows = _timeline_windows(raw)
     profile_raw = detected.get("profile") if isinstance(detected, dict) else None
     profile = profile_raw if isinstance(profile_raw, dict) else {}
     song = (
@@ -195,6 +192,54 @@ def get_tone_suggestions(job_id: str) -> ToneSuggestionsOut:
     )
 
 
+def _timeline_windows(raw: Any) -> list[Any]:
+    """The stored tone-over-time rows (``detected_tones["timeline"]``) as windows."""
+    from rockforge.infrastructure.tone_analysis.analyzer import WindowProfile
+
+    return [
+        WindowProfile(t=float(r[0]), gain_level=float(r[1]), brightness=float(r[2]),
+                      low_end=float(r[3]), active=bool(r[4]))
+        for r in raw if isinstance(r, list) and len(r) >= 5
+    ]
+
+
+def _measured_parts(params: dict[str, Any], charts: list[Any], pad_s: float) -> list[Any]:
+    """What "Detetar tom" heard in each part of the song, named as the request
+    names the parts, then in each passage of the user's notes; empty before a
+    detection."""
+    from rockforge.infrastructure.tone_analysis.sections import audio_in, segments_for
+    from rockforge.infrastructure.tone_plan import MeasuredPart, note_spans, section_labels
+
+    detected = params.get("detected_tones")
+    raw = detected.get("timeline") if isinstance(detected, dict) else None
+    ref = next((c for c in charts if not c.bass), None)  # the guitar stem was measured
+    if not isinstance(raw, list) or not raw or ref is None:
+        return []
+    windows = _timeline_windows(raw)
+    named = len(ref.sections) >= 2
+    out = []
+    for seg in segments_for(section_labels(ref.sections), ref.bars, ref.end):
+        heard = audio_in(windows, pad_s, seg.start, seg.end)
+        if heard is None:
+            continue
+        bar = sum(1 for b in ref.bars if b <= seg.start + 1e-3) or 1
+        gain, bright, low, playing = heard
+        out.append(MeasuredPart(label=seg.name if named else f"bar {bar}", gain=gain,
+                                brightness=bright, low_end=low, playing=playing))
+    for label, start, stop in note_spans(_tone_notes(params)):
+        # a window is named by its middle: a short passage has the nearest ones
+        heard = audio_in(windows, 0.0, start, stop) or audio_in(
+            windows, 0.0, start - 1.0, stop + 1.0)
+        if heard is not None:
+            out.append(MeasuredPart(label, *heard))
+    return out
+
+
+def _tone_notes(params: dict[str, Any]) -> str:
+    notes = params.get("tone_notes")
+    return notes if isinstance(notes, str) else ""
+
+
 def _recording_pad(params: dict[str, Any]) -> float:
     """How much later than in the recording file the build puts everything —
     the build's own lead-in pad (``gp_pipeline``)."""
@@ -250,31 +295,71 @@ def _tone_plan_context(job_id: str) -> Any:
                                          "the built version has no charts"))
     found.sort(key=lambda f: api._build_order(f[0]))
     names = game_names([ArrangementKind(f[0]) for f in found])
-    return PlanContext(
-        title=title, artist=artist, album=album, pad_s=_recording_pad(params),
-        charts=[ChartContext(kind=k, game_name=n, bars=b, sections=s, end=e, first_note=fn)
-                for (k, b, s, e, fn), n in zip(found, names, strict=True)],
-    )
+    charts = [ChartContext(kind=k, game_name=n, bars=b, sections=s, end=e, first_note=fn)
+              for (k, b, s, e, fn), n in zip(found, names, strict=True)]
+    pad_s = _recording_pad(params)
+    return PlanContext(title=title, artist=artist, album=album, pad_s=pad_s, charts=charts,
+                       measured=_measured_parts(params, charts, pad_s),
+                       notes=_tone_notes(params))
 
 
 @router.get("/jobs/{job_id}/tone-plan/prompt")
-def get_tone_plan_prompt(job_id: str) -> dict[str, str]:
+def get_tone_plan_prompt(job_id: str) -> dict[str, Any]:
     """The request to paste into ChatGPT (or any assistant) for this song's
     tones: the song, its charts, sections with bars and times, the answer
-    format and the game's gear. See ``infrastructure/tone_plan.py``."""
+    format and the game's gear. See ``infrastructure/tone_plan.py``.
+    ``measured``: it carries what "Detetar tom" heard; ``audio``: which
+    recording could go to an AI with it ("guitar", "mix", "" for none) and
+    ``audio_s``, how long it is."""
     from rockforge.infrastructure.tone_plan import build_prompt
 
-    return {"prompt": _plan_prompt(_tone_plan_context(job_id), build_prompt)}
+    ctx = _tone_plan_context(job_id)
+    source, _ = _ai_recording(job_id)
+    return {"prompt": _plan_prompt(ctx, build_prompt), "measured": bool(ctx.measured),
+            "notes": ctx.notes,
+            "audio": source,
+            "audio_s": max((c.end for c in ctx.charts), default=0.0) - ctx.pad_s}
 
 
-def _plan_prompt(ctx: Any, build: Any) -> str:
+@router.patch("/jobs/{job_id}/tone-notes")
+def set_tone_notes(job_id: str, payload: ToneNotesIn) -> dict[str, str]:
+    """Where each guitar is heard on its own, kept with the project for the
+    tones' request. Nothing is rebuilt."""
+    notes = payload.notes.strip()
+    with api._session_factory() as session:
+        job = api._job_or_404(session, job_id)
+        params = dict(job.params or {})
+        if notes:
+            params["tone_notes"] = notes
+        else:
+            params.pop("tone_notes", None)
+        job.params = params
+        session.commit()
+    return {"notes": notes}
+
+
+def _ai_recording(job_id: str) -> tuple[str, Path | None]:
+    """What an AI would listen to: the separated guitar when there is one (its
+    seconds are the recording's), else the recording itself."""
+    with api._session_factory() as session:
+        job = api._job_or_404(session, job_id)
+        guitar = api._separated_stems(job.id, dict(job.params or {})).get("guitar")
+        src = Path(job.source) if job.source else None
+    if guitar is not None:
+        return "guitar", guitar
+    if src is not None and src.is_file():
+        return "mix", src
+    return "", None
+
+
+def _plan_prompt(ctx: Any, build: Any, audio: str = "") -> str:
     """The song's request with what the player plays (``guitar_profile``)."""
     from rockforge.infrastructure import guitar_profile
 
     bass = any(c.bass for c in ctx.charts)
     guitar = any(not c.bass for c in ctx.charts)
     return str(build(ctx, guitar_profile.describe(guitar_profile.load(), guitar=guitar,
-                                                  bass=bass)))
+                                                  bass=bass), audio))
 
 
 @router.post("/jobs/{job_id}/tone-plan/preview", response_model=TonePlanOut)
@@ -293,16 +378,25 @@ def preview_tone_plan(job_id: str, body: TonePlanIn) -> TonePlanOut:
 
 
 @router.post("/jobs/{job_id}/tone-plan/ask", response_model=TonePlanOut)
-def ask_tone_plan(job_id: str) -> Any:
+def ask_tone_plan(job_id: str, body: TonePlanAskIn | None = None) -> Any:
     """The song's request asked of the AI chosen in Definições, its answer read
     like a pasted one. An answer that is not a plan comes back as a 422 that
-    carries the answer, so the page shows what the AI said."""
-    from rockforge.infrastructure import ai_assistant
+    carries the answer, so the page shows what the AI said. With ``with_audio``
+    the recording goes along (the separated guitar when there is one)."""
+    from rockforge.infrastructure import ai_assistant, ai_audio
     from rockforge.infrastructure.tone_plan import TonePlanError, build_prompt, read_plan
 
     ctx = _tone_plan_context(job_id)
     try:
-        answer = ai_assistant.ask(_plan_prompt(ctx, build_prompt))
+        source, audio = "", None
+        if body is not None and body.with_audio:
+            source, path = _ai_recording(job_id)
+            if path is None:
+                raise HTTPException(409, i18n.tr("a gravação deste projeto já não existe",
+                                                 "this project's recording no longer exists"))
+            ai_assistant.check_hears_audio()
+            audio = ai_audio.small_mp3(path)
+        answer = ai_assistant.ask(_plan_prompt(ctx, build_prompt, source), audio=audio)
     except ai_assistant.AiError as exc:
         raise HTTPException(exc.status, str(exc)) from exc
     try:

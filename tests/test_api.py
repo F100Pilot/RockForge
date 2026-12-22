@@ -6261,3 +6261,63 @@ def test_a_stereo_tone_render_comes_back_with_two_channels_and_is_kept_apart(
     other = json.dumps({"amp": {"key": "Amp_B", "knobs": {}}})
     one = client.post("/tone-render", data={"tone": other, "stereo": "1"}, files=files)
     assert one.status_code == 200 and one.headers["x-render-channels"] == "1"
+
+
+def test_the_tones_request_carries_the_measurements_the_notes_and_the_recording(
+    client: TestClient, tmp_path, monkeypatch
+) -> None:
+    """The request says what "Detetar tom" heard in each part and in each passage
+    the user wrote; the recording goes only when asked, the separated guitar
+    when there is one."""
+    import rockforge.config as config
+    from rockforge.infrastructure import ai_assistant, ai_audio
+
+    # recording clock: soft up to 9 s, driven after
+    rows = [[t + 0.5, 0.2 if t < 9 else 0.8, 0.5, 0.4, 1] for t in range(24)]
+    job = _built_two_track_job(client, tmp_path, detected={"timeline": rows, "profile": {}})
+    url = f"/jobs/{job['id']}"
+    en = {"headers": {"X-RockForge-Lang": "en"}}
+    r = client.get(f"{url}/tone-plan/prompt", **en).json()
+    assert r["measured"] is True and r["audio"] == "mix" and r["notes"] == ""
+    assert "distortion 0.80" in r["prompt"] and "Attached is" not in r["prompt"]
+
+    notes = "LEAD: 0:12.0–0:15 (solo)\nRHYTHM: 0:02-0:06"
+    assert client.patch(f"{url}/tone-notes", json={"notes": notes}).json() == {"notes": notes}
+    prompt = client.get(f"{url}/tone-plan/prompt", **en).json()["prompt"]
+    assert notes in prompt
+    assert "- LEAD 0:12.0–0:15.0: distortion 0.80" in prompt
+    assert "- RHYTHM 0:02.0–0:06.0: distortion 0.20" in prompt
+    assert client.patch(f"{url}/tone-notes", json={"notes": "x" * 2001}).status_code == 422
+
+    sent: list[tuple[str, object]] = []
+    encoded: list[str] = []
+
+    def fake_ask(prompt: str, *, audio: bytes | None = None, **_kw: object) -> ai_assistant.Answer:
+        sent.append((prompt, audio))
+        return ai_assistant.Answer(text=json.dumps({
+            "tones": [{"name": "Chug", "amp": "Amp_MarshallJCM800"}],
+            "changes": [{"track": "all", "at": "start", "tone": "Chug"}]}),
+            provider="gemini", model="gemini-x")
+
+    monkeypatch.setattr(ai_assistant, "ask", fake_ask)
+    monkeypatch.setattr(ai_audio, "small_mp3", lambda p: encoded.append(p.name) or b"mp3")
+    ai_assistant.update(provider="gemini", model=("gemini", "gemini-x"))
+    assert client.post(f"{url}/tone-plan/ask", **en).status_code == 200
+    assert sent[-1][1] is None and "Attached is" not in sent[-1][0] and not encoded
+    r = client.post(f"{url}/tone-plan/ask", json={"with_audio": True}, **en)
+    assert r.status_code == 200, r.text
+    assert sent[-1][1] == b"mp3" and "Attached is the full recording" in sent[-1][0]
+    stem = config.settings.work_dir / job["id"] / "demucs_stems/stems/htdemucs_6s/x/guitar.wav"
+    stem.parent.mkdir(parents=True)
+    stem.write_bytes(b"RIFF")
+    assert client.get(f"{url}/tone-plan/prompt").json()["audio"] == "guitar"
+    client.post(f"{url}/tone-plan/ask", json={"with_audio": True}, **en)
+    assert encoded[-1] == "guitar.wav" and "Attached is the guitar" in sent[-1][0]
+    # a model that takes no audio: said before the recording is even prepared
+    n = len(encoded)
+    ai_assistant.update(provider="anthropic", model=("anthropic", "claude-x"))
+    r = client.post(f"{url}/tone-plan/ask", json={"with_audio": True}, **en)
+    assert r.status_code == 409 and len(encoded) == n
+    # emptied, they are gone
+    client.patch(f"{url}/tone-notes", json={"notes": "  "})
+    assert client.get(f"{url}/tone-plan/prompt").json()["notes"] == ""

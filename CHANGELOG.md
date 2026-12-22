@@ -6,6 +6,13 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Alterações
+
+- **Claude e GPT em «Perguntar à IA».** Em Definições → Tons e IA podes agora ligar o Claude ou o GPT com a tua chave da API, além do OpenRouter, do Gemini e do Ollama. A API é paga à parte da assinatura, e o RockForge pergunta antes de cada pedido.
+- **A IA pode ouvir a gravação.** Em Tons → De um texto, com uma IA que ouve áudio (Gemini, alguns modelos GPT e do OpenRouter), podes enviar também a guitarra separada ou a gravação completa. Está desligado de origem e pergunta sempre antes, porque a música sai do teu computador.
+- **Diz à IA onde se ouve cada guitarra.** Uma caixa nova leva os trechos em que a Lead e a Rhythm se ouvem sozinhas («LEAD: 0:45–1:02»); marca A e B no leitor e carrega na pista para os escrever.
+- **O pedido leva o que o RockForge mediu.** Depois de «Detetar tom», vai também a distorção, o brilho e os graves de cada secção e de cada um desses trechos, mesmo que copies o pedido para colar noutro sítio.
+
 ## [0.12.0 beta 22] — 2026-12-22
 
 ### Alterações

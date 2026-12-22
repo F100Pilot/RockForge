@@ -4,7 +4,7 @@ and pasting its answer back.
 The request and the reading are the ones the copy/paste path already uses
 (``tone_plan.build_prompt`` / ``build_tone_prompt`` and ``read_plan`` /
 ``read_tones``): this module only carries the text to an assistant and its
-answer back. Three ways in, chosen by the user in Definições → Tons e IA:
+answer back. Five ways in, chosen by the user in Definições → Tons e IA:
 
 * **OpenRouter** — many models (free ones included) behind one account. The
   user either signs in (OAuth PKCE: the browser goes to openrouter.ai, which
@@ -13,6 +13,8 @@ answer back. Three ways in, chosen by the user in Definições → Tons e IA:
   account — OpenRouter supports a localhost callback on any port) or pastes a
   key. ``openrouter/free`` is OpenRouter's own router to a free model.
 * **Gemini** — the user's Google AI Studio key (``x-goog-api-key``).
+* **Claude** — the user's Anthropic key (``x-api-key``).
+* **GPT** — the user's OpenAI key.
 * **Ollama** — a model running on this computer; free and offline, and the
   smaller models get more of the settings wrong (the reader still checks every
   value against the game's gear and says what it changed).
@@ -24,14 +26,23 @@ strings, ``/api/v1/chat/completions`` → ``choices[0].message.content``);
 Google's Gemini API reference (``POST /v1beta/models/{model}:generateContent``
 → ``candidates[].content.parts[].text``, ``GET /v1beta/models`` with
 ``supportedGenerationMethods``); Ollama's API doc (``POST /api/chat`` with
-``stream: false`` → ``message.content``, ``GET /api/tags``). None of it was run
+``stream: false`` → ``message.content``, ``GET /api/tags``). Read 2026-12-23:
+Anthropic's Messages and Models references (``POST /v1/messages`` →
+``content[].text`` with ``stop_reason``; the current models refuse a
+``temperature``; content is text, images and documents, no audio) and
+OpenRouter's audio guide (``input_audio`` parts; ``architecture.input_modalities``
+in the model list). OpenAI's own pages could not be opened from there: its shapes
+come from search extracts of them and from other projects' code — ``POST
+/v1/responses`` for text and for GPT-6.3 Astra's audio, ``/v1/chat/completions``
+for the ``gpt-audio`` models. None of it was run
 against the live services from where this was written (no keys there); the
 tests drive every request against recorded-shape fakes.
 
 The keys live in ``work_dir/ai_assistant.json`` on this computer, are never
 sent back to the page (only whether one is stored), and are taken out of the
-logs (``app_logging``). Nothing is asked of any of these services until the
-user presses a button.
+logs (``app_logging``). The recording goes along only when the caller passes
+``audio`` (the user's own tick, :func:`hears_audio` models only). Nothing is
+asked of any of these services until the user presses a button.
 """
 
 from __future__ import annotations
@@ -39,6 +50,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import secrets
 import threading
 import time
@@ -54,16 +66,20 @@ from rockforge._atomic import write_text_atomic
 from rockforge.i18n import tr
 from rockforge.infrastructure._https import network_error_message, ssl_context
 
-PROVIDERS = ("openrouter", "gemini", "ollama")
-KEY_PROVIDERS = ("openrouter", "gemini")
+PROVIDERS = ("openrouter", "anthropic", "openai", "gemini", "ollama")
+KEY_PROVIDERS = ("openrouter", "anthropic", "openai", "gemini")
 OPENROUTER_API = "https://openrouter.ai/api/v1"
 OPENROUTER_AUTH = "https://openrouter.ai/auth"
 OPENROUTER_FREE = "openrouter/free"
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta"
+ANTHROPIC_API = "https://api.anthropic.com/v1"
+ANTHROPIC_VERSION = "2023-06-01"
+ANTHROPIC_MAX_TOKENS = 16000  # the answer and the model's thinking share it
+OPENAI_API = "https://api.openai.com/v1"
 OLLAMA_DEFAULT = "http://localhost:11434"
 OLLAMA_HOSTS = ("localhost", "127.0.0.1", "::1", "host.docker.internal")
 
-ASK_TIMEOUT_S = 240.0
+ASK_TIMEOUT_S = 420.0
 LIST_TIMEOUT_S = 20.0
 MAX_READ = 8_000_000          # a model list is ~1 MB; an answer far less
 MAX_ANSWER = 200_000
@@ -96,7 +112,8 @@ class Answer:
 
 
 def _label(provider: str) -> str:
-    return {"openrouter": "OpenRouter", "gemini": "Gemini", "ollama": "Ollama"}.get(
+    return {"openrouter": "OpenRouter", "anthropic": "Claude", "openai": "GPT",
+            "gemini": "Gemini", "ollama": "Ollama"}.get(
         provider, provider)
 
 
@@ -193,7 +210,34 @@ def public_state() -> dict[str, Any]:
         "has_key": {p: p in keys for p in KEY_PROVIDERS},
         "ollama_url": url if isinstance(url, str) and url else OLLAMA_DEFAULT,
         "ready": ready,
+        "hears_audio": hears_audio(provider, models.get(provider, "")) if provider else False,
     }
+
+
+# OpenAI's list also carries models that answer no text request.
+_OPENAI_CHAT = re.compile(r"^(gpt-|chatgpt-|o\d)")
+_OPENAI_NOT = re.compile(r"realtime|transcribe|tts|image|search|instruct|codex|embedding|"
+                         r"moderation|live|translate")
+_GEMINI_NOT = re.compile(r"tts|image|embedding|live|robotics|computer-use")
+
+
+def _openai_audio_chat(model: str) -> bool:
+    """The ``gpt-audio`` family: it answers on Chat Completions only."""
+    return "audio" in model
+
+
+def hears_audio(provider: str, model: str) -> bool | None:
+    """Whether the model takes a recording: None when only the provider's model
+    list says (OpenRouter's ``input_modalities``, in :func:`list_models`)."""
+    name = model.removeprefix("models/")
+    if provider == "openrouter":
+        return False if name == OPENROUTER_FREE else None
+    if provider == "gemini":
+        return name.startswith("gemini-") and not _GEMINI_NOT.search(name)
+    if provider == "openai":
+        return (_openai_audio_chat(name) and not _OPENAI_NOT.search(name)
+                ) or name.startswith("gpt-6.3-astra")
+    return False
 
 
 def update(*, provider: str | None = None, model: tuple[str, str] | None = None,
@@ -352,9 +396,11 @@ def list_models(provider: str) -> list[dict[str, Any]]:
     if provider == "openrouter":
         data = _request("GET", f"{OPENROUTER_API}/models", provider=provider)
         rows = data.get("data") if isinstance(data, dict) else None
-        out = [{"id": OPENROUTER_FREE, "name": tr("Modelo grátis (o OpenRouter escolhe)",
-                                                  "Free model (OpenRouter picks it)"),
-                "free": True, "prompt_price": 0.0, "completion_price": 0.0, "context": None}]
+        out: list[dict[str, Any]] = [{
+            "id": OPENROUTER_FREE, "name": tr("Modelo grátis (o OpenRouter escolhe)",
+                                              "Free model (OpenRouter picks it)"),
+            "free": True, "prompt_price": 0.0, "completion_price": 0.0, "context": None,
+            "audio": False}]
         for m in rows if isinstance(rows, list) else []:
             if not isinstance(m, dict) or not isinstance(m.get("id"), str):
                 continue
@@ -366,8 +412,32 @@ def list_models(provider: str) -> list[dict[str, Any]]:
                 "free": pp == 0 and cp == 0 if pp is not None and cp is not None else None,
                 "prompt_price": pp, "completion_price": cp,
                 "context": ctx if isinstance(ctx, int) else None,
+                "audio": "audio" in (_obj(m.get("architecture")).get("input_modalities") or []),
+                "audio_price": _price(pricing.get("audio")),
             })
         return out
+    if provider in ("anthropic", "openai"):
+        key = _keys(state).get(provider)
+        if not key:
+            raise AiError(tr(f"guarda primeiro a chave do {_label(provider)}",
+                             f"store the {_label(provider)} key first"), 401)
+        if provider == "anthropic":
+            data = _request("GET", f"{ANTHROPIC_API}/models?limit=1000", provider=provider,
+                            headers=_anthropic_headers(key))
+        else:
+            data = _request("GET", f"{OPENAI_API}/models", provider=provider,
+                            headers={"Authorization": f"Bearer {key}"})
+        rows = data.get("data") if isinstance(data, dict) else None
+        rows = [m for m in rows if isinstance(m, dict) and isinstance(m.get("id"), str)
+                ] if isinstance(rows, list) else []
+        if provider == "openai":
+            rows = [m for m in rows
+                    if _OPENAI_CHAT.match(m["id"]) and not _OPENAI_NOT.search(m["id"])]
+            rows.sort(key=lambda m: (-(_int(m.get("created")) or 0), m["id"]))  # newest first
+        return [{"id": m["id"], "name": str(m.get("display_name") or m["id"])[:120],
+                 "free": False, "prompt_price": None, "completion_price": None,
+                 "context": _int(m.get("max_input_tokens")),
+                 "audio": bool(hears_audio(provider, m["id"]))} for m in rows]
     if provider == "gemini":
         key = _keys(state).get("gemini")
         if not key:
@@ -388,7 +458,8 @@ def list_models(provider: str) -> list[dict[str, Any]]:
             limit = m.get("inputTokenLimit")
             out.append({"id": mid, "name": str(m.get("displayName") or mid)[:120], "free": None,
                         "prompt_price": None, "completion_price": None,
-                        "context": limit if isinstance(limit, int) else None})
+                        "context": limit if isinstance(limit, int) else None,
+                        "audio": bool(hears_audio("gemini", mid))})
         return out
     if provider == "ollama":
         base = public_state()["ollama_url"]
@@ -413,9 +484,102 @@ def _int(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def ask(prompt: str, *, provider: str | None = None, model: str | None = None) -> Answer:
-    """``prompt`` to the chosen assistant; its text answer. AiError, in words,
-    for anything that stops it."""
+def _refuse_deaf(provider: str, model: str) -> None:
+    if hears_audio(provider, model) is False:
+        raise AiError(tr(f"o modelo «{model}» não ouve áudio — escolhe outro nas Definições → "
+                         "Tons e IA, ou pergunta sem a gravação",
+                         f"the model “{model}” does not take audio — pick another in Settings → "
+                         "Tones and AI, or ask without the recording"), 409)
+
+
+def check_hears_audio() -> None:
+    """AiError when the chosen model takes no recording — before one is prepared."""
+    pub = public_state()
+    if pub["provider"]:
+        _refuse_deaf(pub["provider"], pub["models"].get(pub["provider"], ""))
+
+
+def _anthropic_headers(key: str) -> dict[str, str]:
+    return {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}
+
+
+def _ask_anthropic(prompt: str, name: str, key: str) -> Answer:
+    # No temperature (the current models refuse one) and no effort (the older
+    # ones refuse that): the request every listed model takes.
+    top = _obj(_request("POST", f"{ANTHROPIC_API}/messages", provider="anthropic", model=name,
+                        timeout=ASK_TIMEOUT_S, headers=_anthropic_headers(key),
+                        body={"model": name, "max_tokens": ANTHROPIC_MAX_TOKENS,
+                              "messages": [{"role": "user", "content": prompt}]}))
+    if top.get("stop_reason") == "refusal":
+        raise AiError(tr("o Claude recusou o pedido", "Claude refused the request"))
+    if top.get("stop_reason") == "max_tokens":
+        raise _cut_short("anthropic")
+    blocks = top.get("content")
+    text = "".join(str(b.get("text") or "") for b in blocks
+                   if isinstance(b, dict) and b.get("type") == "text") if isinstance(
+        blocks, list) else None
+    usage = _obj(top.get("usage"))
+    return _answer(text, "anthropic", str(top.get("model") or name),
+                   _int(usage.get("input_tokens")), _int(usage.get("output_tokens")))
+
+
+def _cut_short(provider: str) -> AiError:
+    return AiError(tr(f"a resposta do {_label(provider)} ficou a meio — tenta outra vez ou "
+                      "outro modelo",
+                      f"{_label(provider)}'s answer was cut short — try again or another model"))
+
+
+def _ask_openai(prompt: str, name: str, key: str, audio: bytes | None) -> Answer:
+    headers = {"Authorization": f"Bearer {key}"}
+    if _openai_audio_chat(name):
+        top = _obj(_request("POST", f"{OPENAI_API}/chat/completions", provider="openai",
+                            model=name, timeout=ASK_TIMEOUT_S, headers=headers,
+                            body={"model": name, "modalities": ["text"], "store": False,
+                                  "messages": [{"role": "user",
+                                                "content": _chat_content(prompt, audio)}]}))
+        text = _obj(_obj(_first(top.get("choices"))).get("message")).get("content")
+        usage = _obj(top.get("usage"))
+        return _answer(text, "openai", str(top.get("model") or name),
+                       _int(usage.get("prompt_tokens")), _int(usage.get("completion_tokens")))
+    content: list[dict[str, Any]] = [{"type": "input_text", "text": prompt}]
+    if audio is not None:
+        content.append(_audio_part(audio))
+    top = _obj(_request("POST", f"{OPENAI_API}/responses", provider="openai", model=name,
+                        timeout=ASK_TIMEOUT_S, headers=headers,
+                        body={"model": name, "store": False,
+                              "input": [{"role": "user", "content": content}]}))
+    if top.get("status") == "incomplete":
+        raise _cut_short("openai")
+    items = top.get("output")
+    parts = [p for item in (items if isinstance(items, list) else [])
+             if isinstance(item, dict) and item.get("type") == "message"
+             for p in (item.get("content") or []) if isinstance(p, dict)]
+    refusal = next((p.get("refusal") for p in parts if p.get("type") == "refusal"), None)
+    if refusal:
+        raise AiError(tr(f"o GPT recusou o pedido: {str(refusal)[:300]}",
+                         f"GPT refused the request: {str(refusal)[:300]}"))
+    text = "".join(str(p.get("text") or "") for p in parts if p.get("type") == "output_text")
+    usage = _obj(top.get("usage"))
+    return _answer(text, "openai", str(top.get("model") or name),
+                   _int(usage.get("input_tokens")), _int(usage.get("output_tokens")))
+
+
+def _audio_part(audio: bytes) -> dict[str, Any]:
+    return {"type": "input_audio",
+            "input_audio": {"data": base64.b64encode(audio).decode("ascii"), "format": "mp3"}}
+
+
+def _chat_content(prompt: str, audio: bytes | None) -> Any:
+    if audio is None:
+        return prompt
+    return [{"type": "text", "text": prompt}, _audio_part(audio)]
+
+
+def ask(prompt: str, *, provider: str | None = None, model: str | None = None,
+        audio: bytes | None = None) -> Answer:
+    """``prompt`` to the chosen assistant, with the recording (an MP3) when
+    ``audio`` is given; its text answer. AiError, in words, for anything that
+    stops it."""
     state = _load()
     pub = public_state()
     prov = provider or pub["provider"]
@@ -430,12 +594,19 @@ def ask(prompt: str, *, provider: str | None = None, model: str | None = None) -
     if prov in KEY_PROVIDERS and prov not in keys:
         raise AiError(tr(f"liga primeiro o {_label(prov)} nas Definições → Tons e IA",
                          f"connect {_label(prov)} first in Settings → Tones and AI"), 409)
+    if audio is not None:
+        _refuse_deaf(prov, name)
+    if prov == "anthropic":
+        return _ask_anthropic(prompt, name, keys["anthropic"])
+    if prov == "openai":
+        return _ask_openai(prompt, name, keys["openai"], audio)
     if prov == "openrouter":
         data = _request("POST", f"{OPENROUTER_API}/chat/completions", provider=prov, model=name,
                         timeout=ASK_TIMEOUT_S,
                         headers={"Authorization": f"Bearer {keys['openrouter']}"},
                         body={"model": name, "temperature": TEMPERATURE,
-                              "messages": [{"role": "user", "content": prompt}]})
+                              "messages": [{"role": "user",
+                                            "content": _chat_content(prompt, audio)}]})
         top = _obj(data)
         if isinstance(top.get("error"), dict):
             msg = str(top["error"].get("message") or "")[:300]
@@ -447,10 +618,14 @@ def ask(prompt: str, *, provider: str | None = None, model: str | None = None) -
                        _int(usage.get("prompt_tokens")), _int(usage.get("completion_tokens")))
     if prov == "gemini":
         model_id = urllib.parse.quote(name.removeprefix("models/"), safe="-._")
+        said: list[dict[str, Any]] = [{"text": prompt}]
+        if audio is not None:
+            said.append({"inlineData": {"mimeType": "audio/mp3",
+                                        "data": base64.b64encode(audio).decode("ascii")}})
         data = _request("POST", f"{GEMINI_API}/models/{model_id}:generateContent",
                         provider=prov, model=name, timeout=ASK_TIMEOUT_S,
                         headers={"x-goog-api-key": keys["gemini"]},
-                        body={"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                        body={"contents": [{"role": "user", "parts": said}],
                               "generationConfig": {"temperature": TEMPERATURE,
                                                    "responseMimeType": "application/json"}})
         top = _obj(data)

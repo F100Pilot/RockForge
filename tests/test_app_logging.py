@@ -42,9 +42,12 @@ def test_the_ai_assistants_keys_never_reach_the_log(tmp_path: Path,
     ai_assistant.update(provider="gemini", key=("gemini", "custom-stored-key-0123"))
     text = app_logging.redact(
         "sent sk-or-v1-0123456789abcdef0123 and AIzaSyInventedKey0123456789012345678 "
+        "sk-ant-api03-Inventedkey01234567 sk-proj-Inventedkey0123456789 "
+        "x-api-key: other-value "
         "x-goog-api-key: whatever-value; then custom-stored-key-0123")
     for secret in ("sk-or-v1-0123456789abcdef0123", "AIzaSyInventedKey0123456789012345678",
-                   "whatever-value", "custom-stored-key-0123"):
+                   "sk-ant-api03", "sk-proj-", "other-value", "whatever-value",
+                   "custom-stored-key-0123"):
         assert secret not in text
 
 

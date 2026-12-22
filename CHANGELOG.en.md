@@ -6,6 +6,13 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### Changes
+
+- **Claude and GPT in "Ask the AI".** In Settings → Tones and AI you can now connect Claude or GPT with your own API key, besides OpenRouter, Gemini and Ollama. The API is paid separately from the subscription, and RockForge asks before each request.
+- **The AI can hear the recording.** In Tones → From a text, with an AI that hears audio (Gemini, some GPT and OpenRouter models), you can also send the separated guitar or the full recording. It is off by default and always asks first, because the music leaves your computer.
+- **Tell the AI where each guitar is heard.** A new box takes the passages where the Lead and the Rhythm are heard on their own ("LEAD: 0:45–1:02"); set A and B in the player and press the track to write them.
+- **The request carries what RockForge measured.** After "Detect tone", the distortion, the brightness and the low end of each section and of each of those passages go too, even when you copy the request to paste it elsewhere.
+
 ## [0.12.0 beta 22] — 2026-12-22
 
 ### Changes

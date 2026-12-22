@@ -1461,7 +1461,22 @@ function aiPerMillion(p) {
   const v = (Number(p) || 0) * 1e6;
   return v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(2) : v.toFixed(3);
 }
+// What takes a key of its own: provider, its box, the prefix of its fields' ids.
+const AI_KEYED = [['anthropic', 'aiAnthropic', 'aiAn'], ['openai', 'aiOpenai', 'aiOa'], ['gemini', 'aiGemini', 'aiGe']];
+const AI_NAMES = { openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Google', ollama: 'Ollama' };
+const AI_PAID = { anthropic: 'Anthropic', openai: 'OpenAI' };  // billed by use, no price in their model list
+const AI_TOKENS_PER_S = 32;  // of audio, Gemini's own figure; an estimate for the others
+// Whether the chosen model takes a recording (null: the list was not read yet).
+function aiHearsAudio() {
+  if (!aiState?.ready) return false;
+  if (aiState.hears_audio != null) return aiState.hears_audio;
+  const m = (aiModels[aiState.provider] || []).find(x => x.id === (aiState.models || {})[aiState.provider]);
+  return m ? !!m.audio : null;
+}
 function aiModelLabel(m) {
+  return m.audio ? `${aiModelPrice(m)} · ${T('ouve áudio')}` : aiModelPrice(m);
+}
+function aiModelPrice(m) {
   if (m.free) return `${m.name} · ${T('grátis')}`;
   if (m.prompt_price == null) return m.name;
   return `${m.name} · ${T('US$ {i} / {o} por milhão de tokens', { i: aiPerMillion(m.prompt_price), o: aiPerMillion(m.completion_price) })}`;
@@ -1472,14 +1487,16 @@ function renderAiAssistant() {
   const prov = st.provider || '';
   document.querySelectorAll('input[name=aiProvider]').forEach(r => { r.checked = r.value === prov; });
   document.getElementById('aiOpenrouterBox').hidden = prov !== 'openrouter';
-  document.getElementById('aiGeminiBox').hidden = prov !== 'gemini';
+  for (const [p, box] of AI_KEYED) document.getElementById(`${box}Box`).hidden = prov !== p;
   document.getElementById('aiOllamaBox').hidden = prov !== 'ollama';
   document.getElementById('aiModelRow').hidden = !prov;
-  const orKey = !!st.has_key.openrouter, geKey = !!st.has_key.gemini;
+  const orKey = !!st.has_key.openrouter;
   document.getElementById('aiOrState').textContent = orKey ? T('Ligado: a chave está guardada neste computador.') : T('Ainda não ligado.');
   document.getElementById('aiOrForget').hidden = !orKey;
-  document.getElementById('aiGeState').textContent = geKey ? T('Chave guardada neste computador.') : T('Ainda sem chave.');
-  document.getElementById('aiGeForget').hidden = !geKey;
+  for (const [p, , id] of AI_KEYED) {
+    document.getElementById(`${id}State`).textContent = st.has_key[p] ? T('Chave guardada neste computador.') : T('Ainda sem chave.');
+    document.getElementById(`${id}Forget`).hidden = !st.has_key[p];
+  }
   const url = document.getElementById('aiOlUrl');
   if (document.activeElement !== url) url.value = st.ollama_url || '';
   const sel = document.getElementById('aiModel');
@@ -1501,6 +1518,7 @@ function renderAiAssistant() {
   document.getElementById('aiModelInfo').textContent = !prov ? ''
     : m && m.free ? T('Grátis — os modelos grátis têm limites de pedidos por dia.')
     : m && m.prompt_price != null ? T('Pago: cada pedido de tons custa cerca de US$ {c}. É perguntado antes de cada pedido.', { c: aiCostOf(m, 20000, 3000).toFixed(3) })
+    : AI_PAID[prov] ? T('Pago por uso: o preço de cada modelo está na página da {p}. É perguntado antes de cada pedido.', { p: AI_PAID[prov] })
     : prov === 'gemini' ? T('O custo depende do teu plano do Google AI Studio (há uma quota grátis).') : '';
   document.getElementById('aiInfo').textContent = prov && !st.ready
     ? (prov === 'ollama' || current ? T('Falta ligar o assistente (a chave) para poder perguntar.') : T('Falta escolher o modelo.'))
@@ -1513,7 +1531,7 @@ function aiCostOf(m, promptChars, outTokens) {
 document.querySelectorAll('input[name=aiProvider]').forEach(r => r.addEventListener('change', async () => {
   if (!r.checked) return;
   await putAi({ provider: r.value });
-  if (r.value && !(aiModels[r.value] || []).length && (r.value !== 'gemini' || aiState?.has_key.gemini)) loadAiModels();
+  if (r.value && !(aiModels[r.value] || []).length && (!AI_KEYED.some(k => k[0] === r.value) || aiState?.has_key[r.value])) loadAiModels();
 }));
 async function loadAiModels() {
   const prov = aiState?.provider;
@@ -1528,8 +1546,9 @@ async function loadAiModels() {
   }
   const list = aiModels[prov];
   if (!(aiState.models || {})[prov] && list.length) {
-    // nothing chosen yet: the free router, a Flash model, or the first one
-    const pick = list.find(m => m.id === 'openrouter/free') || list.find(m => /flash/i.test(m.id)) || list[0];
+    // nothing chosen yet: the free router, a Flash model, the first Opus, or the first one
+    const pick = list.find(m => m.id === 'openrouter/free') || list.find(m => /flash/i.test(m.id))
+      || list.find(m => /^claude-opus/.test(m.id)) || list[0];
     await putAi({ model_provider: prov, model: pick.id });
   } else renderAiAssistant();
 }
@@ -1537,19 +1556,19 @@ document.getElementById('aiModelsLoad').addEventListener('click', loadAiModels);
 document.getElementById('aiModel').addEventListener('change', e => {
   if (aiState?.provider) putAi({ model_provider: aiState.provider, model: e.target.value });
 });
-for (const [btn, input, prov] of [['aiOrKeySave', 'aiOrKey', 'openrouter'], ['aiGeKeySave', 'aiGeKey', 'gemini']]) {
+for (const [btn, input, prov] of [['aiOrKeySave', 'aiOrKey', 'openrouter'], ...AI_KEYED.map(([p, , id]) => [`${id}KeySave`, `${id}Key`, p])]) {
   document.getElementById(btn).addEventListener('click', async () => {
     const el = document.getElementById(input);
     if (!el.value.trim()) { toast(T('Cola primeiro a chave.')); return; }
     if (await putAi({ key_provider: prov, key: el.value.trim() })) {
       el.value = '';
       toast(T('Chave guardada.'), 'ok');
-      if (prov === 'gemini' && !(aiModels.gemini || []).length) loadAiModels();
+      if (prov !== 'openrouter' && !(aiModels[prov] || []).length) loadAiModels();
     }
   });
 }
 document.getElementById('aiOrForget').addEventListener('click', () => putAi({ forget_key: 'openrouter' }));
-document.getElementById('aiGeForget').addEventListener('click', () => putAi({ forget_key: 'gemini' }));
+for (const [p, , id] of AI_KEYED) document.getElementById(`${id}Forget`).addEventListener('click', () => putAi({ forget_key: p }));
 document.getElementById('aiOlUrl').addEventListener('change', e => putAi({ ollama_url: e.target.value }));
 let aiLoginTimer = null;
 document.getElementById('aiOrLogin').addEventListener('click', async () => {
@@ -1574,26 +1593,35 @@ document.getElementById('aiOrLogin').addEventListener('click', async () => {
 });
 
 // Before a request goes to the AI: one is chosen and ready, and a paid model
-// says what the request should cost and asks. Returns false to stop.
-async function aiReadyToAsk(promptChars, outTokens) {
+// says what the request should cost and asks. ``audio`` ({source, seconds}) is
+// the recording that would go along: that is always asked. Returns false to stop.
+async function aiReadyToAsk(promptChars, outTokens, audio = null) {
   const st = await loadAiAssistant() || aiState;
   if (!st || !st.ready) {
     toast(T('Escolhe primeiro a IA em Definições → Tons e IA.'));
     openSettings('ai');
     return false;
   }
-  if (st.provider !== 'openrouter') return true;
-  const model = (st.models || {}).openrouter;
+  const model = (st.models || {})[st.provider];
+  const sends = audio ? `${audio.source === 'guitar'
+    ? T('A guitarra separada desta música vai sair do teu computador e ir para o fornecedor da IA ({p}).', { p: AI_NAMES[st.provider] })
+    : T('A gravação completa desta música vai sair do teu computador e ir para o fornecedor da IA ({p}).', { p: AI_NAMES[st.provider] })} ` : '';
+  if (AI_PAID[st.provider]) {
+    const thousands = Math.max(1, Math.round((promptChars / 3.5 + (audio ? audio.seconds * AI_TOKENS_PER_S : 0)) / 1000));
+    return confirmModal(sends + T('Este pedido é pago na tua conta da {p}: cerca de {n} mil tokens de entrada, mais a resposta. Perguntar a {m}?', { p: AI_PAID[st.provider], n: thousands, m: model }), T('Perguntar'));
+  }
+  if (st.provider !== 'openrouter') return audio ? confirmModal(sends + T('Perguntar a {m}?', { m: model }), T('Perguntar')) : true;
   if (!(aiModels.openrouter || []).length) {
     try { aiModels.openrouter = await getJSON('/ai-assistant/models?provider=openrouter'); } catch { aiModels.openrouter = []; }
   }
   const m = (aiModels.openrouter || []).find(x => x.id === model);
-  if (m && m.free) return true;
+  if (m && m.free) return audio ? confirmModal(sends + T('Perguntar a {m}?', { m: m.name }), T('Perguntar')) : true;
   if (!m || m.prompt_price == null) {
-    return confirmModal(T('Não sei o preço do modelo {m}. Pode ser pago. Perguntar mesmo assim?', { m: model }), T('Perguntar'));
+    return confirmModal(sends + T('Não sei o preço do modelo {m}. Pode ser pago. Perguntar mesmo assim?', { m: model }), T('Perguntar'));
   }
-  const cost = aiCostOf(m, promptChars, outTokens);
-  return confirmModal(T('O modelo {m} é pago: este pedido deve custar cerca de US$ {c} (cobrado na tua conta do OpenRouter). Perguntar?', { m: m.name, c: cost.toFixed(3) }), T('Perguntar'));
+  const cost = aiCostOf(m, promptChars, outTokens)
+    + (audio ? audio.seconds * AI_TOKENS_PER_S * (Number(m.audio_price ?? m.prompt_price) || 0) : 0);
+  return confirmModal(sends + T('O modelo {m} é pago: este pedido deve custar cerca de US$ {c} (cobrado na tua conta do OpenRouter). Perguntar?', { m: m.name, c: cost.toFixed(3) }), T('Perguntar'));
 }
 
 async function openSettings(pageWanted) {
@@ -1957,6 +1985,8 @@ async function closeSettings() {
   document.getElementById('settingsOverlay').hidden = true;
   gameDlc = null;  // the game folder may have just been set
   if (selectedJob) renderInstallRow(selectedJob);
+  tonePlanFor = '';  // another AI may hear audio, or not
+  if (selectedJob && currentPage === 'tons') renderTools();
 }
 document.getElementById('openSettings').addEventListener('click', openSettings);
 document.querySelectorAll('[data-open-settings]').forEach(b => b.addEventListener('click', openSettings));
@@ -2076,6 +2106,7 @@ function currentTool() {
 }
 // Draw the page's tool buttons and show the picked one's cards; the score gives way to
 // a wide tool. Called whenever the page, the tool, the level or the charts change.
+let tonePlanFor = '';  // the tool and version last drawn: its request is read when it comes into view
 function renderTools() {
   if (!TOOLS[currentPage]) return;
   const cur = currentTool();
@@ -2092,6 +2123,8 @@ function renderTools() {
   for (const b of grid.children) b.setAttribute('aria-pressed', String(b.dataset.tool === id));
   for (const el of document.querySelectorAll('#detail [data-tools]'))
     el.classList.toggle('tool-off', !el.dataset.tools.split(' ').includes(id));
+  if (id === 'tons:texto' && tonePlanFor !== id + selectedJob?.id) refreshTonePlanAsk();  // i18n-skip
+  tonePlanFor = id + selectedJob?.id;
   if (own) return;
   const wasHidden = document.getElementById('scoreArea').hidden;
   document.getElementById('scoreArea').hidden = !!cur.wide;
@@ -3004,6 +3037,8 @@ const INFO = {
     title: T('Importar tons de um texto'),
     body: T(`<p>Para quando sabes — ou queres perguntar — que tons a música usa. <strong>"Copiar o pedido"</strong> põe no clipboard um pedido pronto para o ChatGPT (ou outro assistente): a música e o artista, as pistas, as secções com o compasso e o tempo de cada uma, o formato da resposta e todo o equipamento do jogo com os limites de cada controlo. Cola-o no assistente, copia a resposta toda e cola-a aqui.</p>
 <p><strong>"Ler a resposta"</strong> encontra o bloco JSON no meio do texto e mostra o que vai mudar: os tons, onde entra cada um em cada pista e <strong>cada adaptação</strong> que foi preciso fazer — um nome de equipamento lido como o mais parecido, um controlo fora dos limites, uma coluna escolhida para o amplificador, um tom a mais numa pista (o Rocksmith só troca entre 4 por pista: ficam os que soam mais tempo). Um texto que não traz o bloco é recusado; nada é adivinhado.</p>
+<p><strong>"Onde se ouve bem cada guitarra"</strong> ajuda a IA a não misturar a Lead com a Rhythm: escreve os trechos em que cada uma se ouve sozinha ("LEAD: 0:45–1:02"), ou marca A e B no leitor e carrega no nome da pista. Fica guardado no projeto. Depois de "Detetar tom", o pedido leva também o que o RockForge mediu em cada secção e em cada um desses trechos: distorção, brilho e graves.</p>
+<p><strong>"Enviar também a gravação"</strong> aparece quando a IA escolhida ouve áudio (Gemini, alguns modelos GPT e alguns do OpenRouter; o Claude não ouve). Vai a guitarra separada, se já separaste os instrumentos, ou a gravação completa. Está sempre desligada ao abrir um projeto, e antes de enviar é-te perguntado, porque a música sai do teu computador.</p>
 <p>Os momentos podem vir como "start", "bar 33", o nome de uma secção (com #2 para a segunda vez que aparece) ou um tempo da gravação ("1:23.5"). "all" são todas as guitarras; o baixo só quando é nomeado. Uma pista que a resposta não refere fica com os tons que tem.</p>
 <p><strong>"Aplicar"</strong> é como uma edição tua: desfazer/refazer, rascunho, e só fica gravado com "Construir".</p>
 <p><strong>Limites honestos:</strong> é a opinião do assistente, não uma medição — pode enganar-se no equipamento, nas regulações ou nos momentos, e só conhece as fontes que diz conhecer. O equipamento é o do jogo, que imita o real. Confere de ouvido.</p>`)
@@ -11121,12 +11156,78 @@ function initTonePlanCard() {
   card.hidden = !(selectedJob && isGpJob() && selectedJob.status === 'completed');
   document.getElementById('tonePlanText').value = '';
   document.getElementById('tonePlanAskInfo').textContent = '';
+  document.getElementById('tonePlanAudio').checked = false;  // off for every project: it leaves the computer
+  document.getElementById('tonePlanAudioRow').hidden = true;
+  document.getElementById('tonePlanMeasured').textContent = '';
+  if (toneNotesTimer) saveToneNotes();  // typed just before leaving the other version
+  const notes = document.getElementById('toneNotes');
+  notes.value = '';
+  notes.dataset.job = card.hidden ? '' : selectedJob.id;
+  tonePlanFor = '';
+  if (currentPage === 'tons') renderTools();
   renderTonePlan();
 }
+
+// What would go with the request: the measurements of "Detetar tom", and — with
+// an AI that hears audio, only when ticked — the recording. Read when the tool is
+// shown, since a detection, a separation or another AI changes it.
+let tonePlanAudio = null;  // {source: 'guitar'|'mix', seconds}
+async function refreshTonePlanAsk() {
+  const id = selectedJob?.id;
+  if (!id || document.getElementById('tonePlanCard').hidden) return;
+  let r;
+  try { r = await getJSON(`/jobs/${id}/tone-plan/prompt`); } catch { return; }
+  await loadAiAssistant();
+  if (aiHearsAudio() === null) {
+    try { aiModels[aiState.provider] = await getJSON(`/ai-assistant/models?provider=${encodeURIComponent(aiState.provider)}`); } catch { /* the row stays hidden */ }
+  }
+  if (selectedJob?.id !== id) return;
+  tonePlanAudio = r.audio ? { source: r.audio, seconds: r.audio_s } : null;
+  document.getElementById('toneNoteBtns').innerHTML = arrangements.map(a =>
+    `<button type="button" class="secondary tn-btn" data-track="${esc(arrLabel(a.kind))}">${esc(arrLabel(a.kind))}</button>`).join('');
+  const notes = document.getElementById('toneNotes');
+  if (document.activeElement !== notes) notes.value = r.notes || '';
+  document.getElementById('tonePlanMeasured').textContent = r.measured
+    ? T('O pedido leva o que «Detetar tom» mediu em cada parte da música.')
+    : T('Corre primeiro «Detetar tom» para o pedido levar também a distorção, o brilho e os graves de cada parte.');
+  const show = !!tonePlanAudio && aiHearsAudio() === true;
+  document.getElementById('tonePlanAudioRow').hidden = !show;
+  if (!show) document.getElementById('tonePlanAudio').checked = false;
+  document.getElementById('tonePlanAudioText').textContent = r.audio === 'guitar'
+    ? T('Enviar também a guitarra separada, para a IA a ouvir')
+    : T('Enviar também a gravação completa, para a IA a ouvir (com os instrumentos separados, vai só a guitarra)');
+}
+
+// Where each guitar is heard on its own: kept with the project, sent with the request.
+let toneNotesTimer = null;
+async function saveToneNotes() {
+  clearTimeout(toneNotesTimer);
+  toneNotesTimer = null;
+  const id = document.getElementById('toneNotes').dataset.job;
+  if (!id) return;
+  try {
+    await getJSON(`/jobs/${id}/tone-notes`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: document.getElementById('toneNotes').value }) });
+  } catch (e) { toast(T('Não foi possível guardar: {err}', { err: e.message || e })); }
+}
+document.getElementById('toneNotes').addEventListener('input', () => {
+  clearTimeout(toneNotesTimer);
+  toneNotesTimer = setTimeout(saveToneNotes, 700);
+});
+document.getElementById('toneNoteBtns').addEventListener('click', e => {
+  const b = e.target.closest('button[data-track]');
+  if (!b) return;
+  const el = document.getElementById('toneNotes');
+  const at = s => fmtClockTenths(s - leadInBuilt);  // the player's clock starts at the built silence
+  if (loopA == null || loopB == null) { toast(T('Marca primeiro o trecho com A e B no leitor (menu Trecho, ou as teclas [ e ]).')); return; }
+  const line = `${b.dataset.track}: ${at(loopA)}–${at(loopB)}`;
+  el.value = el.value.trim() ? `${el.value.trimEnd()}\n${line}` : line;
+  saveToneNotes();
+});
 
 document.getElementById('tonePlanCopy').addEventListener('click', async () => {
   if (!selectedJob) return;
   try {
+    if (toneNotesTimer) await saveToneNotes();
     const r = await getJSON(`/jobs/${selectedJob.id}/tone-plan/prompt`);
     await navigator.clipboard.writeText(r.prompt);
     toast(T('Pedido copiado. Cola-o no ChatGPT (ou noutro assistente) e depois cola aqui a resposta.'), 'ok');
@@ -11143,8 +11244,10 @@ document.getElementById('tonePlanAsk').addEventListener('click', async () => {
   if (!selectedJob || tonePlanAsking) return;
   const id = selectedJob.id;
   let prompt = '';
+  const withAudio = document.getElementById('tonePlanAudio').checked && !!tonePlanAudio;
+  if (toneNotesTimer) await saveToneNotes();
   try { prompt = (await getJSON(`/jobs/${id}/tone-plan/prompt`)).prompt || ''; } catch (e) { toast(e.message || String(e)); return; }
-  if (!await aiReadyToAsk(prompt.length, 3000)) return;
+  if (!await aiReadyToAsk(prompt.length, 3000, withAudio ? tonePlanAudio : null)) return;
   const info = document.getElementById('tonePlanAskInfo');
   const btn = document.getElementById('tonePlanAsk');
   const model = (aiState.models || {})[aiState.provider] || aiState.provider;
@@ -11152,7 +11255,7 @@ document.getElementById('tonePlanAsk').addEventListener('click', async () => {
   btn.disabled = true;
   info.textContent = T('A perguntar a {m}… pode demorar um ou dois minutos.', { m: model });
   try {
-    const r = await fetch(`/jobs/${id}/tone-plan/ask`, { method: 'POST' });
+    const r = await fetch(`/jobs/${id}/tone-plan/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ with_audio: withAudio }) });
     const body = await r.json().catch(() => ({}));
     if (selectedJob && selectedJob.id !== id) return;
     if (body.answer) document.getElementById('tonePlanText').value = body.answer;

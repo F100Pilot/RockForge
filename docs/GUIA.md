@@ -870,6 +870,17 @@ texto** (depois de construir o projeto):
    **Tons de cada pista**, com os tons da pista no ecrã (também os que marcas à mão); clicar numa
    parte leva o cursor para lá.
 
+**Onde se ouve bem cada guitarra** (opcional): escreve os trechos em que cada pista se ouve sozinha,
+por exemplo `LEAD: 0:45–1:02`, ou marca A e B no leitor e carrega no nome da pista. Vai no pedido,
+para a IA não misturar a Lead com a Rhythm, e fica guardado no projeto. Se já correste **Detetar
+tom**, o pedido leva também a distorção, o brilho e os graves que o RockForge mediu em cada secção
+e em cada um desses trechos.
+
+**Enviar também a gravação** aparece quando a IA escolhida ouve áudio. Vai a guitarra separada, se
+já separaste os instrumentos, ou a gravação completa, em MP3. Está sempre desligada ao abrir um
+projeto e é-te perguntado antes, porque a música sai do teu computador. É uma ajuda para o carácter
+do som e para os momentos em que muda; não garante o amplificador certo.
+
 Com um assistente ligado em **Definições → Tons e IA**, **Perguntar à IA** faz os passos 1 e 2
 sozinho: envia o pedido, põe a resposta na caixa e mostra o que vai mudar. Antes de um modelo
 pago, diz quanto deve custar o pedido e pergunta. Se a IA responder outra coisa, a resposta
@@ -1052,10 +1063,16 @@ original. Não fica nenhum projeto.
       deles no browser; ao voltar, a chave fica guardada. Também podes colar uma chave. Em
       **Modelo**, "Grátis" (por omissão) ou um pago, com o preço por milhão de tokens; antes de
       cada pedido a um modelo pago, o RockForge diz quanto deve custar e pergunta.
+    - **Claude**: uma chave tua da API da Anthropic (platform.claude.com), paga por uso. Não ouve
+      a gravação.
+    - **GPT**: uma chave tua da API da OpenAI (platform.openai.com/api-keys), paga por uso. Alguns
+      modelos ouvem a gravação: têm "ouve áudio" ao lado do nome.
     - **Google Gemini**: uma chave tua do Google AI Studio (aistudio.google.com/apikey), com
-      uma quota grátis.
+      uma quota grátis. Ouve a gravação.
     - **Ollama**: um modelo no teu computador, grátis e sem internet (por ex. `ollama pull
       qwen2.5:14b`). Os modelos pequenos erram mais nos valores.
+  - As assinaturas do Claude e do ChatGPT não incluem a API: a chave tem créditos próprios. Antes
+    de cada pedido pago, o RockForge diz o tamanho e pergunta.
   - A IA é tua: os custos e limites são entre ti e o fornecedor. A chave fica só neste
     computador, só é enviada a esse fornecedor e nunca aparece no registo técnico. Nada é
     pedido até carregares no botão.

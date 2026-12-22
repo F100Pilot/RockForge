@@ -66,6 +66,7 @@ PORTABLE_KEYS = frozenset({
     "recording_from_gp",
     "youtube_video",
     "tones", "tone_base", "tone_names", "tone_changes", "arrangement_tones", "tone_swaps",
+    "tone_notes",
     "detected_tones",
     "lrc_text", "lyrics_events", "lyrics_follow_chart", "gp_has_lyrics", "vocal_melody",
     "lyrics_language",

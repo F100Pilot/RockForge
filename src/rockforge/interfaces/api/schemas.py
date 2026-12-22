@@ -707,18 +707,19 @@ class GuitarProfileIn(BaseModel):
     bass: InstrumentProfileIn = InstrumentProfileIn()
 
 
-AiProvider = Literal["openrouter", "gemini", "ollama"]
+AiProvider = Literal["openrouter", "anthropic", "openai", "gemini", "ollama"]
+AiKeyProvider = Literal["openrouter", "anthropic", "openai", "gemini"]
 
 
 class AiAssistantIn(BaseModel):
     """One change to the AI assistant's settings; a field left out stays."""
 
-    provider: Literal["openrouter", "gemini", "ollama", ""] | None = None
+    provider: AiProvider | Literal[""] | None = None
     model_provider: AiProvider | None = None
     model: str | None = Field(default=None, max_length=200)
-    key_provider: Literal["openrouter", "gemini"] | None = None
+    key_provider: AiKeyProvider | None = None
     key: str | None = Field(default=None, max_length=400)
-    forget_key: Literal["openrouter", "gemini"] | None = None
+    forget_key: AiKeyProvider | None = None
     ollama_url: str | None = Field(default=None, max_length=200)
 
 
@@ -730,6 +731,7 @@ class AiAssistantOut(BaseModel):
     has_key: dict[str, bool]
     ollama_url: str
     ready: bool
+    hears_audio: bool | None = None  # None: only the provider's model list says
 
 
 class AiModelOut(BaseModel):
@@ -739,6 +741,20 @@ class AiModelOut(BaseModel):
     prompt_price: float | None = None
     completion_price: float | None = None
     context: int | None = None
+    audio: bool = False              # takes a recording
+    audio_price: float | None = None  # USD per audio token
+
+
+class ToneNotesIn(BaseModel):
+    """Where each guitar is heard on its own, in the user's words."""
+
+    notes: str = Field(max_length=2000)
+
+
+class TonePlanAskIn(BaseModel):
+    """What goes to the AI with the song's request."""
+
+    with_audio: bool = False  # the recording leaves the computer: the user's tick
 
 
 class ToneDescribeIn(BaseModel):

@@ -505,7 +505,7 @@ def _check_imported_params(params: dict[str, object]) -> None:
         if v is not None and (not isinstance(v, int) or isinstance(v, bool) or not 0 <= v < 64):
             raise bad(key, "o número de uma pista")
     for key in ("sync_main", "bar_times_source", "tone_base", "lrc_text", "backing_without",
-                "youtube_video"):
+                "youtube_video", "tone_notes"):
         if params.get(key) is not None and not isinstance(params[key], str):
             raise bad(key, "texto")
     for key in ("sync_confirmed", "gp_synced", "import_mute_techniques", "recording_from_gp",
