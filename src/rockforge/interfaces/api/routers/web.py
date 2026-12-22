@@ -46,7 +46,7 @@ def index() -> str:
 # audio-worker.js (a Web Worker app.js starts itself — not listed: no tag names it).
 WEB_SCRIPTS = (
     "i18n.js", "app.js", "highway3d.js", "practice-core.js", "practice-worklet.js",
-    "stretch-worklet.js", "bar-edits.js", "tone-chain.js",
+    "stretch-worklet.js", "bar-edits.js", "score-chunks.js", "tone-chain.js",
 )
 
 
@@ -161,6 +161,12 @@ def audio_worker_js() -> FileResponse:
     """The Web Worker that does the score render's sums over samples (the WAV, the
     lag, the mix) off the page's thread, so the playing score does not freeze."""
     return _serve_web_js("audio-worker.js")
+
+
+@router.get("/score-chunks.js", include_in_schema=False)
+def score_chunks_js() -> FileResponse:
+    """The score's drawing cut along x: only the part near the view is on the page."""
+    return _serve_web_js("score-chunks.js")
 
 
 @router.get("/bar-edits.js", include_in_schema=False)

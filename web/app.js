@@ -4262,7 +4262,7 @@ async function loadArrangements(id) {
   showArr(0);
   if (hw3dOn) setHw3d(true);  // remembered on: open the highway on this project too
   document.getElementById('tabwrap').scrollLeft = 0;
-  renderSectionsList();
+  renderSectionsList(false);  // just drawn
   updateClipboardInfo();
   updateSelectionInfo();
   try {
@@ -4614,6 +4614,26 @@ function runDeferredShowArr() {
   _showArrDeferred = null;
   if (arrangements.length) showArr(Math.min(i, arrangements.length - 1));
 }
+// The three drawings that scroll with the score, and the part of them on screen.
+const scoreViews = {
+  tab: ScoreChunks.createView(document.getElementById('tabsvg')),
+  levels: ScoreChunks.createView(document.getElementById('levelsSvg')),
+  pair: ScoreChunks.createView(document.getElementById('pairSvg')),
+};
+let scoreGroups = [];  // the chart's notes as drawn, by attack: [{time, notes}]
+function scoreSeen() {
+  const left = _tabwrapEl.scrollLeft;
+  return [left, left + (_wrapHalf ? _wrapHalf * 2 : _tabwrapEl.clientWidth || 1200)];
+}
+// The view moved to `left`: what comes into it is put on the page. Called where the
+// score is moved by script (so nothing is missing on that very frame) and on scroll.
+function showScoreAt(left) {
+  if (currentPage === 'centro') return;  // not on screen there; its box's return (_wrapObserver) asks again
+  const right = left + (_wrapHalf ? _wrapHalf * 2 : _tabwrapEl.clientWidth || 1200);
+  if (scoreViews.tab.show(left, right).includes('lyrics')) { invalidateLyricWords(); lightLyrics(); }
+  scoreViews.levels.show(left, right);
+  scoreViews.pair.show(left, right);
+}
 function showArrNow(i) {
   fretLitCache = null;  // the notes or the pending sync may have changed
   if (tapState && i !== currentArr) stopTapSync();  // the taps belong to the chart they were made on
@@ -4653,10 +4673,16 @@ function showArrNow(i) {
   const px = BASE_PX * zoomLevel, ROW = staffRow(a), R = NOTE_R, W = Math.max(900, dur * px + 60);
   const H = STAFF_H, SB = STAFF_SB;
   tabPx = px; tabH = H;
+  // Read once, before anything is written (a read after a write lays the page out
+  // again): a view that moves because the width changed says so by scrolling.
+  const seen = scoreSeen();
   svg.setAttribute('width', W);
   svg.setAttribute('height', H);  // includes the chord-name band below the staff
+  // Drawn as layers cut into chunks along x (web/score-chunks.js): only those near the
+  // view become elements. Each kind of mark is a layer, painted in the order named here.
+  const D = ScoreChunks.createLayers();
+  waveformLayer(D, W, H, px);  // audio reference, drawn behind staff + notes
   let s = '';
-  s += waveformSvg(W, H, px);  // audio reference, drawn behind staff + notes
   for (let str = 0; str < stringCount(a); str++) {
     const y = SB - str * ROW;
     s += `<line x1="30" y1="${y}" x2="${W-10}" y2="${y}" stroke="#3a3c45"/>`;
@@ -4666,6 +4692,7 @@ function showArrNow(i) {
     const topY = SB - (stringCount(a) - 1) * ROW;
     s += `<text x="4" y="${topY - 12}" fill="#e8b04a" font-size="11" font-weight="700">${esc(T('Capo {n}', { n: a.capo }))}</text>`;
   }
+  D.fixed('staff', s);
   // Timeline grid: quarter-second ticks for fine drag alignment, whole-second
   // ticks (small label) and 5s major ticks (larger label).
   for (let q = 0; q <= dur * 4; q++) {
@@ -4674,9 +4701,10 @@ function showArrNow(i) {
     const isMajor = q % 20 === 0; // every 5s
     const isSecond = q % 4 === 0; // every 1s
     const stroke = isMajor ? '#6a6f7d' : isSecond ? '#4a4e59' : '#33363f';
-    s += `<line x1="${x}" y1="14" x2="${x}" y2="${SB}" stroke="${stroke}" stroke-width="${isMajor ? 1 : 0.5}"/>`;
+    s = `<line x1="${x}" y1="14" x2="${x}" y2="${SB}" stroke="${stroke}" stroke-width="${isMajor ? 1 : 0.5}"/>`;
     if (isMajor) s += `<text x="${x}" y="12" fill="#666" font-size="12">${t}s</text>`;
     else if (isSecond) s += `<text x="${x}" y="12" fill="#454852" font-size="9">${t}</text>`;
+    D.put('seconds', x, x, s);
   }
   const barWarp = buildTimeWarp(syncAnchors);
   // Snap grid (the note-drag targets) — faint short ticks at each grid position,
@@ -4685,7 +4713,7 @@ function showArrNow(i) {
     for (const bt of snapGridTimes()) {
       const x = timeToX(barWarp(previewScale(bt)));
       if (x < 24 || x > W - 4) continue;
-      s += `<line x1="${x}" y1="${SB-12}" x2="${x}" y2="${SB}" stroke="#5b6572" stroke-width="1" opacity=".45"/>`;
+      D.put('snap', x, x, `<line x1="${x}" y1="${SB-12}" x2="${x}" y2="${SB}" stroke="#5b6572" stroke-width="1" opacity=".45"/>`);
     }
   }
   // Bar (measure) lines + numbers — drawn through the same previewScale+warp
@@ -4712,7 +4740,7 @@ function showArrNow(i) {
     const b = barList[bi];
     const x = timeToX(barWarp(previewScale(b.time)));
     if (x < 24 || x > W - 4) continue;
-    s += `<line x1="${x}" y1="30" x2="${x}" y2="${SB}" stroke="#5a6a8a" stroke-width="1" opacity=".55"/>`;
+    s = `<line x1="${x}" y1="30" x2="${x}" y2="${SB}" stroke="#5a6a8a" stroke-width="1" opacity=".55"/>`;
     // The bar line and its number are a click target of their own, so a bar
     // can be aligned by its START in the "Alinhar compasso" mode even when no
     // note sits there (a rest, a held note from the bar before). Drawn before
@@ -4731,6 +4759,7 @@ function showArrNow(i) {
       s += `<text x="${x+3}" y="42" fill="#7d8aa5" font-size="11" font-weight="700">${b.measure}</text>`;
       lastNumX = x;
     }
+    D.put('bars', x, x, s);
   }
   // Tempo-change markers (♩=NNN): where the beat spacing changes, the GP's
   // authored BPM changed. Derived from the beat grid so mid-song tempo changes
@@ -4747,7 +4776,7 @@ function showArrNow(i) {
     lastBpm = bpm;
     const x = timeToX(barWarp(previewScale(tbeats[i])));
     if (x < 24 || x > W - 4) continue;
-    s += `<line x1="${x}" y1="44" x2="${x}" y2="${SB}" stroke="#b58cff" stroke-width="1.5" stroke-dasharray="3,3" opacity=".6"/>`;
+    D.put('tempo', x, x, `<line x1="${x}" y1="44" x2="${x}" y2="${SB}" stroke="#b58cff" stroke-width="1.5" stroke-dasharray="3,3" opacity=".6"/>`);
   }
   // Tone-change markers: where the tone switches on the score (amber), labelled
   // with the tone name — so you can see which tone plays where. The base tone is
@@ -4759,6 +4788,7 @@ function showArrNow(i) {
     if (toneBase) marks.unshift({ x: 32, name: tName(toneBase), i: -1 });
     for (const m of marks) {
       if (m.x < 24 || m.x > W - 4) continue;
+      s = '';
       // A change (not the base, which is the start) is dragged along the score
       // to move where it starts; the wide transparent line is its grip.
       if (m.i >= 0) s += `<g class="tone-mark" data-ti="${m.i}"><title>${esc(T('Arrasta para mudar o tempo em que o tom entra'))}</title><line x1="${m.x}" y1="44" x2="${m.x}" y2="${SB + 20}" stroke="transparent" stroke-width="10"/>`;
@@ -4768,6 +4798,7 @@ function showArrNow(i) {
       s += `<use href="#i-wave" x="${m.x + 4}" y="${SB + 22}" width="12" height="12" style="color:#e0a54a"/>`;
       s += `<text x="${m.x + 19}" y="${SB + 32}" fill="#e0a54a" font-size="11" font-weight="700">${esc(m.name)}</text>`;
       if (m.i >= 0) s += '</g>';
+      D.put('tones', m.x, m.x + lw, s);
     }
   }
   // Section markers (song structure — intro/verso/refrão…): a labeled marker
@@ -4776,11 +4807,12 @@ function showArrNow(i) {
   for (const sec of songSections) {
     const x = timeToX(barWarp(previewScale(sec.time)));
     if (x < 24 || x > W - 4) continue;
-    s += `<line x1="${x}" y1="14" x2="${x}" y2="${SB}" stroke="#3ddcc4" stroke-width="1.5" stroke-dasharray="5,3" opacity=".65"/>`;
+    s = `<line x1="${x}" y1="14" x2="${x}" y2="${SB}" stroke="#3ddcc4" stroke-width="1.5" stroke-dasharray="5,3" opacity=".65"/>`;
     const lw = sec.name.length * 6.2 + 16;
     s += `<rect x="${x + 1}" y="4" width="${lw.toFixed(0)}" height="15" rx="4" fill="#14151a" opacity=".85"/>`;
     s += `<use href="#i-tag" x="${x + 3}" y="5" width="12" height="12" style="color:#3ddcc4"/>`;
     s += `<text x="${x + 18}" y="15" fill="#3ddcc4" font-size="11" font-weight="700">${esc(sec.name)}</text>`;
+    D.put('sections', x, x + lw, s);
   }
   // Lyrics editor times are in recording-time (un-padded); shift to the display
   // timeline the same way the notes do — by viewOrigin AND the intro silence
@@ -4793,7 +4825,7 @@ function showArrNow(i) {
     const active = currentPlayheadT >= e.time + leadInBuilt
       && currentPlayheadT <= e.time + e.length + leadInBuilt;
     const brk = e.lineBreak;  // the in-game "+" — this word ends a lyric line
-    s += `<g class="lyric-word${e === lyricSelected ? ' sel' : ''}" data-li="${li}" style="cursor:grab">`;
+    s = `<g class="lyric-word${e === lyricSelected ? ' sel' : ''}" data-li="${li}" style="cursor:grab">`;
     s += `<text x="${x}" y="26" fill="${active ? '#2fd9fa' : '#9aa0ad'}" font-size="13" font-weight="${active ? '700' : '400'}" text-anchor="middle">${esc(word)}</text>`;
     // A line-break word gets a STRONGER connector (solid amber, thicker) so the
     // in-game line wrap is visible on the score; a mid-line word keeps the faint
@@ -4801,6 +4833,7 @@ function showArrNow(i) {
     s += `<line x1="${x}" y1="30" x2="${x}" y2="${SB}" stroke="${brk ? '#ffb020' : (active ? '#2fd9fa' : '#454852')}" stroke-width="${brk ? 2 : 1}" ${brk ? '' : 'stroke-dasharray="2,4"'} opacity="${brk ? '.6' : '.35'}"/>`;
     if (brk) s += `<text x="${x + 7}" y="18" fill="#ffb020" font-size="12" font-weight="700">¶</text>`;
     s += `</g>`;
+    D.put('lyrics', x, x, s);
   }
   // Merge in pending note-editor edits (add/edit/delete) for THIS arrangement.
   // What is drawn is also what sounds: the tick and the synthesized source
@@ -4842,11 +4875,13 @@ function showArrNow(i) {
   // A pair inside a chord played apart leaves the row to that chord's name.
   const arps = arpeggiosOf(a, notes);
   let fk = 0;
+  scoreGroups = groups;  // what a selection, a box or a drag asks for: not all of it is on the page
   for (const g of groups) {
     const sel = selectedTimes.has(g.time) ? ' selected' : '';
     const dispT = warp(previewScale(g.time));
     while (checkFhp && fk + 1 < fhps.length && fhps[fk + 1].time <= g.time + FHP_MATCH_S) fk++;
-    s += `<g class="note-grp${sel}" data-t="${g.time}">`;
+    s = `<g class="note-grp${sel}" data-t="${g.time}">`;
+    let reach = 0;  // how far this group's tails go
     if (g.notes.length > 1) {
       const x = timeToX(dispT);
       const ys = g.notes.map(n => SB - n.string * ROW);
@@ -4871,6 +4906,7 @@ function showArrNow(i) {
       const vibrato = n.techniques.includes('vibrato');
       const bend = n.techniques.includes('bend') || n.bend_semitones > 0;
       const susW = n.sustain > 0.05 ? n.sustain*px*(tempoScaleLive/builtScale) : 0;
+      reach = Math.max(reach, susW);
       // A note with a pending (unbuilt) note-editor edit gets a dashed cyan
       // ring so it reads as "not yet rebuilt", same spirit as the amber
       // "changed by pending sync" bar-BPM marker above.
@@ -4931,21 +4967,22 @@ function showArrNow(i) {
       s += `</g>`;
     }
     s += `</g>`;
+    D.put('notes', timeToX(dispT), timeToX(dispT) + reach, s);
   }
   // Arpeggios: a chord played apart, a note or two at a time — a bracket in the chord-name
   // row, with the chord it spells. Dashed and faint: found by RockForge, not marked in the built chart.
   for (const ap of arps) {
     const x1 = timeToX(warp(previewScale(ap.start))), x2 = timeToX(warp(previewScale(ap.end)));
     if (x2 < 24 || x1 > W - 4) continue;
-    s += `<path d="M${x1},${H - 20} L${x1},${H - 25} L${x2},${H - 25} L${x2},${H - 20}" fill="none" stroke="#ffd479" stroke-width="1.5" ${ap.in_game ? 'opacity=".8"' : 'opacity=".4" stroke-dasharray="5 4"'}/>`;
-    if (!ap.in_game && !ap.name) continue;
-    s += `<text x="${x1 + 3}" y="${H - 12}" fill="#ffd479" font-size="12" font-style="italic"${ap.in_game ? '' : ' opacity=".55"'}>${esc(!ap.in_game ? ap.name : ap.name ? T('arpejo {nome}', { nome: ap.name }) : T('arpejo'))}<title>${esc(ap.in_game
+    s = `<path d="M${x1},${H - 20} L${x1},${H - 25} L${x2},${H - 25} L${x2},${H - 20}" fill="none" stroke="#ffd479" stroke-width="1.5" ${ap.in_game ? 'opacity=".8"' : 'opacity=".4" stroke-dasharray="5 4"'}/>`;
+    if (ap.in_game || ap.name) s += `<text x="${x1 + 3}" y="${H - 12}" fill="#ffd479" font-size="12" font-style="italic"${ap.in_game ? '' : ' opacity=".55"'}>${esc(!ap.in_game ? ap.name : ap.name ? T('arpejo {nome}', { nome: ap.name }) : T('arpejo'))}<title>${esc(ap.in_game
       ? T('Arpejo: notas que formam um acorde, tocadas uma a uma ou duas a duas — o jogo mostra a forma por cima delas.')
       : T('Notas que formam um acorde, detetadas pelo RockForge. Ainda não vão para o jogo: liga "Arpejos no jogo" em Jogo → Opções e reconstrói.'))}</title></text>`;
+    D.put('arpeggios', x1, x2, s);
   }
-  if (attacksVisible()) s += attacksSvg(groups, warp, W, SB);
-  if (markedVisible()) s += markedSvg(groups, warp, W, SB);
-  s += fhpLaneSvg(a, fhps, warp, W, SB + 40);
+  if (attacksVisible()) attacksLayer(D, groups, warp, W, SB);
+  if (markedVisible()) markedLayer(D, groups, warp, W, SB);
+  fhpLaneLayer(D, a, fhps, warp, W, SB + 40);
   // Sync anchors (drift corrections). Drawn in a distinct teal — NOT the
   // playhead's orange — with a numbered pin below the staff, so they read as
   // "correction points" and never blur into the playhead. A faint ghost tick
@@ -4957,6 +4994,7 @@ function showArrNow(i) {
     anchorNo++;
     const x1 = timeToX(origT), x2 = timeToX(newT);
     const moved = Math.abs(x2 - x1) > 0.5;
+    s = '';
     if (moved)
       s += `<line x1="${x1}" y1="30" x2="${x1}" y2="${SB}" stroke="${ANCHOR}" stroke-width="1" stroke-dasharray="2,4" opacity=".4"/>`;
     s += `<line x1="${x2}" y1="30" x2="${x2}" y2="${SB}" stroke="${ANCHOR}" stroke-width="1.5" opacity=".85"/>`;
@@ -4964,20 +5002,23 @@ function showArrNow(i) {
       s += `<line x1="${x1}" y1="${SB-5}" x2="${x2}" y2="${SB-5}" stroke="${ANCHOR}" stroke-width="2" marker-end="url(#anchorArrow)"/>`;
     s += `<circle cx="${x2}" cy="${SB+13}" r="8.5" fill="${ANCHOR}"/>`;
     s += `<text x="${x2}" y="${SB+17}" fill="#08343a" font-size="11" font-weight="700" text-anchor="middle">${anchorNo}</text>`;
+    D.put('anchors', Math.min(x1, x2), Math.max(x1, x2), s);
   }
-  s += `<defs><marker id="anchorArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+  s = `<defs><marker id="anchorArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
           <path d="M0,0 L6,3 L0,6 z" fill="${ANCHOR}"/></marker></defs>`;
   s += loopBandSvg(H);
-  s += practiceSvg(ROW);  // practice mode: each single note played right, wrong or missed
+  D.fixed('loop', s);
+  practiceLayer(D, ROW);  // practice mode: each single note played right, wrong or missed
   // "Detect first note" marker: the recording point where the 1st note sounds.
   if (firstNoteFlow === 'note') {
     const mx = 30 + firstNoteAudioT * tabPx;
-    s += `<line x1="${mx}" y1="0" x2="${mx}" y2="${H}" stroke="#3fdc8a" stroke-width="2" stroke-dasharray="5,3"/>`;
+    s = `<line x1="${mx}" y1="0" x2="${mx}" y2="${H}" stroke="#3fdc8a" stroke-width="2" stroke-dasharray="5,3"/>`;
     s += `<text x="${mx+4}" y="52" fill="#3fdc8a" font-size="11" font-weight="700">${T('1ª nota')}</text>`;
+    D.fixed('firstNote', s);
   }
-  svg.innerHTML = s;
-  renderLevels(a, W, px, barWarp);
-  renderPair(W);
+  scoreViews.tab.set(D, ...seen);
+  renderLevels(a, W, px, barWarp, seen);
+  renderPair(W, seen);
   layoutPlayheads();
   invalidateLyricWords();  // the nodes the playhead frame highlights were just replaced
   syncResetPointer();
@@ -5185,14 +5226,14 @@ function noteOverridesForRebuild(applyToAll = false) {
   });
   return out;
 }
-function fhpLaneSvg(a, fhps, warp, W, y) {
-  if (!fhps.length) return '';
+function fhpLaneLayer(D, a, fhps, warp, W, y) {
+  if (!fhps.length) return;
   const edited = fhpEdited(a);
   const built = JSON.parse(fhpBuilt)[a.kind] || null;
   const pending = JSON.stringify(fhpByKind[a.kind] || null) !== JSON.stringify(built);
   const col = edited ? '#3ddcc4' : '#7d8aa5';
   const tip = edited ? T('Posições da mão (FHP) tuas') : T('Posições da mão (FHP) automáticas');
-  let s = `<text x="2" y="${y + 12}" fill="${col}" font-size="10" font-weight="700">FHP<title>${esc(tip)}</title></text>`;
+  D.fixed('fhp', `<text x="2" y="${y + 12}" fill="${col}" font-size="10" font-weight="700">FHP<title>${esc(tip)}</title></text>`);
   const xs = fhps.map((h, k) => (k === 0 ? 30 : timeToX(warp(previewScale(h.time)))));
   fhps.forEach((h, k) => {
     const x1 = Math.max(30, xs[k]);
@@ -5200,12 +5241,11 @@ function fhpLaneSvg(a, fhps, warp, W, y) {
     if (x2 < 24 || x1 > W - 4) return;
     const last = h.fret + h.width - 1;
     const label = x2 - x1 > 38 ? `${h.fret}–${last}` : (x2 - x1 > 14 ? `${h.fret}` : '');
-    s += `<g class="fhp-bar" data-k="${k}"><rect x="${x1 + 1}" y="${y}" width="${Math.max(3, x2 - x1 - 2)}" height="16" rx="3" fill="#1d2129" stroke="${col}" stroke-width="1"${pending ? ' stroke-dasharray="3,2"' : ''} opacity=".95"/>`
+    D.put('fhp', x1, x2, `<g class="fhp-bar" data-k="${k}"><rect x="${x1 + 1}" y="${y}" width="${Math.max(3, x2 - x1 - 2)}" height="16" rx="3" fill="#1d2129" stroke="${col}" stroke-width="1"${pending ? ' stroke-dasharray="3,2"' : ''} opacity=".95"/>`
       + `<line x1="${x1 + 1}" y1="${y - 3}" x2="${x1 + 1}" y2="${y + 16}" stroke="${col}" stroke-width="2"/>`
       + (label ? `<text x="${x1 + 5}" y="${y + 12}" fill="${col}" font-size="11" font-weight="700">${label}</text>` : '')
-      + `<title>${esc(T('Mão nos trastes {a}–{b}', { a: h.fret, b: last }))}</title></g>`;
+      + `<title>${esc(T('Mão nos trastes {a}–{b}', { a: h.fret, b: last }))}</title></g>`);
   });
-  return s;
 }
 // The chart's FHPs as an editable list (a copy of the automatic ones the first time).
 function fhpEditable(a) {
@@ -6408,7 +6448,7 @@ function attacksVisible() {
 }
 
 // The comparison and its drawing, for the note groups showArr is drawing.
-function attacksSvg(groups, warp, W, SB) {
+function attacksLayer(D, groups, warp, W, SB) {
   const off = recordingDisplay(0);  // seconds of the recording → display time
   const att = recAttacks.attacks;
   const used = new Array(att.length).fill(false);
@@ -6425,7 +6465,7 @@ function attacksSvg(groups, warp, W, SB) {
     if (hit) matched++; else lonely.push(t);
   }
   const extra = [];
-  let svg = '';
+  const put = (x, svg) => D.put('attacks', x, x, svg);
   const tick = T('Ataque na gravação'), lone = T('Ataque forte na gravação sem nota na partitura');
   att.forEach(([rec, str], k) => {
     const t = rec + off, x = timeToX(t);
@@ -6434,21 +6474,20 @@ function attacksSvg(groups, warp, W, SB) {
     if (x < 24 || x > W - 4) return;
     const h = 4 + 9 * str;
     if (strong)
-      svg += `<line x1="${x}" y1="29" x2="${x}" y2="${SB}" stroke="#ff9f43" stroke-width="1" stroke-dasharray="3,4" opacity=".45"/>`
-        + `<line x1="${x}" y1="${29 - h}" x2="${x}" y2="29" stroke="#ff9f43" stroke-width="2.5"><title>${esc(lone)}</title></line>`;
+      put(x, `<line x1="${x}" y1="29" x2="${x}" y2="${SB}" stroke="#ff9f43" stroke-width="1" stroke-dasharray="3,4" opacity=".45"/>`
+        + `<line x1="${x}" y1="${29 - h}" x2="${x}" y2="29" stroke="#ff9f43" stroke-width="2.5"><title>${esc(lone)}</title></line>`);
     else
-      svg += `<line x1="${x}" y1="${29 - h}" x2="${x}" y2="29" stroke="#5ec8f2" stroke-width="2" opacity="${used[k] ? 0.6 + 0.4 * str : 0.35}"><title>${esc(tick)}</title></line>`;
+      put(x, `<line x1="${x}" y1="${29 - h}" x2="${x}" y2="29" stroke="#5ec8f2" stroke-width="2" opacity="${used[k] ? 0.6 + 0.4 * str : 0.35}"><title>${esc(tick)}</title></line>`);
   });
   const noAttack = T('Nota sem ataque perto na gravação');
   for (const t of lonely) {
     const x = timeToX(t);
     if (x < 24 || x > W - 4) continue;
-    svg += `<line x1="${x}" y1="29" x2="${x}" y2="${SB}" stroke="#ff9f43" stroke-width="1" stroke-dasharray="1,4" opacity=".55"/>`
-      + `<circle cx="${x}" cy="22" r="4.5" fill="none" stroke="#ff9f43" stroke-width="2"><title>${esc(noAttack)}</title></circle>`;
+    put(x, `<line x1="${x}" y1="29" x2="${x}" y2="${SB}" stroke="#ff9f43" stroke-width="1" stroke-dasharray="1,4" opacity=".55"/>`
+      + `<circle cx="${x}" cy="22" r="4.5" fill="none" stroke="#ff9f43" stroke-width="2"><title>${esc(noAttack)}</title></circle>`);
   }
   attackStats = { notes, matched, lonely: lonely.length, extra: extra.length };
   attackDiffs = [...lonely, ...extra].sort((x, y) => x - y);
-  return svg;
 }
 
 function renderAttacksCard() {
@@ -6759,7 +6798,7 @@ async function clearMarked() {
 // detected attacks keep the band above it): green ticks, a tall one with a
 // dashed line where nothing was played, a hollow square on a note the hand
 // did not mark. Only notes inside the span the taps cover are compared.
-function markedSvg(groups, warp, W, SB) {
+function markedLayer(D, groups, warp, W, SB) {
   const a = arrangements[currentArr];
   const taps = markedFor(a.kind).map(recordingDisplay);
   const times = groups.map(g => warp(previewScale(g.time))).sort((x, y) => x - y);
@@ -6778,28 +6817,27 @@ function markedSvg(groups, warp, W, SB) {
     if (best >= 0) { used[best] = true; matched++; sum += t - taps[best]; } else lonely.push(t);
   }
   const extra = [];
-  let svg = '';
+  const put = (x, svg) => D.put('marked', x, x, svg);
   const okTxt = T('Ataque que marcaste'), loneTxt = T('Ataque que marcaste sem nota na partitura');
   taps.forEach((t, k) => {
     if (!used[k]) extra.push(t);
     const x = timeToX(t);
     if (x < 24 || x > W - 4) return;
     if (used[k])
-      svg += `<line class="marked-tick" x1="${x}" y1="30" x2="${x}" y2="37" stroke="#4cd97b" stroke-width="2"><title>${esc(okTxt)}</title></line>`;
+      put(x, `<line class="marked-tick" x1="${x}" y1="30" x2="${x}" y2="37" stroke="#4cd97b" stroke-width="2"><title>${esc(okTxt)}</title></line>`);
     else
-      svg += `<line x1="${x}" y1="37" x2="${x}" y2="${SB}" stroke="#4cd97b" stroke-width="1" stroke-dasharray="3,4" opacity=".5"/>`
-        + `<line class="marked-tick" x1="${x}" y1="26" x2="${x}" y2="37" stroke="#4cd97b" stroke-width="3"><title>${esc(loneTxt)}</title></line>`;
+      put(x, `<line x1="${x}" y1="37" x2="${x}" y2="${SB}" stroke="#4cd97b" stroke-width="1" stroke-dasharray="3,4" opacity=".5"/>`
+        + `<line class="marked-tick" x1="${x}" y1="26" x2="${x}" y2="37" stroke="#4cd97b" stroke-width="3"><title>${esc(loneTxt)}</title></line>`);
   });
   const noTap = T('Nota sem ataque marcado perto');
   for (const t of lonely) {
     const x = timeToX(t);
     if (x < 24 || x > W - 4) continue;
-    svg += `<line x1="${x}" y1="37" x2="${x}" y2="${SB}" stroke="#4cd97b" stroke-width="1" stroke-dasharray="1,4" opacity=".6"/>`
-      + `<rect x="${x - 4}" y="${29}" width="8" height="8" fill="none" stroke="#4cd97b" stroke-width="2"><title>${esc(noTap)}</title></rect>`;
+    put(x, `<line x1="${x}" y1="37" x2="${x}" y2="${SB}" stroke="#4cd97b" stroke-width="1" stroke-dasharray="1,4" opacity=".6"/>`
+      + `<rect x="${x - 4}" y="${29}" width="8" height="8" fill="none" stroke="#4cd97b" stroke-width="2"><title>${esc(noTap)}</title></rect>`);
   }
   markedStats = { taps: taps.length, notes, matched, lonely: lonely.length, extra: extra.length, meanMs: matched ? 1000 * sum / matched : 0 };
   markedDiffs = [...lonely, ...extra].sort((x, y) => x - y);
-  return svg;
 }
 
 function markedLegendItems() {
@@ -9059,7 +9097,7 @@ function placeToneChange(chartTime) {
 // ---- Section editor (song structure markers: intro/verso/refrão…) ----
 // songSections is shared across every arrangement (like toneChanges) — see
 // the state declaration above for why sectionsTouched gates the rebuild send.
-function renderSectionsList() {
+function renderSectionsList(draw = true) {
   notePendingChange();
   const el = document.getElementById('sectionsList');
   if (!el) return;
@@ -9092,7 +9130,7 @@ function renderSectionsList() {
   }
   // Keep the on-score section markers in sync with the list — adding/renaming/
   // removing/redraws the score, same as the tone-change list does.
-  if (arrangements.length) showArr(currentArr);
+  if (draw && arrangements.length) showArr(currentArr);
 }
 
 // Sent where the score draws them (the chart on screen's pending tempo/anchors,
@@ -12422,8 +12460,7 @@ function selectFromCursor() {
   const at = currentPlayheadT + viewOrigin - 0.005;
   selectedTimes.clear();
   let first = null;
-  for (const g of document.getElementById('tabsvg').querySelectorAll('.note-grp')) {
-    const gt = parseFloat(g.dataset.t);
+  for (const { time: gt } of scoreGroups) {
     if (warp(previewScale(gt)) >= at) {
       selectedTimes.add(gt);
       if (first === null || gt < first) first = gt;
@@ -12534,8 +12571,7 @@ function beatDisplayPositions() {
 function rangeSelect(t) {
   const anchor = selectionAnchor != null ? selectionAnchor : t;
   const lo = Math.min(anchor, t), hi = Math.max(anchor, t);
-  for (const g of document.getElementById('tabsvg').querySelectorAll('.note-grp')) {
-    const gt = parseFloat(g.dataset.t);
+  for (const { time: gt } of scoreGroups) {
     if (gt >= lo - 1e-6 && gt <= hi + 1e-6) selectedTimes.add(gt);
   }
   selectionAnchor = anchor;
@@ -12695,6 +12731,9 @@ function updateSelectionInfo() {
   let autoScrollRAF = null;
   let lastClientX = 0, lastClientY = 0, lastAltKey = false;
 
+  // The selected notes on the page now: more of them may come in while they are dragged.
+  const selectedEls = () => svg.querySelectorAll('.note-grp.selected');
+
   function activeGesture() { return rubberBand || groupDrag || dragging || lyricDrag || toneDrag || barDrag; }
 
   function autoScrollStep() {
@@ -12710,6 +12749,7 @@ function updateSelectionInfo() {
     }
     if (dx !== 0) {
       wrap.scrollLeft = Math.max(0, wrap.scrollLeft + dx);
+      showScoreAt(wrap.scrollLeft);
       // Re-run the gesture's own live update at the new scroll position — the
       // mouse hasn't moved, but the SVG has shifted under it (e.g. the
       // rubber-band box's SVG-local x/width must grow to keep tracking it).
@@ -12924,7 +12964,6 @@ function updateSelectionInfo() {
           // A selected note carries the whole selection (its chord, a riff).
           if (selectedTimes.has(parseFloat(grp.dataset.t))) {
             noteMove.chord = selectedChordNotes();
-            noteMove.els = [...svg.querySelectorAll('.note-grp.selected')];
             noteMove.group = true;
           }
           svg.setPointerCapture(e.pointerId);
@@ -12984,9 +13023,8 @@ function updateSelectionInfo() {
     snapPositions = beatDisplayPositions();  // cache the snap grid for this drag
     if (selectedTimes.size > 1 && selectedTimes.has(t)) {
       // drag the whole selection together
-      const grps = [...svg.querySelectorAll('.note-grp.selected')];
-      groupDrag = { grps, startX: e.clientX, times: [...selectedTimes], origT: t };
-      grps.forEach(g => g.setPointerCapture(e.pointerId));
+      groupDrag = { startX: e.clientX, times: [...selectedTimes], origT: t };
+      grp.setPointerCapture(e.pointerId);
       return;
     }
     dragging = { grp, startX: e.clientX, origT: t };
@@ -13024,7 +13062,7 @@ function updateSelectionInfo() {
       noteMove.target = noteMoveTarget(noteMove, dx, dy, altKey);
       const tg = noteMove.target;
       const shift = `translate(${tg.x - noteMove.origX},${-(tg.string - noteMove.note.string) * tg.row})`;
-      if (noteMove.els && !noteMove.copy) noteMove.els.forEach(g => g.setAttribute('transform', shift));
+      if (noteMove.group) selectedEls().forEach(g => g.setAttribute('transform', shift));
       else (noteMove.ghost || noteMove.el).setAttribute('transform', shift);
       return;
     }
@@ -13083,7 +13121,7 @@ function updateSelectionInfo() {
       const startDisp = warp(previewScale(Math.min(...groupDrag.times)));
       const snapped = snapDisplay(startDisp + dx / tabPx, altKey);
       const sdx = (snapped - startDisp) * tabPx;
-      groupDrag.grps.forEach(g => g.setAttribute('transform', `translate(${sdx},0)`));
+      selectedEls().forEach(g => g.setAttribute('transform', `translate(${sdx},0)`));
       return;
     }
     if (!dragging) return;
@@ -13141,7 +13179,7 @@ function updateSelectionInfo() {
       const nm = noteMove;
       noteMove = null;
       nm.el.removeAttribute('transform');
-      nm.els?.forEach(g => g.removeAttribute('transform'));
+      if (nm.group) selectedEls().forEach(g => g.removeAttribute('transform'));
       nm.ghost?.remove();
       if (!nm.moved) {
         if (nm.copy) { rangeSelect(nm.note.time); showArr(currentArr); }
@@ -13222,8 +13260,7 @@ function updateSelectionInfo() {
       rubberBand = null;
       if (x2 - x1 > 3) {
         const warp = buildTimeWarp(syncAnchors);
-        for (const g of svg.querySelectorAll('.note-grp')) {
-          const t = parseFloat(g.dataset.t);
+        for (const { time: t } of scoreGroups) {
           const dispT = warp(previewScale(t));
           if (dispT >= t1 && dispT <= t2) selectedTimes.add(t);
         }
@@ -13234,7 +13271,7 @@ function updateSelectionInfo() {
     }
     if (groupDrag) {
       const dx = e.clientX - groupDrag.startX;
-      groupDrag.grps.forEach(g => g.removeAttribute('transform'));
+      selectedEls().forEach(g => g.removeAttribute('transform'));
       if (Math.abs(dx) <= 3) {
         // A click (no real drag) on a selected note collapses the selection to
         // just that note (and sets it as the Shift-range pivot).
@@ -13253,7 +13290,7 @@ function updateSelectionInfo() {
       const snapDelta = snappedStart - warp(dStart);
       if (Math.abs(snapDelta) > 0.003) {
         const lo = Math.min(...groupDrag.times), hi = Math.max(...groupDrag.times);
-        const all = [...svg.querySelectorAll('.note-grp')].map(g => parseFloat(g.dataset.t));
+        const all = scoreGroups.map(g => g.time);
         const before = all.filter(x => x < lo - 1e-6), after = all.filter(x => x > hi + 1e-6);
         const plan = planBlockMove(syncAnchors, warp, {
           startO: dStart, endO: dEnd, delta: snapDelta, span: chartSpan(currentArr),
@@ -13304,7 +13341,7 @@ function updateSelectionInfo() {
   svg.addEventListener('pointercancel', () => {
     stopAutoScrollLoop();
     if (noteMove) {
-      noteMove.el.removeAttribute('transform'); noteMove.els?.forEach(g => g.removeAttribute('transform'));
+      noteMove.el.removeAttribute('transform'); if (noteMove.group) selectedEls().forEach(g => g.removeAttribute('transform'));
       noteMove.ghost?.remove(); noteMove = null;
     }
     editBox = null;
@@ -13313,7 +13350,7 @@ function updateSelectionInfo() {
     if (toneDrag) { toneDrag.el.removeAttribute('transform'); toneDrag = null; }
     if (barDrag) { barDrag = null; clearBarDragGhost(); }
     if (rubberBand) { document.getElementById('selectionBox')?.remove(); rubberBand = null; }
-    if (groupDrag) { groupDrag.grps.forEach(g => g.removeAttribute('transform')); groupDrag = null; }
+    if (groupDrag) { selectedEls().forEach(g => g.removeAttribute('transform')); groupDrag = null; }
     if (dragging) { dragging.grp.removeAttribute('transform'); dragging = null; }
   });
   // Insert a new note by DOUBLE-clicking empty staff space in "Editar notas"
@@ -16249,7 +16286,7 @@ function practiceShowLevel(midi, rms) {
   tun.className = 'practice-tuner' + (Math.abs(c) <= 10 ? ' ok' : '');
 }
 
-// The marks on the score, for a note or chord judged. Drawn into #practiceMarks
+// The marks on the score, for a note or chord judged. Drawn
 // at once (no redraw); showArr draws them all again from practiceResults.
 // A chord gets a frame (its timing, or red when wrong); only its strings with
 // a problem get a mark of their own.
@@ -16365,19 +16402,19 @@ function renderHw3dHud(st) {
 }
 
 function practiceDrawMark(tg, r) {
-  const g = document.getElementById('practiceMarks');
-  if (g) g.insertAdjacentHTML('beforeend', practiceMarkSvg(tg, r, staffRow(arrangements[currentArr])));
+  if (!practiceOn) return;
+  const x = timeToX(tg.time);
+  scoreViews.tab.append('practice', x, x, practiceMarkSvg(tg, r, staffRow(arrangements[currentArr])));
 }
-function practiceSvg(ROW) {
-  if (!practiceOn) return '';
-  let s = '<g id="practiceMarks">';
+function practiceLayer(D, ROW) {
+  if (!practiceOn) return;
+  D.layer('practice');  // there even when empty: the marks to come go in it
   if (practiceResults.size) {
     for (const tg of practiceTargets().targets) {
       const r = practiceResults.get(tg.key);
-      if (r) s += practiceMarkSvg(tg, r, ROW);
+      if (r) D.put('practice', timeToX(tg.time), timeToX(tg.time), practiceMarkSvg(tg, r, ROW));
     }
   }
-  return s + '</g>';
 }
 
 function renderPracticeStats() {
@@ -17393,6 +17430,7 @@ function seekPreview(t) {
 // Scroll the score so display time vt is in the middle (the ends stay at the ends).
 function centreScoreOn(vt) {
   _tabwrapEl.scrollLeft = Math.max(0, timeToX(vt) - (_wrapHalf || _tabwrapEl.clientWidth / 2));
+  showScoreAt(_tabwrapEl.scrollLeft);
 }
 
 // The played part of the seek bar is drawn by its CSS from --p.
@@ -17514,6 +17552,29 @@ function syncResetPointer() {
   practiceResetPointer(vt);
 }
 
+function lightLyrics() {
+  // Highlight the lyric word under the playhead without redrawing the full SVG.
+  // currentPlayheadT is the padded display time; lyric times are un-padded, so
+  // shift them by leadInBuilt to compare in the same timeline.
+  const recT = currentPlayheadT;
+  // Cached per redraw (see showArr): re-running querySelectorAll + two
+  // querySelector per word EVERY frame was ~1500 DOM queries per 16 ms on a
+  // 500-word song. Also skipped entirely when the song has no lyrics.
+  for (const w of lyricWordCache()) {
+    const ev = lyricsEvents[w.li];
+    if (!ev) continue;
+    const active = recT >= ev.time + leadInBuilt && recT <= ev.time + ev.length + leadInBuilt;
+    if (w.active === active) continue;  // only touch the DOM on a real change
+    w.active = active;
+    if (w.txt) {
+      w.txt.setAttribute('fill', active ? '#2fd9fa' : '#9aa0ad');
+      w.txt.setAttribute('font-weight', active ? '700' : '400');
+    }
+    // the amber of a line's last word stays: it says where the line ends
+    if (w.ln && !ev.lineBreak) w.ln.setAttribute('stroke', active ? '#2fd9fa' : '#454852');
+  }
+}
+
 function syncFrame(ts) {
   if (!document.getElementById('tabsvg').firstChild) { syncRaf = null; return; }
   if (ts === undefined) ts = performance.now();
@@ -17545,7 +17606,9 @@ function syncFrame(ts) {
   const wrap = _tabwrapEl;
   if (!_wrapHalf) _wrapHalf = wrap.clientWidth / 2;
   movePlayheads(x);
-  wrap.scrollLeft = Math.max(0, x - _wrapHalf);
+  const left = Math.max(0, x - _wrapHalf);
+  wrap.scrollLeft = left;
+  showScoreAt(left);  // what comes into view (before the end of the song, that is where it is)
   updateTransportUI(true);
   const notes = soundingNotes(arrangements[currentArr]);
   const tickOn = document.getElementById('syncTick').checked;
@@ -17599,25 +17662,7 @@ function syncFrame(ts) {
   }
   updateFretboard(vtDisp, warp);  // light up the notes sounding right now on the neck
   updateLiveBpm(vtDisp, warp);    // real-time BPM of the current measure
-  // Highlight the lyric word under the playhead without redrawing the full SVG.
-  // currentPlayheadT is the padded display time; lyric times are un-padded, so
-  // shift them by leadInBuilt to compare in the same timeline.
-  const recT = currentPlayheadT;
-  // Cached per redraw (see showArr): re-running querySelectorAll + two
-  // querySelector per word EVERY frame was ~1500 DOM queries per 16 ms on a
-  // 500-word song. Also skipped entirely when the song has no lyrics.
-  for (const w of lyricWordCache()) {
-    const ev = lyricsEvents[w.li];
-    if (!ev) continue;
-    const active = recT >= ev.time + leadInBuilt && recT <= ev.time + ev.length + leadInBuilt;
-    if (w.active === active) continue;  // only touch the DOM on a real change
-    w.active = active;
-    if (w.txt) {
-      w.txt.setAttribute('fill', active ? '#2fd9fa' : '#9aa0ad');
-      w.txt.setAttribute('font-weight', active ? '700' : '400');
-    }
-    if (w.ln) w.ln.setAttribute('stroke', active ? '#2fd9fa' : '#454852');
-  }
+  lightLyrics();
   endFrameSpan();
   if (audioIsPlaying()) syncRaf = requestAnimationFrame(syncFrame);
   else { syncRaf = null; updatePlayBtn(); }
@@ -17638,7 +17683,7 @@ function requestShowArr() {
   });
 }
 
-function setOffsetLive(v) {
+function setOffsetLive(v, draw = true) {
   // Not clamped at 0: the job's offset_s may be negative (the GP's bar 1 before
   // the recording). Clamping it made the preview pad the audio by 2 s instead of
   // the built MIN_LEAD - offset_s, so the music ran ahead of the notes, and
@@ -17647,7 +17692,7 @@ function setOffsetLive(v) {
   writeOffsetField(offsetLive);
   document.getElementById('syncOffsetRange').value = Math.max(0, offsetLive);
   syncResetPointer();
-  if (arrangements.length) showArr(currentArr);
+  if (draw && arrangements.length) showArr(currentArr);
   updatePendingChangesInfo();
 }
 
@@ -17683,7 +17728,7 @@ function initSync(j) {
   document.getElementById('syncAudio').removeAttribute('src');
   currentPlayheadT = 0;
   if (isGp) {
-    setOffsetLive(j.offset_s || 0);
+    setOffsetLive(j.offset_s || 0, false);  // loadArrangements draws right after
     document.getElementById('leadInS').value = leadInBuilt.toFixed(3);
     document.getElementById('songEndS').value = j.song_end_s ? Number(j.song_end_s).toFixed(3) : '';
   }
@@ -18152,39 +18197,43 @@ function notesEnvelope(a, warp, seconds) {
   return env;
 }
 
-// One lane of bars as a single path: a bar every `pitch` px, each the loudest
+// One lane of bars, a path per chunk of the score: a bar every `pitch` px, each the loudest
 // value under it (0-1), standing on the lane's baseline.
 function levelBarsPath(values, W, px, top, valueAt) {
   const base = top + LEVELS_LANE_H - 3, room = LEVELS_LANE_H - 8;
   const pitch = Math.max(3, px / WAVE_HZ), bar = Math.max(2, pitch - 1);
-  let d = '';
+  const out = [];  // [x, path] a chunk
+  let d = '', start = 30;
   for (let x = 30; x < W - 10; x += pitch) {
+    if (x - start >= ScoreChunks.CHUNK_PX) { out.push([start, d]); d = ''; start = x; }
     const b0 = Math.floor((x - 30) / px * WAVE_HZ), b1 = Math.max(b0 + 1, Math.floor((x + pitch - 30) / px * WAVE_HZ));
     let v = 0;
     for (let b = b0; b < b1; b++) { const u = valueAt(values, b); if (u > v) v = u; }
     const h = Math.round(v * room);
     if (h > 0) d += `M${x.toFixed(1)} ${base}h${bar}v${-h}h${-bar}z`;
   }
-  return d;
+  out.push([start, d]);
+  return out;
 }
 
-function levelsLane(top, path, color, label) {
+function levelsLane(D, name, top, paths, color, label) {
   const lw = label.length * 6.5 + 22;
-  return `<rect x="30" y="${top}" width="100%" height="${LEVELS_LANE_H}" fill="#16181e"/>`
-    + `<path d="${path}" fill="${color}" opacity=".85"/>`
-    + `<rect x="34" y="${top + 3}" width="${lw.toFixed(0)}" height="16" rx="4" fill="#14151a" opacity=".8"/>`
+  D.fixed(name, `<rect x="30" y="${top}" width="100%" height="${LEVELS_LANE_H}" fill="#16181e"/>`);
+  D.layer(`${name}Bars`);
+  for (const [x, d] of paths) if (d) D.put(`${name}Bars`, x, x + ScoreChunks.CHUNK_PX, `<path d="${d}" fill="${color}" opacity=".85"/>`);
+  D.fixed(`${name}Label`, `<rect x="34" y="${top + 3}" width="${lw.toFixed(0)}" height="16" rx="4" fill="#14151a" opacity=".8"/>`
     + `<circle cx="43" cy="${top + 11}" r="4" fill="${color}"/>`
-    + `<text x="51" y="${top + 15}" fill="#c4c6cd" font-size="11" font-weight="600">${esc(label)}</text>`;
+    + `<text x="51" y="${top + 15}" fill="#c4c6cd" font-size="11" font-weight="600">${esc(label)}</text>`);
 }
 
 // Draws the two lanes into #levelsSvg (or hides it). Called from showArr with
 // its width, scale and warp, so the bars sit exactly under the score's notes.
-function renderLevels(a, W, px, warp) {
+function renderLevels(a, W, px, warp, seen) {
   const svg = document.getElementById('levelsSvg');
   if (!svg) return;
   // an <svg> has no .hidden property: the attribute is what [hidden] styles
   svg.toggleAttribute('hidden', !levelsOn || !a);
-  if (!levelsOn || !a) { svg.innerHTML = ''; return; }
+  if (!levelsOn || !a) { scoreViews.levels.clear(); return; }
   const metroOnNow = !!document.getElementById('syncMetro')?.checked;
   const top1 = LEVELS_PAD, topM = LEVELS_PAD * 2 + LEVELS_LANE_H;
   const top2 = metroOnNow ? topM + METRO_LANE_H + LEVELS_PAD : topM;
@@ -18193,7 +18242,7 @@ function renderLevels(a, W, px, warp) {
   svg.setAttribute('height', H);
   const onset = levelsOnsetData();
   const src = onset ? null : levelsPeaks();
-  let audioPath = '', audioBin = null;
+  let audioPath = [], audioBin = null;
   if (onset && onset.values) {
     const per0 = 1 / (WAVE_HZ * onset.hop), shift0 = onset.offset * WAVE_HZ, vals = onset.values;
     audioBin = b => {
@@ -18249,16 +18298,18 @@ function renderLevels(a, W, px, warp) {
     notes: [...new Set(notes.filter(n => n.string >= 0 && n.fret >= 0)
       .map(n => Math.round(warp(previewScale(n.time)) * 1000)))].sort((x, y) => x - y).map(ms => ms / 1000),
   };
-  svg.innerHTML = levelsLane(top1, audioPath, laneColor, audioLabel)
-    + (metro ? metroLane(topM, W, metro) : '')
-    + levelsLane(top2, notesPath, LEVELS_NOTES_COLOR, T('Notas · {track}', { track: arrLabel(a.kind) }))
-    + `<g id="levelsHover" visibility="hidden" pointer-events="none">
+  const D = ScoreChunks.createLayers();
+  levelsLane(D, 'audio', top1, audioPath, laneColor, audioLabel);
+  if (metro) metroLane(D, topM, W, metro);
+  levelsLane(D, 'notes', top2, notesPath, LEVELS_NOTES_COLOR, T('Notas · {track}', { track: arrLabel(a.kind) }));
+  D.fixed('hover', `<g id="levelsHover" visibility="hidden" pointer-events="none">
         <line id="lhAttack" y1="${top1}" y2="${top1 + LEVELS_LANE_H}" stroke="#ffffff" stroke-width="2"/>
         <line id="lhNote" y1="${top2}" y2="${top2 + LEVELS_LANE_H}" stroke="#ffffff" stroke-width="2"/>
         <line id="lhJoin" y1="${top1 + LEVELS_LANE_H}" y2="${top2}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 2"/>
         <rect id="lhBox" y="${top2 + 3}" height="18" rx="4" fill="#0d0e12" stroke="#3a3d48"/>
         <text id="lhText" y="${top2 + 16}" fill="#f2f3f6" font-size="11.5" font-weight="600"></text>
-      </g>`;
+      </g>`);
+  scoreViews.levels.set(D, ...seen);
 }
 
 // The alignment aid ("Barras de áudio"): with the pointer over the bars or the
@@ -18322,14 +18373,15 @@ function metroMatches(a, warp, audioBin) {
   const median = found.length ? found[Math.floor(found.length / 2)] : null;
   return { beats, hit, found: found.length, median };
 }
-function metroLane(top, W, m) {
-  const paths = { hit: '', off: '', none: '' }, base = top + METRO_LANE_H - 3, room = METRO_LANE_H - 8;
+function metroLane(D, top, W, m) {
+  D.fixed('metro', `<rect x="30" y="${top}" width="100%" height="${METRO_LANE_H}" fill="#16181e"/>`);
+  const base = top + METRO_LANE_H - 3, room = METRO_LANE_H - 8;
   for (const b of m.beats) {
     const x = timeToX(b.t);
     if (x < 30 || x > W) continue;
     const kind = b.d === null ? 'none' : Math.abs(b.d) <= ALIGN_OK_MS ? 'hit' : 'off';
     const h = Math.round(b.down ? room : room * 0.55), w = b.down ? 3 : 2;
-    paths[kind] += `M${(x - w / 2).toFixed(1)} ${base}h${w}v${-h}h${-w}z`;
+    D.put('metroBeats', x, x, `<path d="M${(x - w / 2).toFixed(1)} ${base}h${w}v${-h}h${-w}z" fill="${METRO_COLOR[kind]}" opacity=".9"/>`);
   }
   let label = T('Metrónomo · {hit} de {total} tempos batem com um ataque', { hit: m.hit, total: m.beats.length });
   if (m.found >= 4 && m.median !== null) {
@@ -18337,10 +18389,8 @@ function metroLane(top, W, m) {
       : m.median > 0 ? T('grelha {ms} ms depois do som', { ms: m.median }) : T('grelha {ms} ms antes do som', { ms: -m.median }));
   }
   const lw = label.length * 6.5 + 22;
-  return `<rect x="30" y="${top}" width="100%" height="${METRO_LANE_H}" fill="#16181e"/>`
-    + Object.entries(paths).map(([k, d]) => d ? `<path d="${d}" fill="${METRO_COLOR[k]}" opacity=".9"/>` : '').join('')
-    + `<rect x="34" y="${top + 2}" width="${lw.toFixed(0)}" height="15" rx="4" fill="#14151a" opacity=".8"/>`
-    + `<text x="42" y="${top + 13}" fill="#c4c6cd" font-size="11" font-weight="600">${esc(label)}</text>`;
+  D.fixed('metroLabel', `<rect x="34" y="${top + 2}" width="${lw.toFixed(0)}" height="15" rx="4" fill="#14151a" opacity=".8"/>`
+    + `<text x="42" y="${top + 13}" fill="#c4c6cd" font-size="11" font-weight="600">${esc(label)}</text>`);
 }
 function alignText(r) {
   const own = noteAlignText(r);
@@ -18398,6 +18448,11 @@ function hideAlign() {
 const PLAYHEADS = [['playhead', 'tabsvg'], ['levelsPlayhead', 'levelsSvg'], ['pairPlayhead', 'pairSvg']]
   .map(([id, svgId]) => ({ el: document.getElementById(id), svg: document.getElementById(svgId) }));
 const _tabwrapEl = document.getElementById('tabwrap');
+_tabwrapEl.addEventListener('scroll', () => showScoreAt(_tabwrapEl.scrollLeft), { passive: true });
+// Nothing leaves the page while a button is down on the score (a drag holds an element).
+const holdScore = on => { for (const v of Object.values(scoreViews)) v.hold(on); };
+_tabwrapEl.addEventListener('pointerdown', e => { if (e.target !== _tabwrapEl) holdScore(true); }, true);  // not its scrollbar
+for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => holdScore(false));
 function movePlayheads(x) {
   if (x === _playheadX) return;
   _playheadX = x;
@@ -18420,7 +18475,7 @@ function layoutPlayheads() {
 // The score's visible width is read again only when its box (or one of its svgs) changes
 // size, and the playheads are laid out then too: a page that was hidden when the score was
 // drawn had no sizes yet.
-const _wrapObserver = new ResizeObserver(() => { _wrapHalf = _tabwrapEl.clientWidth / 2; layoutPlayheads(); });
+const _wrapObserver = new ResizeObserver(() => { _wrapHalf = _tabwrapEl.clientWidth / 2; showScoreAt(_tabwrapEl.scrollLeft); layoutPlayheads(); });
 _wrapObserver.observe(_tabwrapEl);
 for (const p of PLAYHEADS) _wrapObserver.observe(p.svg);
 // Anything that takes or gives back height beside the score refits it.
@@ -18455,14 +18510,15 @@ function chartNotesOf(idx) {
   return ov.length ? mergeNoteOverrides(a.notes, ov) : a.notes;
 }
 
-function renderPair(W) {
+let pairDrawn = [];  // the lower chart's notes as drawn: {x, y, key} — not all are on the page
+function renderPair(W, seen) {
   const svg = document.getElementById('pairSvg');
   const bar = document.getElementById('pairBar');
   const lbl = document.getElementById('showPairLabel');
   if (lbl) lbl.hidden = !(arrangements.length > 1 && isGpJob());
   const idx = pairIdx();
   if (!svg || idx < 0) {
-    if (svg) { svg.toggleAttribute('hidden', true); svg.innerHTML = ''; }
+    if (svg) { svg.toggleAttribute('hidden', true); scoreViews.pair.clear(); }
     if (bar) bar.hidden = true;
     return;
   }
@@ -18473,6 +18529,7 @@ function renderPair(W) {
   svg.setAttribute('height', H);
   svg.toggleAttribute('hidden', false);
   const disp = t => chartDisplayTime(idx, t);
+  const D = ScoreChunks.createLayers();
   let s = `<rect x="0" y="0" width="${W}" height="${H}" fill="#101116"/>`
     + `<line x1="0" y1="0.5" x2="${W}" y2="0.5" stroke="#3a3c45"/>`;
   for (let str = 0; str < n; str++) {
@@ -18480,11 +18537,12 @@ function renderPair(W) {
     s += `<line x1="30" y1="${y}" x2="${W - 10}" y2="${y}" stroke="#30323a"/>`
       + `<text x="6" y="${y + 4}" fill="${STRING_COLORS[str]}" font-size="11" font-weight="700">${stringLabel(str, b.tuning_offsets)}</text>`;
   }
+  D.fixed('staff', s);
   for (const bb of b.bars || []) {
     const x = timeToX(disp(bb.time));
     if (x < 24 || x > W - 4) continue;
-    s += `<line x1="${x}" y1="${PAIR_TOP - 8}" x2="${x}" y2="${SB}" stroke="#5a6a8a" opacity=".5"/>`
-      + `<text x="${x + 3}" y="${PAIR_TOP - 10}" fill="#7d8aa5" font-size="10" font-weight="700">${bb.measure}</text>`;
+    D.put('bars', x, x, `<line x1="${x}" y1="${PAIR_TOP - 8}" x2="${x}" y2="${SB}" stroke="#5a6a8a" opacity=".5"/>`
+      + `<text x="${x + 3}" y="${PAIR_TOP - 10}" fill="#7d8aa5" font-size="10" font-weight="700">${bb.measure}</text>`);
   }
   const notes = chartNotesOf(idx);
   const byTime = new Map();
@@ -18497,21 +18555,24 @@ function renderPair(W) {
     if (grp.length < 2) continue;
     const x = timeToX(disp(grp[0].time));
     const ys = grp.map(m => SB - m.string * PAIR_ROW);
-    s += `<line x1="${x}" y1="${Math.min(...ys)}" x2="${x}" y2="${Math.max(...ys)}" stroke="#7a808d" stroke-width="2"/>`;
+    D.put('chords', x, x, `<line x1="${x}" y1="${Math.min(...ys)}" x2="${x}" y2="${Math.max(...ys)}" stroke="#7a808d" stroke-width="2"/>`);
   }
+  pairDrawn = [];
   for (const m of notes) {
     if (m.string >= n) continue;
     const x = timeToX(disp(m.time)), y = SB - m.string * PAIR_ROW;
     if (x < 20 || x > W) continue;
     const sel = pairSel.has(pairKey(m.time, m.string));
     const w = Math.max(0, (disp(m.time + (m.sustain || 0)) - disp(m.time)) * tabPx);
-    s += `<g class="pair-note${sel ? ' selected' : ''}" data-t="${m.time}" data-s="${m.string}">`;
+    pairDrawn.push({ x, y, key: pairKey(m.time, m.string) });
+    s = `<g class="pair-note${sel ? ' selected' : ''}" data-t="${m.time}" data-s="${m.string}">`;
     if (w > PAIR_R) s += `<rect x="${x}" y="${y - 3}" width="${w}" height="6" rx="3" fill="${STRING_COLORS[m.string]}" opacity=".35"/>`;
     s += `<circle cx="${x}" cy="${y}" r="${PAIR_R}" fill="${STRING_COLORS[m.string]}" stroke="${sel ? '#fff' : '#101116'}" stroke-width="${sel ? 3 : 1.5}"/>`
       + `<text x="${x}" y="${(y + PAIR_R * 0.38).toFixed(1)}" fill="#101116" font-size="${Math.min(11, PAIR_R + 2)}" font-weight="800" text-anchor="middle">${m.fret}</text></g>`;
+    D.put('notes', x, x + w, s);
   }
-  s += `<text x="34" y="13" fill="#c9ced8" font-size="11" font-weight="700">▼ ${esc(arrLabel(b.kind))} · ${esc(T('pista de baixo'))}</text>`;
-  svg.innerHTML = s;
+  D.fixed('label', `<text x="34" y="13" fill="#c9ced8" font-size="11" font-weight="700">▼ ${esc(arrLabel(b.kind))} · ${esc(T('pista de baixo'))}</text>`);
+  scoreViews.pair.set(D, ...seen);
   updatePairBar();
 }
 
@@ -18705,11 +18766,8 @@ function setPair(on) {
     const [x, y] = local(e);
     const x1 = Math.min(b.x0, x), x2 = Math.max(b.x0, x), y1 = Math.min(b.y0, y), y2 = Math.max(b.y0, y);
     if (!b.add) pairSel = new Set();
-    for (const g of svg.querySelectorAll('.pair-note')) {
-      const c = g.querySelector('circle');
-      const cx = parseFloat(c.getAttribute('cx')), cy = parseFloat(c.getAttribute('cy'));
-      if (cx >= x1 - PAIR_R && cx <= x2 + PAIR_R && cy >= y1 - PAIR_R && cy <= y2 + PAIR_R)
-        pairSel.add(pairKey(parseFloat(g.dataset.t), parseInt(g.dataset.s, 10)));
+    for (const p of pairDrawn) {
+      if (p.x >= x1 - PAIR_R && p.x <= x2 + PAIR_R && p.y >= y1 - PAIR_R && p.y <= y2 + PAIR_R) pairSel.add(p.key);
     }
     showArr(currentArr);
   };
@@ -18720,15 +18778,14 @@ function setPair(on) {
 // Build the waveform path data. The x-axis is recording time (0s at the left),
 // so audio sample at display time s is just wavePeaks[s] — notes (placed by
 // previewScale, mapped through timeToX) line up onto it as offset/tempo change.
-function waveformPathData(W, px, H) {
-  if (!wavePeaks) return '';
+function waveformPathData(from, to, px, H) {
   const top = 14, bot = H - 59, mid = (top + bot) / 2, amp = (bot - top) / 2 * 0.92;
   let up = '', down = '';
-  for (let x = 30; x <= W; x += 2) {
+  for (let x = from; x <= to; x += 2) {
     const s = (x - 30) / px;  // recording time at this x
     let p = 0;
     if (s >= 0 && s < waveDuration) p = wavePeaks[Math.floor(s * WAVE_HZ)] || 0;
-    up += `${x === 30 ? 'M' : 'L'}${x},${(mid - p * amp).toFixed(1)} `;
+    up += `${x === from ? 'M' : 'L'}${x},${(mid - p * amp).toFixed(1)} `;
     down = `L${x},${(mid + p * amp).toFixed(1)} ` + down;
   }
   return up + down + 'Z';
@@ -18754,13 +18811,16 @@ function audioSourceStyle() {
   return { color: '#2a6f97', label: T('Mistura completa') };
 }
 
-function waveformSvg(W, H, px) {
-  if (!wavePeaks) return '';
+function waveformLayer(D, W, H, px) {
+  if (!wavePeaks) return;
   const st = audioSourceStyle();
   // A pill label near the top-left corner (time ~0) names the active source.
   const lw = st.label.length * 6.5 + 14;
-  return (
-    `<path id="wavepath" d="${waveformPathData(W, px, H)}" fill="${st.color}" opacity=".3"/>` +
+  D.range('wave', (a, b) => {
+    const from = Math.max(30, a), to = Math.min(W, b);
+    return to > from ? `<path d="${waveformPathData(from, to, px, H)}" fill="${st.color}" opacity=".3"/>` : '';
+  });
+  D.fixed('wave',
     `<rect x="30" y="16" width="${lw.toFixed(0)}" height="17" rx="4" fill="#14151a" opacity=".72"/>` +
     `<circle cx="40" cy="24.5" r="4" fill="${st.color}"/>` +
     `<text x="48" y="28" fill="${st.color}" font-size="11" font-weight="700">${esc(st.label)}</text>`

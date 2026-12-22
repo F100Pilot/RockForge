@@ -5,7 +5,7 @@
 // to inline event-handler attributes and to each other in load order.
 module.exports = [
   {
-    files: ["web/app.js", "web/highway3d.js", "web/i18n.js", "web/i18n-en.js", "web/practice-core.js", "web/practice-worklet.js", "web/stretch-worklet.js", "web/bar-edits.js", "web/audio-worker.js"],
+    files: ["web/app.js", "web/highway3d.js", "web/i18n.js", "web/i18n-en.js", "web/practice-core.js", "web/practice-worklet.js", "web/stretch-worklet.js", "web/bar-edits.js", "web/score-chunks.js", "web/audio-worker.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "script",
@@ -42,6 +42,7 @@ module.exports = [
         // web/stretch-worklet.js, in the audio worklet
         StretchCore: "readonly",
         BarEdits: "readonly",
+        ScoreChunks: "readonly",
         // web/tone-chain.js, loaded before app.js
         ToneChain: "readonly",
         indexedDB: "readonly",

@@ -132,6 +132,16 @@ def test_the_bar_edit_planner_is_served_and_loaded_before_app_js(client: TestCli
     assert page.index("/bar-edits.js") < page.index("/app.js")
 
 
+def test_the_score_chunks_script_is_served_and_loaded_before_app_js(client: TestClient) -> None:
+    """The score puts only the part near the view on the page through
+    web/score-chunks.js, a global app.js reads as it loads."""
+    r = client.get("/score-chunks.js")
+    assert r.status_code == 200 and "javascript" in r.headers["content-type"]
+    assert "root.ScoreChunks" in r.text
+    page = client.get("/").text
+    assert page.index("/score-chunks.js?v=") < page.index("/app.js")
+
+
 def test_the_typeface_is_served_from_the_app_only_its_two_files(client) -> None:
     page = client.get("/").text
     for name in ("sora-latin-wght-normal.woff2", "sora-latin-ext-wght-normal.woff2"):

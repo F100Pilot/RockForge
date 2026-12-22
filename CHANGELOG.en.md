@@ -17,6 +17,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 - **Standard tones with "Listen".** A song with no tones of your own shows, in Tones, the ones the game will use, with the listen button.
 - **3D highway only.** In View, "3D highway only" hides the score and the neck, and the highway takes all of the space. Pick a tool that needs the score and it shows again while you use it.
 - **Lighter 3D highway.** It draws the notes together (less than half the draw calls per picture), asks for the laptop's faster graphics card, works out the glow at half the resolution and, when paused, costs nothing. Strings at rest no longer glow.
+- **Lighter score.** Only the part of the song on the screen is drawn, not the whole song. Playing, scrolling, switching tracks and every correction cost less, and a project opens faster. The look and the tools are the same.
 - **Measure performance**, in Settings → General: plays the open project's music for a few seconds in each configuration and gives a summary to copy. Nothing is sent.
 - **Louder metronome.** The click is much louder at the same position, and its volume now goes twice as far, without breaking up.
 - **One player on every screen**, with three menus: Loop, Sound and View. The switches that were under the score (fretboard, 3D highway, audio bars, legend, play along) moved to View.
@@ -29,6 +30,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **Slides shown on strings that have none.** When a whole chord slid into one that does not use every string, the string left out "slid" to the next note on it, even bars later. Now a slide only goes to what is played next. It applies to projects built from now on: on one you already have, press Build.
+- **The orange line that marks the end of each lyric line** no longer loses its colour while the music plays.
 - **3D highway stutters while playing.** The graphics card had to prepare the effects in the middle of the song, because they were thrown away and made again. They are now ready when the highway opens.
 - **The default tone goes through Wwise too.** A track with no tones of your own played with the plain voice; now you hear the standard tone it carries in the game, through Wwise if you have it. A bass in a project with only guitar tones is heard with the standard bass tone, as it is built.
 - **3D highway in low, wide panels.** The stage no longer shows green corners, and the neck is drawn larger.

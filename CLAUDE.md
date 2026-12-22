@@ -682,7 +682,14 @@ re-inverting the dependency.
    `test_a_slide_in_never_turns_the_note_before_it_into_a_slide` (both
    mutation-checked); the reporter's `.gp` built with a clean `/psarc-check`.
 
-   **Tied notes** (GP `(17)` in parentheses — a held continuation, not a
+   **A slide lands on what is played next** (`music.land_slides`, both parsers): the next note on its
+string only when it belongs to the first attack after the slide ends (a rest between is fine). A tab
+marks the slide on every note of a chord, and a string the next chord leaves out used to slide to a
+note bars later; now it just rings. Guarded by
+`test_a_chords_slide_lands_only_on_what_is_played_next` and
+`test_a_slide_lands_across_a_rest_and_not_across_another_attack`.
+
+**Tied notes** (GP `(17)` in parentheses — a held continuation, not a
    re-pick) are folded into the note they extend in BOTH parsers, never emitted
    as a second attack: GP5 via `NoteType.tie` (inline, tracking the last note
    per string), GP7 via `<Tie destination="true">` (`gpif_parser._merge_ties`).
@@ -3887,6 +3894,15 @@ the logic are the same.
   tiny, and kept (`warmUp`): a new kind of effect goes in there. `Highway3D.info()` = draws, size, card.
   "Medir desempenho" (`runPerfTest`) is the user's measurement: there is no real GPU here. Measured (invented
   3.5-minute song, all effects): 330 → 150 draws, 24 → 0 programs compiled while playing, ~5 → 2 ms of script.
+- **The score keeps only what is near the view on the page** (2026-12-22, `web/score-chunks.js`): `showArrNow`,
+  `renderLevels` and `renderPair` put their marks in LAYERS (`D.put(layer, x0, x1, html)`, `fixed`, `range` for the
+  waveform), cut into 512 px chunks; `scoreViews.*` turns into elements the chunks within a view's width
+  (`showScoreAt` on scroll and in `syncFrame`), and removes none while a button is down on the score. So **never look for the whole song
+  in the svg**: notes are `scoreGroups`, the lower chart's `pairDrawn`; a new mark goes through `D.put` with how far
+  right it reaches, in a layer named where it must be painted. Measured (invented 3.5-minute song): 10 600 → ~2 000
+  elements, a frame while playing 5.1 → 2.9 ms, a redraw 208 → ~45 ms, an edit 211 → 65 ms. Same pixels as before
+  (Playwright, three zooms, two widths). Our own script is ~0.4 ms a frame: the neck and the centre's glow were
+  measured and left alone.
 - **The form pages fill the width** (2026-12-22, "as opções distribuidas pelo ecran … para não ser
   necessário rolar"): in `.set-page`, `.cols` is a grid of cards and `.col` a stack inside one column;
   Geral/Jogo/Sobre are such a grid themselves. **Boxes side by side end at the same height** (rows
