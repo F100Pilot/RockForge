@@ -1344,8 +1344,10 @@ button.hub-tile.next { border-color:var(--accent); }
 .hub-st { display:flex; align-items:center; gap:.5rem; align-self:start; font-size:.88rem; color:var(--muted); font-weight:400; }
 /* The song on the centre: the neck, lit as it plays, and the player under it. */
 .hub-player { margin-top:1rem; padding:.7rem 1.1rem .4rem; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); }
-.neck-line { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:1rem; min-height:1.9rem; font-size:.88rem; color:var(--muted); }
-.neck-line b { grid-column:2; grid-row:1; font-size:1.35rem; font-weight:700; color:var(--text); text-align:center; min-width:4rem; }
+/* A fixed height: the name coming and going must not move the neck under it. */
+.neck-line { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:1rem; height:3.2rem; font-size:.88rem; color:var(--muted); }
+.neck-line > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.neck-line b { grid-column:2; grid-row:1; font-size:1.9rem; line-height:1.4; font-weight:700; color:var(--text); text-align:center; min-width:4rem; }
 .neck-track { grid-column:1; grid-row:1; font-weight:600; color:var(--accent); } .neck-part { grid-column:3; grid-row:1; text-align:right; }
 #hubNeck { display:block; width:100%; height:clamp(8.5rem, 22vh, 11.5rem); }
 #hubTransport .tr-side, #hubTransport .tr-mid .pv-icon-btn, #hubTransport .pv-live-bpm, #hubTransport .pv-live-tone { display:none; }
