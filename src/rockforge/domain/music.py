@@ -92,16 +92,15 @@ SLIDE_LANDING_S = 0.03
 def land_slides(notes: Sequence[TabNote]) -> list[TabNote]:
     """Give each pitched slide the fret it lands on: the next note on its string.
 
-    Only when that note is what is played next once the slide ends (a rest between
-    is fine). A tab marks the slide on every note of a chord, and a string the next
-    chord does not use used to "land" on whatever it played bars later: 0-2-2
-    sliding into 2-4-4 a string up drew the open low string sliding to a fret 7
-    from another passage. Such a string just rings: its slide is dropped.
+    Only when that note starts where the slide ends. A tab marks the slide on every
+    note of a chord, and a string the next chord does not use used to "land" on
+    whatever it played bars later: 0-2-2 sliding into 2-4-4 a string up drew the open
+    low string sliding to a fret 7 from another passage; and a chord followed by a
+    rest slid to 4 and to 9 at once. Such a string just rings: its slide is dropped.
 
     An open string has no finger on it, so it never slides, out of it or onto it:
     the game drew the open strings of a chord sweeping off the side of the highway.
     """
-    attacks = sorted(n.time for n in notes)
     order = sorted(range(len(notes)), key=lambda i: (notes[i].string, notes[i].time))
     out = list(notes)
     for pos, i in enumerate(order):
@@ -111,11 +110,10 @@ def land_slides(notes: Sequence[TabNote]) -> list[TabNote]:
         if Technique.SLIDE not in n.techniques:
             continue
         after = notes[order[pos + 1]] if pos + 1 < len(order) else None
-        if after is not None and after.string == n.string and n.fret > 0 and after.fret > 0:
-            k = bisect.bisect_left(attacks, n.time + n.sustain - SLIDE_LANDING_S)
-            if after.time <= attacks[min(k, len(attacks) - 1)] + SLIDE_LANDING_S:
-                out[i] = replace(n, slide_to_fret=after.fret)
-                continue
+        if (after is not None and after.string == n.string and n.fret > 0 and after.fret > 0
+                and after.time <= n.time + n.sustain + SLIDE_LANDING_S):
+            out[i] = replace(n, slide_to_fret=after.fret)
+            continue
         out[i] = replace(n, techniques=n.techniques - {Technique.SLIDE}, link_next=False)
     return out
 

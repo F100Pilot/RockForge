@@ -170,11 +170,11 @@ def test_a_chords_slide_lands_only_on_what_is_played_next(tmp_path: Path) -> Non
     assert Technique.SLIDE not in notes[-1].techniques  # nothing after it to land on
 
 
-def test_a_slide_lands_across_a_rest_and_not_across_another_attack() -> None:
+def test_a_slide_lands_only_on_a_note_that_starts_where_it_ends() -> None:
     slide = TabNote(0, 5, 1.0, 0.5, frozenset({Technique.SLIDE}))
-    target = TabNote(0, 9, 2.0, 0.5)
-    assert land_slides([slide, target])[0].slide_to_fret == 9
-    assert land_slides([slide, TabNote(2, 3, 1.6, 0.2), target])[0].slide_to_fret is None
+    assert land_slides([slide, TabNote(0, 9, 1.5, 0.5)])[0].slide_to_fret == 9
+    after_a_rest = land_slides([slide, TabNote(0, 9, 2.0, 0.5)])[0]
+    assert after_a_rest.slide_to_fret is None and not after_a_rest.techniques
 
 
 def test_an_open_string_never_slides() -> None:
