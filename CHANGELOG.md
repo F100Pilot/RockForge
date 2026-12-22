@@ -30,6 +30,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **"Marcar como sincronizada" conta sempre à primeira.** Depois de escreveres o Início ou outro valor, o primeiro clique perdia-se.
 - **Slides que apareciam em cordas onde não existem.** Quando um acorde inteiro desliza para outro que não usa todas as cordas, a corda que ficava de fora «deslizava» até à nota seguinte dessa corda, mesmo que fosse compassos depois. Agora só desliza até à nota que vem logo a seguir, sem pausa pelo meio, e uma corda solta nunca desliza. Vale para os projetos construídos a partir daqui: num que já tenhas, carrega em Construir.
 - **O traço laranja que marca o fim de cada verso** já não perde a cor quando a música toca.
 - **Soluços da pista 3D ao tocar.** A placa gráfica tinha de preparar os efeitos a meio da música, porque eram apagados e refeitos. Agora ficam prontos ao abrir a pista.

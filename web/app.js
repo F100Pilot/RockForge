@@ -2351,7 +2351,10 @@ function renderSyncState(j) {
   top.hidden = !gp;
   if (gp) {
     top.setAttribute('aria-pressed', String(!!a.sync_confirmed));
-    top.innerHTML = `${icon('check')}<span>${a.sync_confirmed ? T('Sincronizada') : T('Marcar como sincronizada')}</span>`;
+    // Written only when it changes: leaving a field redraws the score between the press and
+    // the release of the click, and a label replaced in the middle loses that click.
+    const label = a.sync_confirmed ? T('Sincronizada') : T('Marcar como sincronizada');
+    if (top.textContent !== label) top.innerHTML = `${icon('check')}<span>${label}</span>`;
     top.title = a.sync_confirmed ? T('Desmarcar esta pista') : T('Marcar esta pista como sincronizada');
     top.onclick = () => setSyncConfirmed(!a.sync_confirmed, a.kind);
   }

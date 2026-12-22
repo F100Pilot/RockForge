@@ -30,6 +30,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **"Mark as synced" always counts the first time.** After typing the Start or another value, the first click was lost.
 - **Slides shown on strings that have none.** When a whole chord slid into one that does not use every string, the string left out "slid" to the next note on it, even bars later. Now a slide only goes to the note that comes right after it, with no rest between, and an open string never slides. It applies to projects built from now on: on one you already have, press Build.
 - **The orange line that marks the end of each lyric line** no longer loses its colour while the music plays.
 - **3D highway stutters while playing.** The graphics card had to prepare the effects in the middle of the song, because they were thrown away and made again. They are now ready when the highway opens.
