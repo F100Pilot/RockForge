@@ -77,6 +77,7 @@ tons e letra, e instala a música no jogo com um clique.
 | ![Página dos projetos](docs/media/home-pt.webp) | ![Um projeto: a capa, o progresso e os seis blocos](docs/media/project-pt.webp) |
 | ![O ecrã Sincronizar: a partitura sobre a onda da gravação, com as ferramentas à direita](docs/media/score-pt.webp) | ![Pista 3D](docs/media/highway-pt.webp) |
 | ![O ecrã Tons](docs/media/tones-pt.webp) | ![O ecrã Jogo: a lista "Antes de usar" e Instalar no jogo](docs/media/export-pt.webp) |
+| ![Novo projeto: uma pista para cada arranjo](docs/media/new-pt.webp) | ![Definições](docs/media/settings-pt.webp) |
 
 ### Vídeo tutorial
 

@@ -70,6 +70,7 @@ song in the game with one click.
 | ![Projects page](docs/media/home-en.webp) | ![A project: its cover, progress and six blocks](docs/media/project-en.webp) |
 | ![The Sync screen: the score over the recording's waveform, with the tools on the right](docs/media/score-en.webp) | ![3D note highway](docs/media/highway-en.webp) |
 | ![The Tones screen](docs/media/tones-en.webp) | ![The Game screen: the checklist and Install in the game](docs/media/export-en.webp) |
+| ![New project: a track for each arrangement](docs/media/new-en.webp) | ![Settings](docs/media/settings-en.webp) |
 
 ### Tutorial video
 

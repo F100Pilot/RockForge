@@ -1604,8 +1604,9 @@ async function openSettings(pageWanted) {
   let page = 'geral';
   try { page = localStorage.getItem('rf-settings-page') || page; } catch { /* storage blocked */ }
   if (uiSimple && document.querySelector(`[data-settings-tab="${page}"]`)?.hasAttribute('data-adv')) page = 'geral';
-  showSettingsPage(typeof pageWanted === 'string' ? pageWanted : page);
+  // Shown first: clipTexts measures, and a hidden page measures nothing.
   document.getElementById('settingsOverlay').hidden = false;
+  showSettingsPage(typeof pageWanted === 'string' ? pageWanted : page);
   loadGuitarProfile();
   loadAiAssistant();
   loadSystemCheck();
@@ -3147,6 +3148,11 @@ function fitScore() {
     if (el !== wrap && el !== hw && el !== neck) room -= el.offsetHeight;
   }
   room -= Math.max(0, shown - 1) * (parseFloat(css.rowGap) || 0) + frame(wrap);
+  if (area.classList.contains('only-3d') && hw) {  // the highway alone: all of the space
+    area.classList.remove('tight');
+    hw.style.setProperty('--hw3d-h', `${Math.floor(Math.max(150, room))}px`);
+    return false;
+  }
   let usual = 0, least = 0;
   const add = ([a, b], times) => { usual += a * times; least += b * times; };
   room -= STAFF_BANDS; add(FIT_STAFF_ROW, 5);
@@ -7991,6 +7997,7 @@ async function loadTones(id) {
     const t = await getJSON(`/jobs/${id}/tones`);
     if (staleFor(id)) return;
     jobTones = t.tones || [];
+    standardTones = t.standard || {};
     songToneSet = cleanToneSet(t);
     toneSetByKind = {};
     for (const [kind, set] of Object.entries(t.arrangement_tones || {})) toneSetByKind[kind] = cleanToneSet(set);
@@ -8106,6 +8113,38 @@ function forgetToneKey(key) {
 function standardToneFor(kind) {
   if (/bass/i.test(kind || '')) return T('Bass (Eden WT550)');
   return /rhythm/i.test(kind || '') ? T('Rhythm (Orange AD50)') : T('Lead (Marshall Plexi)');
+}
+// Those tones themselves (GET /jobs/{id}/tones, by route), so a chart that uses one
+// is heard with it like with any other; STANDARD_TONE is the key that stands for it.
+const STANDARD_TONE = '__standard__';
+let standardTones = {};
+function standardToneOf(kind) {
+  return standardTones[/bass/i.test(kind || '') ? 'bass' : /rhythm/i.test(kind || '') ? 'rhythm' : 'lead'] || null;
+}
+function toneOfKey(key, kind) {
+  return key === STANDARD_TONE ? standardToneOf(kind || currentKind()) : jobTones.find(t => t.key === key) || null;
+}
+// The tones a chart is built with, as the build takes them (gp_pipeline's
+// _tone_setup): with its own set any of the project's; without one only those of
+// its instrument, and the standard one when there are none.
+function chartTonesOf(kind) {
+  kind = kind || currentKind();
+  const set = toneSetFor(kind);
+  const own = jobTones.filter(t => isBassToneDict(t) === /bass/i.test(kind || ''));
+  if (tonesPerTrack && jobTones.length) {
+    return { base: set.tone_base || set.tone_names[0] || (own[0] || jobTones[0]).key, changes: set.tone_changes };
+  }
+  if (!own.length) return { base: STANDARD_TONE, changes: [] };
+  const fits = k => own.some(t => t.key === k);
+  return {
+    base: fits(set.tone_base) ? set.tone_base : set.tone_names.find(fits) || own[0].key,
+    changes: set.tone_changes.filter(c => fits(c.name)),
+  };
+}
+// A card for each standard tone the charts use, to hear it (nothing to edit).
+function standardToneCards() {
+  const kinds = arrangements.length ? arrangements.map(a => a.kind) : ['Lead', 'Rhythm'];
+  return [...new Set(kinds.map(standardToneOf))].filter(Boolean).map(t => toneCardHtml(t)).join('');
 }
 function standardTonesText() {
   const kinds = arrangements.length ? arrangements.map(a => a.kind) : ['Lead', 'Rhythm'];
@@ -8809,7 +8848,7 @@ function renderTonePanel() {
     ? jobTones.map(t => toneCardHtml(t, { volume: true })).join('')
     : `<div class="tn-standard"><span class="pv-chip unk">${icon('wave')}${T('Tons standard')}</span>
        <span>${T('Sem tons teus, cada pista usa o tom por defeito do DLC Builder — {list}. Cria os teus em "+ Criar / editar tons".',
-    { list: standardTonesText() })}</span></div>`;
+    { list: standardTonesText() })}</span></div>${standardToneCards()}`;
 
   renderToneSetUi(false);
   renderToneChangesList();
@@ -8868,13 +8907,14 @@ function populatePreviewTones() {
   const prev = sel.value;
   const hasTones = jobTones.length > 0;
   let html = `<option value="">${T('Voz simples (sem tom)')}</option>`;
-  if (hasTones) {
-    html += `<option value="__follow__">${T('Seguir partitura (tons marcados)')}</option>` +
+  const canFollow = hasTones || !!standardToneOf();
+  if (canFollow) {
+    html += `<option value="__follow__">${hasTones ? T('Seguir partitura (tons marcados)') : T('Tons standard')}</option>` +
       jobTones.map(t => `<option value="${esc(t.key)}">${esc(t.name || t.key)}</option>`).join('');
   }
   sel.innerHTML = html;
-  sel.disabled = !hasTones;
-  sel.title = hasTones ? '' : T('Cria um tom primeiro ("+ Criar / editar tons")');
+  sel.disabled = !canFollow;
+  sel.title = canFollow ? '' : T('Cria um tom primeiro ("+ Criar / editar tons")');
   const valid = ['', '__follow__', ...jobTones.map(t => t.key)];
   if (previewToneTouched && valid.includes(prev)) {
     sel.value = prev;  // respect the user's explicit choice across tone edits
@@ -8883,7 +8923,7 @@ function populatePreviewTones() {
     // tones follows them by default — even one with no base tone marked (the
     // score then plays the first tone, as the game does); 'Voz simples' stays
     // a choice the user makes.
-    sel.value = hasTones && (toneBase || toneChanges.length || toneNames.length || wwiseRenderAvailable) ? '__follow__' : '';
+    sel.value = canFollow && (wwiseRenderAvailable || (hasTones && (toneBase || toneChanges.length || toneNames.length))) ? '__follow__' : '';
   }
   const changed = previewToneKey !== sel.value;
   previewToneKey = sel.value;
@@ -13339,6 +13379,7 @@ function setSyncMode(mode) {
   const help = document.getElementById('modeHelp');
   if (help) help.innerHTML = MODE_HELP[mode] || MODE_HELP.null;
   followMode(mode);
+  applyOnly3d();
 }
 
 // The tool bar's dropdowns: the trigger toggles its menu; picking an item,
@@ -13429,7 +13470,7 @@ uiSimple = uiLevelAtStart === 'simple';
 const modeOffered = id => !(uiSimple && document.getElementById(id)?.hasAttribute('data-sync-adv'));
 // What Simples hides must not stay switched on out of sight: a panel left open, a
 // loop that keeps the playback inside it, a metronome or a filter on the music.
-const SIMPLE_OFF_SWITCHES = ['show3d', 'showPractice', 'showLegend', 'showLevels', 'showPair', 'fbAllNotes', 'syncMetro'];
+const SIMPLE_OFF_SWITCHES = ['only3d', 'show3d', 'showPractice', 'showLegend', 'showLevels', 'showPair', 'fbAllNotes', 'syncMetro'];
 function switchOffWhatSimpleHides() {
   for (const id of SIMPLE_OFF_SWITCHES) {
     const chk = document.getElementById(id);
@@ -13598,9 +13639,9 @@ let previewToneTouched = false;  // did the user pick a preview source themselve
 // first extra / first created tone). toneChanges[].time and note.time share the
 // chart timeline, so this compares directly.
 function activeToneKeyAt(chartTime, kind) {
-  const set = toneSetFor(kind);  // that chart's own tones (see switchToneSet)
-  let key = set.tone_base || set.tone_names[0] || (jobTones[0] && jobTones[0].key) || null;
-  for (const c of set.tone_changes) {  // already time-sorted (see cleanToneSet)
+  const set = chartTonesOf(kind);
+  let key = set.base;
+  for (const c of set.changes) {  // already time-sorted (see cleanToneSet)
     if (c.time <= chartTime + 1e-6) key = c.name; else break;
   }
   return key;
@@ -13612,7 +13653,7 @@ function activeToneKeyAt(chartTime, kind) {
 function toneCharForNote(chartTime, kind) {
   if (!previewToneKey || wwiseRenderAvailable) return null;  // with Wwise: the rendered track (wwiseScoreBuffer)
   const key = previewToneKey === '__follow__' ? activeToneKeyAt(chartTime, kind) : previewToneKey;
-  return key ? toneCharacter(jobTones.find(t => t.key === key)) : null;
+  return key ? toneCharacter(toneOfKey(key, kind)) : null;
 }
 
 // Build one plucked note into `ctx` at `dest`, at the note's real pitch. Without
@@ -14408,7 +14449,7 @@ function scoreToneParts(kind, events) {
     else parts.push({ key, events: [ev] });
   }
   for (const p of parts) {
-    p.tone = p.key ? jobTones.find(t => t.key === p.key) || null : null;
+    p.tone = p.key ? toneOfKey(p.key, kind) : null;
     p.real = guitarVoiceReal;  // the voice this score is rendered with, fixed when the parts are made
     p.bass = kind === 'Bass';
     p.start = Math.max(0, p.events[0].t - 0.02);
@@ -15058,7 +15099,7 @@ function diToneParts(kind) {
   const parts = scoreToneParts(kind, tickTrackEvents());
   if (parts.length) return parts;
   const key = (previewToneKey === '__follow__' ? activeToneKeyAt(0, kind) : previewToneKey) || null;
-  return [{ key, tone: key ? jobTones.find(t => t.key === key) || null : null, start: 0 }];
+  return [{ key, tone: key ? toneOfKey(key, kind) : null, start: 0 }];
 }
 // The pieces of the DI: {from, to (samples), tone}.
 function diPieces(parts, n) {
@@ -15894,6 +15935,7 @@ async function setHw3d(on) {
   const msg = document.getElementById('hw3dMsg');
   document.getElementById('show3d').checked = on;
   wrap.hidden = !on;
+  applyOnly3d();
   if (!window.Highway3D) return;
   if (!on) { window.Highway3D.close(); return; }
   msg.hidden = true;
@@ -15912,6 +15954,26 @@ async function setHw3d(on) {
   }
 }
 document.getElementById('show3d').addEventListener('change', e => setHw3d(e.target.checked));
+// "Só a pista 3D": the score and the neck hidden, the highway in all of the space. A
+// tool that works on the score (syncMode) brings it back while it is the one picked.
+{
+  const chk = document.getElementById('only3d');
+  try { chk.checked = localStorage.getItem('rf-hw3d-only') === '1'; } catch { /* no storage */ }
+  chk.addEventListener('change', () => {
+    try { localStorage.setItem('rf-hw3d-only', chk.checked ? '1' : '0'); } catch { /* not remembered */ }
+    if (chk.checked && syncMode) setSyncMode(null);
+    if (chk.checked && !hw3dOn) setHw3d(true);
+    else applyOnly3d();
+  });
+}
+function applyOnly3d() {
+  const area = document.getElementById('scoreArea'), chk = document.getElementById('only3d');
+  const only = !!chk && chk.checked && hw3dOn && !syncMode;
+  if (!area || area.classList.contains('only-3d') === only) return;
+  area.classList.toggle('only-3d', only);
+  refitScore();
+  if (!only && arrangements.length) centreScoreOn(currentPlayheadT);  // hidden, it lost its place
+}
 
 // ---- Practice mode ("Tocar"): play along with the guitar plugged in --------
 // The guitar comes in through the browser (a Real Tone Cable or a sound card),
@@ -16584,8 +16646,9 @@ function updateLiveBpm(vtDisp, warp) {
 // the score (change markers are in chart time → warped to display like notes).
 function activeToneKeyAtDisplay(vtDisp, warp) {
   warp = warp || buildTimeWarp(syncAnchors);
-  let key = toneBase || toneNames[0] || (jobTones[0] && jobTones[0].key) || null;
-  for (const c of toneChanges) {  // already time-sorted (see loadTones)
+  const set = chartTonesOf(currentKind());
+  let key = set.base;
+  for (const c of set.changes) {  // already time-sorted (see loadTones)
     if (warp(previewScale(c.time)) <= vtDisp) key = c.name; else break;
   }
   return key;
@@ -16599,12 +16662,11 @@ function updateLiveTone(vtDisp, warp) {
   const el = document.getElementById('liveTone');
   if (!el) return;
   let html = '';
-  if (!jobTones.length) {
+  const live = jobTones.length && (toneBase || toneChanges.length) ? activeToneKeyAtDisplay(vtDisp, warp) : null;
+  if (!jobTones.length || live === STANDARD_TONE) {
     html = `${icon('wave')}${esc(T('Tom standard: {tone}', { tone: standardToneFor(currentKind()) }))}`;
-  } else if (toneBase || toneChanges.length) {
-    const key = activeToneKeyAtDisplay(vtDisp, warp);
-    const name = key ? ((jobTones.find(t => t.key === key) || {}).name || key) : null;
-    html = name ? `${icon('wave')}${esc(name)}` : '';
+  } else if (live) {
+    html = `${icon('wave')}${esc((toneOfKey(live) || {}).name || live)}`;
   }
   if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
 }

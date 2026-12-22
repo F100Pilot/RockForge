@@ -368,7 +368,7 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
   por baixo delas, para preparares a mão. O RockForge deteta notas seguidas (uma a uma ou
   duas ao mesmo tempo) em três ou mais cordas, numa só posição da mão; é uma leitura da partitura e pode mostrar um acorde que não
   o é. No jogo as formas aparecem depois de
-  reconstruíres o projeto (ver **Arpejos no jogo** em Jogo → Opções). **Pista 3D** mostra as notas a descer como no
+  reconstruíres o projeto (ver **Arpejos no jogo** em Jogo → Opções). **Só a pista 3D**, ao lado, esconde a partitura e o braço e dá-lhe o espaço todo (uma ferramenta que precise da partitura volta a mostrá-la enquanto está escolhida). **Pista 3D** mostra as notas a descer como no
   Rocksmith — só com o contorno, inclinadas, a rodar até ficarem direitas quando tocam a corda (segue também as correções ainda por aplicar); quando uma nota ou acorde chega às
   cordas, um retângulo acende à volta dos trastes onde está a mão (2–5, por exemplo). Um bend é
   verde-água: o rasto da nota sobe com o bend e, na corda, a nota sobe à medida que é dobrada até à

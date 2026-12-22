@@ -13,6 +13,9 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 - **«Marcar como sincronizada» está ao lado do nome das pistas**, por cima da partitura, em Sincronizar.
 - **A sincronização automática está também no modo Simples**, em Sincronizar, e não só no Avançado. Continua experimental: ouve o resultado, e um Ctrl+Z desfaz tudo.
 - **Novo projeto, Editar info, Lote e Definições usam a largura do ecrã.** Os cartões ficam lado a lado, para não teres de rolar. As explicações compridas mostram duas linhas e abrem com um clique. Nas Definições, as pastas do Rocksmith e do Wwise e o AppID passaram de Geral para **Jogo**, e a versão e o relatório de erros para **Sobre**.
+- **Caixas uniformes.** As caixas lado a lado nessas páginas têm a mesma altura, os campos da mesma linha ficam alinhados, e nos cartões dos tons o volume e o botão de ouvir ficam na mesma linha de cartão para cartão.
+- **Tons standard com «Ouvir».** Uma música sem tons teus mostra em Tons os que o jogo vai usar, com o botão de ouvir.
+- **Só a pista 3D.** Em Vista, «Só a pista 3D» esconde a partitura e o braço, e a pista ocupa o espaço todo. Se escolheres uma ferramenta que precisa da partitura, ela volta a aparecer enquanto a usas.
 - **Um leitor igual em todos os ecrãs**, com três menus: Trecho, Som e Vista. Os interruptores que estavam por baixo da partitura (braço, pista 3D, barras de áudio, legenda, tocar) passaram para Vista.
 - **«Aplicar e reconstruir» chama-se agora «Construir»** e mostra quantas alterações estão por construir. Quando a construção acaba, voltas ao ecrã onde estavas.
 - **O centro do projeto mostra o braço da guitarra enquanto ouves a música.** O play que lá estava só tinha a barra do tempo. Agora tem por cima um braço desenhado como um a sério (madeira, trastes, marcas), com as notas a acender, a corda a vibrar e um anel a anunciar a nota seguinte.
@@ -23,6 +26,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **Tom por defeito também pelo Wwise.** Uma pista sem tons teus tocava com a voz simples; agora ouve-se com o tom standard que leva no jogo, pelo Wwise se o tiveres. Um baixo só com tons de guitarra no projeto ouve-se com o tom standard do baixo, como é construído.
+- **Pista 3D em painéis baixos e largos.** O palco já não mostra cantos verdes, e o braço aparece maior.
 - **O campo BPM já se deixa escrever.** Em Sincronizar → BPM, cada tecla era aplicada logo: ao escrever «94», o «9» passava a 25 e o resto perdia-se. Agora o valor é aplicado quando carregas em Enter ou sais do campo.
 - **Os avisos com um caminho de ficheiro comprido já não saem do ecrã.**
 

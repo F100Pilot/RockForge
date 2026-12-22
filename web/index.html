@@ -272,7 +272,7 @@
   .tn-tone { background:var(--ctl); border:1px solid var(--line); border-radius:14px; padding:1.1rem 1.25rem; display:flex; flex-direction:column; gap:.6rem; }
   .tn-tone-name { display:flex; align-items:center; gap:.6rem; font-size:1.2rem; font-weight:700; }
   .tn-dot { flex:0 0 .9rem; width:.9rem; height:.9rem; border-radius:50%; }
-  .tn-tone-gear { font-size:.95rem; color:var(--muted); }
+  .tn-tone-gear { flex:1 0 auto; /* rows below line up from card to card */ font-size:.95rem; color:var(--muted); }
   .tn-tags { display:flex; gap:.5rem; flex-wrap:wrap; }
   .tn-listen { align-self:flex-start; }
   .tn-vol { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; font-size:.95rem; color:var(--muted); }
@@ -605,7 +605,7 @@
   .wizard-pane[hidden] { display:none; }
   .wz-pane { display:flex; flex-direction:column; gap:1rem; }
   .wz-pane .pv-card .field { font-size:.85rem; }
-  .wz-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.8rem 1rem; }
+  .wz-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.8rem 1rem; align-items:end; }
   .wz-grid input, .wz-grid select { width:100%; }
   .wz-nav { display:flex; gap:.5rem; }
   details.pv-card > summary { list-style:none; }
@@ -1099,7 +1099,7 @@ button.pv-loop-btn[aria-pressed="true"] { background:#2d2350; color:#e2d6ff; bor
 .pv-page-title { margin:0; font-size:1.5rem; font-weight:700; }
 .pv-page .anchor-row { gap:.6rem; flex-wrap:wrap; }
 .pv-page .anchor-row button, .pv-page .pv-card > button { padding:.55rem 1rem; }
-.pv-grid2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:1rem; align-items:start; }
+.pv-grid2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:1rem; }
 @media (max-width: 1100px) { .pv-grid2 { grid-template-columns:minmax(0, 1fr); } }
 .pv-grid2 .complete-card { margin:0; }
 .pv-export-gp { display:flex; flex-direction:column; gap:.2rem; border-top:1px solid var(--line); padding-top:.4rem; }
@@ -1126,14 +1126,17 @@ details.pv-warn > summary { cursor:pointer; font-size:.88rem; color:var(--muted)
 .set-page { max-width:110rem; padding:.9rem 1.5rem 1.2rem; }
 /* The cards of a page side by side, as many as the width takes, so it fits without
    scrolling. .cols: a grid (.col = cards stacked in one of its columns). Geral, Jogo
-   and Sobre are short cards of any height: they fill columns one after the other. */
-.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap:1rem; align-items:start; }
+   and Sobre are the same grid without the wrapper. */
+.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap:1rem; }
 .cols.wide { grid-template-columns:repeat(auto-fit, minmax(min(34rem, 100%), 1fr)); }
 .col { display:flex; flex-direction:column; gap:1rem; min-width:0; } .cols > * { min-width:0; } .cols-in { display:contents; }
 .col:not(:has(> :not([hidden]))) { display:none; }
-.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]):not([hidden]) { display:block; columns:21rem; column-gap:1rem; }
-.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]) > * { break-inside:avoid; margin-bottom:1rem; }
-.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]) > :first-child { column-span:all; }
+.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]):not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); align-content:start; gap:1rem; }
+.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]) > :first-child { grid-column:1 / -1; }
+@media (min-width:1150px) { .set-page[data-settings-page=sobre]:not([hidden]) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+/* Boxes side by side end at the same height: a row stretches, and in a column the last box takes what is left. */
+[data-step="1"] :is(.file-drop, .syncctrls > input, .syncctrls > button) { height:3.4rem; box-sizing:border-box; }
+.col > .pv-card:not([hidden]):not(:has(~ :not([hidden]))) { flex-grow:1; }
 .set-page .set-desc { max-width:none; }
 /* An explanation longer than two lines shows two and opens with a click (clipTexts). */
 .clip { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; cursor:pointer; } .clip:hover { color:var(--text); }
@@ -1409,6 +1412,7 @@ button.hub-tile.next { border-color:var(--accent); }
 .pv-center > .score-area, .pv-center > .wide-area { flex:1 1 0; min-height:0; overflow:auto; display:flex; flex-direction:column; }
 .score-area { padding:.7rem; gap:.6rem; }
 .score-area > * { flex-shrink:0; margin-top:0; margin-bottom:0; }
+.score-area.only-3d > :is(#tabwrap, #fretboardWrap, #scoreLegend, #barEstimatedRow) { display:none !important; } .score-area.only-3d > #hw3dWrap { margin-block:0; }
 .score-area.tight > :not(#tabwrap, #fretboardWrap) { order:1; } .score-area > #tabwrap { margin-top:auto; } .score-area > :last-child { margin-bottom:auto; } .score-area > #fretboardWrap { margin-bottom:auto; }
 #tabwrap, #fretboardWrap { border-radius:12px; background:var(--inset); border-color:var(--line); }
 #tabwrap > .ph { background:var(--accent); box-shadow:0 0 9px var(--accent-line); }
@@ -2100,7 +2104,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
 <div class="dd-cap">Mostrar também</div>
 <label class="check"><input type="checkbox" id="showFretboard" checked> Braço</label>
 <label class="check" id="fbAllNotesLabel" data-adv title="Mostra no braço o nome de todas as notas desta afinação. Clica numa para ver onde mais está o mesmo som e a mesma nota noutra oitava"><input type="checkbox" id="fbAllNotes"> Todas as notas</label><select id="fbNameMode" data-adv aria-label="Nomes das notas no braço" hidden><option value="name">Nome da nota (A)</option><option value="oct">Nome e oitava (A2)</option></select><select id="fbScope" data-adv aria-label="Notas mostradas no braço" hidden><option value="all">Todas as notas</option><option value="same">Só as iguais à escolhida</option><option value="natural">Só as naturais (sem #)</option></select>
-<label class="check" data-adv title="As notas a descer numa pista 3D, como no Rocksmith"><input type="checkbox" id="show3d"> Pista 3D</label>
+<label class="check" data-adv title="As notas a descer numa pista 3D, como no Rocksmith"><input type="checkbox" id="show3d"> Pista 3D</label> <label class="check" data-adv title="Esconde a partitura e o braço, e a pista ocupa o espaço todo. Uma ferramenta que precise da partitura volta a mostrá-la enquanto está escolhida"><input type="checkbox" id="only3d"> Só a pista 3D</label>
 <label class="check" data-adv title="Barras dos ataques (ou do volume) da gravação e do som das notas, por cima da partitura: onde não coincidem, está fora de tempo"><input type="checkbox" id="showLevels"> Barras de áudio</label><select id="levelsKind" data-adv aria-label="Tipo de barras" title="Ataques: a força de cada batida, um pico estreito por palhetada, mesmo numa guitarra distorcida. Volume: o nível do som" hidden><option value="onset">Ataques</option><option value="volume">Volume</option></select><select id="levelsSource" class="levels-source" data-adv aria-label="Áudio das barras" hidden></select>
 <label class="check" data-adv title="Liga a guitarra (Real Tone Cable ou placa de som), toca com a música e vê cada nota certa, errada ou falhada"><input type="checkbox" id="showPractice"> Tocar</label>
 <span class="meta" data-simple-only>Pista 3D, tocar com a guitarra, barras de áudio e mais estão no modo <button type="button" class="link-btn" data-go-advanced>Avançado</button></span>

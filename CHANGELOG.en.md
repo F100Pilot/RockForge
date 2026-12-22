@@ -13,6 +13,9 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 - **"Mark as synced" sits beside the tracks' names**, over the score, in Sync.
 - **Automatic sync is in Simple too**, in Sync, not only in Advanced. It is still experimental: listen to the result, and one Ctrl+Z takes it all back.
 - **New project, Edit info, Batch and Settings use the screen's width.** The cards sit side by side, so there is no scrolling. Long explanations show two lines and open with a click. In Settings, the Rocksmith and Wwise folders and the AppID moved from General to **Game**, and the version and the bug report to **About**.
+- **Even boxes.** Boxes side by side on those pages have the same height, fields on the same row line up, and on the tone cards the volume and the listen button sit on the same line from card to card.
+- **Standard tones with "Listen".** A song with no tones of your own shows, in Tones, the ones the game will use, with the listen button.
+- **3D highway only.** In View, "3D highway only" hides the score and the neck, and the highway takes all of the space. Pick a tool that needs the score and it shows again while you use it.
 - **One player on every screen**, with three menus: Loop, Sound and View. The switches that were under the score (fretboard, 3D highway, audio bars, legend, play along) moved to View.
 - **"Apply and rebuild" is now called "Build"** and shows how many changes are waiting. When the build ends, you are back on the screen you were on.
 - **The project's centre shows the guitar's neck while you listen to the song.** The play button there only had the time bar. Now there is a neck over it drawn like a real one (wood, frets, inlays), with the notes lighting up, the string vibrating and a ring announcing the next note.
@@ -23,6 +26,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **The default tone goes through Wwise too.** A track with no tones of your own played with the plain voice; now you hear the standard tone it carries in the game, through Wwise if you have it. A bass in a project with only guitar tones is heard with the standard bass tone, as it is built.
+- **3D highway in low, wide panels.** The stage no longer shows green corners, and the neck is drawn larger.
 - **The BPM field can be typed into.** In Sync → BPM each key was applied at once: typing "94", the "9" became 25 and the rest was lost. Now the value is applied when you press Enter or leave the field.
 - **Notices with a long file path no longer run off the screen.**
 

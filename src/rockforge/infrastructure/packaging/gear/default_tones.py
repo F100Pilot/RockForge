@@ -42,10 +42,9 @@ def _route(kind: ArrangementKind) -> str:
     return "lead" if base in (ArrangementKind.LEAD, ArrangementKind.COMBINED) else "rhythm"
 
 
-def default_tone(kind: ArrangementKind, key: str | None = None) -> Tone:
-    """The default tone DLC Builder would give ``kind``, keyed ``key`` (the
-    arrangement's base-tone name) or the file's own key."""
-    raw = _load(_route(kind))
+def _tone_dict(route: str) -> dict[str, Any]:
+    """A default tone in the shape the tone editor uses (``Job.params["tones"]``)."""
+    raw = _load(route)
     gear = raw["GearList"]
 
     def pedal(slot: str) -> dict[str, Any] | None:
@@ -53,7 +52,7 @@ def default_tone(kind: ArrangementKind, key: str | None = None) -> Tone:
         return {"key": entry["Key"], "knobs": entry.get("KnobValues", {})} if entry else None
 
     as_dict: dict[str, Any] = {
-        "key": key or raw["Key"],
+        "key": raw["Key"],
         "name": raw["Name"],
         "volume": float(raw["Volume"]),
         "descriptors": list(raw.get("ToneDescriptors", [])),
@@ -62,7 +61,20 @@ def default_tone(kind: ArrangementKind, key: str | None = None) -> Tone:
     }
     for field, prefix in _SLOTS:
         as_dict[field] = [pedal(f"{prefix}{i}") for i in range(1, 5)]
-    tone = tone_from_dict(as_dict)
+    return as_dict
+
+
+def default_tone_dicts() -> dict[str, dict[str, Any]]:
+    """The three defaults by route (lead, rhythm, bass), for the page to play."""
+    return {route: _tone_dict(route) for route in ("lead", "rhythm", "bass")}
+
+
+def default_tone(kind: ArrangementKind, key: str | None = None) -> Tone:
+    """The default tone DLC Builder would give ``kind``, keyed ``key`` (the
+    arrangement's base-tone name) or the file's own key."""
+    as_dict = _tone_dict(_route(kind))
+    gear = _load(_route(kind))["GearList"]
+    tone = tone_from_dict({**as_dict, "key": key or as_dict["key"]})
     if tone is None:  # the vendored file names gear the catalogue lacks
         raise ValueError(f"default {_route(kind)} tone does not resolve against the gear catalogue")
 

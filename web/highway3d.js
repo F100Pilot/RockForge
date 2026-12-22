@@ -151,6 +151,8 @@
   const BLOOM = { strength: 0.55, radius: 0.4, threshold: 0.88 };
   // The stage's light colours, a pair per section of the song, in turn.
   const STAGE_COLORS = [[0xff3d78, 0x6a5cff], [0x19c6ff, 0xffa526], [0x3fdc7a, 0xff5ad1], [0xffc23d, 0x3d7bff]];
+  const WIDE_ASPECT = 2.8; // wider than this, the lens narrows instead of showing more of the sides
+  const MIN_FOV = 34; // but never past the point where the six strings and the fret numbers fit
   const BRIDGE_X = FRETS + 0.3; // where the strings end
   const reduceMotion = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let onCamera = null; // told when the camera is turned on the canvas
@@ -519,7 +521,9 @@
       if (built && built.composer) built.composer.setSize(w, h);
       camera.aspect = w / h;
       // A tall panel needs a wider lens to keep a few frets and the headstock in view.
-      camera.fov = camera.aspect < 1 ? 50 + 22 * (1 - camera.aspect) : 46;
+      // A low, wide one a narrower lens, or the neck shrinks into the middle of an empty stage.
+      camera.fov = camera.aspect < 1 ? 50 + 22 * (1 - camera.aspect) : camera.aspect > WIDE_ASPECT
+        ? Math.max(MIN_FOV, 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(23)) * WIDE_ASPECT / camera.aspect))) : 46;
       camera.updateProjectionMatrix();
     };
     const observer = new ResizeObserver(resize);
@@ -1459,7 +1463,7 @@
     const r = resources();
     const group = new THREE.Group();
     const backdropMat = new THREE.MeshBasicMaterial({ map: r.backdropTex, color: 0x221133, fog: false });
-    const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(160, 60), backdropMat);
+    const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(420, 60), backdropMat);
     backdrop.position.set(FRETS / 2, 12, -FAR - 8);
     group.add(backdrop);
     const trussMat = new THREE.MeshStandardMaterial({ color: 0x2b2f38, metalness: 0.8, roughness: 0.4 });
@@ -1775,7 +1779,9 @@
     const background = scene.background;
     scene.background = null;
     const clearColor = renderer.getClearColor(new THREE.Color());
-    if (background && background.isColor) renderer.setClearColor(background, 1);
+    // The composer draws into a linear buffer, but three.js hands the clear colour over already
+    // encoded for the screen: undone here, or the empty stage comes out several times brighter.
+    if (background && background.isColor) renderer.setClearColor(fx.bloom && stage.composer ? background.clone().convertSRGBToLinear() : background, 1);
     const autoClear = renderer.autoClear;
     try {
       if (fx.bloom && stage.composer) {

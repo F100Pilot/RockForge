@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from rockforge import i18n
 from rockforge.infrastructure.db.models import JobStatus
+from rockforge.infrastructure.packaging.gear.default_tones import default_tone_dicts
 from rockforge.infrastructure.packaging.gear.tone_presets import bass_character, bass_presets
 from rockforge.infrastructure.rsxml.reader import section_elements
 from rockforge.interfaces.api import app as api
@@ -559,4 +560,6 @@ def get_tones(job_id: str) -> dict[str, Any]:
             "tone_changes": list(changes) if isinstance(changes, list) else [],
             # Tracks with their own setup; the rest use the song-level one above.
             "arrangement_tones": dict(per_track) if isinstance(per_track, dict) else {},
+            # What a chart with no tone of its own is built with, by route.
+            "standard": default_tone_dicts(),
         }

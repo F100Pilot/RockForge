@@ -370,7 +370,7 @@ They stay pending as before; Undo goes back to the built version.
   ready. RockForge detects notes in a row (one or two at a time) over three or more strings, in a
   single hand position; it is a reading of the score and may show a chord that is not one. In the game
   the shapes appear once you rebuild the project (see **Arpeggios in the game** in Game → Options).
-  **3D highway** shows the notes coming down as in Rocksmith — outlined only, tilted, turning level as they reach the string (it
+  **3D highway only**, beside it, hides the score and the neck and gives the highway all of the space (a tool that needs the score shows it again while it is picked). **3D highway** shows the notes coming down as in Rocksmith — outlined only, tilted, turning level as they reach the string (it
   follows pending corrections too); when a note or chord reaches the strings, a rectangle lights
   up around the frets the hand is in (2–5, for example). A bend is teal: the note's trail rises with
   the bend and, on the string, the note rises as it is bent, up to the dashed frame at the height

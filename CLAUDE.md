@@ -3880,7 +3880,9 @@ the logic are the same.
   after the neck; many views at once in a low window can still scroll.
 - **The form pages fill the width** (2026-12-22, "as opções distribuidas pelo ecran … para não ser
   necessário rolar"): in `.set-page`, `.cols` is a grid of cards and `.col` a stack inside one column;
-  Geral/Jogo/Sobre flow in CSS columns. Explanations (`.pv-card-desc`, `.set-req-text`) over two lines are
+  Geral/Jogo/Sobre are such a grid themselves. **Boxes side by side end at the same height** (rows
+  stretch, the last box of a `.col` grows, `.wz-grid` fields and the tone cards' rows line up; the user:
+  "sempre que possível deves criar uniformidade"). Explanations (`.pv-card-desc`, `.set-req-text`) over two lines are
   clipped by `clipTexts` and open with a click. Settings pages: Geral, **Jogo** (Rocksmith and Wwise
   folders, AppID), Tons e IA, Software, Python ML, Stems, Volume, GPU, **Sobre** (version, report,
   support) — older sections below that say "Geral" for those cards mean these. A new card goes in a `.cols`.
@@ -6868,7 +6870,7 @@ the ticks' track 19.6 s the first time (the tone's level included), at once afte
 tones (Clean → Lead at note 57) rendered as two parts; the DI resampled to its peak and played; no
 page errors. A 3½-minute song through a 10-effect chain takes ~73 s (⅓ of real time).
 **Samples are float32 `array`s, never lists** (`wwise2013.Samples`, `samples_array`, `little_endian_bytes`): the first run on the user's 3 min 25 s song died with a `MemoryError` in `write_wav16` — 10 million Python floats, each also an argument to `struct.pack` (peak now ~200 MB for the whole render; `test_samples_stay_32_bit_arrays_…`).
-**With no base tone marked**, `populatePreviewTones` now follows the score when Wwise is here (it left "Voz simples" — the plain dry voice — as the default for a project whose only tones were the defaults, so nothing went through Wwise).
+**A chart with no tone of its own is heard with the standard one** (BUG-0458, 2026-12-22): `/jobs/{id}/tones` answers `standard` (`default_tones.default_tone_dicts`, by route) and `chartTonesOf(kind)` mirrors the build's `_tone_setup` (own set; else only its instrument's tones; none = `STANDARD_TONE`, resolved by `toneOfKey(key, kind)`), read by the score, the DI, the live label and "Ouvir" on the standard cards. **With no base tone marked**, `populatePreviewTones` now follows the score when Wwise is here (it left "Voz simples" — the plain dry voice — as the default for a project whose only tones were the defaults, so nothing went through Wwise).
 **The render shows its progress** ("Sim, mostra o progresso do render"): `render_tone(..., progress)` reports each step (a Wwise run of two effects via `render_chain(..., on_pass)`, the cabinet; `passes_for`), the router keeps it in `_render_state` (reset in a `finally`; `waiting` = requests queued behind the lock) and `GET /tone-render/progress` answers it; while a request is out the page polls it every 0.6 s (`watchRender`/`pollRender`, ref-counted) and shows `#renderProgress` ("tom {part} de {parts}, passo {step} de {total}" for a score of several tones, `renderPart`) — nothing for a render the server already has. Replaces the old toasts. Guarded by `test_a_render_reports_each_of_its_steps` and the progress lines of `test_a_tone_is_rendered_by_the_players_wwise_and_kept` (3 mutations caught); seen in the browser on a two-tone score (tone 1 of 2, steps 1-4 of 5, then tone 2), hidden when done. Guarded by
 `test_a_tone_is_rendered_by_the_players_wwise_and_kept` (the key, the bytes, a bad key) and
 `test_the_kept_renders_are_dropped_oldest_used_first` (both mutation-checked); the browser side

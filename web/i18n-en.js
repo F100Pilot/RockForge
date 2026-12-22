@@ -145,6 +145,8 @@
  "Braço": "Fretboard",
  "As notas a descer numa pista 3D, como no Rocksmith": "The notes coming down a 3D highway, like in Rocksmith",
  "Pista 3D": "3D highway",
+ "Só a pista 3D": "3D highway only",
+ "Esconde a partitura e o braço, e a pista ocupa o espaço todo. Uma ferramenta que precise da partitura volta a mostrá-la enquanto está escolhida": "Hides the score and the neck, and the highway takes all of the space. A tool that needs the score shows it again while it is picked",
  "Menos zoom": "Zoom out",
  "Mais zoom": "Zoom in",
  "Repor": "Reset",

@@ -2680,6 +2680,29 @@ def test_get_tones_defaults_empty(client: TestClient, tmp_path) -> None:
     assert tones["tone_changes"] == []
 
 
+def test_the_tones_a_chart_without_its_own_is_built_with_are_handed_out(
+    client: TestClient, tmp_path
+) -> None:
+    """The page plays them (through the player's Wwise too): the build's own defaults."""
+    from rockforge.domain.arrangement import ArrangementKind
+    from rockforge.infrastructure.packaging.gear.default_tones import default_tone
+    from rockforge.infrastructure.packaging.gear.gear_catalogue import tone_from_dict
+
+    job = _gp_job(client, tmp_path)
+    standard = client.get(f"/jobs/{job['id']}/tones").json()["standard"]
+    for route, kind in (
+        ("lead", ArrangementKind.COMBINED),
+        ("rhythm", ArrangementKind.RHYTHM),
+        ("bass", ArrangementKind.BASS),
+    ):
+        got, built = tone_from_dict(standard[route]), default_tone(kind)
+        assert got is not None
+        assert (got.key, got.volume) == (built.key, built.volume)
+        assert got.gear.amp == built.gear.amp
+        assert got.gear.cabinet is not None and built.gear.cabinet is not None
+        assert got.gear.cabinet.key == built.gear.cabinet.key
+
+
 def test_gp_rebuild_applies_tempo_scale(client: TestClient, tmp_path) -> None:
     # The tempo control rebuilds with tempo_scale; it must land in params and
     # be reflected on the job output (defaulting to 1.0 on the first build).
