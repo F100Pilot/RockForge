@@ -2281,3 +2281,46 @@ With two or more corrections, a time a hair before the first one was left out: t
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0437
 - 2026-12-21 — Verified: automated tests
+
+## BUG-0452
+
+**The BPM field cannot be typed into: each key applies the value and the field rewrites itself**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the developer, recording the tutorial videos |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+In Sync → BPM the tempo was applied on every input event, clamped to a quarter of the score's tempo, and written back over the field while it was being typed.
+
+**Steps to reproduce:** 
+
+1. Open a built Guitar Pro project at 100 BPM, Sync → BPM
+2. Click the field, select all and type 94
+
+**Expected:** The field reads 94 and the score plays at 94.
+
+**Observed:** After the 9 the field read 25.0 and the 4 was lost.
+
+**Root cause:** web/app.js wired #tempoBpm on 'input' to setTempoLive, whose updateTempoControls writes toFixed(1) into the field.
+
+**Fixes:** [FIX-0443](../FIX_LOG.md#fix-0443) (unreleased)
+
+**Verified:** manual: Playwright on a local server, 1440 px (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright on a local server: 94 typed key by key and Enter → 94.0 BPM, 94% of the GP tempo, the bars drawn at 94; before, 25.0.
+
+**History:**
+
+- 2026-12-22 — Open: seen while recording
+- 2026-12-22 — Fixed: commit 8ee416fce1
+- 2026-12-22 — Verified: Playwright 2026-12-22

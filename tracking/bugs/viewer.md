@@ -2124,3 +2124,87 @@ With the music stopped, the seek bar moved the cursor but not the score's view.
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0439
 - 2026-12-21 — Verified: manual check
+
+## BUG-0453
+
+**A notice with a long file path runs off the right edge of the window**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the developer, recording the tutorial videos |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+The text of a toast did not break inside a long word, so a path wider than the box was cut by the window's edge.
+
+**Steps to reproduce:** 
+
+1. Install a song in a game folder with a long path
+
+**Expected:** The whole path is readable.
+
+**Observed:** The end of the path was off the screen.
+
+**Root cause:** .toast had a max-width and no rule for breaking a long word.
+
+**Fixes:** [FIX-0444](../FIX_LOG.md#fix-0444) (unreleased)
+
+**Verified:** manual: Playwright on a local server, 1440 px (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright: the 'Instalado em C:\…' notice wraps inside its box; before, it was cut.
+
+**History:**
+
+- 2026-12-22 — Open: seen while recording
+- 2026-12-22 — Fixed: commit 8ee416fce1
+- 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0454
+
+**In English the lyrics' and cover's search tools are called "Browse"**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the developer, recording the tutorial videos |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | fe25a7b |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+The tools of the new layout used the text of the file pickers' button, translated as Browse.
+
+**Steps to reproduce:** 
+
+1. Interface in English, open Lyrics or Cover
+
+**Expected:** The tool says it searches online.
+
+**Observed:** The tool said Browse.
+
+**Root cause:** One Portuguese key, 'Procurar', for two meanings.
+
+**Fixes:** [FIX-0445](../FIX_LOG.md#fix-0445) (unreleased)
+
+**Verified:** manual: Playwright on a local server, 1440 px (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright in English: the button reads 'Search online' on Lyrics and Cover.
+
+**History:**
+
+- 2026-12-22 — Open: seen while recording
+- 2026-12-22 — Fixed: commit 8ee416fce1
+- 2026-12-22 — Verified: Playwright 2026-12-22

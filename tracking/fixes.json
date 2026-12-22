@@ -11251,6 +11251,78 @@
       "test_result": "not run",
       "regression_risk": "Low: the samples were compared with the old ones.",
       "validation": "confirmed by user"
+    },
+    {
+      "id": "FIX-0443",
+      "bugs": [
+        "BUG-0452"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "See the bug.",
+      "solution": "The value is applied on 'change' (Enter, leaving the field, its arrows); an empty or impossible one goes back to the current tempo.",
+      "components": [
+        "web/app.js"
+      ],
+      "commits": [
+        "8ee416fce1738e280cb132135c2e4f64b39c3177"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright on a local server: 94 typed key by key and Enter → 94.0 BPM, 94% of the GP tempo, the bars drawn at 94; before, 25.0."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
+    },
+    {
+      "id": "FIX-0444",
+      "bugs": [
+        "BUG-0453"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "See the bug.",
+      "solution": "overflow-wrap:anywhere on .toast.",
+      "components": [
+        "web/index.html"
+      ],
+      "commits": [
+        "8ee416fce1738e280cb132135c2e4f64b39c3177"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright: the 'Instalado em C:\\…' notice wraps inside its box; before, it was cut."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
+    },
+    {
+      "id": "FIX-0445",
+      "bugs": [
+        "BUG-0454"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "See the bug.",
+      "solution": "The two tools use 'Procurar online' (Search online).",
+      "components": [
+        "web/app.js"
+      ],
+      "commits": [
+        "8ee416fce1738e280cb132135c2e4f64b39c3177"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright in English: the button reads 'Search online' on Lyrics and Cover."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
     }
   ]
 }

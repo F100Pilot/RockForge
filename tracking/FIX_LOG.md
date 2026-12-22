@@ -448,6 +448,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0440](#fix-0440) | BUG-0449 | 0.12.0-beta.21 | not run | manual |
 | [FIX-0441](#fix-0441) | BUG-0450 | 0.12.0-beta.21 | passed | confirmed by user |
 | [FIX-0442](#fix-0442) | BUG-0451 | 0.12.0-beta.21 | not run | confirmed by user |
+| [FIX-0443](#fix-0443) | BUG-0452 | unreleased | not run | manual |
+| [FIX-0444](#fix-0444) | BUG-0453 | unreleased | not run | manual |
+| [FIX-0445](#fix-0445) | BUG-0454 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9730,3 +9733,66 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | not run |
 | Validation | confirmed by user |
 | Regression risk | Low: the samples were compared with the old ones. |
+
+## FIX-0443
+
+**Bugs:** [BUG-0452](bugs/sync.md#bug-0452)
+
+**Root cause:** See the bug.
+
+**Solution:** The value is applied on 'change' (Enter, leaving the field, its arrows); an empty or impossible one goes back to the current tempo.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 8ee416fce1738e280cb132135c2e4f64b39c3177 |
+| Components | web/app.js |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright on a local server: 94 typed key by key and Enter → 94.0 BPM, 94% of the GP tempo, the bars drawn at 94; before, 25.0. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0444
+
+**Bugs:** [BUG-0453](bugs/viewer.md#bug-0453)
+
+**Root cause:** See the bug.
+
+**Solution:** overflow-wrap:anywhere on .toast.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 8ee416fce1738e280cb132135c2e4f64b39c3177 |
+| Components | web/index.html |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright: the 'Instalado em C:\…' notice wraps inside its box; before, it was cut. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0445
+
+**Bugs:** [BUG-0454](bugs/viewer.md#bug-0454)
+
+**Root cause:** See the bug.
+
+**Solution:** The two tools use 'Procurar online' (Search online).
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 8ee416fce1738e280cb132135c2e4f64b39c3177 |
+| Components | web/app.js |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright in English: the button reads 'Search online' on Lyrics and Cover. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |

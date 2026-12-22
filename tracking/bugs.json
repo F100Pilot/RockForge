@@ -22353,6 +22353,145 @@
           "note": "confirmed by the maintainer with a real Wwise"
         }
       ]
+    },
+    {
+      "id": "BUG-0452",
+      "title": "The BPM field cannot be typed into: each key applies the value and the field rewrites itself",
+      "detected": "2026-12-22",
+      "reported_by": "the developer, recording the tutorial videos",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "pending",
+      "module": "sync",
+      "description": "In Sync → BPM the tempo was applied on every input event, clamped to a quarter of the score's tempo, and written back over the field while it was being typed.",
+      "steps": [
+        "Open a built Guitar Pro project at 100 BPM, Sync → BPM",
+        "Click the field, select all and type 94"
+      ],
+      "expected": "The field reads 94 and the score plays at 94.",
+      "observed": "After the 9 the field read 25.0 and the 4 was lost.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Verified",
+      "root_cause": "web/app.js wired #tempoBpm on 'input' to setTempoLive, whose updateTempoControls writes toFixed(1) into the field.",
+      "fixes": [
+        "FIX-0443"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server, 1440 px",
+      "evidence": [
+        "2026-12-22: Playwright on a local server: 94 typed key by key and Enter → 94.0 BPM, 94% of the GP tempo, the bars drawn at 94; before, 25.0."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "seen while recording"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit 8ee416fce1"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "Playwright 2026-12-22"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0453",
+      "title": "A notice with a long file path runs off the right edge of the window",
+      "detected": "2026-12-22",
+      "reported_by": "the developer, recording the tutorial videos",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "pending",
+      "module": "viewer",
+      "description": "The text of a toast did not break inside a long word, so a path wider than the box was cut by the window's edge.",
+      "steps": [
+        "Install a song in a game folder with a long path"
+      ],
+      "expected": "The whole path is readable.",
+      "observed": "The end of the path was off the screen.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Verified",
+      "root_cause": ".toast had a max-width and no rule for breaking a long word.",
+      "fixes": [
+        "FIX-0444"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server, 1440 px",
+      "evidence": [
+        "2026-12-22: Playwright: the 'Instalado em C:\\…' notice wraps inside its box; before, it was cut."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "seen while recording"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit 8ee416fce1"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "Playwright 2026-12-22"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0454",
+      "title": "In English the lyrics' and cover's search tools are called \"Browse\"",
+      "detected": "2026-12-22",
+      "reported_by": "the developer, recording the tutorial videos",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "fe25a7b",
+      "module": "viewer",
+      "description": "The tools of the new layout used the text of the file pickers' button, translated as Browse.",
+      "steps": [
+        "Interface in English, open Lyrics or Cover"
+      ],
+      "expected": "The tool says it searches online.",
+      "observed": "The tool said Browse.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Verified",
+      "root_cause": "One Portuguese key, 'Procurar', for two meanings.",
+      "fixes": [
+        "FIX-0445"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server, 1440 px",
+      "evidence": [
+        "2026-12-22: Playwright in English: the button reads 'Search online' on Lyrics and Cover."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "seen while recording"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit 8ee416fce1"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "Playwright 2026-12-22"
+        }
+      ]
     }
   ]
 }

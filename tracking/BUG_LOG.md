@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 157 | 74 | 220 |
+| 157 | 77 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -461,3 +461,6 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0449](bugs/tones.md#bug-0449) | Notes of a stretch between tone changes up to 40 ms off in the Wwise sound | tones | Medium | P2 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
 | [BUG-0450](bugs/tones.md#bug-0450) | The Wwise render never got past 0 of 3 tracks and Play stayed grey | tones | High | P1 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
 | [BUG-0451](bugs/tones.md#bug-0451) | Play stayed grey: the notes for the Wwise render took minutes to prepare | tones | High | P1 | Verified | 0.12.0-beta.20 | 0.12.0-beta.21 |
+| [BUG-0452](bugs/sync.md#bug-0452) | The BPM field cannot be typed into: each key applies the value and the field rewrites itself | sync | Medium | P2 | Verified | 0.12.0-beta.21 | — |
+| [BUG-0453](bugs/viewer.md#bug-0453) | A notice with a long file path runs off the right edge of the window | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
+| [BUG-0454](bugs/viewer.md#bug-0454) | In English the lyrics' and cover's search tools are called "Browse" | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
