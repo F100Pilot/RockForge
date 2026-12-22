@@ -2009,8 +2009,8 @@ const TOOLS = {
     { k: 'daqui', n: T('Corrigir daqui'), ico: 'forward', mode: 'newbeat' },
     { k: 'marcar', n: T('Marcar a ouvir'), ico: 'headphones' },
     { k: 'arrastar', n: T('Arrastar'), ico: 'arrows-h', mode: 'drag' },
+    { k: 'auto', n: T('Sincronização automática'), ico: 'wand' },
     { k: 'certa', n: T('Marcar como sincronizada'), ico: 'check' },
-    { k: 'auto', n: T('Sincronização automática'), ico: 'wand', adv: true },
     { k: 'trecho', n: T('Mover trecho'), ico: 'select', adv: true, modes: ['tap', 'excerpt', 'movefrom'] },
     { k: 'compassos', n: T('Compassos'), ico: 'ruler', adv: true, modes: ['baralign'] },
     { k: 'ataques', n: T('Ataques'), ico: 'activity', adv: true },
@@ -2813,7 +2813,7 @@ const INFO = {
   },
   'sync-guide': {
     title: T('Como sincronizar'),
-    body: T('<p>Em <b>Simples</b> ficam só as ferramentas que a maioria das músicas precisa, pela ordem em que se usam: o início, o andamento, corrigir onde a partitura foge e, por fim, marcar a pista como certa. "Mostrar" leva-te à ferramenta de cada passo.</p><p>Em <b>Avançado</b> aparece o resto: Automático, Mover trecho, Compassos, Ataques, Pista principal e Princípio e fim. Nada se perde ao mudar: as correções que já fizeste continuam lá.</p><p>Cada pista sincroniza-se à parte. Tudo fica pendente até "Construir".</p>')
+    body: T('<p>Em <b>Simples</b> ficam só as ferramentas que a maioria das músicas precisa, pela ordem em que se usam: o início, o andamento, corrigir onde a partitura foge (à mão ou pela sincronização automática, experimental) e, por fim, marcar a pista como certa. "Mostrar" leva-te à ferramenta de cada passo.</p><p>Em <b>Avançado</b> aparece o resto: Mover trecho, Compassos, Ataques, Pista principal e Princípio e fim. Nada se perde ao mudar: as correções que já fizeste continuam lá.</p><p>Cada pista sincroniza-se à parte. Tudo fica pendente até "Construir".</p>')
   },
   'sync-tempo': {
     title: T('Sincronização — andamento'),

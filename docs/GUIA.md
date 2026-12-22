@@ -281,7 +281,7 @@ continuam a valer. Ao passar para Simples desligam-se as vistas que ele esconde 
 tocar, barras de áudio, legenda, duas pistas, todas as notas, metrónomo, filtro, o trecho A–B).
 
 Em Simples ficam escondidos: no leitor, o trecho A–B, o metrónomo e o filtro; em **Vista**, a
-pista 3D, tocar, a legenda, as barras de áudio e todas as notas; em **Sincronizar**, Sincronização automática,
+pista 3D, tocar, a legenda, as barras de áudio e todas as notas; em **Sincronizar**,
 Mover trecho, Compassos, Ataques, Pista principal e Princípio e fim; em **Notas**, Posição da mão,
 Secções, Duas pistas e Ficheiro GP; em **Tons**, os tons diferentes por pista, Mudança de tom,
 Sugestões e De um texto; em **Letra**, ordenar, alinhar pela voz, exportar LRC e voltar à letra da
@@ -438,12 +438,12 @@ queres recuperar. Ficam pendentes como antes; Desfazer volta à versão constru�
 
 ### As ferramentas de Sincronizar
 
-Em **Simples** ([secção 5](#simples-ou-avançado)) há seis, pela ordem em que se usam: **Início**,
-**BPM**, **Corrigir daqui**, **Marcar a ouvir**, **Arrastar** e **Marcar como
-sincronizada** (também ao lado do nome das pistas, por cima da partitura). Por baixo do
+Em **Simples** ([secção 5](#simples-ou-avançado)) há sete, pela ordem em que se usam: **Início**,
+**BPM**, **Corrigir daqui**, **Marcar a ouvir**, **Arrastar**, **Sincronização
+automática** (experimental) e **Marcar como sincronizada** (também ao lado do nome das pistas, por cima da partitura). Por baixo do
 cartão, **Como sincronizar** abre o caminho passo a passo.
 
-**Avançado** junta **Sincronização automática**, **Mover trecho**, **Compassos**, **Ataques**, **Pista
+**Avançado** junta **Mover trecho**, **Compassos**, **Ataques**, **Pista
 principal** e **Princípio e fim**, e mais controlos no Início (o slider e **Detetar 1ª nota**).
 Mudar de um para o outro não apaga nenhuma correção.
 
