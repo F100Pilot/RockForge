@@ -22492,6 +22492,53 @@
           "note": "Playwright 2026-12-22"
         }
       ]
+    },
+    {
+      "id": "BUG-0455",
+      "title": "The neck on the project's centre moves down when a chord name appears",
+      "detected": "2026-12-22",
+      "reported_by": "the user",
+      "found_in_version": "0.12.0-beta.21",
+      "found_in_build": "a26d8c9",
+      "module": "viewer",
+      "description": "The line over the neck grew when the name of the chord or note appeared, and pushed the neck down.",
+      "steps": [
+        "Open a project",
+        "Press play on its centre"
+      ],
+      "expected": "The neck stays still and the name has room.",
+      "observed": "The neck jumped with each name.",
+      "severity": "Low",
+      "priority": "P3",
+      "status": "Verified",
+      "root_cause": "The line had a minimum height smaller than the name's own line height.",
+      "fixes": [
+        "FIX-0446"
+      ],
+      "verified_by": "the developer (Playwright)",
+      "verification": "manual: Playwright on a local server, 1440, 760 and 400 px",
+      "evidence": [
+        "2026-12-22: Playwright, 5 s of playback at 1440, 760 and 400 px: the neck stays at one position whatever name shows (before: 2 px lower with a name)."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "reported with screenshots"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit d73d65ee25"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "Playwright 2026-12-22"
+        }
+      ]
     }
   ]
 }

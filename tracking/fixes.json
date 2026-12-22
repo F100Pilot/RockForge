@@ -11323,6 +11323,30 @@
       "test_result": "not run",
       "regression_risk": "Low.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0446",
+      "bugs": [
+        "BUG-0455"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "See the bug.",
+      "solution": "The line has a fixed height with room for a larger name, on one line.",
+      "components": [
+        "web/index.html"
+      ],
+      "commits": [
+        "d73d65ee250a09efbf6ea03c77ecf6859df09ce8"
+      ],
+      "version": "unreleased",
+      "tests": [],
+      "manual_checks": [
+        "2026-12-22: Playwright, 5 s of playback at 1440, 760 and 400 px: the neck stays at one position whatever name shows (before: 2 px lower with a name)."
+      ],
+      "test_result": "not run",
+      "regression_risk": "Low.",
+      "validation": "manual"
     }
   ]
 }

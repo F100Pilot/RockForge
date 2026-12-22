@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 157 | 77 | 220 |
+| 157 | 78 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -464,3 +464,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0452](bugs/sync.md#bug-0452) | The BPM field cannot be typed into: each key applies the value and the field rewrites itself | sync | Medium | P2 | Verified | 0.12.0-beta.21 | — |
 | [BUG-0453](bugs/viewer.md#bug-0453) | A notice with a long file path runs off the right edge of the window | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
 | [BUG-0454](bugs/viewer.md#bug-0454) | In English the lyrics' and cover's search tools are called "Browse" | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |
+| [BUG-0455](bugs/viewer.md#bug-0455) | The neck on the project's centre moves down when a chord name appears | viewer | Low | P3 | Verified | 0.12.0-beta.21 | — |

@@ -35,6 +35,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0452](bugs/sync.md#bug-0452) The BPM field cannot be typed into: each key applies the value and the field rewrites itself (Medium, now Verified)
 - [BUG-0453](bugs/viewer.md#bug-0453) A notice with a long file path runs off the right edge of the window (Low, now Verified)
 - [BUG-0454](bugs/viewer.md#bug-0454) In English the lyrics' and cover's search tools are called "Browse" (Low, now Verified)
+- [BUG-0455](bugs/viewer.md#bug-0455) The neck on the project's centre moves down when a chord name appears (Low, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

@@ -451,6 +451,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0443](#fix-0443) | BUG-0452 | unreleased | not run | manual |
 | [FIX-0444](#fix-0444) | BUG-0453 | unreleased | not run | manual |
 | [FIX-0445](#fix-0445) | BUG-0454 | unreleased | not run | manual |
+| [FIX-0446](#fix-0446) | BUG-0455 | unreleased | not run | manual |
 
 ## FIX-0001
 
@@ -9793,6 +9794,27 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Components | web/app.js |
 | Tests | — |
 | Manual checks | 2026-12-22: Playwright in English: the button reads 'Search online' on Lyrics and Cover. |
+| Test result | not run |
+| Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0446
+
+**Bugs:** [BUG-0455](bugs/viewer.md#bug-0455)
+
+**Root cause:** See the bug.
+
+**Solution:** The line has a fixed height with room for a larger name, on one line.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | d73d65ee250a09efbf6ea03c77ecf6859df09ce8 |
+| Components | web/index.html |
+| Tests | — |
+| Manual checks | 2026-12-22: Playwright, 5 s of playback at 1440, 760 and 400 px: the neck stays at one position whatever name shows (before: 2 px lower with a name). |
 | Test result | not run |
 | Validation | manual |
 | Regression risk | Low. |

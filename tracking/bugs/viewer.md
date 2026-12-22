@@ -2208,3 +2208,46 @@ The tools of the new layout used the text of the file pickers' button, translate
 - 2026-12-22 — Open: seen while recording
 - 2026-12-22 — Fixed: commit 8ee416fce1
 - 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0455
+
+**The neck on the project's centre moves down when a chord name appears**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.21 |
+| Build / commit | a26d8c9 |
+| Severity | Low |
+| Priority | P3 |
+| Status | Verified |
+
+The line over the neck grew when the name of the chord or note appeared, and pushed the neck down.
+
+**Steps to reproduce:** 
+
+1. Open a project
+2. Press play on its centre
+
+**Expected:** The neck stays still and the name has room.
+
+**Observed:** The neck jumped with each name.
+
+**Root cause:** The line had a minimum height smaller than the name's own line height.
+
+**Fixes:** [FIX-0446](../FIX_LOG.md#fix-0446) (unreleased)
+
+**Verified:** manual: Playwright on a local server, 1440, 760 and 400 px (by the developer (Playwright))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: Playwright, 5 s of playback at 1440, 760 and 400 px: the neck stays at one position whatever name shows (before: 2 px lower with a name).
+
+**History:**
+
+- 2026-12-22 — Open: reported with screenshots
+- 2026-12-22 — Fixed: commit d73d65ee25
+- 2026-12-22 — Verified: Playwright 2026-12-22
