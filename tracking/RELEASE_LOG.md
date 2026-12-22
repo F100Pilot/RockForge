@@ -37,7 +37,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0465](bugs/import.md#bug-0465) The open strings of a sliding chord sweep off the highway in the game
 - [BUG-0466](bugs/viewer.md#bug-0466) The first click on Mark as synced is lost after typing a value
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0467](bugs/app.md#bug-0467) Installing the PDF converter replaces the numpy the ML stack needs (Medium, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

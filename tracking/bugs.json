@@ -23057,6 +23057,54 @@
           "note": "2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is."
         }
       ]
+    },
+    {
+      "id": "BUG-0467",
+      "title": "Installing the PDF converter replaces the numpy the ML stack needs",
+      "detected": "2026-12-22",
+      "reported_by": "Claude (AI coding assistant)",
+      "found_in_version": "0.12.0-beta.22",
+      "found_in_build": "fcf58d3",
+      "module": "app",
+      "description": "start.bat installs the [pdf] extra in a step of its own, and pip then upgrades numpy to 2.x, outside the numpy<2 the [ml] extra asks for.",
+      "steps": [
+        "Install .[ml,lyrics,psarc,youtube]",
+        "Install .[pdf] on its own",
+        "Look at numpy's version"
+      ],
+      "expected": "numpy stays below 2.",
+      "observed": "numpy 2.4.6 (seen on Linux). What it broke in use was not seen.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Verified",
+      "root_cause": "The step named only the pdf extra, so pip did not know the other extras' limits; the newest opencv-python requires numpy 2.",
+      "fixes": [
+        "FIX-0459"
+      ],
+      "verified_by": "Claude (AI coding assistant)",
+      "verification": "2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean.",
+      "evidence": [
+        "2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean."
+      ],
+      "resolved": "2026-12-22",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-22",
+          "status": "Open",
+          "note": "found while testing the new dependency check"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Fixed",
+          "note": "commit f677ba4c01"
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Verified",
+          "note": "2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean."
+        }
+      ]
     }
   ]
 }

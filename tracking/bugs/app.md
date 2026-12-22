@@ -2717,3 +2717,47 @@ Requirements that cannot be checked from this process (found = None, e.g. the CD
 
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0433
+
+## BUG-0467
+
+**Installing the PDF converter replaces the numpy the ML stack needs**
+
+| | |
+|---|---|
+| Detected | 2026-12-22 |
+| Reported by | Claude (AI coding assistant) |
+| Found in | 0.12.0-beta.22 |
+| Build / commit | fcf58d3 |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+start.bat installs the [pdf] extra in a step of its own, and pip then upgrades numpy to 2.x, outside the numpy<2 the [ml] extra asks for.
+
+**Steps to reproduce:** 
+
+1. Install .[ml,lyrics,psarc,youtube]
+2. Install .[pdf] on its own
+3. Look at numpy's version
+
+**Expected:** numpy stays below 2.
+
+**Observed:** numpy 2.4.6 (seen on Linux). What it broke in use was not seen.
+
+**Root cause:** The step named only the pdf extra, so pip did not know the other extras' limits; the newest opencv-python requires numpy 2.
+
+**Fixes:** [FIX-0459](../FIX_LOG.md#fix-0459) (unreleased)
+
+**Verified:** 2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-22 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean.
+
+**History:**
+
+- 2026-12-22 — Open: found while testing the new dependency check
+- 2026-12-22 — Fixed: commit f677ba4c01
+- 2026-12-22 — Verified: 2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean.

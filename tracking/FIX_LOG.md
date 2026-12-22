@@ -464,6 +464,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0456](#fix-0456) | BUG-0465 | 0.12.0-beta.22 | passed | automated |
 | [FIX-0457](#fix-0457) | BUG-0463 | 0.12.0-beta.22 | passed | automated |
 | [FIX-0458](#fix-0458) | BUG-0466 | 0.12.0-beta.22 | not run | manual |
+| [FIX-0459](#fix-0459) | BUG-0467 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -10081,4 +10082,25 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Manual checks | 2026-12-22: in a browser, type the start, press Enter, click Mark as synced: before, no track marked; now the track on screen is. |
 | Test result | not run |
 | Validation | manual |
+| Regression risk | Low. |
+
+## FIX-0459
+
+**Bugs:** [BUG-0467](bugs/app.md#bug-0467)
+
+**Root cause:** The [pdf] step named only its own extra.
+
+**Solution:** The step asks for every extra, so pip picks an opencv that works with numpy<2.
+
+| | |
+|---|---|
+| Date | 2026-12-22 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | f677ba4c015ee568abb8f25647e59ca110bffadb |
+| Components | start.bat |
+| Tests | tests/test_start_bat.py |
+| Manual checks | 2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean. |
+| Test result | passed |
+| Validation | automated |
 | Regression risk | Low. |

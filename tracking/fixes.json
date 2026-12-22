@@ -11641,6 +11641,32 @@
       "test_result": "not run",
       "regression_risk": "Low.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0459",
+      "bugs": [
+        "BUG-0467"
+      ],
+      "date": "2026-12-22",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The [pdf] step named only its own extra.",
+      "solution": "The step asks for every extra, so pip picks an opencv that works with numpy<2.",
+      "components": [
+        "start.bat"
+      ],
+      "commits": [
+        "f677ba4c015ee568abb8f25647e59ca110bffadb"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_start_bat.py"
+      ],
+      "manual_checks": [
+        "2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean."
+      ],
+      "test_result": "passed",
+      "regression_risk": "Low.",
+      "validation": "automated"
     }
   ]
 }
