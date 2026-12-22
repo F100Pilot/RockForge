@@ -685,7 +685,8 @@ re-inverting the dependency.
    **A slide lands on what is played next** (`music.land_slides`, both parsers): the next note on its
 string only when it belongs to the first attack after the slide ends (a rest between is fine). A tab
 marks the slide on every note of a chord, and a string the next chord leaves out used to slide to a
-note bars later; now it just rings. Guarded by
+note bars later; now it just rings. An open string
+(fret 0, at either end) never slides, in or out. Guarded by `test_an_open_string_never_slides`,
 `test_a_chords_slide_lands_only_on_what_is_played_next` and
 `test_a_slide_lands_across_a_rest_and_not_across_another_attack`.
 

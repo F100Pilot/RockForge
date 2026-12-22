@@ -30,7 +30,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
-- **Slides que apareciam em cordas onde não existem.** Quando um acorde inteiro desliza para outro que não usa todas as cordas, a corda que ficava de fora «deslizava» até à nota seguinte dessa corda, mesmo que fosse compassos depois. Agora só desliza até ao que se toca a seguir. Vale para os projetos construídos a partir daqui: num que já tenhas, carrega em Construir.
+- **Slides que apareciam em cordas onde não existem.** Quando um acorde inteiro desliza para outro que não usa todas as cordas, a corda que ficava de fora «deslizava» até à nota seguinte dessa corda, mesmo que fosse compassos depois. Agora só desliza até ao que se toca a seguir, e uma corda solta nunca desliza. Vale para os projetos construídos a partir daqui: num que já tenhas, carrega em Construir.
 - **O traço laranja que marca o fim de cada verso** já não perde a cor quando a música toca.
 - **Soluços da pista 3D ao tocar.** A placa gráfica tinha de preparar os efeitos a meio da música, porque eram apagados e refeitos. Agora ficam prontos ao abrir a pista.
 - **Tom por defeito também pelo Wwise.** Uma pista sem tons teus tocava com a voz simples; agora ouve-se com o tom standard que leva no jogo, pelo Wwise se o tiveres. Um baixo só com tons de guitarra no projeto ouve-se com o tom standard do baixo, como é construído.

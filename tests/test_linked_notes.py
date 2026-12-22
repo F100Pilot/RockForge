@@ -177,6 +177,20 @@ def test_a_slide_lands_across_a_rest_and_not_across_another_attack() -> None:
     assert land_slides([slide, TabNote(2, 3, 1.6, 0.2), target])[0].slide_to_fret is None
 
 
+def test_an_open_string_never_slides() -> None:
+    """Asus2 with a slide on every note: the open strings ring, the fretted slide."""
+    s = frozenset({Technique.SLIDE})
+    chord = [TabNote(1, 0, 1.0, 0.5, s, link_next=True), TabNote(2, 2, 1.0, 0.5, s),
+             TabNote(3, 2, 1.0, 0.5, s), TabNote(4, 0, 1.0, 0.5, slide_unpitch_to=1),
+             TabNote(5, 0, 1.0, 0.5, slide_in_from=1)]
+    after = [TabNote(1, 7, 1.5, 0.5), TabNote(2, 9, 1.5, 0.5), TabNote(3, 0, 1.5, 0.5)]
+    a, d, g, b, e = land_slides(chord + after)[:5]
+    assert a.slide_to_fret is None and not a.techniques and not a.link_next
+    assert d.slide_to_fret == 9
+    assert g.slide_to_fret is None and not g.techniques  # nor onto an open string
+    assert b.slide_unpitch_to is None and e.slide_in_from is None
+
+
 def test_a_gp7_legato_slide_links_its_landing_note(tmp_path: Path) -> None:
     path = tmp_path / "legato.gp"
     with zipfile.ZipFile(path, "w") as z:
