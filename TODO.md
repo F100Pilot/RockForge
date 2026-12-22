@@ -329,6 +329,28 @@ documentados nas mensagens de commit, caso valha a pena ressuscitar alguma.
   API do GitHub em 2026-10-20; o *Private vulnerability reporting* ligado pelo
   mantenedor.)
 
+## Publicidade (YouTube e Discord) — em espera (2026-12-22)
+
+Decidido: canal e Discord em inglês, legendas EN e PT, voz masculina americana sintética
+(Kokoro, `am_michael`), só músicas inventadas ou livres, um vídeo de 15 em 15 dias.
+
+- [x] Vídeo 1, "Make your first Rocksmith custom song" (4:42, legendas EN/PT, miniatura, descrição
+  com capítulos), gravado com o aspeto da 0.12.0 beta 22. Por publicar; falta a opinião do mantenedor.
+- [x] Imagens do canal e textos do Discord, do YouTube e dos anúncios, entregues ao mantenedor
+  (`discord-e-youtube.md`; não estão no repositório).
+- [ ] Criar o Discord (`#welcome`, `#announcements`, `#help` e `#ideas` em fórum, `#showcase`,
+  `#portugues`) e um convite sem data de fim.
+- [ ] Criar o canal do YouTube e publicar o vídeo 1, com o convite do Discord na descrição.
+- [ ] Pôr os links do canal e do Discord nos READMEs, nos guias, em `.github/ISSUE_TEMPLATE/config.yml`
+  e em Definições → Sobre.
+- [ ] Anunciar na CustomsForge, no r/rocksmith e no Facebook, só com o Discord aberto e o vídeo 1 no
+  ar. Confirmar antes as regras de cada sítio sobre divulgar projetos próprios.
+- [ ] Vídeo 2: instalar o RockForge e o Wwise (precisa de capturas do Windows, sem dados pessoais).
+- [ ] Vídeo 3: sincronizar uma tab que foge.
+- [ ] Vídeo 4: de um link do Songsterr ou de um PDF.
+- [ ] Vídeo 5: tons.
+- [ ] Vídeo 6: a música não aparece no jogo ou não tem som.
+
 ## Anúncio (textos para a CustomsForge e o Reddit)
 
 Os dois fóruns são em inglês, por isso os textos também. Antes de publicar:
