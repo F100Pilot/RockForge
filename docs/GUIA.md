@@ -58,10 +58,10 @@ aviso.
   tua conta (cerca de 1 GB, ou 3 GB com uma GPU NVIDIA) e passa a usá-lo sozinho; desinstalar o
   RockForge apaga-o. O **Wwise** não pode vir assim (a licença não o permite): instala o
   **2023.1** pelo Audiokinetic Launcher (o 2024/2025 não serve) e o RockForge encontra-o em
-  qualquer disco — ou indica-o em ⚙️ **Definições → Geral → Pasta do Wwise**. Em **Definições →
+  qualquer disco — ou indica-o em ⚙️ **Definições → Jogo → Pasta do Wwise**. Em **Definições →
   Software** vês que Wwise encontrou e, se não servir, porquê.
 - **Para a música aparecer no jogo:** o Rocksmith precisa do **patch de CDLC**
-  (`D3DX9_42.dll` na pasta do jogo). Indica a pasta do jogo em ⚙️ **Definições → Geral →
+  (`D3DX9_42.dll` na pasta do jogo). Indica a pasta do jogo em ⚙️ **Definições → Jogo →
   Pasta do Rocksmith 2014** para a aplicação o confirmar e para "Instalar no jogo" funcionar.
 - **Idioma:** PT/EN no topo da página inicial, ou em Definições → Geral.
 - **Fechar:** fechar a janela/separador desliga o RockForge. Se houver uma construção a meio,
@@ -86,7 +86,7 @@ aviso.
   `start.bat` com o git nunca vê o aviso de versão: atualiza-se sozinho a cada arranque.
 - **Depois de uma atualização**, o primeiro aviso lista **tudo o que mudou** desde a versão que
   usaste da última vez (as mesmas entradas das notas de cada versão), até carregares em
-  **Percebido**. Em Definições → Geral → Sobre o RockForge, **Novidades desta versão** mostra-as
+  **Percebido**. Em Definições → Sobre → Sobre o RockForge, **Novidades desta versão** mostra-as
   de novo.
 - Depois de construíres o primeiro projeto (nunca no primeiro dia), aparece uma vez um pedido
   discreto de **uma estrela no GitHub**, só quando não há outro aviso: **Dar uma estrela**,
@@ -1103,10 +1103,10 @@ lista na própria aplicação.
 
 | Problema | O que ver |
 |---|---|
-| Algo correu mal e queres relatar | Definições → Geral → Sobre o RockForge → **Copiar informação para relatório**, e cola-a no relatório (**Relatar um erro**). Um erro inesperado mostra um id: junta-o, que é o mesmo do registo técnico (`logs/rockforge.log` na pasta de trabalho). |
-| A música **não aparece** no jogo | O patch de CDLC (`D3DX9_42.dll`) está na pasta do jogo? (Definições → Software.) O AppID usado é de uma DLC que tens? (Definições → Geral → AppID das músicas.) O PSARC está em `dlc` (ou `dlc\RockForge`)? |
+| Algo correu mal e queres relatar | Definições → Sobre → Sobre o RockForge → **Copiar informação para relatório**, e cola-a no relatório (**Relatar um erro**). Um erro inesperado mostra um id: junta-o, que é o mesmo do registo técnico (`logs/rockforge.log` na pasta de trabalho). |
+| A música **não aparece** no jogo | O patch de CDLC (`D3DX9_42.dll`) está na pasta do jogo? (Definições → Software.) O AppID usado é de uma DLC que tens? (Definições → Jogo → AppID das músicas.) O PSARC está em `dlc` (ou `dlc\RockForge`)? |
 | Só sai o bundle, **sem PSARC jogável** | Falta o Wwise (2019/2021/2022/2023) — Definições → Software. |
-| Diz que **falta o Wwise**, mas está instalado | Definições → Software diz o que encontrou: um 2024/2025 (instala também o **2023.1**, podem ficar os dois), um Wwise sem a parte **Authoring** (no Launcher, Modify → Authoring), ou nada (indica a pasta em Definições → Geral → Pasta do Wwise). Em Exportar → "Antes de usar", **PSARC sem som** mostra o erro do Wwise quando o encontrou mas a conversão falhou. |
+| Diz que **falta o Wwise**, mas está instalado | Definições → Software diz o que encontrou: um 2024/2025 (instala também o **2023.1**, podem ficar os dois), um Wwise sem a parte **Authoring** (no Launcher, Modify → Authoring), ou nada (indica a pasta em Definições → Jogo → Pasta do Wwise). Em Exportar → "Antes de usar", **PSARC sem som** mostra o erro do Wwise quando o encontrou mas a conversão falhou. |
 | As notas fogem da música | Secção 6, [A forma mais eficaz](#a-forma-mais-eficaz): início, BPM, "Marcar a ouvir" numa tab nunca sincronizada, depois "Corrigir daqui". Num ficheiro que não é exatamente a gravação (outra versão, compassos a mais), a correção tem de ser no próprio ficheiro. |
 | O YouTube recusa o download | Instala o solucionador e um motor JavaScript: `pip install -U "yt-dlp[default]"` e `winget install DenoLand.Deno`, e reinicia. Se pedir sessão, escolhe **firefox** em "Sessão do browser" (a do Chrome não se lê no Windows). Ou carrega tu o MP3 do vídeo. |
 | O Songsterr diz que a tab não está publicada | Só tabs publicadas podem ser lidas; escolhe outra tab da mesma música. |

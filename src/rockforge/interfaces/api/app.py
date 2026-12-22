@@ -368,9 +368,9 @@ async def _internal_error(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=500, headers={"X-Request-ID": rid}, content={
         "detail": i18n.tr(
             f"Erro interno (id {rid}). Ficou no registo técnico; ao relatar o erro, junta "
-            "a informação de Definições → Geral → Sobre o RockForge.",
+            "a informação de Definições → Sobre → Sobre o RockForge.",
             f"Internal error (id {rid}). It is in the technical log; when you report it, "
-            "include the information from Settings → General → About RockForge."),
+            "include the information from Settings → About → About RockForge."),
         "error_id": rid,
     })
 

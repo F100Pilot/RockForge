@@ -175,9 +175,9 @@ def install_in_game(job_id: str) -> InstallOut:
     if dlc is None:
         raise HTTPException(404, i18n.tr(
             "não encontrei a pasta dlc do Rocksmith 2014 — indica a pasta do jogo em "
-            "Definições → Geral",
+            "Definições → Jogo",
             "Rocksmith 2014's dlc folder was not found — set the game folder in "
-            "Settings → General",
+            "Settings → Game",
         ))
     previous = params.get("installed_psarc")
     try:

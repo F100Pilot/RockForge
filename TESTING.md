@@ -1102,7 +1102,7 @@ CDLC in Rocksmith 2014.
 
 ### 7f-quater. Instalar no jogo + verificar o PSARC (a máquina com o jogo)
 
-1. Definições → Geral → "Pasta do Rocksmith 2014" (ou deixar vazio, se o jogo
+1. Definições → Jogo → "Pasta do Rocksmith 2014" (ou deixar vazio, se o jogo
    está numa biblioteca do Steam). Projeto construído → Exportar: a linha
    "Instalar no jogo" mostra `…\dlc\RockForge`.
 2. "Instalar no jogo" → o ficheiro aparece em `dlc\RockForge`; a linha diz

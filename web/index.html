@@ -1123,17 +1123,45 @@ details.pv-warn > summary { cursor:pointer; font-size:.88rem; color:var(--muted)
 .settings-view { z-index:45; }
 .settings-view .pv-rail button { position:relative; }
 .rail-dot { position:absolute; top:.45rem; right:1rem; width:.6rem; height:.6rem; border-radius:50%; background:var(--err); }
-.set-page { max-width:56rem; }
+.set-page { max-width:110rem; padding:.9rem 1.5rem 1.2rem; }
+/* The cards of a page side by side, as many as the width takes, so it fits without
+   scrolling. .cols: a grid (.col = cards stacked in one of its columns). Geral, Jogo
+   and Sobre are short cards of any height: they fill columns one after the other. */
+.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap:1rem; align-items:start; }
+.cols.wide { grid-template-columns:repeat(auto-fit, minmax(min(34rem, 100%), 1fr)); }
+.col { display:flex; flex-direction:column; gap:1rem; min-width:0; } .cols > * { min-width:0; } .cols-in { display:contents; }
+.col:not(:has(> :not([hidden]))) { display:none; }
+.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]):not([hidden]) { display:block; columns:21rem; column-gap:1rem; }
+.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]) > * { break-inside:avoid; margin-bottom:1rem; }
+.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]) > :first-child { column-span:all; }
+.set-page .set-desc { max-width:none; }
+/* An explanation longer than two lines shows two and opens with a click (clipTexts). */
+.clip { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; cursor:pointer; } .clip:hover { color:var(--text); }
+.set-page .album-grid { max-height:max(11rem, 100vh - 22rem); overflow:auto; grid-template-columns:repeat(auto-fill, minmax(6.4rem, 1fr)); gap:.5rem; margin-top:0; }
+.set-page .lyr-results { max-height:max(9rem, 100vh - 37rem); overflow:auto; margin:0; } .set-page .cover-elsewhere { margin-top:0; }
+@media (min-width:1150px) { [data-step="4"] .cols { grid-template-columns:minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.1fr); } }
+.set-page .cols .pv-row { flex-wrap:wrap; } .set-page .cols .pv-row button { flex:none; white-space:nowrap; } .set-page .cols .meta { overflow-wrap:anywhere; }
+.set-page .mb-grid { max-height:max(8rem, calc(100vh - 34rem)); }
+@media (min-width:1150px) { /* Editar info: the song over its tunings, the tracks, the merge */
+  .meta-cols { grid-template-columns:1fr 1fr 1.3fr; grid-template-rows:auto 1fr; grid-template-areas:"song tracks merge" "tune tracks merge"; }
+  .meta-cols > :first-child { grid-area:song; } .meta-cols .in-tracks { grid-area:tracks; } .meta-cols .in-tune { grid-area:tune; } .meta-cols .in-merge { grid-area:merge; }
+}
+@media (max-height:760px) {
+  .set-page { padding-top:.4rem; gap:.7rem; } .set-page .pv-card-lg { padding:.8rem 1rem; gap:.55rem; } .set-page .cols, .set-page .col { gap:.7rem; }
+  .set-page .pv-page-title { font-size:1.25rem; } .set-page .set-desc { margin-top:.1rem; } .settings-view .pv-top { padding-block:.4rem .2rem; }
+}
 .set-head { display:flex; align-items:flex-end; gap:1rem; }
 .set-head > div { flex:1; }
 .set-desc { margin:.35rem 0 0; color:var(--muted); font-size:.92rem; line-height:1.5; max-width:46rem; }
 .set-chips { display:flex; flex-wrap:wrap; gap:.5rem; }
-.set-reqs { display:flex; flex-direction:column; gap:.6rem; color:var(--muted); }
-.set-req { display:grid; grid-template-columns:2.5rem minmax(0, 1fr) auto; gap:1rem; align-items:start; padding:1rem 1.1rem;
+.set-reqs { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(20.5rem, 100%), 1fr)); gap:.6rem; color:var(--muted); }
+.set-req { display:grid; grid-template-columns:1.8rem minmax(0, 1fr); gap:.7rem; align-items:start; padding:.75rem .9rem; overflow-wrap:anywhere;
   background:var(--card); border:1px solid var(--line); border-radius:14px; color:var(--text); }
 .set-req.missing { border-color:#5a2a2a; }
-.set-req-ico { width:2.5rem; height:2.5rem; border-radius:10px; display:flex; align-items:center; justify-content:center; }
-.set-req-ico .ic { margin:0; width:1.25rem; height:1.25rem; }
+.set-req-name { flex-wrap:nowrap; align-items:flex-start; } .set-req-name > :first-child { flex:1; min-width:0; }
+.set-req-name .pv-chip { flex:none; height:1.5rem; font-size:.72rem; }
+.set-req-ico { width:1.8rem; height:1.8rem; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+.set-req-ico .ic { margin:0; width:1rem; height:1rem; }
 .set-req-ico.ok { background:#16331f; color:#5fd68a; }
 .set-req-ico.err { background:#3a1616; color:#f08a8a; }
 .set-req-ico.unk { background:var(--ctl); color:var(--soft); }
@@ -1167,9 +1195,9 @@ details.pv-warn > summary { cursor:pointer; font-size:.88rem; color:var(--muted)
 .ai-inst { font-weight:700; color:var(--text); padding-bottom:.7rem; }
 @media (max-width:820px) { .ai-grid { grid-template-columns:1fr; } .ai-inst { padding:.4rem 0 0; } }
 .ai-providers { display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem,1fr)); gap:.6rem; }
-.ai-prov { display:flex; flex-direction:column; gap:.2rem; padding:.7rem .8rem; border:1px solid var(--line-2); border-radius:10px; cursor:pointer; }
+.ai-prov { display:grid; grid-template-columns:auto 1fr; align-content:start; gap:.2rem .5rem; padding:.6rem .8rem; border:1px solid var(--line-2); border-radius:10px; cursor:pointer; }
 .ai-prov:has(input:checked) { border-color:var(--accent); background:var(--ctl); }
-.ai-prov input { align-self:flex-start; }
+.ai-prov input { align-self:center; margin:0; } .ai-prov .meta { grid-column:1 / -1; font-size:.8rem; }
 .ai-prov-name { font-weight:700; color:var(--text); }
 .ai-box { display:flex; flex-direction:column; gap:.55rem; }
 .ai-box .pv-row input { flex:1; min-width:0; height:2.6rem; }
@@ -2722,19 +2750,21 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
   <div class="pv-body">
     <nav class="pv-rail" aria-label="Secções das definições">
       <button type="button" data-settings-tab="geral" class="active"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span>Geral</span></button>
+      <button type="button" data-settings-tab="jogo"><svg class="ic" aria-hidden="true"><use href="#i-gamepad"/></svg><span>Jogo</span></button>
       <button type="button" data-settings-tab="ai" data-adv><svg class="ic" aria-hidden="true"><use href="#i-guitar"/></svg><span>Tons e IA</span></button>
       <button type="button" data-settings-tab="software"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg><span>Software</span><span class="rail-dot" id="sysRailDot" hidden></span></button>
       <button type="button" data-settings-tab="ml" data-adv><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg><span>Python ML</span></button>
       <button type="button" data-settings-tab="stems" data-adv><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Stems</span></button>
       <button type="button" data-settings-tab="volume" data-adv><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><span>Volume</span></button>
       <button type="button" data-settings-tab="gpu" data-adv><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg><span>GPU</span></button>
+      <button type="button" data-settings-tab="sobre"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Sobre</span></button>
     </nav>
     <div class="pv-scroll">
 
       <section class="pv-page set-page" data-settings-page="geral">
         <div>
           <h1 class="pv-page-title">Geral</h1>
-          <p class="set-desc">A língua da interface e das mensagens do servidor.</p>
+          <p class="set-desc">A língua, o aspeto e o que se vê.</p>
         </div>
         <div class="pv-card pv-card-lg">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>Idioma · Language</div>
@@ -2780,6 +2810,52 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           </label>
           <div class="pv-card-desc">Os tons tocam uma guitarra (ou baixo) sintética que o Wwise processa, e a distorção do amplificador amplifica tudo o que lhe entra. «Realista» junta o que uma guitarra elétrica tem e a versão simples não: a palhetada (o ponto e a força variam, com um estalido), a corda a subir um pouco de afinação no ataque, o captador magnético e o cabo (ressonância e queda dos agudos) e pequenas diferenças de afinação e de tempo entre as cordas. «Simples» é o som de antes. Aplica-se aos próximos renders; não muda o tique sem Wwise, o «Ouvir aproximação» nem a gravação DI.</div>
         </div>
+        <div class="pv-card pv-card-lg">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Versões novas</div>
+          <label class="check"><input type="checkbox" id="sCheckUpdates" checked> Avisar quando houver uma versão nova do RockForge</label>
+          <div class="pv-card-desc">Pergunta às Releases do GitHub, no máximo uma vez por hora, e não envia nada sobre ti nem sobre as tuas músicas. Quem usa o <code>start.bat</code> com o git não precisa: atualiza-se sozinho a cada arranque.</div>
+        </div>
+        <div class="pv-card pv-card-lg" id="installCountCard" hidden>
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Contar esta instalação</div>
+          <label class="check"><input type="checkbox" id="sInstallCount"> Contar esta instalação, para se saber quantas pessoas usam o RockForge</label>
+          <div class="pv-card-desc">Desligado até dizeres que sim. Uma vez por versão, envia um número ao acaso criado por esta instalação, a versão, o tipo de instalação (exe, git ou pasta) e o sistema (Windows, macOS ou Linux) — o endereço IP não é guardado. Ao desligar, o número é esquecido e o que foi enviado é apagado. Guarda-se logo, sem «Guardar».</div>
+        </div>
+      </section>
+
+      <section class="pv-page set-page" data-settings-page="jogo" hidden>
+        <div>
+          <h1 class="pv-page-title">Jogo</h1>
+          <p class="set-desc">Onde estão o Rocksmith e o Wwise, e o AppID que as músicas levam.</p>
+        </div>
+        <div class="pv-card pv-card-lg">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-gamepad"/></svg>Pasta do Rocksmith 2014</div>
+          <label class="set-field"><span>Onde o jogo está instalado (a pasta com o <code>Rocksmith2014.exe</code>)</span>
+            <input type="text" id="sRocksmithDir"></label>
+          <div class="pv-card-desc">É lá que o patch de CDLC (<code>D3DX9_42.dll</code>) é procurado, e a coleção de tons sugere a sua pasta <code>dlc</code>. Vazio = procurar nas bibliotecas do Steam. No Steam: botão direito no jogo → Gerir → Procurar ficheiros locais, e copia o caminho da barra de endereço.</div>
+        </div>
+        <div class="pv-card pv-card-lg">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Pasta do Wwise</div>
+          <label class="set-field"><span>Onde o Wwise está instalado (a pasta <code>Wwise 2023.1…</code>, com a subpasta <code>Authoring</code> lá dentro)</span>
+            <input type="text" id="sWwiseRoot"></label>
+          <div class="pv-card-desc">É ele que dá som ao .psarc. Vazio = procurar onde o Audiokinetic Launcher o instala (<code>Program Files (x86)\Audiokinetic</code>). Versões 2019, 2021, 2022 ou 2023.</div>
+        </div>
+        <div class="pv-card pv-card-lg">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>AppID das músicas</div>
+          <div class="pv-card-desc">O Rocksmith só mostra uma música se tiveres o DLC cujo AppID ela leva. Por omissão é o de «Cherub Rock» (Smashing Pumpkins, 248750), o habitual nas CDLC. Se não o tiveres, escolhe uma música tua da pasta <code>dlc</code>, ou escreve o número. Vale para os .psarc construídos a partir de agora: reconstrói os projetos que já tens.</div>
+          <label class="set-field"><span>O DLC cujo AppID os .psarc levam</span>
+            <select id="sAppIdPick"></select></label>
+          <label class="set-field" id="sAppIdOtherRow" hidden><span>Número do AppID (só algarismos)</span>
+            <input type="text" id="sAppId" inputmode="numeric" autocomplete="off"></label>
+          <div class="about-actions"><button type="button" id="sAppIdScan" class="pv-btn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Ler a pasta dlc</button>
+            <span id="sAppIdInfo" class="meta"></span></div>
+        </div>
+      </section>
+
+      <section class="pv-page set-page" data-settings-page="sobre" hidden>
+        <div>
+          <h1 class="pv-page-title">Sobre</h1>
+          <p class="set-desc">A versão que tens, como relatar um erro e como apoiar o projeto.</p>
+        </div>
         <div class="pv-card pv-card-lg" id="aboutCard">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Sobre o RockForge</div>
           <dl id="aboutInfo" class="about-info"></dl>
@@ -2796,38 +2872,6 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           <div class="about-actions"><a class="pv-btn pv-coffee" href="https://paypal.me/F100Pilot" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-coffee"/></svg>Paga-me um café</a>
             <a class="pv-btn pv-star" data-star-link href="https://github.com/F100Pilot/RockForge" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Dar uma estrela no GitHub</a></div>
         </div>
-        <div class="pv-card pv-card-lg">
-          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Versões novas</div>
-          <label class="check"><input type="checkbox" id="sCheckUpdates" checked> Avisar quando houver uma versão nova do RockForge</label>
-          <div class="pv-card-desc">Pergunta às Releases do GitHub, no máximo uma vez por hora, e não envia nada sobre ti nem sobre as tuas músicas. Quem usa o <code>start.bat</code> com o git não precisa: atualiza-se sozinho a cada arranque.</div>
-        </div>
-        <div class="pv-card pv-card-lg" id="installCountCard" hidden>
-          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Contar esta instalação</div>
-          <label class="check"><input type="checkbox" id="sInstallCount"> Contar esta instalação, para se saber quantas pessoas usam o RockForge</label>
-          <div class="pv-card-desc">Desligado até dizeres que sim. Uma vez por versão, envia um número ao acaso criado por esta instalação, a versão, o tipo de instalação (exe, git ou pasta) e o sistema (Windows, macOS ou Linux) — o endereço IP não é guardado. Ao desligar, o número é esquecido e o que foi enviado é apagado. Guarda-se logo, sem «Guardar».</div>
-        </div>
-        <div class="pv-card pv-card-lg">
-          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Pasta do Wwise</div>
-          <label class="set-field"><span>Onde o Wwise está instalado (a pasta <code>Wwise 2023.1…</code>, com a subpasta <code>Authoring</code> lá dentro)</span>
-            <input type="text" id="sWwiseRoot"></label>
-          <div class="pv-card-desc">É ele que dá som ao .psarc. Vazio = procurar onde o Audiokinetic Launcher o instala (<code>Program Files (x86)\Audiokinetic</code>). Versões 2019, 2021, 2022 ou 2023.</div>
-        </div>
-        <div class="pv-card pv-card-lg">
-          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-gamepad"/></svg>Pasta do Rocksmith 2014</div>
-          <label class="set-field"><span>Onde o jogo está instalado (a pasta com o <code>Rocksmith2014.exe</code>)</span>
-            <input type="text" id="sRocksmithDir"></label>
-          <div class="pv-card-desc">É lá que o patch de CDLC (<code>D3DX9_42.dll</code>) é procurado, e a coleção de tons sugere a sua pasta <code>dlc</code>. Vazio = procurar nas bibliotecas do Steam. No Steam: botão direito no jogo → Gerir → Procurar ficheiros locais, e copia o caminho da barra de endereço.</div>
-        </div>
-        <div class="pv-card pv-card-lg">
-          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>AppID das músicas</div>
-          <div class="pv-card-desc">O Rocksmith só mostra uma música se tiveres o DLC cujo AppID ela leva. Por omissão é o de «Cherub Rock» (Smashing Pumpkins, 248750), o habitual nas CDLC. Se não o tiveres, escolhe uma música tua da pasta <code>dlc</code>, ou escreve o número. Vale para os .psarc construídos a partir de agora: reconstrói os projetos que já tens.</div>
-          <label class="set-field"><span>O DLC cujo AppID os .psarc levam</span>
-            <select id="sAppIdPick"></select></label>
-          <label class="set-field" id="sAppIdOtherRow" hidden><span>Número do AppID (só algarismos)</span>
-            <input type="text" id="sAppId" inputmode="numeric" autocomplete="off"></label>
-          <div class="about-actions"><button type="button" id="sAppIdScan" class="pv-btn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Ler a pasta dlc</button>
-            <span id="sAppIdInfo" class="meta"></span></div>
-        </div>
       </section>
 
       <!-- Tons e IA: the player's instruments (guitar_profile.py) and the AI that
@@ -2838,6 +2882,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           <h1 class="pv-page-title">Tons e IA</h1>
           <p class="set-desc">O que tocas, para os tons sugeridos e pedidos à IA serem regulados para o teu instrumento, e que IA responde aos pedidos de tons. Guarda-se logo, sem «Guardar».</p>
         </div>
+        <div class="cols wide">
         <div class="pv-card pv-card-lg">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-guitar"/></svg>A tua guitarra e o teu baixo</div>
           <div class="ai-grid">
@@ -2905,6 +2950,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
               <span id="aiModelInfo" class="meta"></span></div>
           </div>
           <span id="aiInfo" class="meta"></span>
+        </div>
         </div>
       </section>
 
@@ -3067,7 +3113,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         <h1 class="pv-page-title">Ficheiro</h1>
         <p class="set-desc">Escolhe o ficheiro Guitar Pro — ou o PDF ou a imagem da tablatura — e clica em <b>Seguinte</b> para ver as pistas.</p>
       </div>
-      <div class="pv-card pv-card-lg">
+      <div class="cols">
+        <div class="pv-card pv-card-lg">
         <div class="field"><label>Ficheiro Guitar Pro (GP3/GP4/GP5/GP7), PDF ou imagem da tab <button class="info-btn" data-info="gp-format">ⓘ</button> <button class="info-btn" data-info="pdf-import">ⓘ</button></label>
           <div class="file-drop"><div class="file-drop-icon"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></div><span class="file-drop-text">Arrasta ou clica para escolher</span><span class="file-drop-btn">Procurar</span>
           <input type="file" name="file" accept=".gp3,.gp4,.gp5,.gp,.pdf,.png,.jpg,.jpeg,.webp" multiple required></div>
@@ -3082,6 +3129,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           <p class="meta" id="songsterrImportInfo" style="margin:.35rem 0 0"></p>
         </div>
       </div>
+      </div>
     </form>
 
     <!-- Steps 2-4 share one form (submit = create) -->
@@ -3093,7 +3141,9 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         </div>
         <div id="gpMeta" class="meta"></div>
         <div id="gpImportNote" class="meta" hidden></div>
-        <div class="pv-card pv-card-lg">
+        <div class="cols">
+        <div class="col">
+            <div class="pv-card pv-card-lg">
           <div class="wz-grid">
             <div class="field"><label>Pista Lead</label>
               <select name="lead_track"><option value="">—</option></select></div>
@@ -3114,10 +3164,12 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
               <select name="alt_rhythm_track"><option value="">—</option></select></div>
           </div>
         </div>
+          </div>
         <div class="pv-card pv-card-lg">
           <div class="pv-card-head">Juntar duas pistas num só arranjo</div>
           <div class="pv-card-desc">Para uma parte que o ficheiro dividiu em duas pistas (o Songsterr faz isto muitas vezes com um só guitarrista), ou para encher um arranjo com partes de outra pista: as notas da segunda pista entram no arranjo escolhido, nos compassos que escolheres. As duas têm de ter a mesma afinação e o mesmo capo; onde as duas tocam a mesma corda ao mesmo tempo, fica a nota do arranjo. Experimental.</div>
           <div class="wz-grid" id="wzMerge"></div>
+        </div>
         </div>
       </div>
 
@@ -3126,6 +3178,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           <h1 class="pv-page-title">Gravação</h1>
           <p class="set-desc">Um valor aproximado chega — a <b>sincronização fina</b> (início por pista, andamento, arrastar notas) faz-se depois, na partitura.</p>
         </div>
+        <div class="cols">
+        <div class="col">
         <div class="pv-card pv-card-lg" id="songsterrChoice" hidden>
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>Com que gravação vais tocar esta tab? <button class="info-btn" type="button" data-info="songsterr-sync">ⓘ</button></div>
           <p class="meta" style="margin:0 0 .5rem">A tab veio do Songsterr. O que escolhes aqui decide de onde vem o tempo de cada compasso — e só bate com a gravação certa.</p>
@@ -3142,6 +3196,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
               <span class="meta" id="songsterrVideoNone" hidden>O Songsterr não tem tempos de nenhum vídeo para esta tab.</span>
               <span class="meta" id="songsterrVideoFailed" hidden>Não consegui ir buscar os vídeos ao Songsterr — tenta de novo em «Procurar vídeos», abaixo.</span></span></label>
         </div>
+        </div>
+        <div class="col">
         <div class="pv-card pv-card-lg">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-headphones"/></svg>Gravação (áudio da música)</div>
           <div class="field" id="gpEmbeddedAudioRow" hidden>
@@ -3171,6 +3227,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
             <p class="meta" id="ytAudioInfo" style="margin:.35rem 0 0"></p>
           </details>
         </div>
+        </div>
+        <div class="col">
         <div class="pv-card pv-card-lg">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>Início</div>
           <div class="wz-grid">
@@ -3200,6 +3258,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
             <p class="meta" style="margin:.2rem 0 0">Uma marca fora do sítio entre duas vizinhas que batem com o andamento da tab passa para onde a tab a põe. Uma mudança verdadeira de andamento fica como está.</p>
           </div>
         </details>
+        </div>
+        </div>
       </div>
 
       <div class="wizard-pane wz-pane" data-step="4">
@@ -3207,6 +3267,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           <h1 class="pv-page-title">Detalhes</h1>
           <p class="set-desc">Os <b>tons</b> definem-se depois de criar — a lista "Antes de usar", na página Jogo, avisa-te do que falta.</p>
         </div>
+        <div class="cols">
+        <div class="col">
         <div class="pv-card pv-card-lg">
           <div class="wz-grid">
             <div class="field"><label>Título</label>
@@ -3220,13 +3282,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           </div>
         </div>
         <div class="pv-card pv-card-lg">
-          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>Álbum, ano e capa <button class="info-btn" data-info="album-lookup">ⓘ</button></div>
-          <div class="pv-row">
-            <button type="button" id="wzAlbumSearch" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> Procurar online</button>
-            <span id="wzAlbumInfo" class="meta"></span>
-          </div>
-          <div id="wzAlbumResults" class="album-grid"></div>
-          <input type="hidden" name="cover_url" id="wzCoverUrl">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>Capa</div>
           <div class="field"><label>Ou uma imagem do teu computador (JPEG ou PNG)</label>
             <div class="file-drop"><div class="file-drop-icon"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></div><span class="file-drop-text">Arrasta ou clica (opcional)</span><span class="file-drop-btn">Procurar</span>
             <input type="file" name="cover" id="wzCoverFile" accept="image/png,image/jpeg"></div></div>
@@ -3240,6 +3296,17 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
             <div class="meta" id="wzCoverLinkInfo">Encontraste a imagem noutro site? Copia o endereço da imagem e cola-o aqui, ou copia a própria imagem e cola-a nesta página (Ctrl+V).</div>
           </div>
         </div>
+        </div>
+        <div class="pv-card pv-card-lg">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>Álbum, ano e capa <button class="info-btn" data-info="album-lookup">ⓘ</button></div>
+          <div class="pv-row">
+            <button type="button" id="wzAlbumSearch" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> Procurar online</button>
+            <span id="wzAlbumInfo" class="meta"></span>
+          </div>
+          <div id="wzAlbumResults" class="album-grid"></div>
+          <input type="hidden" name="cover_url" id="wzCoverUrl">
+        </div>
+        <div class="col">
         <div class="pv-card pv-card-lg">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Letra sincronizada <button class="info-btn" data-info="wz-lyrics">ⓘ</button></div>
           <div class="pv-row">
@@ -3255,6 +3322,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         <div class="pv-card pv-card-lg">
           <label class="check"><input type="checkbox" name="import_mutes" value="true" checked>
           Importar palm mute / slap / pop / tap</label>
+        </div>
+        </div>
         </div>
       </div>
     </form>
@@ -3282,6 +3351,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         <h1 class="pv-page-title">Lote (álbum)</h1>
         <p class="set-desc">Cada par (ficheiro GP + gravação) cria um projeto próprio, emparelhados pelo nome do ficheiro (sem extensão) — ex. <code>faixa1.gp5</code> com <code>faixa1.mp3</code> — ou pela ordem quando o nome não bate certo. Um ficheiro GP que traz o próprio áudio (Guitar Pro 8) usa esse áudio e não precisa de gravação. As pistas Lead/Rhythm e a de baixo são escolhidas automaticamente (heurística pelo nome); confirma/corrige depois em "Editar info" de cada projeto.</p>
       </div>
+      <div class="cols">
       <div class="pv-card pv-card-lg">
         <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Ficheiros</div>
         <div class="wz-grid">
@@ -3303,6 +3373,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
           <div class="field"><label>Ano (partilhado)</label>
             <input type="number" id="batchYear" min="1900" max="2100"></div>
         </div>
+      </div>
       </div>
       <div class="pv-card pv-card-lg">
         <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Projetos</div>
@@ -3331,6 +3402,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         <h1 class="pv-page-title">PSARC a partir de XML do Rocksmith</h1>
         <p class="set-desc">Junta os ficheiros de uma música do Rocksmith — os XML dos arranjos, o da letra, o das luzes e o áudio (.wem) — num PSARC novo. As notas, os níveis de dificuldade e as frases vão exatamente como estão nos XML. Os tons e a capa vêm do PSARC original, se o juntares aos ficheiros.</p>
       </div>
+      <div class="cols">
       <div class="pv-card pv-card-lg">
         <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Ficheiros</div>
         <div class="field"><label>Os ficheiros da música (vários de uma vez)</label>
@@ -3374,6 +3446,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         </div>
         <p id="xmlPsarcInstallText" class="set-desc" hidden></p>
       </div>
+      </div>
     </div>
     </div>
   </div>
@@ -3398,6 +3471,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         <h1 class="pv-page-title">Editar info</h1>
         <p class="set-desc">Aplica-se ao bundle/PSARC na próxima reconstrução.</p>
       </div>
+      <div class="cols meta-cols">
       <div class="pv-card pv-card-lg">
         <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>Música</div>
         <div class="wz-grid">
@@ -3411,13 +3485,22 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
             <input type="number" id="metaYear" min="1900" max="2100"></div>
         </div>
       </div>
-      <div id="metaGp" class="pv-card pv-card-lg" style="display:none">
-        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Arranjos e afinação (Guitar Pro)</div>
-        <div class="pv-card-desc">Arranjos & afinação (Guitar Pro) — alterar reconstrói o projeto.</div>
+      <div id="metaGp" class="cols-in" style="display:none">
+      <div class="pv-card pv-card-lg in-tracks">
+        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Arranjos</div>
+        <div class="pv-card-desc">Mudar uma pista ou uma afinação reconstrói o projeto.</div>
         <div id="metaTracks" class="wz-grid"></div>
-        <div class="pv-card-desc">Juntar duas pistas num só arranjo: as notas da segunda pista entram no arranjo escolhido, nos compassos que escolheres (mesma afinação e capo). Experimental.</div>
-        <div id="metaMerge" class="wz-grid"></div>
+      </div>
+      <div class="pv-card pv-card-lg in-tune">
+        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-guitar"/></svg>Afinação</div>
         <div id="metaTunings" class="wz-grid"></div>
+      </div>
+      <div class="pv-card pv-card-lg in-merge">
+        <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Juntar duas pistas num só arranjo</div>
+        <div class="pv-card-desc">As notas da segunda pista entram no arranjo escolhido, nos compassos que escolheres (mesma afinação e capo). Experimental.</div>
+        <div id="metaMerge" class="wz-grid"></div>
+      </div>
+      </div>
       </div>
     </form>
     </div>

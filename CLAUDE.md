@@ -3878,6 +3878,12 @@ the logic are the same.
   it first and `_fitObserver` refits on any size change. Never write one of those numbers by hand in the
   score. When not even the minimums fit (`.tight`: 3D or practice in a low window) the extra panels go
   after the neck; many views at once in a low window can still scroll.
+- **The form pages fill the width** (2026-12-22, "as opções distribuidas pelo ecran … para não ser
+  necessário rolar"): in `.set-page`, `.cols` is a grid of cards and `.col` a stack inside one column;
+  Geral/Jogo/Sobre flow in CSS columns. Explanations (`.pv-card-desc`, `.set-req-text`) over two lines are
+  clipped by `clipTexts` and open with a click. Settings pages: Geral, **Jogo** (Rocksmith and Wwise
+  folders, AppID), Tons e IA, Software, Python ML, Stems, Volume, GPU, **Sobre** (version, report,
+  support) — older sections below that say "Geral" for those cards mean these. A new card goes in a `.cols`.
 - **One player** (`#syncPanel`), moved between `#workTransport` and `#hubTransport`; menus Trecho
   (`#loopMenu`), Som (`#audioMenu`), Vista (`#viewMenu`: everything shown with the score).
 - **"Construir"** (`#applyAll`, was "Aplicar e reconstruir"): the gradient only with something pending

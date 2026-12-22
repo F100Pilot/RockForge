@@ -131,9 +131,9 @@ def install_psarc(token: str) -> dict[str, Any]:
     if dlc is None:
         raise HTTPException(404, i18n.tr(
             "não encontrei a pasta dlc do Rocksmith 2014 — indica a pasta do jogo em "
-            "Definições → Geral",
+            "Definições → Jogo",
             "Rocksmith 2014's dlc folder was not found — set the game folder in "
-            "Settings → General",
+            "Settings → Game",
         ))
     try:
         result = game_install.install(psarc, dlc, None)

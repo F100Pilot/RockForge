@@ -165,7 +165,7 @@ costs you, and the command to install it.
 
 Only **ffmpeg** is required. Two honest notes about the table: the CDLC patch is only checked
 when the app finds the game — in this computer's Steam libraries, or in the folder you set in
-⚙️ Settings → General → «Rocksmith 2014 folder»; and whether the installed PyTorch is the CUDA
+⚙️ Settings → Game → «Rocksmith 2014 folder»; and whether the installed PyTorch is the CUDA
 or the CPU build is not known — that would require importing torch in the API process, which is
 forbidden on purpose. In those cases the panel says **ⓘ unknown**, not ✅ or ❌.
 
@@ -200,7 +200,7 @@ first: pick 2023.1). RockForge looks for it where the Launcher installs it
 (`Program Files (x86)\Audiokinetic\Wwise <2019|2021|2022|2023>…`, newest first), in the
 `Audiokinetic` folder of any drive, in any `Wwise…` folder up to two levels below a drive's root,
 and at the registry's `WWISEROOT`, else in
-⚙️ Settings → General → «Wwise folder» or `ROCKFORGE_WWISE_ROOT`/`WWISEROOT`; the home page
+⚙️ Settings → Game → «Wwise folder» or `ROCKFORGE_WWISE_ROOT`/`WWISEROOT`; the home page
 warns while it is missing, and so does the installer's last page.
 
 A Python of your own still works: put a Python 3.11 with `pip install -e ".[ml,lyrics]"` (from
@@ -401,7 +401,7 @@ user has ffmpeg on the system PATH.
 `rockforge.log` is the technical log (rotated, see [VERSIONING.md](VERSIONING.md#technical-log)),
 and `console.log` what the windowless `.exe` would have printed (the three previous runs kept as
 `console.log.1`…`.3`). They are the first place to check if the `.exe` won't start. Settings →
-General → About RockForge → "Copy information for a report" gathers their last lines.
+About → About RockForge → "Copy information for a report" gathers their last lines.
 
 #### Checking the build before distributing
 

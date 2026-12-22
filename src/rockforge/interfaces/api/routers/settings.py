@@ -311,7 +311,7 @@ def system_check(fresh: bool = False) -> SystemCheckOut:
 
 @router.get("/diagnostic-report", include_in_schema=False)
 def diagnostic_report() -> dict[str, str]:
-    """Text to paste into a bug report (Definições → Geral → Sobre o RockForge):
+    """Text to paste into a bug report (Definições → Sobre → Sobre o RockForge):
     which build, which system, what external software was found, and the end
     of the technical log — redacted (rockforge/app_logging.py): no token, no
     credentials, no account name. Written in English whatever the UI language,

@@ -166,7 +166,7 @@ o que cada falta te custa, e o comando para instalar.
 
 Só o **ffmpeg** é obrigatório. Duas notas honestas sobre a tabela: o patch de
 CDLC só é verificado quando a app encontra o jogo — nas bibliotecas do Steam
-deste computador, ou na pasta que indicares em ⚙️ Definições → Geral → «Pasta do
+deste computador, ou na pasta que indicares em ⚙️ Definições → Jogo → «Pasta do
 Rocksmith 2014»; e se o PyTorch instalado é a build CUDA ou a de CPU não se sabe
 — exigia importar o torch no processo da API, o que é proibido de propósito.
 Nesses casos o painel diz **ⓘ desconhecido**, não ✅ nem ❌.
@@ -202,7 +202,7 @@ precisa de conta, e só o 2019–2023 tem modelo (o Launcher oferece primeiro o 
 (`Program Files (x86)\Audiokinetic\Wwise <2019|2021|2022|2023>…`, o mais recente primeiro), na
 pasta `Audiokinetic` de qualquer disco, em qualquer pasta `Wwise…` até duas abaixo da raiz de um
 disco e no `WWISEROOT` do registo,
-senão em ⚙️ Definições → Geral → «Pasta do Wwise» ou `ROCKFORGE_WWISE_ROOT`/`WWISEROOT`; a página
+senão em ⚙️ Definições → Jogo → «Pasta do Wwise» ou `ROCKFORGE_WWISE_ROOT`/`WWISEROOT`; a página
 inicial avisa enquanto faltar, e a última página do instalador também.
 
 Um Python teu continua a servir: indica em *Python ML* um Python 3.11 com
@@ -419,7 +419,7 @@ continua a funcionar se o utilizador tiver o ffmpeg no PATH do sistema.
 [VERSIONING.md](VERSIONING.md#technical-log)), e o `console.log` o que o `.exe`
 sem consola teria escrito (as três execuções anteriores ficam como
 `console.log.1`…`.3`). São o primeiro sítio a consultar se o `.exe` não
-arrancar. Definições → Geral → Sobre o RockForge → "Copiar informação para
+arrancar. Definições → Sobre → Sobre o RockForge → "Copiar informação para
 relatório" junta as suas últimas linhas.
 
 #### Verificar o build antes de distribuir

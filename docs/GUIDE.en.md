@@ -60,10 +60,10 @@ Nothing is made up silently: whatever the app does not know or cannot do shows u
   (about 1 GB, or 3 GB with an NVIDIA GPU) and uses it by itself; uninstalling RockForge removes
   it. **Wwise** cannot come this way (its licence does not allow it): install **2023.1** with the
   Audiokinetic Launcher (2024/2025 will not do) and RockForge finds it on any drive — or set
-  ⚙️ **Settings → General → Wwise folder**. **Settings → Software** shows which Wwise it found
+  ⚙️ **Settings → Game → Wwise folder**. **Settings → Software** shows which Wwise it found
   and, if it cannot use it, why.
 - **For the song to show in the game:** Rocksmith needs the **CDLC patch** (`D3DX9_42.dll` in
-  the game folder). Set the game folder in ⚙️ **Settings → General → Rocksmith 2014 folder**
+  the game folder). Set the game folder in ⚙️ **Settings → Game → Rocksmith 2014 folder**
   so the app can confirm it and "Install in the game" works.
 - **Closing:** closing the window/tab shuts RockForge down. If a build is running, let it
   finish.
@@ -88,7 +88,7 @@ Nothing is made up silently: whatever the app does not know or cannot do shows u
   the version notice: it updates itself on every start.
 - **After an update**, the first notice lists **everything that changed** since the version you
   last used (the same entries as each version's notes), until you press **Got it**. In Settings →
-  General → About RockForge, **What's new in this version** shows them again.
+  About → About RockForge, **What's new in this version** shows them again.
 - Once you have built your first project (never on the first day), a quiet request for **a star
   on GitHub** shows once, only when there is no other notice: **Give it a star**, **Not now**
   (asks once more, 30 days later) or **Don't ask again**. The choice stays in this browser;
@@ -1105,10 +1105,10 @@ the app itself.
 
 | Problem | What to check |
 |---|---|
-| Something went wrong and you want to report it | Settings → General → About RockForge → **Copy information for a report**, and paste it into the report (**Report a problem**). An unexpected error shows an id: include it, it is the same as in the technical log (`logs/rockforge.log` in the work folder). |
-| The song **does not show** in the game | Is the CDLC patch (`D3DX9_42.dll`) in the game folder? (Settings → Software.) Is the AppID used that of a DLC you own? (Settings → General → Song AppID.) Is the PSARC in `dlc` (or `dlc\RockForge`)? |
+| Something went wrong and you want to report it | Settings → About → About RockForge → **Copy information for a report**, and paste it into the report (**Report a problem**). An unexpected error shows an id: include it, it is the same as in the technical log (`logs/rockforge.log` in the work folder). |
+| The song **does not show** in the game | Is the CDLC patch (`D3DX9_42.dll`) in the game folder? (Settings → Software.) Is the AppID used that of a DLC you own? (Settings → Game → Song AppID.) Is the PSARC in `dlc` (or `dlc\RockForge`)? |
 | Only the bundle comes out, **no playable PSARC** | Wwise (2019/2021/2022/2023) is missing — Settings → Software. |
-| It says **Wwise is missing**, but it is installed | Settings → Software says what it found: a 2024/2025 (install **2023.1** too, both can stay), a Wwise without its **Authoring** part (in the Launcher, Modify → Authoring), or nothing (set the folder in Settings → General → Wwise folder). In Export → "Before you use it", **PSARC without sound** shows Wwise's error when it was found but the conversion failed. |
+| It says **Wwise is missing**, but it is installed | Settings → Software says what it found: a 2024/2025 (install **2023.1** too, both can stay), a Wwise without its **Authoring** part (in the Launcher, Modify → Authoring), or nothing (set the folder in Settings → Game → Wwise folder). In Export → "Before you use it", **PSARC without sound** shows Wwise's error when it was found but the conversion failed. |
 | The notes drift from the music | Section 6, [The most effective way](#the-most-effective-way): start, BPM, "Mark by ear" on a tab never synced, then "Fix from here". If the file is not exactly the recording (another version, extra bars), the fix belongs in the file itself. |
 | YouTube refuses the download | Install the solver and a JavaScript runtime: `pip install -U "yt-dlp[default]"` and `winget install DenoLand.Deno`, then restart. If it asks for a session, pick **firefox** under "Browser session" (Chrome's cannot be read on Windows). Or upload the video's MP3 yourself. |
 | Songsterr says the tab is unpublished | Only published tabs can be read; pick another tab of the same song. |

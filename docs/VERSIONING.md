@@ -9,7 +9,7 @@ them, and decides what a release may contain. The tools that enforce it are in
 |---|---|
 | The version (one place) | `src/rockforge/__init__.py` `__version__` |
 | Version rules (parse, order, what may come next) | `src/rockforge/versioning.py` |
-| Which build is running | `src/rockforge/build_info.py` → `GET /version`, Definições → Geral → Sobre o RockForge |
+| Which build is running | `src/rockforge/build_info.py` → `GET /version`, Definições → Sobre → Sobre o RockForge |
 | Bugs, fixes, releases (the record) | `tracking/bugs.json`, `tracking/fixes.json`, `tracking/releases.json` |
 | The same, to read | `tracking/BUG_LOG.md`, `FIX_LOG.md`, `RELEASE_LOG.md` (generated) |
 | Rules on the record | `tools/tracking.py` (`python -m tools.tracking check`, in CI) |
@@ -193,7 +193,7 @@ taken out before anything is written. The `.exe`'s raw console goes to
 `logs\worker.log` as `worker.prev.log`.
 
 The log records what happened; it decides nothing. A line in the log becomes a
-bug only when someone triages it into the register. Definições → Geral →
+bug only when someone triages it into the register. Definições → Sobre →
 "Copiar informação para relatório" puts the build, the system, the external
 software found and the end of the logs (redacted) on the clipboard for a bug
 report.

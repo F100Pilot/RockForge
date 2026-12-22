@@ -198,10 +198,10 @@ def _wwise_not_found() -> str:
     return tr(
         "Não encontrei o Wwise (procurei em Program Files e até duas pastas "
         "abaixo da raiz de cada disco). Se está mais fundo, indica a pasta em Definições → "
-        "Geral → Pasta do Wwise.",
+        "Jogo → Pasta do Wwise.",
         "Wwise was not found (searched Program Files and up to two folders "
         "below the root of every drive). If it is deeper, set the folder in Settings → "
-        "General → Wwise folder.",
+        "Game → Wwise folder.",
     )
 
 
@@ -253,11 +253,11 @@ def _wwise(settings: Settings) -> Requirement:
         install=tr(
             "Instalar o Wwise 2023.1 pelo Audiokinetic Launcher (as versões 2024 "
             "e 2025 não servem). O RockForge encontra-o sozinho; se não, indica "
-            "a pasta em Definições → Geral → Pasta do Wwise. Não pode ser "
+            "a pasta em Definições → Jogo → Pasta do Wwise. Não pode ser "
             "distribuído com a app — a licença não o permite.",
             "Install Wwise 2023.1 from the Audiokinetic Launcher (versions 2024 "
             "and 2025 will not do). RockForge finds it by itself; if not, set "
-            "the folder in Settings → General → Wwise folder. It cannot be "
+            "the folder in Settings → Game → Wwise folder. It cannot be "
             "distributed with the app — its license does not allow it.",
         ),
     )
@@ -646,11 +646,11 @@ def _loader_patch() -> Requirement:
         detail = tr(
             "o Rocksmith 2014 não foi encontrado neste computador (procurei nas "
             "bibliotecas do Steam, no registo do Windows e nas pastas de cada "
-            "disco) — indica a pasta em Definições → Geral; se o jogo está "
+            "disco) — indica a pasta em Definições → Jogo; se o jogo está "
             "noutro computador, é lá que o patch tem de estar",
             "Rocksmith 2014 was not found on this computer (searched the Steam "
             "libraries, the Windows registry and the folders of every drive) — "
-            "set its folder in Settings → General; if the game is on another "
+            "set its folder in Settings → Game; if the game is on another "
             "computer, that is where the patch has to be",
         )
     elif _has_file(game, PATCH_DLL):

@@ -47,8 +47,8 @@ body:
     attributes:
       label: Version · Versão
       description: >-
-        Next to "RockForge" on the home page, or Settings → General → About RockForge (the build too) · Ao lado de
-        "RockForge" na página inicial, ou Definições → Geral → Sobre o RockForge (também o build)
+        Next to "RockForge" on the home page, or Settings → About → About RockForge (the build too) · Ao lado de
+        "RockForge" na página inicial, ou Definições → Sobre → Sobre o RockForge (também o build)
       placeholder: 0.10.0-beta.13+ci.57.0381b134e2
     validations:
       required: true
@@ -62,9 +62,9 @@ body:
     attributes:
       label: Messages or logs · Mensagens ou registos
       description: >-
-        Best: Settings → General → About RockForge → "Copy information for a report", pasted here (version, build,
+        Best: Settings → About → About RockForge → "Copy information for a report", pasted here (version, build,
         system and the end of the technical log, without secrets). Also the error id an unexpected error shows, text from
-        the start.bat window, or the error on the Export page. · Melhor: Definições → Geral → Sobre o RockForge →
+        the start.bat window, or the error on the Export page. · Melhor: Definições → Sobre → Sobre o RockForge →
         "Copiar informação para relatório", colado aqui (versão, build, sistema e o fim do registo técnico, sem segredos).
         Também o id que um erro inesperado mostra, texto da janela do start.bat, ou o erro da página Exportar.
       render: text

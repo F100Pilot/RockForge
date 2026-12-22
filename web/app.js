@@ -233,6 +233,7 @@ function setWizardStep(n) {
   document.getElementById('wizardStepLabel').textContent =
     T('Passo {n} de {m} · {name}', { n: wizardStep, m: WIZARD_MAX, name });
   document.querySelector('#newJobOverlay .pv-scroll').scrollTop = 0;
+  clipTexts(document.getElementById('gpJobForm'));
   // Step 1 has no data yet → hide "Anterior"; last step swaps "Seguinte" for "Criar".
   document.getElementById('wizardPrev').style.visibility = wizardStep > 1 ? '' : 'hidden';
   document.getElementById('wizardNext').style.display = wizardStep < WIZARD_MAX ? '' : 'none';
@@ -665,7 +666,7 @@ fetch('/version').then(r => r.json()).then(d => {
   checkWhatsNew();
 }).catch(() => {});
 
-// Definições → Geral → "Sobre o RockForge": which version AND which build is
+// Definições → Sobre → "Sobre o RockForge": which version AND which build is
 // running (a git checkout moves on after a release; only the commit tells two
 // "beta 12"s apart), and a report to paste into a bug report.
 function renderAboutCard() {
@@ -1079,13 +1080,34 @@ document.getElementById('batchSubmit').addEventListener('click', async () => {
 });
 
 // ── Definições: a full-screen page, one section of the rail at a time ────────
-const SETTINGS_PAGES = ['geral', 'ai', 'software', 'ml', 'stems', 'volume', 'gpu'];
+const SETTINGS_PAGES = ['geral', 'jogo', 'sobre', 'ai', 'software', 'ml', 'stems', 'volume', 'gpu'];
 function showSettingsPage(name) {
   if (!SETTINGS_PAGES.includes(name)) name = 'geral';
   for (const el of document.querySelectorAll('[data-settings-page]')) el.hidden = el.dataset.settingsPage !== name;
   for (const b of document.querySelectorAll('[data-settings-tab]')) b.classList.toggle('active', b.dataset.settingsTab === name);
   try { localStorage.setItem('rf-settings-page', name); } catch { /* storage blocked */ }
+  clipTexts(document.querySelector(`[data-settings-page="${name}"]`));
 }
+// The explanations of these pages, cut to two lines so the page fits without
+// scrolling; a click (or Enter) on one shows all of it. Only those that are longer.
+function clipTexts(root) {
+  for (const el of root.querySelectorAll('.pv-card-desc, .set-req-text')) {
+    if (el.dataset.whole || !el.offsetHeight) continue;
+    el.classList.add('clip');
+    const cut = el.scrollHeight > el.clientHeight + 3;
+    el.classList.toggle('clip', cut);
+    if (cut) { el.tabIndex = 0; el.title = T('Clica para ler tudo'); }
+  }
+}
+function showWholeText(e) {
+  const el = e.target.closest && e.target.closest('.clip');
+  if (!el || e.target.closest('a, button')) return;
+  el.classList.remove('clip');
+  el.removeAttribute('title');
+  el.dataset.whole = '1';
+}
+document.addEventListener('click', showWholeText);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('.clip')) showWholeText(e); });
 for (const b of document.querySelectorAll('[data-settings-tab]'))
   b.addEventListener('click', () => showSettingsPage(b.dataset.settingsTab));
 
@@ -1247,9 +1269,8 @@ function renderSystemCheck(data) {
     const flag = r.required ? `<span class="meta">${T('obrigatório')}</span>` : '';
     return `<div class="set-req${r.found === false ? ' missing' : ''}">
       <div class="set-req-ico ${st.cls}">${icon(st.ico)}</div>
-      <div><div class="set-req-name">${esc(r.name)}${flag}</div>
-        <div class="set-req-text">${esc(r.detail)}</div>${why}</div>
-      <span class="pv-chip ${st.cls}">${st.label()}</span></div>`;
+      <div><div class="set-req-name"><span>${esc(r.name)}</span>${flag}<span class="pv-chip ${st.cls}">${st.label()}</span></div>
+        <div class="set-req-text">${esc(r.detail)}</div>${why}</div></div>`;
   });
   const missing = data.missing_required || [];
   const banner = missing.length
@@ -1258,6 +1279,7 @@ function renderSystemCheck(data) {
     { names: missing.map(esc).join(', ') })}</div>`
     : '';
   el.innerHTML = banner + rows.join('');
+  clipTexts(el);
   const count = v => reqs.filter(r => r.found === v).length;
   const chip = (cls, ico, text, title = '') =>
     `<span class="pv-chip ${cls}"${title ? ` title="${esc(title)}"` : ''}>${icon(ico)}${text}</span>`;
@@ -2242,7 +2264,7 @@ const COMPLETE_ACTIONS = {
   syncundo: () => setSyncConfirmed(false),
   lyrics: () => showTool('letras', 'procurar'),
   software: () => openSettings('software'),
-  appid: () => openSettings('geral'),
+  appid: () => openSettings('jogo'),
 };
 
 // Each chart is named as Rocksmith names it in game ("LEAD 1", "LEAD 2",
@@ -2363,7 +2385,7 @@ async function renderInstallRow(j) {
   const label = document.getElementById('installBtnLabel');
   row.classList.toggle('in-game', j.in_game === 'this');
   if (!gameDlc.target) {
-    info.textContent = T('Não encontrei a pasta do Rocksmith 2014 — indica-a em Definições → Geral.');
+    info.textContent = T('Não encontrei a pasta do Rocksmith 2014 — indica-a em Definições → Jogo.');
     label.textContent = T('Abrir Definições');
   } else if (j.in_game === 'this') {
     info.textContent = T('Esta versão está no jogo: {path}', { path: j.in_game_path });
@@ -2557,7 +2579,7 @@ document.getElementById('importProjectFile').addEventListener('change', e => {
 
 document.getElementById('installBtn').addEventListener('click', async () => {
   if (!selectedJob) return;
-  if (gameDlc && !gameDlc.target) { showSettingsPage('geral'); openSettings(); return; }
+  if (gameDlc && !gameDlc.target) { openSettings('jogo'); return; }
   const btn = document.getElementById('installBtn');
   btn.disabled = true;
   try {
@@ -2665,7 +2687,7 @@ function renderCompleteness(j) {
       note: T('Sem letra — o arranjo de vocais não é obrigatório.') });
 
   rows.push({ state: 'info', ico: 'key', title: T('AppID / propriedade'),
-    note: T('O .psarc usa o AppID de uma DLC (por omissão «Cherub Rock», 248750); o jogador tem de a possuir para a música aparecer na lista. Causa nº1 de "não aparece no jogo". Escolhe outra em Definições → Geral → AppID das músicas.'),
+    note: T('O .psarc usa o AppID de uma DLC (por omissão «Cherub Rock», 248750); o jogador tem de a possuir para a música aparecer na lista. Causa nº1 de "não aparece no jogo". Escolhe outra em Definições → Jogo → AppID das músicas.'),
     act: 'appid', actLabel: T('Escolher o AppID') });
 
   const alerts = rows.filter(r => r.state === 'warn' || r.state === 'err');
@@ -3588,6 +3610,7 @@ async function openMetaEdit() {
         if (row) row.hidden = sel.value !== CUSTOM_TUNING;
       }
     };
+    clipTexts(gp);
     document.getElementById('metaTunings').onchange = e => {
       // a preset picked fills the custom row with its notes, so switching to
       // "Personalizada" starts from it
