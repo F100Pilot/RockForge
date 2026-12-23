@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 23] — 2026-12-23
+
 ### Alterações
 
 - **«De um texto» chama-se agora «Tons com IA».** É a ferramenta que pede os tons à IA, ou lê a resposta que colares.

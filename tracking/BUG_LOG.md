@@ -476,6 +476,6 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0464](bugs/viewer.md#bug-0464) | The amber line of a lyric line's end turns grey while playing | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
 | [BUG-0465](bugs/import.md#bug-0465) | The open strings of a sliding chord sweep off the highway in the game | import | Medium | P2 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
 | [BUG-0466](bugs/viewer.md#bug-0466) | The first click on Mark as synced is lost after typing a value | viewer | Low | P3 | Verified | 0.12.0-beta.21 | 0.12.0-beta.22 |
-| [BUG-0467](bugs/app.md#bug-0467) | Installing the PDF converter replaces the numpy the ML stack needs | app | Medium | P2 | Verified | 0.12.0-beta.22 | — |
-| [BUG-0468](bugs/tones.md#bug-0468) | "Read the answer" seems to do nothing with a pasted tone answer | tones | Medium | P2 | Verified | 0.12.0-beta.22 | — |
-| [BUG-0469](bugs/tones.md#bug-0469) | A tone applied to one track is also played by the tracks with no tone chosen | tones | Medium | P2 | Verified | 0.12.0-beta.22 | — |
+| [BUG-0467](bugs/app.md#bug-0467) | Installing the PDF converter replaces the numpy the ML stack needs | app | Medium | P2 | Verified | 0.12.0-beta.22 | 0.12.0-beta.23 |
+| [BUG-0468](bugs/tones.md#bug-0468) | "Read the answer" seems to do nothing with a pasted tone answer | tones | Medium | P2 | Verified | 0.12.0-beta.22 | 0.12.0-beta.23 |
+| [BUG-0469](bugs/tones.md#bug-0469) | A tone applied to one track is also played by the tracks with no tone chosen | tones | Medium | P2 | Verified | 0.12.0-beta.22 | 0.12.0-beta.23 |

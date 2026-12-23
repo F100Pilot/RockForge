@@ -6,6 +6,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.12.0 beta 23] — 2026-12-23
+
 ### Changes
 
 - **“From a text” is now called “Tones with AI”.** It is the tool that asks the AI for the tones, or reads the answer you paste.

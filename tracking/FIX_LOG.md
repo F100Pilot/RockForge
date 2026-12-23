@@ -464,9 +464,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0456](#fix-0456) | BUG-0465 | 0.12.0-beta.22 | passed | automated |
 | [FIX-0457](#fix-0457) | BUG-0463 | 0.12.0-beta.22 | passed | automated |
 | [FIX-0458](#fix-0458) | BUG-0466 | 0.12.0-beta.22 | not run | manual |
-| [FIX-0459](#fix-0459) | BUG-0467 | unreleased | passed | automated |
-| [FIX-0460](#fix-0460) | BUG-0468 | unreleased | passed | automated |
-| [FIX-0461](#fix-0461) | BUG-0469 | unreleased | passed | automated |
+| [FIX-0459](#fix-0459) | BUG-0467 | 0.12.0-beta.23 | passed | automated |
+| [FIX-0460](#fix-0460) | BUG-0468 | 0.12.0-beta.23 | passed | automated |
+| [FIX-0461](#fix-0461) | BUG-0469 | 0.12.0-beta.23 | passed | automated |
 
 ## FIX-0001
 
@@ -10098,7 +10098,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-22 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.23 |
 | Commits | f677ba4c015ee568abb8f25647e59ca110bffadb |
 | Components | start.bat |
 | Tests | tests/test_start_bat.py |
@@ -10119,7 +10119,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-23 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.23 |
 | Commits | b9f1243bdec9155e68032e00cf103fc3e267d0a7 |
 | Components | src/rockforge/infrastructure/tone_plan.py; web/app.js |
 | Tests | tests/test_tone_plan.py |
@@ -10140,7 +10140,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-23 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.12.0-beta.23 |
 | Commits | 6909cd32c3fc346e2239f43252c3f2ef8edddaf0 |
 | Components | src/rockforge/application/gp_pipeline.py; web/app.js |
 | Tests | tests/test_bass_arrangement.py |
