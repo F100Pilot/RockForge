@@ -16,7 +16,7 @@ song in the game with one click.
 
 [![RockForge playing a song: the 3D note highway over the score — click for the full tutorial video](docs/media/demo-en.webp)](docs/media/tutorial-en.mp4)
 
-▶ **[Watch the tutorial](docs/media/tutorial-en.mp4)** (8 min, captions and chapters): every page of the app, from a Guitar Pro file to the song installed in the game.
+▶ **[Watch the tutorial](docs/media/tutorial-en.mp4)** (9 min, captions and chapters): every page of the app, from a Guitar Pro file to the song installed in the game.
 
 ## Features
 
@@ -85,16 +85,17 @@ song in the game with one click.
 |---|---|
 | 0:03 | The home page |
 | 0:25 | New project: file, tracks, recording, details |
-| 1:15 | The project’s centre: progress, the six blocks, Simple and Advanced, the neck |
-| 2:00 | The score and the player: tracks, loop, sound, view |
-| 2:54 | Sync: start, BPM, "Fix from here", drag, automatic, marking a track |
-| 4:07 | Notes: edit, move, add, sections, two tracks |
-| 4:42 | The 3D highway and the fretboard |
-| 5:42 | Tones |
-| 6:18 | Lyrics and cover |
-| 6:45 | Build |
-| 7:13 | Game: check, install, download, export |
-| 7:42 | Settings and batch (album) |
+| 1:14 | The project’s centre: progress, the six blocks, Simple and Advanced, the neck |
+| 1:57 | The score and the player: tracks, loop, sound, view |
+| 2:48 | Sync: start, BPM, "Fix from here", drag, automatic, marking a track |
+| 4:01 | Notes: edit, move, add, sections, two tracks |
+| 4:35 | The 3D highway and the fretboard |
+| 5:20 | Tones |
+| 5:49 | Tones with AI: choose the assistant, ask for one track only, review and apply |
+| 6:52 | Lyrics and cover |
+| 7:19 | Build |
+| 7:47 | Game: check, install, download, export |
+| 8:16 | Settings and batch (album) |
 
 ## What it does not do
 

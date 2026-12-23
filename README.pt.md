@@ -16,7 +16,7 @@ tons e letra, e instala a música no jogo com um clique.
 
 [![O RockForge a tocar uma música: a pista 3D por cima da partitura — clica para ver o vídeo tutorial completo](docs/media/demo-pt.webp)](docs/media/tutorial-pt.mp4)
 
-▶ **[Ver o vídeo tutorial](docs/media/tutorial-pt.mp4)** (8 min, com legendas e capítulos): todas as páginas da aplicação, de um ficheiro Guitar Pro até à música instalada no jogo.
+▶ **[Ver o vídeo tutorial](docs/media/tutorial-pt.mp4)** (9 min, com legendas e capítulos): todas as páginas da aplicação, de um ficheiro Guitar Pro até à música instalada no jogo.
 
 ## O que faz
 
@@ -91,16 +91,17 @@ tons e letra, e instala a música no jogo com um clique.
 |---|---|
 | 0:03 | A página inicial |
 | 0:25 | Novo projeto: ficheiro, pistas, gravação, detalhes |
-| 1:13 | O centro do projeto: o que falta, os seis blocos, Simples e Avançado, o braço |
-| 1:58 | A partitura e o leitor: pistas, trecho, som, vista |
-| 2:52 | Sincronizar: início, BPM, «Corrigir daqui», arrastar, automático, marcar a pista |
-| 4:05 | Notas: editar, mover, acrescentar, secções, duas pistas |
-| 4:40 | A pista 3D e o braço da guitarra |
-| 5:41 | Tons |
-| 6:19 | Letra e capa |
-| 6:46 | Construir |
-| 7:10 | Jogo: verificar, instalar, descarregar, exportar |
-| 7:40 | Definições e lote (álbum) |
+| 1:11 | O centro do projeto: o que falta, os seis blocos, Simples e Avançado, o braço |
+| 1:53 | A partitura e o leitor: pistas, trecho, som, vista |
+| 2:44 | Sincronizar: início, BPM, «Corrigir daqui», arrastar, automático, marcar a pista |
+| 3:57 | Notas: editar, mover, acrescentar, secções, duas pistas |
+| 4:30 | A pista 3D e o braço da guitarra |
+| 5:16 | Tons |
+| 5:46 | Tons com IA: escolher o assistente, pedir só para uma pista, ver e aplicar |
+| 6:48 | Letra e capa |
+| 7:14 | Construir |
+| 7:38 | Jogo: verificar, instalar, descarregar, exportar |
+| 8:08 | Definições e lote (álbum) |
 
 ## O que não faz
 
