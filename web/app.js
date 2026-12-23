@@ -1080,13 +1080,14 @@ document.getElementById('batchSubmit').addEventListener('click', async () => {
 });
 
 // ── Definições: a full-screen page, one section of the rail at a time ────────
-const SETTINGS_PAGES = ['geral', 'jogo', 'sobre', 'ai', 'software', 'ml', 'stems', 'volume', 'gpu'];
+const SETTINGS_PAGES = ['geral', 'jogo', 'backup', 'sobre', 'ai', 'software', 'ml', 'stems', 'volume', 'gpu'];
 function showSettingsPage(name) {
   if (!SETTINGS_PAGES.includes(name)) name = 'geral';
   for (const el of document.querySelectorAll('[data-settings-page]')) el.hidden = el.dataset.settingsPage !== name;
   for (const b of document.querySelectorAll('[data-settings-tab]')) b.classList.toggle('active', b.dataset.settingsTab === name);
   try { localStorage.setItem('rf-settings-page', name); } catch { /* storage blocked */ }
   clipTexts(document.querySelector(`[data-settings-page="${name}"]`));
+  if (name === 'backup') loadBackupFiles();
 }
 // The explanations of these pages, cut to two lines so the page fits without
 // scrolling; a click (or Enter) on one shows all of it. Only those that are longer.
@@ -1640,6 +1641,7 @@ async function openSettings(pageWanted) {
   loadSystemCheck();
   pollComponents();
   loadAppIds();
+  loadBackup();
 }
 
 // ── Extra components: the .exe installs its own Python 3.11 with the ML,
@@ -1910,6 +1912,11 @@ function renderHomeNotices() {
       `<a class="pv-btn" href="https://www.audiokinetic.com/download/" target="_blank" rel="noopener">${T('Descarregar o Wwise')}</a>`,
       `<button type="button" class="pv-btn" data-notice-dismiss="wwise">${T('Ocultar')}</button>`]);
   }
+  if (backupState && backupState.error) {
+    notice('warn', 'alert', T('O último <b>backup</b> falhou: {error}', { error: esc(backupState.error) }), [
+      `<button type="button" class="pv-btn" data-notice-act="backup-again">${T('Tentar outra vez')}</button>`,
+      `<button type="button" class="pv-btn" data-notice-act="backup">${T('Ver')}</button>`]);
+  }
   if (!items.length && installCount && installCount.available && installCount.enabled === null) {
     notice('', 'info', T('Posso contar esta instalação? Ajuda a saber quantas pessoas usam o RockForge. Envia só um número ao acaso, a versão, o tipo de instalação e o sistema (Windows/macOS/Linux) — nada sobre ti nem sobre as tuas músicas — e podes desligar em Definições → Geral.'), [
       `<button type="button" class="pv-btn pv-primary" data-notice-act="count-yes">${T('Sim, contar')}</button>`,
@@ -1941,6 +1948,8 @@ document.getElementById('homeNotices').addEventListener('click', async e => {
   } else if (act.dataset.noticeAct === 'star-never') {
     setStarState({ done: true });
     renderHomeNotices();
+  } else if (act.dataset.noticeAct === 'backup') { openSettings('backup');
+  } else if (act.dataset.noticeAct === 'backup-again') { runBackup();
   } else if (act.dataset.noticeAct === 'install') { installComponents(); openSettings('software'); }
   else if (act.dataset.noticeAct === 'components') openSettings('software');
   else if (act.dataset.noticeAct === 'decline') {
@@ -1963,6 +1972,171 @@ async function loadUpdateInfo() {
 }
 loadUpdateInfo();
 loadInstallCount();
+
+// ── Backup: a copy of each song in the folder Google Drive (or any other
+// program) keeps in step (infrastructure/backup.py) ──
+let backupState = null;
+let backupTimer = null;
+let backupFiles = null;   // the folder's listing, read when the page is shown
+let backupRestoring = false;
+let backupRan = false;    // a run was asked for: read the folder again once it ends
+const backupWhen = iso => new Date(iso).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const backupPageShown = () => !document.getElementById('settingsOverlay').hidden
+  && !document.querySelector('[data-settings-page="backup"]').hidden;
+async function loadBackup() {
+  clearTimeout(backupTimer);
+  const before = backupState;
+  try { backupState = await getJSON('/backup'); } catch { return; }
+  renderBackup();
+  if (!before || before.error !== backupState.error) renderHomeNotices();
+  if (backupState.running) backupTimer = setTimeout(loadBackup, 1000);
+  else if (backupRan || (before && before.running)) {
+    backupRan = false;
+    loadBackupFiles();
+    if (selectedJob) renderProjectBackup(selectedJob);
+  }
+}
+async function changeBackup(body) {
+  try {
+    backupState = await getJSON('/backup', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (e) {
+    toast(e.message, 'err');
+    renderBackup();
+    return false;
+  }
+  renderBackup();
+  renderHomeNotices();
+  backupRan = true;
+  loadBackup();
+  return true;
+}
+async function runBackup() {
+  backupRan = true;
+  try { backupState = await getJSON('/backup/run', { method: 'POST' }); } catch (e) { toast(e.message, 'err'); return; }
+  renderBackup();
+  clearTimeout(backupTimer);
+  backupTimer = setTimeout(loadBackup, 400);
+}
+function renderBackup() {
+  const b = backupState;
+  if (!b) return;
+  const input = document.getElementById('bkFolder');
+  if (document.activeElement !== input) input.value = b.folder;
+  const sug = document.getElementById('bkSuggest');
+  sug.hidden = !b.suggested.length;
+  sug.innerHTML = b.suggested.map(f => `<button type="button" class="pv-btn" data-bk-folder="${esc(f)}">${icon('search')}${T('Encontrado: {folder}', { folder: esc(f) })}</button>`).join('');
+  document.getElementById('bkOff').hidden = !b.folder;
+  const target = document.getElementById('bkTarget');
+  target.hidden = !b.folder;
+  target.textContent = b.folder ? T('As cópias ficam em {folder}', { folder: b.target }) : '';
+  document.getElementById('bkAuto').checked = b.auto;
+  document.getElementById('bkStems').checked = b.stems;
+  document.getElementById('bkRun').disabled = !b.folder || b.running;
+  const lines = [];
+  if (!b.folder) lines.push(T('Desligado: escolhe a pasta.'));
+  else if (b.running) lines.push(b.current
+    ? T('A guardar {title} ({n} de {total})…', { title: esc(b.current), n: Math.min(b.done + 1, b.total), total: b.total })
+    : T('A guardar…'));
+  else {
+    lines.push(T('Músicas guardadas e em dia: {saved} de {songs}.', { saved: b.saved, songs: b.songs }));
+    if (b.last_at) lines.push(T('Última cópia: {when}', { when: esc(backupWhen(b.last_at)) }));
+  }
+  if (b.folder && b.missing_files.length) lines.push(T('Sem cópia, porque os ficheiros já não existem neste computador: {names}', { names: esc(b.missing_files.join(', ')) }));
+  if (b.error) lines.push(`<span class="err">${esc(b.error)}</span>`);
+  document.getElementById('bkState').innerHTML = lines.map(l => `<div>${l}</div>`).join('');
+}
+async function loadBackupFiles() {
+  const card = document.getElementById('bkFilesCard');
+  if (!backupPageShown() || !backupState || !backupState.folder) { card.hidden = true; return; }
+  try { backupFiles = await getJSON('/backup/files'); } catch { backupFiles = null; }
+  card.hidden = !backupFiles;
+  if (!backupFiles) return;
+  const away = backupFiles.filter(f => !f.here);
+  document.getElementById('bkFilesInfo').textContent = backupFiles.length
+    ? T('Músicas na pasta do backup: {n}. Restaurar cria o projeto outra vez e constrói-o.', { n: backupFiles.length })
+    : T('A pasta do backup ainda não tem músicas.');
+  document.getElementById('bkRestoreAll').hidden = !away.length;
+  document.getElementById('bkList').innerHTML = backupFiles.map((f, i) => `<div class="bk-row"><div><b>${esc(f.title)}</b>
+    <span class="meta">${esc([f.artist, f.saved_at ? backupWhen(f.saved_at) : '', `${sizeMB(f.size_bytes)} MB`].filter(Boolean).join(' · '))}</span></div>
+    ${f.here ? `<span class="pv-chip ok">${T('Está neste computador')}</span>` : ''}
+    <button type="button" class="pv-btn" data-bk-restore="${i}"${backupRestoring ? ' disabled' : ''}>${T('Restaurar')}</button></div>`).join('');
+}
+async function restoreBackups(files) {
+  backupRestoring = true;
+  document.querySelectorAll('[data-bk-restore], #bkRestoreAll').forEach(b => { b.disabled = true; });
+  let done = 0;
+  for (const f of files) {
+    toast(T('A restaurar {title} ({n} de {total})…', { title: f.title, n: done + 1, total: files.length }), 'ok');
+    try {
+      await getJSON('/backup/restore', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.name }) });
+      done++;
+    } catch (e) { toast(T('Não foi possível restaurar {title}: {error}', { title: f.title, error: e.message }), 'err'); }
+  }
+  backupRestoring = false;
+  document.getElementById('bkRestoreAll').disabled = false;
+  if (done) toast(T('Restauradas: {n}. Estão a ser construídas, na página dos projetos.', { n: done }), 'ok');
+  await refreshJobs();
+  loadBackup();
+  loadBackupFiles();
+}
+document.getElementById('bkUse').addEventListener('click', async () => {
+  const folder = document.getElementById('bkFolder').value.trim();
+  if (!folder) { toast(T('Escreve ou cola o caminho da pasta.'), 'err'); return; }
+  if (await changeBackup({ folder })) { toast(T('Pasta do backup guardada.'), 'ok'); loadBackupFiles(); }
+});
+document.getElementById('bkOff').addEventListener('click', async () => {
+  if (await changeBackup({ folder: '' })) { toast(T('Backup desligado. As cópias que já existem ficam onde estão.'), 'ok'); loadBackupFiles(); }
+});
+document.getElementById('bkSuggest').addEventListener('click', e => {
+  const b = e.target.closest('[data-bk-folder]');
+  if (!b) return;
+  document.getElementById('bkFolder').value = b.dataset.bkFolder;
+  document.getElementById('bkUse').click();
+});
+document.getElementById('bkAuto').addEventListener('change', e => changeBackup({ auto: e.target.checked }));
+document.getElementById('bkStems').addEventListener('change', e => changeBackup({ stems: e.target.checked }));
+document.getElementById('bkRun').addEventListener('click', runBackup);
+document.getElementById('bkRestoreAll').addEventListener('click', () => restoreBackups(backupFiles.filter(f => !f.here)));
+document.getElementById('bkList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-bk-restore]');
+  if (!b) return;
+  const f = backupFiles[+b.dataset.bkRestore];
+  if (f.here && !await confirmModal(T('«{title}» já está neste computador. Restaurar cria um segundo projeto, com o que está na cópia. Continuar?', { title: f.title }), T('Restaurar'))) return;
+  restoreBackups([f]);
+});
+// The song's own line, in Jogo → Projeto.
+async function renderProjectBackup(j) {
+  const row = document.getElementById('projectBackupRow');
+  row.hidden = j.source_type !== 'gp';
+  if (row.hidden) return;
+  let s;
+  try { s = await getJSON(`/jobs/${j.id}/backup`); } catch { row.hidden = true; return; }
+  if (!selectedJob || selectedJob.id !== j.id) return;
+  document.getElementById('projectBackupInfo').textContent = !s.enabled
+    ? T('desligado — escolhe uma pasta, por exemplo a do Google Drive')
+    : !s.saved_at ? T('esta música ainda não tem cópia')
+      : s.current ? T('guardada em {when}, em dia', { when: backupWhen(s.saved_at) })
+        : T('guardada em {when}; mudou depois disso', { when: backupWhen(s.saved_at) });
+  document.getElementById('projectBackupBtnText').textContent = s.enabled ? T('Guardar agora') : T('Escolher a pasta');
+  document.getElementById('projectBackupBtn').dataset.on = s.enabled ? '1' : '';
+}
+document.getElementById('projectBackupBtn').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  if (!btn.dataset.on) { openSettings('backup'); return; }
+  const j = selectedJob;
+  btn.disabled = true;
+  try {
+    const s = await getJSON(`/jobs/${j.id}/backup`, { method: 'POST' });
+    if (s.saved_at) toast(T('Guardada no backup.'), 'ok');
+    else toast(T('Ainda não há uma versão construída para guardar.'), 'err');
+  } catch (err) { toast(err.message, 'err'); }
+  btn.disabled = false;
+  if (selectedJob && selectedJob.id === j.id) renderProjectBackup(j);
+  loadBackup();
+});
+loadBackup();
 // The server asks GitHub at most once an hour; asking it again keeps a page left open all day
 // up to date (an answer from its cache costs nothing).
 setInterval(loadUpdateInfo, 3600 * 1000);
@@ -3478,6 +3652,7 @@ function confirmModal(text, okLabel = null) {
 }
 
 function closeDetail() {
+  loadBackup();  // a build made meanwhile may have saved, or failed to
   stopPendingHistory();
   clearLoop(false);
   window.Highway3D?.close();  // nothing to draw once the project is closed
@@ -4160,6 +4335,7 @@ async function selectJob(id, { poll = false, force = false } = {}) {
     : T('Os ficheiros aparecem aqui quando a construção terminar.')) + '</span>';
   renderInstallRow(j);
   renderProjectExport(j);
+  renderProjectBackup(j);
   document.getElementById('noteCountsInfo').textContent =
     T('Notas por pista: {list}', { list: Object.entries(j.note_counts || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '—' });
 

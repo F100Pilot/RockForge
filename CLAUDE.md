@@ -4181,6 +4181,33 @@ imported from the home page and built for real (`/psarc-check` clean, guitar
 offered, drums in the bars), a dropped `.rfproj` opening as a project, a bad
 file refused in words, no page errors.
 
+### Backup into a synced folder (`infrastructure/backup.py`, Definições → Backup)
+
+"implementa backup de projetos para o google drive" (2026-12-23); the user chose the folder Google Drive for desktop keeps in step
+over an OAuth sign-in, automatic + a button, stems off by default, only the last version. RockForge
+writes ordinary `.rfproj` files into `<folder>/RockForge/`; sending them is that program's work, so
+no network and any synced folder or disk does.
+- **One file per song**: the versions of a song (`songs`, the `rebuilt_from` chain) share
+  `params["backup_id"]` (HANDLED_KEYS: never exported in params, it goes at the manifest's top level);
+  only `Song.newest`, the newest COMPLETED version, is copied, and only when `_fingerprint` changed.
+- **Only a file this install wrote is replaced or removed** (`_is_mine`: `backup_id` AND the
+  `exported_at` recorded here). A file saved since by another computer, or another of that name, is
+  left and the song goes on in "… (2)". Deleting a project never touches the copy.
+- State: `work_dir/backup.json` (folder, auto, stems), one record per song in `work_dir/backup/` (the
+  worker and the API both write), `backup_error.json` with both languages.
+- Runs after a build (`celery_app._backup_after_build`, after the job is stored; never fails it), at
+  startup (`_backup_on_start`: edits with no build) and from the page; `busy()` holds the shutdown.
+- Restore: `POST /backup/restore {name}` (a name of the folder's listing only) →
+  `jobs.project_from_archive`, shared with `/projects/import`; it goes on in the same file
+  (`adopt`, before the build is queued) unless a project here already has that id.
+- `project_files.py` finds a project's files for the export and the backup.
+Guarded by `test_backup.py`, `test_a_project_comes_back_from_the_backup_folder`,
+`test_the_backup_runs_on_start_and_holds_the_shutdown` and
+`test_a_finished_build_is_copied_to_the_backup_folder` (13 mutations caught); with Playwright and real
+builds (PT 1440 Simples / EN 760 px): copy, rebuild, delete, restore, `/psarc-check` clean.
+**Never run with Google Drive or on Windows from here** (TESTING.md §7e-bis); its folder names
+(`DRIVE_NAMES`) are from memory.
+
 ### Batch processing ("Lote (álbum)")
 
 For an entire album: the home page's "Lote (álbum)" button opens the batch

@@ -41,6 +41,7 @@ MAX_MEMBER_BYTES = 800 * 1024 * 1024
 MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
 MAX_STEMS = 8
 STEM_NAME = re.compile(r"^[a-z0-9_]{1,32}$")
+BACKUP_ID = re.compile(r"^[0-9a-f]{32}$")
 
 RECORDING_SUFFIXES = frozenset({
     ".mp3", ".flac", ".wav", ".ogg", ".m4a", ".aiff", ".aif",
@@ -83,7 +84,7 @@ FINISHED_STATUSES = {
 HANDLED_KEYS = frozenset({
     "gp_path", "cover_art", "stems", "stems_status",
     *FINISHED_STATUSES,
-    "installed_psarc", "installed_from", "corrected_gp", "rebuilt_from",
+    "installed_psarc", "installed_from", "corrected_gp", "rebuilt_from", "backup_id",
     "psarc_has_audio", "wem_error",
     "lyrics_log", "tone_detection_log", "stems_log", "lyrics_align", "lyrics_reason",
 })
@@ -120,10 +121,13 @@ def file_name(artist: str, title: str) -> str:
 
 
 def write_project(
-    dest: Path, *, job: dict[str, Any], params: dict[str, Any], files: ProjectFiles
-) -> None:
+    dest: Path, *, job: dict[str, Any], params: dict[str, Any], files: ProjectFiles,
+    backup_id: str | None = None,
+) -> str:
     """Write the project file. ``job`` holds title/artist/album/year/source_type;
-    ``files`` must exist (the caller checked)."""
+    ``files`` must exist (the caller checked). ``backup_id`` marks a backup: which
+    song it is. Returns the file's ``exported_at``."""
+    exported_at = datetime.now(UTC).isoformat(timespec="microseconds")
     members: dict[str, str] = {
         "recording": f"files/recording{files.recording.suffix.lower()}",
         "score": f"files/score{files.score.suffix.lower()}",
@@ -135,7 +139,8 @@ def write_project(
         "format": FORMAT,
         "version": FORMAT_VERSION,
         "app_version": __version__,
-        "exported_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "exported_at": exported_at,
+        **({"backup_id": backup_id} if backup_id else {}),
         "job": {k: job.get(k) for k in ("title", "artist", "album", "year", "source_type")},
         "params": portable_params(params),
         "files": {**members, "stems": {n: f"files/stems/{n}.wav" for n in stems}},
@@ -155,6 +160,7 @@ def write_project(
         tmp.replace(dest)
     finally:
         tmp.unlink(missing_ok=True)
+    return exported_at
 
 
 @dataclass
@@ -170,6 +176,8 @@ class ImportedProject:
     cover: str | None
     stems: dict[str, str]
     app_version: str
+    backup_id: str | None = None
+    exported_at: str = ""
 
     def extract(self, member: str, dest: Path) -> Path:
         """Copy one member to ``dest`` (a path the caller chose), stopping at
@@ -276,6 +284,7 @@ def read_project(path: Path) -> ImportedProject:
             stems[match.group(1)] = name
     if len(stems) > MAX_STEMS:
         raise not_ours
+    raw_id = manifest.get("backup_id")
     return ImportedProject(
         path=path,
         job=job,
@@ -285,5 +294,7 @@ def read_project(path: Path) -> ImportedProject:
         cover=one("files/cover", COVER_SUFFIXES),
         stems=stems,
         app_version=str(manifest.get("app_version") or "")[:40],
+        backup_id=raw_id if isinstance(raw_id, str) and BACKUP_ID.match(raw_id) else None,
+        exported_at=str(manifest.get("exported_at") or "")[:40],
     )
 

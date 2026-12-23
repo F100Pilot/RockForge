@@ -977,6 +977,29 @@ Para abrir um, na página inicial carrega em **Mais ▾ → Importar projeto** (
 que o ficheiro traz. O que só fazia sentido no computador de origem (a cópia instalada no jogo,
 as versões anteriores) não vem.
 
+### Backup para o Google Drive
+
+O RockForge pode guardar sozinho uma cópia de cada música na pasta do Google Drive. Se perderes o
+computador ou apagares a pasta de trabalho, trazes tudo de volta. Serve também a pasta do OneDrive,
+da Dropbox ou de outro disco.
+
+1. Instala o **Google Drive para computador** e inicia sessão. É esse programa que envia os
+   ficheiros para a internet; o RockForge só os grava na pasta.
+2. Em **Definições → Backup**, carrega na pasta encontrada, ou cola o caminho (no Explorador, abre o
+   teu Drive e copia o que está na barra de endereço, por exemplo `G:\O meu disco`) e carrega em
+   **Usar esta pasta**. As músicas que já tens são copiadas logo, para uma pasta `RockForge` lá dentro.
+3. A partir daí, cada música é copiada depois de **Construir**. **Guardar tudo agora** copia o que
+   mudou; em **Jogo → Projeto** vês e guardas só a música aberta.
+
+Há um ficheiro `.rfproj` por música, com a última versão construída: a gravação, o ficheiro Guitar
+Pro, a capa e todas as correções. Os instrumentos separados só vão se ligares essa opção, porque
+ocupam muito mais. Não vai o que ainda está por **Construir**, nem o `.psarc`, que é construído de
+novo. Apagar um projeto no RockForge não apaga a cópia.
+
+**Para trazer de volta** (por exemplo, num computador novo): escolhe a mesma pasta em **Definições →
+Backup** e carrega em **Restaurar** na música, ou em **Restaurar as que faltam**. Se o backup falhar,
+por exemplo com o Google Drive fechado, a página inicial avisa e podes tentar outra vez.
+
 ### Importar um PSARC
 
 **Mais ▾ → Importar PSARC** (ou larga o `.psarc` no cartão "Arrasta um ficheiro Guitar Pro")
@@ -1043,6 +1066,8 @@ original. Não fica nenhum projeto.
 
 ## 13. Definições
 
+- **Backup**: a pasta onde fica uma cópia de cada música, e trazê-las de volta (ver
+  [Backup para o Google Drive](#backup-para-o-google-drive)).
 - **Geral**: idioma; **Sobre o RockForge** (a versão e o build que estás a usar; **Copiar
   informação para relatório** põe na área de transferência o que um relatório de erro precisa —
   versão, build, sistema, software encontrado e o fim do registo técnico, sem palavras-passe nem

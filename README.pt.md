@@ -71,9 +71,9 @@ tons e letra, e instala a música no jogo com um clique.
   exporta o arranjo editado como um GP5 novo. Recarrega um ficheiro Guitar Pro editado sem refazer
   a sincronização.
 - **Projetos**: guarda um projeto inteiro num ficheiro (`.rfproj`) para o mudar de computador ou
-  partilhar, cria um álbum de uma vez (lote), volta à versão anterior depois de reconstruir.
-- Interface em **português e inglês**. Corre no teu computador. Os teus ficheiros ficam lá; só se
-  perguntares a uma IA é que o pedido sai, e a gravação só se a escolheres enviar.
+  partilhar, guarda sozinho uma cópia de cada música na pasta do **Google Drive** (ou outra), cria um álbum de uma vez (lote), volta à versão anterior depois de reconstruir.
+- Interface em **português e inglês**. Corre no teu computador. Os teus ficheiros ficam lá, a não ser que ligues o
+  backup para uma pasta do Google Drive; só se perguntares a uma IA é que o pedido sai, e a gravação só se a escolheres enviar.
 
 | | |
 |---|---|

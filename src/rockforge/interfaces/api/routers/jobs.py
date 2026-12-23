@@ -664,17 +664,9 @@ def update_metadata(job_id: str, payload: MetadataIn) -> JobOut:
 
 
 def _project_files(job: Job) -> tuple[Path | None, Path | None, Path | None]:
-    """The recording, the Guitar Pro file and the cover, each None when gone."""
-    params = cast("dict[str, Any]", job.params or {})
-    recording = Path(job.source) if job.source and Path(job.source).is_file() else None
-    raw_gp = params.get("gp_path")
-    score = Path(raw_gp) if isinstance(raw_gp, str) and Path(raw_gp).is_file() else None
-    cover: Path | None = None
-    name = params.get("cover_art")
-    if isinstance(name, str) and name:
-        candidate = api.settings.work_dir / job.id / Path(name).name
-        cover = candidate if candidate.is_file() else None
-    return recording, score, cover
+    from rockforge.infrastructure.project_files import project_files
+
+    return project_files(job, api.settings.work_dir)
 
 
 @router.get("/jobs/{job_id}/project-info", response_model=ProjectInfoOut)
@@ -787,15 +779,26 @@ def import_project(file: UploadFile = File(...)) -> JobOut:
     carries. Nothing in it is trusted as a path: the files go where this server
     puts its own, and only the portable params come along
     (``project_archive.PORTABLE_KEYS``)."""
-    from rockforge.domain.errors import IngestionError
     from rockforge.infrastructure import project_archive
-    from rockforge.infrastructure.album_lookup import image_suffix
-    from rockforge.infrastructure.gpimport.parser import inspect_gp
 
     uploads = api.settings.work_dir / "uploads"
     uploads.mkdir(parents=True, exist_ok=True)
     archive = uploads / f"import-{uuid.uuid4()}{project_archive.SUFFIX}"
     _copy_capped(file, archive, project_archive.MAX_TOTAL_BYTES)
+    return project_from_archive(archive)
+
+
+def project_from_archive(archive: Path, *, backup_name: str | None = None) -> JobOut:
+    """The new project a ``.rfproj`` on this server's disk holds, queued to be
+    built; ``archive`` is removed whatever happens. ``backup_name``: the file of
+    the backup folder it came from, in which the project goes on being saved —
+    unless a project here already is."""
+    from rockforge.domain.errors import IngestionError
+    from rockforge.infrastructure import backup, project_archive
+    from rockforge.infrastructure.album_lookup import image_suffix
+    from rockforge.infrastructure.gpimport.parser import inspect_gp
+
+    uploads = archive.parent
     written: list[Path] = []
     try:
         try:
@@ -826,6 +829,11 @@ def import_project(file: UploadFile = File(...)) -> JobOut:
         if params.get("merge_tracks") is not None:
             params["merge_tracks"] = api._clean_merge_tracks(params["merge_tracks"])
         with api._session_factory() as session:
+            adopted = project.backup_id if backup_name else None
+            if adopted and backup.id_in_use(session, adopted):
+                adopted = None
+            if adopted:
+                params["backup_id"] = adopted
             job = Job(
                 source=str(recording), source_type="gp",
                 title=project.job["title"], artist=project.job["artist"],
@@ -868,6 +876,8 @@ def import_project(file: UploadFile = File(...)) -> JobOut:
                 session.commit()
                 shutil.rmtree(job_dir, ignore_errors=True)
                 raise
+            if adopted and backup_name:  # before the build, which saves it again
+                backup.adopt(adopted, backup_name, project.exported_at)
             api._enqueue(job)
             return api._to_out(job)
     except BaseException:

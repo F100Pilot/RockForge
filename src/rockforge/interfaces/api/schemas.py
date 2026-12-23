@@ -855,6 +855,52 @@ class SettingsIn(BaseModel):
     app_id: str | None = None
 
 
+class BackupIn(BaseModel):
+    """Definições → Backup; a field left out is left as it is, "" for the
+    folder turns the backup off."""
+
+    folder: str | None = Field(default=None, max_length=1000)
+    auto: bool | None = None
+    stems: bool | None = None
+
+
+class BackupOut(BaseModel):
+    folder: str
+    target: str  # where the copies go (the RockForge folder in it)
+    auto: bool
+    stems: bool
+    suggested: list[str]
+    songs: int
+    saved: int  # copied and unchanged since
+    missing_files: list[str]  # songs whose own files are gone: nothing to copy
+    last_at: str | None
+    error: str
+    running: bool
+    done: int
+    total: int
+    current: str
+
+
+class JobBackupOut(BaseModel):
+    enabled: bool
+    saved_at: str | None
+    current: bool
+    file: str | None
+
+
+class BackupFileOut(BaseModel):
+    name: str
+    size_bytes: int
+    title: str
+    artist: str
+    saved_at: str
+    here: bool
+
+
+class BackupRestoreIn(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+
+
 class InstallCountOut(BaseModel):
     """The opt-in install counter: whether it exists here, and the user's
     answer (None = not asked yet)."""

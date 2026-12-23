@@ -6330,3 +6330,94 @@ def test_the_tones_request_carries_the_measurements_the_notes_and_the_recording(
     # emptied, they are gone
     client.patch(f"{url}/tone-notes", json={"notes": "  "})
     assert client.get(f"{url}/tone-plan/prompt").json()["notes"] == ""
+
+
+def test_a_project_comes_back_from_the_backup_folder(
+    client: TestClient, tmp_path, monkeypatch
+) -> None:
+    """Definições → Backup: choosing the folder copies the songs; a deleted
+    project's copy stays, comes back whole and goes on in the same file; a
+    second restore gets a file of its own."""
+    import shutil
+    import time as time_module
+
+    import rockforge.interfaces.api.app as app_module
+    from rockforge.infrastructure import backup
+
+    def wait() -> dict:
+        for _ in range(200):
+            state = client.get("/backup").json()
+            if not state["running"]:
+                return state
+            time_module.sleep(0.02)
+        raise AssertionError("the backup never ended")
+
+    def built(job_id: str) -> None:
+        with app_module._session_factory() as session:
+            session.get(app_module.Job, job_id).status = app_module.JobStatus.COMPLETED
+            session.commit()
+
+    drive = tmp_path / "drive"
+    drive.mkdir()
+    job = _gp_job(client, tmp_path)
+    built(job["id"])
+    assert client.post("/backup/run").status_code == 409
+    assert client.put("/backup", json={"folder": str(tmp_path / "no")}).status_code == 422
+    assert client.put("/backup", json={"folder": str(drive)}).status_code == 200
+    state = wait()
+    assert (state["songs"], state["saved"], state["error"]) == (1, 1, "")
+    [listed] = client.get("/backup/files").json()
+    assert listed["here"] and listed["title"] == job["title"]
+    assert client.get(f"/jobs/{job['id']}/backup").json()["current"]
+
+    assert client.patch(f"/jobs/{job['id']}/tone-notes",
+                        json={"notes": "LEAD: 0:10"}).status_code == 200
+    assert not client.get(f"/jobs/{job['id']}/backup").json()["current"]
+    assert client.post(f"/jobs/{job['id']}/backup").json()["current"]
+
+    assert client.delete(f"/jobs/{job['id']}").status_code in (200, 204)
+    [listed] = client.get("/backup/files").json()
+    assert not listed["here"]
+
+    # As on a new computer: nothing recorded here about the copy.
+    shutil.rmtree(app_module.settings.work_dir / "backup")
+    for bad in ("../" + listed["name"], "nope.rfproj", str(drive / "RockForge" / listed["name"])):
+        assert client.post("/backup/restore", json={"name": bad}).status_code == 409
+    order: list[str] = []
+    monkeypatch.setattr(app_module, "_enqueue", lambda j: order.append(j.params["backup_id"]))
+    back = client.post("/backup/restore", json={"name": listed["name"]})
+    assert back.status_code == 202, back.text
+    first = back.json()["id"]
+    with app_module._session_factory() as session:
+        params = dict(session.get(app_module.Job, first).params)
+    assert params["tone_notes"] == "LEAD: 0:10" and params["backup_id"] == order[0]
+    built(first)
+    backup.backup_job(app_module._session_factory, first)
+    assert [f["name"] for f in client.get("/backup/files").json()] == [listed["name"]]
+
+    monkeypatch.setattr(app_module, "_enqueue", lambda j: None)
+    second = client.post("/backup/restore", json={"name": listed["name"]}).json()["id"]
+    built(second)
+    backup.backup_job(app_module._session_factory, second)
+    assert len(client.get("/backup/files").json()) == 2
+    assert not list((app_module.settings.work_dir / "uploads").glob("import-*"))
+
+
+def test_the_backup_runs_on_start_and_holds_the_shutdown(
+    client: TestClient, tmp_path, monkeypatch
+) -> None:
+    import rockforge.interfaces.api.app as app_module
+    from rockforge.infrastructure import backup
+
+    started: list[int] = []
+    monkeypatch.setattr(backup, "start_all", lambda factory: started.append(1) or True)
+    app_module._backup_on_start()
+    assert not started  # no folder: nothing happens by itself
+    backup.update(folder=str(tmp_path))
+    app_module._backup_on_start()
+    assert started == [1]
+    backup.update(auto=False)
+    app_module._backup_on_start()
+    assert started == [1]
+    monkeypatch.setitem(backup._run, "running", True)
+    assert app_module._work_in_flight()

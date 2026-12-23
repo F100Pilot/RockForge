@@ -106,14 +106,15 @@ def _should_shutdown(
 def _work_in_flight() -> bool:
     """Whether killing this process right now would destroy running work.
 
-    A tone being rendered by the player's Wwise runs in this process whatever
-    the worker. A build only with the in-process worker: under Celery that is
+    A tone being rendered by the player's Wwise, and a backup, run in this
+    process whatever the worker. A build only with the in-process worker: under Celery that is
     a SEPARATE process that survives the API exiting, and a job left at RUNNING there is a
     stale row from a dead worker — waiting on it would hang shutdown forever.
     """
+    from rockforge.infrastructure import backup
     from rockforge.interfaces.api.routers.settings import renders_in_flight
 
-    if renders_in_flight():
+    if renders_in_flight() or backup.busy():
         return True
     if settings.worker_mode != "inprocess":
         return False
@@ -157,6 +158,18 @@ async def _idle_shutdown_watchdog() -> None:
             return
 
 
+def _backup_on_start() -> None:
+    """Copy what changed since the last backup (an edit with no build after it,
+    or a folder that was not there last time); never raises."""
+    try:
+        from rockforge.infrastructure import backup
+
+        if backup.config_state()["auto"] and backup.config_state()["folder"]:
+            backup.start_all(_session_factory)
+    except Exception:
+        logger.exception("could not start the backup")
+
+
 def _send_install_count() -> None:
     """This version, once, to the opt-in install counter — only if the user
     agreed; never raises (a counter must not stop the API from starting)."""
@@ -187,6 +200,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     _backfill_gp_synced()
     _backfill_preset_tones()
     _send_install_count()
+    _backup_on_start()
     task: asyncio.Task[None] | None = None
     if settings.idle_shutdown_s > 0:
         task = asyncio.create_task(_idle_shutdown_watchdog())
@@ -1401,45 +1415,18 @@ _COVER_ART_SUFFIXES = {".jpg", ".jpeg", ".png"}
 # sibling of the guitar stem we keep in params["stems"]); it's just omitted from
 # the playback list, so we can locate and reuse it with no extra separation.
 def _drum_stem(params: dict[str, Any]) -> Path | None:
-    """The isolated drum stem for beat/tempo detection, if a Demucs separation
-    already produced one for this job — else None (fall back to the full mix).
-    Derived as the sibling drums.wav of the stored guitar stem (one htdemucs_6s
-    pass writes both), so no separate bookkeeping is needed."""
-    stems = params.get("stems")
-    if not isinstance(stems, dict):
-        return None
-    guitar = stems.get("guitar")
-    if not isinstance(guitar, str) or not guitar:
-        return None
-    drums = Path(guitar).with_name("drums.wav")
-    return drums if drums.exists() else None
+    from rockforge.infrastructure.project_files import drum_stem
+
+    return drum_stem(params)
 
 
 def _separated_stems(
     job_id: str, params: dict[str, Any], drums: bool = False
 ) -> dict[str, Path]:
-    """The instruments a Demucs pass already separated, by name (drums left out,
-    as "Separar instrumentos" leaves them out, unless ``drums``): the ones it
-    stored, plus any the tone detection left in the shared cache
-    (``celery_app._demucs_stems_cache_dir`` — one htdemucs_6s pass writes every
-    instrument). Both were separated from the recording untrimmed, so their
-    seconds are the recording's."""
-    found: dict[str, Path] = {}
-    stems = params.get("stems")
-    if isinstance(stems, dict):
-        for name, path in stems.items():
-            if isinstance(path, str) and path and Path(path).is_file():
-                found[str(name)] = Path(path)
-    cache = settings.work_dir / job_id / "demucs_stems" / "stems"
-    if cache.is_dir():
-        for wav in sorted(cache.glob("*/*/*.wav")):
-            if drums or wav.stem != "drums":
-                found.setdefault(wav.stem, wav)
-    if drums and "drums" not in found:
-        beside = _drum_stem(params)
-        if beside is not None:
-            found["drums"] = beside
-    return found
+    """``project_files.separated_stems`` in this server's work dir."""
+    from rockforge.infrastructure.project_files import separated_stems
+
+    return separated_stems(job_id, params, settings.work_dir, drums)
 
 
 def _replace_cover(job: Job, suffix: str) -> Path:
@@ -1539,6 +1526,7 @@ def _web_file_candidates(name: str) -> tuple[Path, ...]:
 from rockforge.interfaces.api.routers import (  # noqa: E402
     analysis,
     assistant,
+    backup,
     charts,
     delivery,
     gp_export,
@@ -1557,6 +1545,6 @@ from rockforge.interfaces.api.routers import settings as settings_routes  # noqa
 
 for _group in (
     imports, jobs, sync, gp_export, analysis, lyrics, tones, assistant, stems,
-    settings_routes, charts, delivery, xml_psarc, web,
+    settings_routes, charts, delivery, xml_psarc, backup, web,
 ):
     app.include_router(_group.router)

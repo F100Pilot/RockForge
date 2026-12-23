@@ -64,9 +64,11 @@ song in the game with one click.
   game's `dlc` folder with one click, and choose the AppID it uses.
 - **Back to Guitar Pro**: write the corrected tempos into a copy of your file, or export the edited
   chart as a new GP5. Reload an edited Guitar Pro file without redoing the sync.
-- **Projects**: save a whole project in one file (`.rfproj`) to move or share it, create an album
+- **Projects**: save a whole project in one file (`.rfproj`) to move or share it, keep a copy of each
+  song in your **Google Drive** folder (or another) by itself, create an album
   at once (batch), go back to the previous version after a rebuild.
-- **Portuguese and English** interface. Runs on your computer. Your files stay there; only if you ask an AI
+- **Portuguese and English** interface. Runs on your computer. Your files stay there, unless you turn on the
+  backup to a Google Drive folder; only if you ask an AI
   does the request leave it, and the recording only if you tick it.
 
 | | |

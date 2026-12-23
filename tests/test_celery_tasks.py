@@ -901,3 +901,31 @@ def test_a_version_without_one_instrument_is_built_from_the_others(
     ca.generate_cdlc(gone)
     job = _reload(db, gone)
     assert job.status == JobStatus.FAILED and "bass" in (job.error or "")
+
+
+def test_a_finished_build_is_copied_to_the_backup_folder(db, tmp_path, monkeypatch) -> None:
+    """After a build that worked, once it is stored — never for one that failed,
+    and a backup that fails leaves the project built."""
+    from rockforge.application.gp_pipeline import GenerateFromGpUseCase
+    from rockforge.infrastructure import backup
+
+    seen: list[JobStatus] = []
+    state = {"auto": True, "folder": str(tmp_path), "stems": False}
+    monkeypatch.setattr(backup, "config_state", lambda: state)
+
+    def save(factory, job_id: str) -> bool:
+        seen.append(_reload(db, job_id).status)
+        raise backup.BackupError("o Drive está fechado", "the Drive is closed")
+
+    monkeypatch.setattr(backup, "backup_job", save)
+    monkeypatch.setattr(ca, "_build_gp_use_case", lambda: GenerateFromGpUseCase(
+        ingestor=_FakeIngestor(), normalizer=_FakeNormalizer(), packager=_FakePackager()))
+    params = {"gp_path": str(_make_gp5(tmp_path)), "lead_track": 0}
+    job_id = _job(db, params=params)
+    ca.generate_cdlc(job_id)
+    assert seen == [JobStatus.COMPLETED]
+    assert _reload(db, job_id).status == JobStatus.COMPLETED
+    ca.generate_cdlc(_job(db, params={"gp_path": "gone.gp5", "lead_track": 0}))
+    state["auto"] = False
+    ca.generate_cdlc(_job(db, params=params))
+    assert len(seen) == 1

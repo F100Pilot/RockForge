@@ -1090,6 +1090,16 @@ songs feel systematically too quiet vs official DLC, raise `TARGET_LUFS` in
 calibrate to). Needs ffmpeg; without it the volume degrades to 0 dB (the old
 behaviour), no crash.
 
+### 7e-bis. Backup para o Google Drive (Windows, com o Google Drive para computador)
+
+`tests/test_backup.py` cobre as regras numa pasta de teste. O que só se vê com o programa a sério:
+
+1. Definições → Backup, sem pasta escolhida: aparece "Encontrado: G:\O meu disco" (ou o nome na
+   língua da conta)? Se não, cola o caminho à mão e diz qual é, para `backup.DRIVE_NAMES`.
+2. Usar esta pasta → os `.rfproj` aparecem em `RockForge` e, minutos depois, em drive.google.com.
+3. Fecha o Google Drive e reconstrói uma música: a página inicial avisa; abre-o e "Tentar outra vez".
+4. Noutro computador (ou com outra `ROCKFORGE_WORK_DIR`), a mesma pasta e "Restaurar as que faltam".
+
 ### 7f. Final PSARC + in-game
 
 The checklist of what is still to test in the game, and what is confirmed, is

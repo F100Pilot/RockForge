@@ -1133,9 +1133,13 @@ details.pv-warn > summary { cursor:pointer; font-size:.88rem; color:var(--muted)
 .cols.wide { grid-template-columns:repeat(auto-fit, minmax(min(34rem, 100%), 1fr)); }
 .col { display:flex; flex-direction:column; gap:1rem; min-width:0; } .cols > * { min-width:0; } .cols-in { display:contents; }
 .col:not(:has(> :not([hidden]))) { display:none; }
-.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]):not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); align-content:start; gap:1rem; }
-.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=sobre]) > :first-child { grid-column:1 / -1; }
+.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=backup], [data-settings-page=sobre]):not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); align-content:start; gap:1rem; }
+.set-page:is([data-settings-page=geral], [data-settings-page=jogo], [data-settings-page=backup], [data-settings-page=sobre]) > :first-child { grid-column:1 / -1; }
 @media (min-width:1150px) { .set-page[data-settings-page=sobre]:not([hidden]) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+.bk-files { grid-column:1 / -1; } .bk-state { display:flex; flex-direction:column; gap:.3rem; } .bk-state .err { color:var(--err, #ff8f8f); }
+.bk-list { display:flex; flex-direction:column; gap:.5rem; max-height:max(14rem, calc(100vh - 34rem)); overflow:auto; }
+.bk-row { display:flex; align-items:center; gap:.8rem; padding:.55rem .8rem; border-radius:12px; background:var(--inset); border:1px solid var(--line); }
+.bk-row > div { flex:1; min-width:0; } .bk-row b { display:block; overflow-wrap:anywhere; } .bk-files .grow { flex:1; }
 .perf-report { white-space:pre-wrap; font-size:.85rem; line-height:1.6; padding:.8rem 1rem; border-radius:12px; background:var(--inset); border:1px solid var(--line); }
 /* Boxes side by side end at the same height: a row stretches, and in a column the last box takes what is left. */
 [data-step="1"] :is(.file-drop, .syncctrls > input, .syncctrls > button) { height:3.4rem; box-sizing:border-box; }
@@ -2715,6 +2719,10 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
                 <label class="check" id="projectExportStemsLbl" hidden><input type="checkbox" id="projectExportStems"> <span id="projectExportStemsText"></span></label></div>
               <button type="button" id="projectExportBtn" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Exportar projeto</button>
             </div>
+<div class="pv-export-row" id="projectBackupRow" hidden>
+              <div><b>Backup</b><span class="meta" id="projectBackupInfo"></span></div>
+              <button type="button" id="projectBackupBtn" class="secondary"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span id="projectBackupBtnText"></span></button>
+            </div>
 </div>
 
           <div class="pv-card" data-tools="exportar:ajustes">
@@ -2768,6 +2776,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
     <nav class="pv-rail" aria-label="Secções das definições">
       <button type="button" data-settings-tab="geral" class="active"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span>Geral</span></button>
       <button type="button" data-settings-tab="jogo"><svg class="ic" aria-hidden="true"><use href="#i-gamepad"/></svg><span>Jogo</span></button>
+      <button type="button" data-settings-tab="backup"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Backup</span></button>
       <button type="button" data-settings-tab="ai" data-adv><svg class="ic" aria-hidden="true"><use href="#i-guitar"/></svg><span>Tons e IA</span></button>
       <button type="button" data-settings-tab="software"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg><span>Software</span><span class="rail-dot" id="sysRailDot" hidden></span></button>
       <button type="button" data-settings-tab="ml" data-adv><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg><span>Python ML</span></button>
@@ -2869,6 +2878,42 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         </div>
       </section>
 
+      <section class="pv-page set-page" data-settings-page="backup" hidden>
+        <div>
+          <h1 class="pv-page-title">Backup</h1>
+          <p class="set-desc">Uma cópia de cada música noutra pasta: a do Google Drive, do OneDrive, da Dropbox ou de outro disco. Guarda-se logo, sem «Guardar».</p>
+        </div>
+        <div class="pv-card pv-card-lg">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Pasta do backup</div>
+          <label class="set-field"><span>A pasta do Google Drive neste computador</span>
+            <input type="text" id="bkFolder" autocomplete="off" spellcheck="false"></label>
+          <div id="bkSuggest" class="about-actions" hidden></div>
+          <div class="about-actions">
+            <button type="button" id="bkUse" class="pv-btn pv-primary"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Usar esta pasta</button>
+            <button type="button" id="bkOff" class="pv-btn" hidden>Desligar o backup</button>
+          </div>
+          <span id="bkTarget" class="meta" hidden></span>
+          <div class="pv-card-desc">Precisas do programa «Google Drive para computador», com a sessão iniciada: o RockForge só grava na pasta, quem envia para a internet é esse programa. O caminho copia-se da barra de endereço do Explorador. As cópias ficam numa pasta <code>RockForge</code> lá dentro.</div>
+        </div>
+        <div class="pv-card pv-card-lg">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>O que vai e quando</div>
+          <label class="check"><input type="checkbox" id="bkAuto" checked> Guardar sozinho, depois de cada construção</label>
+          <label class="check"><input type="checkbox" id="bkStems"> Incluir os instrumentos separados (ocupa muito mais)</label>
+          <div class="pv-card-desc">Vai a gravação, o ficheiro Guitar Pro, a capa e todas as correções, num ficheiro por música: o da última versão construída. O que ainda está por «Construir» não vai, nem o .psarc, que se constrói de novo ao restaurar. Só se copia o que mudou.</div>
+        </div>
+        <div class="pv-card pv-card-lg">
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Estado</div>
+          <div id="bkState" class="bk-state" aria-live="polite"></div>
+          <div class="about-actions"><button type="button" id="bkRun" class="pv-btn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Guardar tudo agora</button></div>
+          <div class="pv-card-desc">Apagar um projeto no RockForge não apaga a cópia. Um ficheiro que o RockForge não escreveu nunca é substituído.</div>
+        </div>
+        <div class="pv-card pv-card-lg bk-files" id="bkFilesCard" hidden>
+          <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Restaurar</div>
+          <div class="about-actions"><span id="bkFilesInfo" class="meta grow"></span>
+            <button type="button" id="bkRestoreAll" class="pv-btn" hidden><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Restaurar as que faltam</button></div>
+          <div id="bkList" class="bk-list"></div>
+        </div>
+      </section>
       <section class="pv-page set-page" data-settings-page="sobre" hidden>
         <div>
           <h1 class="pv-page-title">Sobre</h1>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import logging
 import re
 from datetime import UTC, datetime
 from functools import cache
@@ -281,6 +282,19 @@ class _ParamsWriter:
         self.base = copy.deepcopy(params)
 
 
+def _backup_after_build(job_id: str) -> None:
+    """Copy the song to the backup folder, when the user set one. The project is
+    already stored as built: nothing here may fail it."""
+    try:
+        from rockforge.infrastructure import backup
+
+        state = backup.config_state()
+        if state["auto"] and state["folder"]:
+            backup.backup_job(make_session_factory(settings.database_url), job_id)
+    except Exception:
+        logging.getLogger(__name__).exception("backup after the build failed")
+
+
 @celery_app.task(name="rockforge.generate_cdlc")
 def generate_cdlc(job_id: str) -> None:
     session_factory = make_session_factory(settings.database_url)
@@ -556,6 +570,7 @@ def generate_cdlc(job_id: str) -> None:
                 # time the chart, which counts as synchronised (the checklist).
                 params["gp_synced"] = _gp_carries_sync(Path(params["gp_path"]))
                 writer.commit(params)
+                _backup_after_build(job_id)
                 return
 
             # Audio→note transcription was removed; only Guitar Pro jobs build an

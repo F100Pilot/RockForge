@@ -980,6 +980,29 @@ What only made sense on the computer it came from (the copy installed in the gam
 versions) does not come along.
 
 
+### Backup to Google Drive
+
+RockForge can keep a copy of each song in your Google Drive folder by itself. If you lose the
+computer or empty the work folder, you bring everything back. A OneDrive or Dropbox folder, or one on
+another disk, works too.
+
+1. Install **Google Drive for desktop** and sign in. That program sends the files to the internet;
+   RockForge only writes them into the folder.
+2. In **Settings → Backup**, press the folder that was found, or paste its path (open your Drive in
+   File Explorer and copy the address bar, for example `G:\My Drive`) and press **Use this folder**.
+   The songs you already have are copied straight away, into a `RockForge` folder inside it.
+3. From then on, each song is copied after **Build**. **Save everything now** copies what changed; in
+   **Game → Project** you see and save just the open song.
+
+There is one `.rfproj` file per song, with its last built version: the recording, the Guitar Pro
+file, the cover and every correction. The separated instruments go only if you turn that option on,
+because they take much more space. Changes still waiting for **Build** are not included, nor is the
+`.psarc`, which is built again. Deleting a project in RockForge does not delete its copy.
+
+**To bring them back** (on a new computer, for example): choose the same folder in **Settings →
+Backup** and press **Restore** on the song, or **Restore the missing ones**. If the backup fails,
+for example with Google Drive closed, the home page says so and you can try again.
+
 ### Importing a PSARC
 
 **More ▾ → Import PSARC** (or drop the `.psarc` on the "Drag a Guitar Pro file" card) takes a
@@ -1044,6 +1067,8 @@ project is made.
 
 ## 13. Settings
 
+- **Backup**: the folder that keeps a copy of each song, and bringing them back (see
+  [Backup to Google Drive](#backup-to-google-drive)).
 - **General**: language; **About RockForge** (the version and build you are using; **Copy
   information for a report** puts what a bug report needs on the clipboard — version, build,
   system, the software found and the end of the technical log, without passwords or your user
