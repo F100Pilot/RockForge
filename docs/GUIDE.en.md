@@ -873,7 +873,8 @@ text** card (once the project is built):
 **Where each guitar is heard clearly** (optional): write the passages where each track is heard on
 its own, for example `LEAD: 0:45–1:02`, or set A and B in the player and press the track's name. It
 goes in the request, so the AI does not mix the Lead with the Rhythm, and is kept with the project.
-If you have run **Detect tone**, the request also carries the distortion, the brightness and the low
+**Tones are asked only for the tracks you write there**, and what the answer brings for the others is
+left out; with the box empty, for all of them. If you have run **Detect tone**, the request also carries the distortion, the brightness and the low
 end RockForge measured in each section and in each of those passages.
 
 **Also send the recording** shows when the chosen AI hears audio. The separated guitar goes, if you

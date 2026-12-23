@@ -74,6 +74,13 @@ class PlanContext:
     measured: list[MeasuredPart] = field(default_factory=list)
     notes: str = ""                      # where each guitar is heard alone, the user's words
 
+    @property
+    def asked(self) -> list[ChartContext]:
+        """The charts tones are wanted for: those the notes give a passage of, else
+        all of them."""
+        kinds = _noted_kinds(self.notes, self.charts)
+        return [c for c in self.charts if c.kind in kinds] or self.charts
+
 
 @dataclass
 class MeasuredPart:
@@ -815,6 +822,9 @@ def read_plan(text: str, ctx: PlanContext) -> PlanResult:
         warn.append(tr(f"só são lidas as primeiras {MAX_CHANGES} mudanças",
                        f"only the first {MAX_CHANGES} changes are read"))
     per_chart: dict[str, list[tuple[float | None, int, str]]] = {}
+    asked = {c.kind for c in ctx.asked}
+    not_asked: dict[str, str] = {}  # kind -> name of the charts answered without being asked
+    their_tones: set[str] = set()
     for order, ch in enumerate(raw_changes[:MAX_CHANGES]):
         if not isinstance(ch, dict):
             continue
@@ -835,6 +845,10 @@ def read_plan(text: str, ctx: PlanContext) -> PlanResult:
             warn.append(tr(f"a pista «{u}» não existe neste projeto (há: {names})",
                            f"there is no chart “{u}” in this project (there are: {names})"))
         for chart in charts:
+            if chart.kind not in asked:
+                not_asked[chart.kind] = chart.game_name
+                their_tones.add(target)
+                continue
             placed, t = _resolve(when, chart, ctx.pad_s, str(tone_ref), warn)
             if placed:
                 per_chart.setdefault(chart.kind, []).append((t, order, target))
@@ -847,12 +861,27 @@ def read_plan(text: str, ctx: PlanContext) -> PlanResult:
         track = _track_set(chart, entries, warn)
         used.update(track.tone_names)
         res.tracks.append(track)
+    if not_asked:
+        only = ", ".join(c.game_name for c in ctx.asked)
+        extra = ", ".join(not_asked.values())
+        if not res.tracks:
+            raise TonePlanError(tr(
+                f"a resposta só traz tons para {extra}, e em «Onde se ouve bem cada guitarra» só "
+                f"está {only} — junta lá a pista que queres, ou esvazia a caixa para as pedires "
+                "todas",
+                f"the answer only has tones for {extra}, and “Where each guitar is heard clearly” "
+                f"only has {only} — add the track you want there, or empty the box to ask for "
+                "them all"))
+        warn.append(tr(f"só pediste {only} — os tons de {extra} ficaram de fora",
+                       f"you only asked for {only} — the tones for {extra} were left out"))
+        res.tones = [t for t in res.tones if t["key"] in used or t["key"] not in their_tones]
+        res.notes = {k: v for k, v in res.notes.items() if any(t["key"] == k for t in res.tones)}
     if raw_changes and not res.tracks:
         warn.append(tr("nenhuma mudança se aplica a uma pista deste projeto",
                        "no change applies to a chart of this project"))
     named = {t.kind for t in res.tracks}
     for chart in ctx.charts:
-        if res.tracks and chart.kind not in named:
+        if res.tracks and chart.kind in asked and chart.kind not in named:
             warn.append(tr(f"{chart.game_name} não é referida — fica com os tons que tem",
                            f"{chart.game_name} is not mentioned — it keeps the tones it has"))
     for tone in res.tones:
@@ -1052,6 +1081,39 @@ def note_spans(notes: str) -> list[tuple[str, float, float]]:
     return out[:40]
 
 
+def _noted_kinds(notes: str, charts: list[ChartContext]) -> set[str]:
+    """The charts the notes open a passage or a line with ("LEAD: 0:45–1:02",
+    "LEAD: clean"), or the first one named after its times ("0:45–1:02 LEAD"). Any
+    other name is a remark ("the rhythm rests"), never a request."""
+    names = sorted({(_norm(n), c.kind) for c in charts for n in (c.game_name, c.kind)},
+                   key=lambda n: -len(n[0]))
+    kinds: set[str] = set()
+    for line in notes.splitlines():
+        spans = list(_SPAN.finditer(line))
+        if spans:
+            starts = [0] + [m.end() for m in spans]
+            heads = [line[a:m.start()] for a, m in zip(starts, spans, strict=False)]
+        else:
+            head, colon, _ = re.split(_AT_CLOCK, line)[0].partition(":")
+            timed = re.search(_AT_CLOCK, line)
+            named = any(_norm(head) == n for n, _ in names)
+            heads = [head] if colon or timed or named else []
+        found = set(kinds)
+        for head in heads:
+            text = _norm(head)
+            for name, kind in names:  # the longest first: "LEAD 2" is not "LEAD"
+                text, hits = re.subn(rf"\b{re.escape(name)}\b", " ", text)
+                if hits:
+                    kinds.add(kind)
+        if kinds == found and heads and re.search(_AT_CLOCK, line):
+            text = _norm(line)
+            hit = [(m.start(), -len(n), kind) for n, kind in names
+                   if (m := re.search(rf"\b{re.escape(n)}\b", text))]
+            if hit:
+                kinds.add(min(hit)[2])
+    return kinds
+
+
 def _notes_text(notes: str) -> str:
     if not notes.strip():
         return ""
@@ -1111,12 +1173,19 @@ def build_prompt(ctx: PlanContext, guitar: str = "", audio: str = "") -> str:
     ``guitar`` is what the player plays (``guitar_profile.describe``), "" when
     they did not say; ``audio`` which recording goes along ("guitar", "mix", ""
     for none)."""
-    bass = any(c.bass for c in ctx.charts)
-    ref = next((c for c in ctx.charts if not c.bass), ctx.charts[0] if ctx.charts else None)
+    asked = ctx.asked
+    bass = any(c.bass for c in asked)
+    ref = next((c for c in asked if not c.bass), asked[0] if asked else None)
     song_end = max((c.end for c in ctx.charts), default=ctx.pad_s) - ctx.pad_s
     charts = "\n".join(
         f"- {c.game_name}" + (f" — {tr('baixo', 'bass')}" if c.bass else "")
-        + f" ({tr('compassos', 'bars')} 1–{len(c.bars)})" for c in ctx.charts)
+        + f" ({tr('compassos', 'bars')} 1–{len(c.bars)})" for c in asked)
+    names = ", ".join(c.game_name for c in asked)
+    only = "" if len(asked) == len(ctx.charts) else tr(
+        f"IMPORTANTE: quero tons só para {names}. Não dês tons a nenhuma outra pista, não uses "
+        "\"all\" e não ponhas em \"tones\" um tom que essa pista não toque.",
+        f"IMPORTANT: I want tones for {names} only. Give no tones to any other track, do not use "
+        "\"all\", and leave out of \"tones\" any tone that track does not play.")
     if ref and ref.sections:
         rows = []
         for label, t in section_labels(ref.sections):
@@ -1188,6 +1257,7 @@ def build_prompt(ctx: PlanContext, guitar: str = "", audio: str = "") -> str:
         f"{song}:\n- {dur}: {_fmt(song_end)}\n{tracks}:\n{charts}\n{secs}:\n{sections}",
         _measured_text(ctx.measured),
         _notes_text(ctx.notes),
+        only,
         _audio_text(audio),
         guitar,
         f"{gear}:\n{gear_list(bass)}",

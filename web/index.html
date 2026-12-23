@@ -1967,7 +1967,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
               <label class="set-field"><span>Onde se ouve bem cada guitarra (opcional)</span>
                 <textarea id="toneNotes" class="tp-text tp-notes-text" rows="3" maxlength="2000" placeholder="ex.: LEAD: 0:45–1:02 (solo)"></textarea></label>
               <div class="tp-step"><span id="toneNoteBtns" class="tp-note-btns"></span>
-                <span class="tn-hint">Marca A e B no leitor e carrega na pista: o trecho fica escrito. Vai no pedido, para a IA não misturar as guitarras.</span></div>
+                <span class="tn-hint">Marca A e B no leitor e carrega na pista: o trecho fica escrito. Vai no pedido, para a IA não misturar as guitarras. Só são pedidos tons para as pistas que escreveres aqui; com a caixa vazia, para todas.</span></div>
+              <span id="tonePlanOnly" class="tn-hint" aria-live="polite"></span>
             </div>
             <div class="tp-step"><span class="tp-num">1</span><span class="tp-step-text">Copia o pedido — já leva a música, as pistas, as secções com os compassos e o equipamento do jogo — e cola-o no assistente.</span>
               <button type="button" id="tonePlanCopy" class="secondary tn-btn"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar o pedido</button>

@@ -307,3 +307,54 @@ def test_a_pasted_text_built_to_be_slow_is_answered_at_once() -> None:
     res = read_plan(_plan([CLEAN], changes), _ctx())  # the label's pattern backtracked
     assert time.monotonic() - started < 3
     assert _track(res, "Lead").tone_changes == []
+
+
+# --- only the tracks the user wrote ---------------------------------------------
+
+def _noted(notes: str) -> PlanContext:
+    c = _ctx(bass=True)
+    return PlanContext(c.title, c.artist, c.pad_s, c.charts, notes=notes)
+
+
+@pytest.mark.parametrize(("notes", "asked"), [
+    ("", ["Lead", "Rhythm", "Bass"]),
+    ("the guitars are hard to tell apart", ["Lead", "Rhythm", "Bass"]),
+    ("LEAD: 0:45–1:02", ["Lead"]),
+    ("lead 0:45-1:02 (the rhythm rests)", ["Lead"]),
+    ("LEAD: 0:45–1:02, BASS: 1:10–1:20", ["Lead", "Bass"]),
+    ("RHYTHM: clean until the chorus", ["Rhythm"]),
+    ("LEAD at 0:45", ["Lead"]),
+    ("LEAD", ["Lead"]),
+    ("0:45–1:02 LEAD (the rhythm rests)", ["Lead"]),
+])
+def test_tones_are_asked_only_for_the_tracks_the_notes_name(notes: str, asked: list[str]) -> None:
+    assert [c.kind for c in _noted(notes).asked] == asked
+
+
+def test_a_numbered_chart_is_not_taken_for_its_twin() -> None:
+    charts = [ChartContext("Lead", "LEAD 1", BARS, SECTIONS, 122.0, 2.0),
+              ChartContext("Alternate Lead", "LEAD 2", BARS, SECTIONS, 122.0, 2.0)]
+    ctx = PlanContext("Deriva", "Banda Inventada", 2.0, charts, notes="LEAD 2: 0:45–1:02")
+    assert [c.kind for c in ctx.asked] == ["Alternate Lead"]
+
+
+def test_the_request_lists_only_the_tracks_asked_for() -> None:
+    only = build_prompt(_noted("LEAD: 0:45–1:02"))
+    assert "I want tones for LEAD only" in only
+    assert "- LEAD (bars" in only and "- RHYTHM (bars" not in only and "Bass_Amp" not in only
+    assert "only. Give no tones" not in build_prompt(_noted(""))
+
+
+def test_what_the_answer_gives_to_other_tracks_is_left_out() -> None:
+    tones = [CLEAN, DIRT]
+    changes = [{"track": "LEAD", "at": "start", "tone": "Dirt"},
+               {"track": "RHYTHM", "at": "start", "tone": "Clean"}]
+    res = read_plan(_plan(tones, changes), _noted("LEAD: 0:45–1:02"))
+    assert [t.kind for t in res.tracks] == ["Lead"]
+    assert [t["name"] for t in res.tones] == ["Dirt"]
+    assert any("only asked for LEAD" in w and "RHYTHM" in w for w in res.warnings)
+    everyone = _plan([DIRT], [{"track": "all", "at": "start", "tone": "Dirt"}])
+    res = read_plan(everyone, _noted("LEAD: 0:45–1:02"))
+    assert [t.kind for t in res.tracks] == ["Lead"] and len(res.tones) == 1
+    with pytest.raises(TonePlanError, match="only has tones for RHYTHM"):
+        read_plan(_plan(tones, changes[1:]), _noted("LEAD: 0:45–1:02"))

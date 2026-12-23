@@ -3037,7 +3037,7 @@ const INFO = {
     title: T('Tons com IA'),
     body: T(`<p>Para quando sabes — ou queres perguntar — que tons a música usa. <strong>"Copiar o pedido"</strong> põe no clipboard um pedido pronto para o ChatGPT (ou outro assistente): a música e o artista, as pistas, as secções com o compasso e o tempo de cada uma, o formato da resposta e todo o equipamento do jogo com os limites de cada controlo. Cola-o no assistente, copia a resposta toda e cola-a aqui.</p>
 <p><strong>"Ler a resposta"</strong> encontra o bloco JSON no meio do texto e mostra o que vai mudar: os tons, onde entra cada um em cada pista e <strong>cada adaptação</strong> que foi preciso fazer — um nome de equipamento lido como o mais parecido, um controlo fora dos limites, uma coluna escolhida para o amplificador, um tom a mais numa pista (o Rocksmith só troca entre 4 por pista: ficam os que soam mais tempo). Um texto que não traz o bloco é recusado; nada é adivinhado.</p>
-<p><strong>"Onde se ouve bem cada guitarra"</strong> ajuda a IA a não misturar a Lead com a Rhythm: escreve os trechos em que cada uma se ouve sozinha ("LEAD: 0:45–1:02"), ou marca A e B no leitor e carrega no nome da pista. Fica guardado no projeto. Depois de "Detetar tom", o pedido leva também o que o RockForge mediu em cada secção e em cada um desses trechos: distorção, brilho e graves.</p>
+<p><strong>"Onde se ouve bem cada guitarra"</strong> ajuda a IA a não misturar a Lead com a Rhythm: escreve os trechos em que cada uma se ouve sozinha ("LEAD: 0:45–1:02"), ou marca A e B no leitor e carrega no nome da pista. Só são pedidos tons para as pistas que escreveres aí, e o que a resposta trouxer para as outras fica de fora; com a caixa vazia, são todas. Fica guardado no projeto. Depois de "Detetar tom", o pedido leva também o que o RockForge mediu em cada secção e em cada um desses trechos: distorção, brilho e graves.</p>
 <p><strong>"Enviar também a gravação"</strong> aparece quando a IA escolhida ouve áudio (Gemini, alguns modelos GPT e alguns do OpenRouter; o Claude não ouve). Vai a guitarra separada, se já separaste os instrumentos, ou a gravação completa. Está sempre desligada ao abrir um projeto, e antes de enviar é-te perguntado, porque a música sai do teu computador.</p>
 <p>Os momentos podem vir como "start", "bar 33", o nome de uma secção (com #2 para a segunda vez que aparece) ou um tempo da gravação ("1:23.5"). "all" são todas as guitarras; o baixo só quando é nomeado. Uma pista que a resposta não refere fica com os tons que tem.</p>
 <p><strong>"Aplicar"</strong> é como uma edição tua: desfazer/refazer, rascunho, e só fica gravado com "Construir".</p>
@@ -11196,6 +11196,7 @@ function initTonePlanCard() {
   document.getElementById('tonePlanAudio').checked = false;  // off for every project: it leaves the computer
   document.getElementById('tonePlanAudioRow').hidden = true;
   document.getElementById('tonePlanMeasured').textContent = '';
+  document.getElementById('tonePlanOnly').textContent = '';
   if (toneNotesTimer) saveToneNotes();  // typed just before leaving the other version
   const notes = document.getElementById('toneNotes');
   notes.value = '';
@@ -11224,6 +11225,8 @@ async function refreshTonePlanAsk() {
     `<button type="button" class="secondary tn-btn" data-track="${esc(arrLabel(a.kind))}">${esc(arrLabel(a.kind))}</button>`).join('');
   const notes = document.getElementById('toneNotes');
   if (document.activeElement !== notes) notes.value = r.notes || '';
+  document.getElementById('tonePlanOnly').textContent = (r.asked || []).length
+    ? T('O pedido é só para: {list}. As outras pistas ficam como estão.', { list: r.asked.join(', ') }) : '';
   document.getElementById('tonePlanMeasured').textContent = r.measured
     ? T('O pedido leva o que «Detetar tom» mediu em cada parte da música.')
     : T('Corre primeiro «Detetar tom» para o pedido levar também a distorção, o brilho e os graves de cada parte.');
@@ -11244,6 +11247,7 @@ async function saveToneNotes() {
   if (!id) return;
   try {
     await getJSON(`/jobs/${id}/tone-notes`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: document.getElementById('toneNotes').value }) });
+    if (selectedJob?.id === id) refreshTonePlanAsk();  // which tracks the request is for
   } catch (e) { toast(T('Não foi possível guardar: {err}', { err: e.message || e })); }
 }
 document.getElementById('toneNotes').addEventListener('input', () => {
@@ -11319,6 +11323,7 @@ document.getElementById('tonePlanPreview').addEventListener('click', async () =>
   const text = document.getElementById('tonePlanText').value;
   if (!text.trim()) { toast(T('Cola primeiro a resposta do assistente.')); return; }
   const id = selectedJob.id;
+  if (toneNotesTimer) await saveToneNotes();  // they say which tracks are read
   try {
     const r = await fetch(`/jobs/${id}/tone-plan/preview`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),

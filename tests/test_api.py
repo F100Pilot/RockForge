@@ -6288,6 +6288,15 @@ def test_the_tones_request_carries_the_measurements_the_notes_and_the_recording(
     assert "- LEAD 0:12.0–0:15.0: distortion 0.80" in prompt
     assert "- RHYTHM 0:02.0–0:06.0: distortion 0.20" in prompt
     assert client.patch(f"{url}/tone-notes", json={"notes": "x" * 2001}).status_code == 422
+    assert client.get(f"{url}/tone-plan/prompt", **en).json()["asked"] == []  # both: no limit
+    client.patch(f"{url}/tone-notes", json={"notes": "LEAD: 0:12–0:15"})
+    r = client.get(f"{url}/tone-plan/prompt", **en).json()
+    assert r["asked"] == ["LEAD"] and "I want tones for LEAD only" in r["prompt"]
+    everyone = json.dumps({"tones": [{"name": "Chug", "amp": "Amp_MarshallJCM800"}],
+                           "changes": [{"track": "all", "at": "start", "tone": "Chug"}]})
+    read = client.post(f"{url}/tone-plan/preview", json={"text": everyone}, **en).json()
+    assert [t["kind"] for t in read["tracks"]] == ["Lead"]
+    client.patch(f"{url}/tone-notes", json={"notes": notes})
 
     sent: list[tuple[str, object]] = []
     encoded: list[str] = []

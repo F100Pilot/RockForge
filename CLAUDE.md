@@ -5031,7 +5031,9 @@ does — features only, none of its code or prompts):
   **The request itself** (copied or asked) now carries `_measured_parts` (the "Detetar
   tom" timeline per section) and `params["tone_notes"]` (`PATCH /tone-notes`, portable,
   dropped by `/reload-gp`): the user's "LEAD: 0:45–1:02" passages, each measured on its
-  own (`note_spans`). OpenAI's docs could not be opened from here and **no provider was
+  own (`note_spans`). **The charts those notes name are the only ones asked for**
+(BUG-0470: `PlanContext.asked`/`_noted_kinds`; empty or no name = all): the request lists only them, and
+`read_plan` leaves out, and says, what the answer gives the others. OpenAI's docs could not be opened from here and **no provider was
   ever contacted**. Guarded by the new tests in `test_ai_assistant.py` and
   `test_the_tones_request_carries_the_measurements_the_notes_and_the_recording`.
 Guarded by `test_guitar_profile.py`, `test_ai_assistant.py` (a fake opener: the

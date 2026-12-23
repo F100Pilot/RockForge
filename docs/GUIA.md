@@ -872,8 +872,9 @@ texto** (depois de construir o projeto):
 
 **Onde se ouve bem cada guitarra** (opcional): escreve os trechos em que cada pista se ouve sozinha,
 por exemplo `LEAD: 0:45–1:02`, ou marca A e B no leitor e carrega no nome da pista. Vai no pedido,
-para a IA não misturar a Lead com a Rhythm, e fica guardado no projeto. Se já correste **Detetar
-tom**, o pedido leva também a distorção, o brilho e os graves que o RockForge mediu em cada secção
+para a IA não misturar a Lead com a Rhythm, e fica guardado no projeto. **Só são pedidos tons para as
+pistas que escreveres aí**, e o que a resposta trouxer para as outras fica de fora; com a caixa
+vazia, são todas. Se já correste **Detetar tom**, o pedido leva também a distorção, o brilho e os graves que o RockForge mediu em cada secção
 e em cada um desses trechos.
 
 **Enviar também a gravação** aparece quando a IA escolhida ouve áudio. Vai a guitarra separada, se

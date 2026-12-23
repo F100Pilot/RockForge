@@ -317,6 +317,7 @@ def get_tone_plan_prompt(job_id: str) -> dict[str, Any]:
     source, _ = _ai_recording(job_id)
     return {"prompt": _plan_prompt(ctx, build_prompt), "measured": bool(ctx.measured),
             "notes": ctx.notes,
+            "asked": [c.game_name for c in ctx.asked] if len(ctx.asked) < len(ctx.charts) else [],
             "audio": source,
             "audio_s": max((c.end for c in ctx.charts), default=0.0) - ctx.pad_s}
 
