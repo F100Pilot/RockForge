@@ -1075,7 +1075,7 @@
     },
     {
       "version": "0.12.0-beta.22",
-      "status": "Beta",
+      "status": "Superseded",
       "created": "2026-12-22",
       "published": "2026-12-22",
       "commit": "fcf58d3abe3e600cf682d3e4b699aae6accc4c66",
@@ -1096,10 +1096,12 @@
       "version": "0.12.0-beta.23",
       "status": "Beta",
       "created": "2026-12-23",
-      "published": "pending",
-      "commit": "pending",
+      "published": "2026-12-23",
+      "commit": "05a3a985b599315ba9a2253d4feb2acdcfaa8a02",
       "build": "GitHub Actions release workflow",
-      "artifacts": [],
+      "artifacts": [
+        "https://github.com/F100Pilot/RockForge/releases/tag/v0.12.0-beta.23"
+      ],
       "goal": "Tones with AI: Claude and GPT, one track at a time; start.bat installs what is missing",
       "features": [],
       "improvements": [],
