@@ -75,6 +75,16 @@ Let me know if you want more."""
         "https://example.org/rig"]
 
 
+@pytest.mark.parametrize("opening", ["{\n\n```json\n", "```json\n", ""])
+def test_an_answer_whose_first_brace_is_outside_its_block_or_missing_is_read(opening: str) -> None:
+    body = ('  "changes": [{"track": "LEAD", "at": "start", "tone": "Clean"}],\n'
+            '  "tones": [{"name": "Clean", "amp": {"key": "Amp_TW22"}}]\n}\n')
+    fence = "```" if "`" in opening else ""
+    data = extract_plan(f"{opening}{body}{fence}\n\nOnly the {{LEAD}} is heard.")
+    assert data["tones"] == [{"name": "Clean", "amp": {"key": "Amp_TW22"}}]
+    assert data["changes"] == [{"track": "LEAD", "at": "start", "tone": "Clean"}]
+
+
 def test_a_text_that_is_not_a_tone_plan_is_refused_never_guessed() -> None:
     for text in ("The intro is clean, then a Marshall at bar 33.", '{"other": 1}', "{broken"):
         with pytest.raises(TonePlanError, match="Copy the request"):

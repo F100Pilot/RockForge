@@ -11274,6 +11274,7 @@ document.getElementById('tonePlanAsk').addEventListener('click', async () => {
     btn.disabled = false;
   }
   renderTonePlan();
+  showTonePlanResult();
 });
 
 document.getElementById('tonePlanPreview').addEventListener('click', async () => {
@@ -11287,13 +11288,20 @@ document.getElementById('tonePlanPreview').addEventListener('click', async () =>
     });
     const body = await r.json().catch(() => ({}));
     if (selectedJob && selectedJob.id !== id) return;
-    if (!r.ok) { tonePlan = { error: body.detail || r.status }; renderTonePlan(); return; }
+    if (!r.ok) throw new Error(typeof body.detail === 'string' ? body.detail : T('Não foi possível ler a resposta.'));
     tonePlan = body;
   } catch (e) {
     tonePlan = { error: e.message || String(e) };
   }
   renderTonePlan();
+  showTonePlanResult();
 });
+
+// The result is drawn under the paste box, often below the edge of the screen:
+// unseen, the button looked as if it did nothing.
+function showTonePlanResult() {
+  document.getElementById('tonePlanResult').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
 
 function renderTonePlan() {
   const box = document.getElementById('tonePlanResult');

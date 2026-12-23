@@ -17,6 +17,7 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Fixes
 
+- **“Read the answer” shows what it did and accepts more answers.** RockForge takes you to the result, which was drawn under the box and could be off the screen. It also reads an answer whose first `{` was left outside the block or lost in the copy.
 - **The PDF converter no longer upsets the other tools' install.** Installed on its own by `start.bat`, it brought a `numpy` version that stem separation and lyric detection do not accept. The next start puts the right version back.
 - **`.m4a` recordings with no warnings when analysed.** RockForge converts them with ffmpeg before measuring attacks, tempo, tuning and tone, instead of using a reader that is going away. The results are the same.
 

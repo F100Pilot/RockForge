@@ -184,6 +184,12 @@ def extract_plan(text: str) -> dict[str, Any]:
     text = text.translate(_QUOTES)
     candidates = [m.group(1) for m in re.finditer(r"```[a-zA-Z0-9_-]*\s*\n?(.*?)```", text, re.S)]
     candidates.append(text)
+    # The page's copy can leave the outer brace outside the fence, or lose it.
+    bare = re.sub(r"```[a-zA-Z0-9_-]*", " ", text)
+    if bare != text:
+        candidates.append(bare)
+    if first := re.search(r'"(?:tones|tons|changes|sources)"\s*:', bare):
+        candidates.append("{" + bare[first.start():])
     # Each opening brace is scanned to its close, so a text of unclosed braces
     # would cost its length squared (200 000 of them: a quarter of an hour). An
     # answer's block is found in the first scan or two; past the budget the
