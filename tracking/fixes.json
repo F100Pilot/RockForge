@@ -11667,6 +11667,33 @@
       "test_result": "passed",
       "regression_risk": "Low.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0460",
+      "bugs": [
+        "BUG-0468"
+      ],
+      "date": "2026-12-23",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The text with the fence marks inside the object was not valid JSON, and the result was drawn out of sight.",
+      "solution": "The answer is also read with the fence marks taken out and from its first known key; the page scrolls to the result.",
+      "components": [
+        "src/rockforge/infrastructure/tone_plan.py",
+        "web/app.js"
+      ],
+      "commits": [
+        "b9f1243bdec9155e68032e00cf103fc3e267d0a7"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_tone_plan.py"
+      ],
+      "manual_checks": [
+        "2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view."
+      ],
+      "test_result": "passed",
+      "regression_risk": "Low.",
+      "validation": "automated"
     }
   ]
 }

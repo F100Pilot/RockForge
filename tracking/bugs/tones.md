@@ -1374,3 +1374,47 @@ A project with only the default tones played the score with the plain voice, eve
 - 2026-12-22 — Open: reported with a screenshot
 - 2026-12-22 — Fixed: commit 523f2fd158
 - 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0468
+
+**"Read the answer" seems to do nothing with a pasted tone answer**
+
+| | |
+|---|---|
+| Detected | 2026-12-23 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.22 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+An AI answer pasted under Tones, From a text, whose opening brace sat outside its ```json block was refused, and the refusal was drawn under the paste box, where it may be off the screen.
+
+**Steps to reproduce:** 
+
+1. Tones, From a text
+2. Paste an answer whose first { comes before the ```json line
+3. Press "Read the answer"
+
+**Expected:** The tones are shown, or the reason they are not.
+
+**Observed:** Nothing seemed to happen.
+
+**Root cause:** extract_plan looked for the object only whole inside the fence or in the untouched text; the result was never brought into view.
+
+**Fixes:** [FIX-0460](../FIX_LOG.md#fix-0460) (unreleased)
+
+**Verified:** 2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-23 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view.
+
+**History:**
+
+- 2026-12-23 — Open: reported by the user with the answer
+- 2026-12-23 — Fixed: commit b9f1243bde
+- 2026-12-23 — Verified: 2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view.

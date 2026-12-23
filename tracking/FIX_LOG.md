@@ -465,6 +465,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0457](#fix-0457) | BUG-0463 | 0.12.0-beta.22 | passed | automated |
 | [FIX-0458](#fix-0458) | BUG-0466 | 0.12.0-beta.22 | not run | manual |
 | [FIX-0459](#fix-0459) | BUG-0467 | unreleased | passed | automated |
+| [FIX-0460](#fix-0460) | BUG-0468 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -10101,6 +10102,27 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Components | start.bat |
 | Tests | tests/test_start_bat.py |
 | Manual checks | 2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Low. |
+
+## FIX-0460
+
+**Bugs:** [BUG-0468](bugs/tones.md#bug-0468)
+
+**Root cause:** The text with the fence marks inside the object was not valid JSON, and the result was drawn out of sight.
+
+**Solution:** The answer is also read with the fence marks taken out and from its first known key; the page scrolls to the result.
+
+| | |
+|---|---|
+| Date | 2026-12-23 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | b9f1243bdec9155e68032e00cf103fc3e267d0a7 |
+| Components | src/rockforge/infrastructure/tone_plan.py; web/app.js |
+| Tests | tests/test_tone_plan.py |
+| Manual checks | 2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view. |
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low. |

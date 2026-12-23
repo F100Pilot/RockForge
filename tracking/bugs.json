@@ -23105,6 +23105,54 @@
           "note": "2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean."
         }
       ]
+    },
+    {
+      "id": "BUG-0468",
+      "title": "\"Read the answer\" seems to do nothing with a pasted tone answer",
+      "detected": "2026-12-23",
+      "reported_by": "the user",
+      "found_in_version": "0.12.0-beta.22",
+      "found_in_build": "pending",
+      "module": "tones",
+      "description": "An AI answer pasted under Tones, From a text, whose opening brace sat outside its ```json block was refused, and the refusal was drawn under the paste box, where it may be off the screen.",
+      "steps": [
+        "Tones, From a text",
+        "Paste an answer whose first { comes before the ```json line",
+        "Press \"Read the answer\""
+      ],
+      "expected": "The tones are shown, or the reason they are not.",
+      "observed": "Nothing seemed to happen.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Verified",
+      "root_cause": "extract_plan looked for the object only whole inside the fence or in the untouched text; the result was never brought into view.",
+      "fixes": [
+        "FIX-0460"
+      ],
+      "verified_by": "Claude (AI coding assistant)",
+      "verification": "2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view.",
+      "evidence": [
+        "2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view."
+      ],
+      "resolved": "2026-12-23",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-23",
+          "status": "Open",
+          "note": "reported by the user with the answer"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Fixed",
+          "note": "commit b9f1243bde"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Verified",
+          "note": "2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view."
+        }
+      ]
     }
   ]
 }
