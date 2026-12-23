@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 157 | 92 | 220 |
+| 157 | 93 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -479,3 +479,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0467](bugs/app.md#bug-0467) | Installing the PDF converter replaces the numpy the ML stack needs | app | Medium | P2 | Verified | 0.12.0-beta.22 | — |
 | [BUG-0468](bugs/tones.md#bug-0468) | "Read the answer" seems to do nothing with a pasted tone answer | tones | Medium | P2 | Verified | 0.12.0-beta.22 | — |
 | [BUG-0469](bugs/tones.md#bug-0469) | A tone applied to one track is also played by the tracks with no tone chosen | tones | Medium | P2 | Verified | 0.12.0-beta.22 | — |
+| [BUG-0470](bugs/tones.md#bug-0470) | The AI answers for every track when the user named only one | tones | Medium | P2 | Verified | 0.12.0-beta.22 | — |

@@ -1462,3 +1462,46 @@ Applying an AI answer that names only the LEAD put its tone on every chart that 
 - 2026-12-23 — Open: reported by the user
 - 2026-12-23 — Fixed: commit 6909cd32c3
 - 2026-12-23 — Verified: 2026-12-23: tests/test_bass_arrangement.py passed; in the browser (PT 1440 px, EN 760 px) an answer for the LEAD applied to an invented Lead + Rhythm + Bass project left the other two on the standard tone, and the PSARC built from it carries the new tone on the Lead only.
+
+## BUG-0470
+
+**The AI answers for every track when the user named only one**
+
+| | |
+|---|---|
+| Detected | 2026-12-23 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.22 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Verified |
+
+The passages in 'Where each guitar is heard clearly' were only a hint: the request listed every track and the answer's tones for all of them were taken.
+
+**Steps to reproduce:** 
+
+1. Write only LEAD: 0:45–1:02 in the box
+2. Ask the AI, or paste its answer
+
+**Expected:** Tones for the LEAD only.
+
+**Observed:** Tones for every track.
+
+**Root cause:** Neither the request nor the reading of the answer looked at which tracks the notes name.
+
+**Fixes:** [FIX-0462](../FIX_LOG.md#fix-0462) (unreleased)
+
+**Verified:** 2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-23 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted.
+
+**History:**
+
+- 2026-12-23 — Open: reported by the user
+- 2026-12-23 — Fixed: commit cfefff86ad
+- 2026-12-23 — Verified: 2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted.

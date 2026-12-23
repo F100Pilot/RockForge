@@ -467,6 +467,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0459](#fix-0459) | BUG-0467 | unreleased | passed | automated |
 | [FIX-0460](#fix-0460) | BUG-0468 | unreleased | passed | automated |
 | [FIX-0461](#fix-0461) | BUG-0469 | unreleased | passed | automated |
+| [FIX-0462](#fix-0462) | BUG-0470 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -10148,3 +10149,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | A track left unnamed in a per-track project changes from the first project tone to the standard one. |
+
+## FIX-0462
+
+**Bugs:** [BUG-0470](bugs/tones.md#bug-0470)
+
+**Root cause:** Neither the request nor the reading of the answer looked at which tracks the notes name.
+
+**Solution:** The tracks the notes name are the only ones the request asks for and the only ones read from the answer; the page says which they are and what was left out.
+
+| | |
+|---|---|
+| Date | 2026-12-23 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | cfefff86ad88a6a1528d69661cd2db45f92875b1 |
+| Components | src/rockforge/infrastructure/tone_plan.py; src/rockforge/interfaces/api/routers/tones.py; web/app.js |
+| Tests | tests/test_tone_plan.py; tests/test_api.py |
+| Manual checks | 2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Someone who wrote passages for some tracks and wanted tones for all has to empty the box or name them all; the page says so. |
