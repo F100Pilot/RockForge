@@ -41,6 +41,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 
 - [BUG-0467](bugs/app.md#bug-0467) Installing the PDF converter replaces the numpy the ML stack needs (Medium, now Verified)
 - [BUG-0468](bugs/tones.md#bug-0468) "Read the answer" seems to do nothing with a pasted tone answer (Medium, now Verified)
+- [BUG-0469](bugs/tones.md#bug-0469) A tone applied to one track is also played by the tracks with no tone chosen (Medium, now Verified)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

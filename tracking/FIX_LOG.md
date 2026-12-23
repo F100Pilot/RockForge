@@ -466,6 +466,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0458](#fix-0458) | BUG-0466 | 0.12.0-beta.22 | not run | manual |
 | [FIX-0459](#fix-0459) | BUG-0467 | unreleased | passed | automated |
 | [FIX-0460](#fix-0460) | BUG-0468 | unreleased | passed | automated |
+| [FIX-0461](#fix-0461) | BUG-0469 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -10126,3 +10127,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Low. |
+
+## FIX-0461
+
+**Bugs:** [BUG-0469](bugs/tones.md#bug-0469)
+
+**Root cause:** An unnamed chart took the first tone of the project.
+
+**Solution:** An own set that names nothing is the standard tone, in the build and the viewer; each chart's current tones are named before new ones enter the project.
+
+| | |
+|---|---|
+| Date | 2026-12-23 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 6909cd32c3fc346e2239f43252c3f2ef8edddaf0 |
+| Components | src/rockforge/application/gp_pipeline.py; web/app.js |
+| Tests | tests/test_bass_arrangement.py |
+| Manual checks | 2026-12-23: tests/test_bass_arrangement.py passed; in the browser (PT 1440 px, EN 760 px) an answer for the LEAD applied to an invented Lead + Rhythm + Bass project left the other two on the standard tone, and the PSARC built from it carries the new tone on the Lead only. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | A track left unnamed in a per-track project changes from the first project tone to the standard one. |

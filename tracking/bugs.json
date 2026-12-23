@@ -23153,6 +23153,54 @@
           "note": "2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view."
         }
       ]
+    },
+    {
+      "id": "BUG-0469",
+      "title": "A tone applied to one track is also played by the tracks with no tone chosen",
+      "detected": "2026-12-23",
+      "reported_by": "the user",
+      "found_in_version": "0.12.0-beta.22",
+      "found_in_build": "pending",
+      "module": "tones",
+      "description": "Applying an AI answer that names only the LEAD put its tone on every chart that named none.",
+      "steps": [
+        "A project with several tracks and no tones of its own",
+        "Apply an answer that names only the LEAD",
+        "Build"
+      ],
+      "expected": "Only the LEAD plays the new tone.",
+      "observed": "Every track plays it.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Verified",
+      "root_cause": "A chart whose set names no tone took the first tone of the project; the LEAD's tone became that first one.",
+      "fixes": [
+        "FIX-0461"
+      ],
+      "verified_by": "Claude (AI coding assistant)",
+      "verification": "2026-12-23: tests/test_bass_arrangement.py passed; in the browser (PT 1440 px, EN 760 px) an answer for the LEAD applied to an invented Lead + Rhythm + Bass project left the other two on the standard tone, and the PSARC built from it carries the new tone on the Lead only.",
+      "evidence": [
+        "2026-12-23: tests/test_bass_arrangement.py passed; in the browser (PT 1440 px, EN 760 px) an answer for the LEAD applied to an invented Lead + Rhythm + Bass project left the other two on the standard tone, and the PSARC built from it carries the new tone on the Lead only."
+      ],
+      "resolved": "2026-12-23",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-23",
+          "status": "Open",
+          "note": "reported by the user"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Fixed",
+          "note": "commit 6909cd32c3"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Verified",
+          "note": "2026-12-23: tests/test_bass_arrangement.py passed; in the browser (PT 1440 px, EN 760 px) an answer for the LEAD applied to an invented Lead + Rhythm + Bass project left the other two on the standard tone, and the PSARC built from it carries the new tone on the Lead only."
+        }
+      ]
     }
   ]
 }
