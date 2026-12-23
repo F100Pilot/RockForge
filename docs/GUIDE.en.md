@@ -286,7 +286,7 @@ filter, the A–B passage).
 Simple hides: in the player, the A–B passage, the metronome and the filter; in **View**, the 3D
 highway, Play, the legend, the audio bars and all notes; in **Sync**, Move a passage,
 Bars, Attacks, Main track and Start and end; in **Notes**, Fret-hand position, Sections, Two tracks and
-GP file; in **Tones**, different tones per track, Tone change, Suggestions and From a text; in
+GP file; in **Tones**, different tones per track, Tone change, Suggestions and Tones with AI; in
 **Lyrics**, sorting, aligning by the voice, exporting LRC and going back to the score's lyrics; in
 **Game**, the bundle, Options, Guitar Pro, Project and Settings file; in Settings, Tones and AI, ML
 Python, Stems, Volume and GPU.
@@ -850,7 +850,7 @@ This is what goes into the game, after **Build**.
   close the noise gate; a low-output guitar gets a little more gain. It is a rule of thumb, not a
   measurement — check by ear.
 
-### Import tones from a text (ChatGPT or another assistant)
+### Tones with AI (ChatGPT or another assistant)
 
 For when you know — or want to ask — which tones the song uses. In the **Import tones from a
 text** card (once the project is built):
@@ -1058,7 +1058,7 @@ project is made.
   - **Your guitar and your bass**: pickups, strength (output) and name. It goes into the tone
     requests to the AI and fits the driven tones the detection and the suggestions propose.
     Saved straight away.
-  - **AI assistant**, for **Ask the AI** (in "Import tones from a text" and "Describe the
+  - **AI assistant**, for **Ask the AI** (in "Tones with AI" and "Describe the
     sound"):
     - **OpenRouter**: many models, some free. **Sign in with OpenRouter** opens their page in
       the browser; when you come back, the key is stored. You can also paste a key. Under

@@ -284,7 +284,7 @@ Em Simples ficam escondidos: no leitor, o trecho A–B, o metrónomo e o filtro;
 pista 3D, tocar, a legenda, as barras de áudio e todas as notas; em **Sincronizar**,
 Mover trecho, Compassos, Ataques, Pista principal e Princípio e fim; em **Notas**, Posição da mão,
 Secções, Duas pistas e Ficheiro GP; em **Tons**, os tons diferentes por pista, Mudança de tom,
-Sugestões e De um texto; em **Letra**, ordenar, alinhar pela voz, exportar LRC e voltar à letra da
+Sugestões e Tons com IA; em **Letra**, ordenar, alinhar pela voz, exportar LRC e voltar à letra da
 pauta; em **Jogo**, o bundle, as Opções, Guitar Pro, Projeto e Ajustes; nas Definições, Tons e IA,
 Python ML, Stems, Volume e GPU.
 
@@ -850,7 +850,7 @@ Em **Tons de cada pista**:
   fecham o noise gate; uma guitarra de saída fraca ganha um pouco de ganho. É uma regra prática,
   não uma medição — confere de ouvido.
 
-### Importar tons de um texto (ChatGPT ou outro assistente)
+### Tons com IA (ChatGPT ou outro assistente)
 
 Para quando sabes — ou queres perguntar — que tons a música usa. No cartão **Importar tons de um
 texto** (depois de construir o projeto):
@@ -1057,7 +1057,7 @@ original. Não fica nenhum projeto.
 - **Tons e IA**:
   - **A tua guitarra e o teu baixo**: captadores, força (saída) e nome. Vai nos pedidos de tons
     à IA e ajusta os tons com distorção que a deteção e as sugestões propõem. Guarda-se logo.
-  - **Assistente de IA**, para **Perguntar à IA** (em "Importar tons de um texto" e em
+  - **Assistente de IA**, para **Perguntar à IA** (em "Tons com IA" e em
     "Descrever o som"):
     - **OpenRouter**: muitos modelos, alguns grátis. **Entrar com o OpenRouter** abre a página
       deles no browser; ao voltar, a chave fica guardada. Também podes colar uma chave. Em

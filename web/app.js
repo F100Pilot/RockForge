@@ -2067,7 +2067,7 @@ const TOOLS = {
     { k: 'criar', n: T('Criar e editar'), ico: 'sliders', wide: true },
     { k: 'mudanca', n: T('Mudança de tom'), ico: 'tag', adv: true, mode: 'tonechange' },
     { k: 'sugestoes', n: T('Sugestões'), ico: 'wand', adv: true, wide: true },
-    { k: 'texto', n: T('De um texto'), ico: 'list', adv: true, wide: true },
+    { k: 'texto', n: T('Tons com IA'), ico: 'spark', adv: true, wide: true },
     // The recorded guitar (Wwise) is offered in Simples too; the speaker's sound is not.
     { k: 'ouvir', n: T('Ouvir melhor'), ico: 'headphones', wide: true, when: () => !uiSimple || document.body.classList.contains('wwise-tones') },
   ],
@@ -3034,7 +3034,7 @@ const INFO = {
 <p><strong>Limites honestos:</strong> é a opinião do assistente, não uma medição — confere de ouvido, no jogo.</p>`)
   },
   'tone-plan': {
-    title: T('Importar tons de um texto'),
+    title: T('Tons com IA'),
     body: T(`<p>Para quando sabes — ou queres perguntar — que tons a música usa. <strong>"Copiar o pedido"</strong> põe no clipboard um pedido pronto para o ChatGPT (ou outro assistente): a música e o artista, as pistas, as secções com o compasso e o tempo de cada uma, o formato da resposta e todo o equipamento do jogo com os limites de cada controlo. Cola-o no assistente, copia a resposta toda e cola-a aqui.</p>
 <p><strong>"Ler a resposta"</strong> encontra o bloco JSON no meio do texto e mostra o que vai mudar: os tons, onde entra cada um em cada pista e <strong>cada adaptação</strong> que foi preciso fazer — um nome de equipamento lido como o mais parecido, um controlo fora dos limites, uma coluna escolhida para o amplificador, um tom a mais numa pista (o Rocksmith só troca entre 4 por pista: ficam os que soam mais tempo). Um texto que não traz o bloco é recusado; nada é adivinhado.</p>
 <p><strong>"Onde se ouve bem cada guitarra"</strong> ajuda a IA a não misturar a Lead com a Rhythm: escreve os trechos em que cada uma se ouve sozinha ("LEAD: 0:45–1:02"), ou marca A e B no leitor e carrega no nome da pista. Fica guardado no projeto. Depois de "Detetar tom", o pedido leva também o que o RockForge mediu em cada secção e em cada um desses trechos: distorção, brilho e graves.</p>

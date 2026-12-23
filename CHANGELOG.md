@@ -8,8 +8,9 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Alterações
 
+- **«De um texto» chama-se agora «Tons com IA».** É a ferramenta que pede os tons à IA, ou lê a resposta que colares.
 - **Claude e GPT em «Perguntar à IA».** Em Definições → Tons e IA podes agora ligar o Claude ou o GPT com a tua chave da API, além do OpenRouter, do Gemini e do Ollama. A API é paga à parte da assinatura, e o RockForge pergunta antes de cada pedido.
-- **A IA pode ouvir a gravação.** Em Tons → De um texto, com uma IA que ouve áudio (Gemini, alguns modelos GPT e do OpenRouter), podes enviar também a guitarra separada ou a gravação completa. Está desligado de origem e pergunta sempre antes, porque a música sai do teu computador.
+- **A IA pode ouvir a gravação.** Em Tons → Tons com IA, com uma IA que ouve áudio (Gemini, alguns modelos GPT e do OpenRouter), podes enviar também a guitarra separada ou a gravação completa. Está desligado de origem e pergunta sempre antes, porque a música sai do teu computador.
 - **Diz à IA onde se ouve cada guitarra.** Uma caixa nova leva os trechos em que a Lead e a Rhythm se ouvem sozinhas («LEAD: 0:45–1:02»); marca A e B no leitor e carrega na pista para os escrever.
 - **O pedido leva o que o RockForge mediu.** Depois de «Detetar tom», vai também a distorção, o brilho e os graves de cada secção e de cada um desses trechos, mesmo que copies o pedido para colar noutro sítio.
 - **O `start.bat` verifica as dependências em cada arranque e descarrega o que faltar.** Já não é preciso instalar nada antes: se faltar o Python 3.11, o Git, o ffmpeg ou o Deno, instala-os com o winget, e vê também se todos os pacotes estão lá, e não só quando a lista muda. Sem internet, avisa e arranca com o que houver, desde que o essencial esteja instalado. O Windows pode pedir autorização numa instalação. O Wwise continua a ser instalado por ti.

@@ -1642,6 +1642,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
   <symbol id="i-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="12" rx="4"/><path d="M7 13h4M9 11v4M15 12h.5M17.5 14h.5"/></symbol>
   <symbol id="i-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c-.6 1 .6 2 0 3M12 3c-.6 1 .6 2 0 3"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4l1.9 5.1L17 11l-5.1 1.9L10 18l-1.9-5.1L3 11l5.1-1.9zM18.5 3v4M16.5 5h4M18.5 16v4M16.5 18h4"/></symbol>
   <symbol id="i-wand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9"/><path d="M15 3v3M19 7h3M20.5 3.5l-2 2M13 7l4 4"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.5M4.5 12h.5M4.5 18h.5"/></symbol>
 </svg>
@@ -1957,7 +1958,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         </section>
 <section data-tools="tons:texto" id="tonePlanCard" class="pv-card pv-card-lg tn-card" aria-labelledby="tnPlanTitle" hidden>
           <div class="tn-card-head">
-            <h3 id="tnPlanTitle" class="tn-card-title">Importar tons de um texto</h3>
+            <h3 id="tnPlanTitle" class="tn-card-title">Tons com IA</h3>
             <button class="info-btn" data-info="tone-plan">ⓘ</button>
           </div>
           <p class="tn-hint ts-note">Pede os tons da música ao ChatGPT (ou a outro assistente) e cola aqui a resposta: os tons, com o equipamento e as regulações, e onde entra cada um, passam para o projeto. Com uma IA ligada em Definições → Tons e IA, «Perguntar à IA» faz isto sozinho.</p>
@@ -2493,8 +2494,8 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
 </div>
 
 <div class="pv-card" data-tools="tons:texto">
-<div class="pv-card-head">Importar de um texto </div>
-<div class="pv-card-desc">Cola a resposta de um assistente e transforma-a em tons, com o sítio onde entra cada um.</div>
+<div class="pv-card-head">Tons com IA </div>
+<div class="pv-card-desc">Pergunta à IA que tons a música usa, ou cola a resposta de um assistente: ficam os tons e o sítio onde entra cada um.</div>
 
 </div>
 
@@ -2930,7 +2931,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         </div>
         <div class="pv-card pv-card-lg">
           <div class="pv-card-head"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg>Assistente de IA</div>
-          <div class="pv-card-desc">Para «Perguntar à IA» em «Importar tons de um texto» e em «Descrever o som», sem copiar e colar. A IA é tua: entras com a tua conta ou a tua chave, e os custos e limites são entre ti e o fornecedor. A chave fica guardada só neste computador (na pasta do RockForge) e só é enviada a esse fornecedor. Nada é pedido até carregares no botão.</div>
+          <div class="pv-card-desc">Para «Perguntar à IA» em «Tons com IA» e em «Descrever o som», sem copiar e colar. A IA é tua: entras com a tua conta ou a tua chave, e os custos e limites são entre ti e o fornecedor. A chave fica guardada só neste computador (na pasta do RockForge) e só é enviada a esse fornecedor. Nada é pedido até carregares no botão.</div>
           <div class="ai-providers" role="radiogroup" aria-label="Assistente de IA">
             <label class="ai-prov"><input type="radio" name="aiProvider" value=""><span class="ai-prov-name">Nenhum</span><span class="meta">Só copiar e colar</span></label>
             <label class="ai-prov"><input type="radio" name="aiProvider" value="openrouter"><span class="ai-prov-name">OpenRouter</span><span class="meta">Muitos modelos, alguns grátis — entras com a tua conta</span></label>

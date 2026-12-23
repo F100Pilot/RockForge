@@ -8,8 +8,9 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ### Changes
 
+- **“From a text” is now called “Tones with AI”.** It is the tool that asks the AI for the tones, or reads the answer you paste.
 - **Claude and GPT in "Ask the AI".** In Settings → Tones and AI you can now connect Claude or GPT with your own API key, besides OpenRouter, Gemini and Ollama. The API is paid separately from the subscription, and RockForge asks before each request.
-- **The AI can hear the recording.** In Tones → From a text, with an AI that hears audio (Gemini, some GPT and OpenRouter models), you can also send the separated guitar or the full recording. It is off by default and always asks first, because the music leaves your computer.
+- **The AI can hear the recording.** In Tones → Tones with AI, with an AI that hears audio (Gemini, some GPT and OpenRouter models), you can also send the separated guitar or the full recording. It is off by default and always asks first, because the music leaves your computer.
 - **Tell the AI where each guitar is heard.** A new box takes the passages where the Lead and the Rhythm are heard on their own ("LEAD: 0:45–1:02"); set A and B in the player and press the track to write them.
 - **The request carries what RockForge measured.** After "Detect tone", the distortion, the brightness and the low end of each section and of each of those passages go too, even when you copy the request to paste it elsewhere.
 - **`start.bat` checks the dependencies on every start and downloads what is missing.** Nothing has to be installed first any more: if Python 3.11, Git, ffmpeg or Deno is missing it is installed with winget, and every package is looked for too, not only when the list changes. With no internet it warns and starts with what is there, as long as the essentials are installed. Windows may ask for permission during an install. Wwise is still yours to install.
