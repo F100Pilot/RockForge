@@ -2790,7 +2790,7 @@ With the CPU-only PyTorch 2.4.1 installed, the command shown for GPU acceleratio
 
 **Root cause:** The CPU and CUDA builds share the version 2.4.1, and pip takes the one installed for "torch==2.4.1"; the bare "pip" could also belong to another Python.
 
-**Fixes:** [FIX-0463](../FIX_LOG.md#fix-0463) (unreleased)
+**Fixes:** [FIX-0463](../FIX_LOG.md#fix-0463) (0.13.0-beta.1)
 
 **Verified:** _pending_ (by _pending_)
 

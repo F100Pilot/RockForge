@@ -6,6 +6,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+## [0.13.0 beta 1] — 2026-12-23
+
 ### Changes
 
 - **Backup of your songs to Google Drive.** In Settings → Backup you choose the Google Drive folder on this computer (or OneDrive's, Dropbox's, one on another disk) and RockForge keeps a copy of each song there after every build: the recording, the Guitar Pro file, the cover and every correction. On a new computer, or if you lose the work folder, "Restore the missing ones" brings everything back. You need the "Google Drive for desktop" program, which is what sends the files. It is off until you choose the folder.

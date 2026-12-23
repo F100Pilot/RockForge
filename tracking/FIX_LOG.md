@@ -468,9 +468,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0460](#fix-0460) | BUG-0468 | 0.12.0-beta.23 | passed | automated |
 | [FIX-0461](#fix-0461) | BUG-0469 | 0.12.0-beta.23 | passed | automated |
 | [FIX-0462](#fix-0462) | BUG-0470 | 0.12.0-beta.23 | passed | automated |
-| [FIX-0463](#fix-0463) | BUG-0471 | unreleased | passed | automated |
-| [FIX-0464](#fix-0464) | BUG-0472 | unreleased | passed | automated |
-| [FIX-0465](#fix-0465) | BUG-0473 | unreleased | passed | automated |
+| [FIX-0463](#fix-0463) | BUG-0471 | 0.13.0-beta.1 | passed | automated |
+| [FIX-0464](#fix-0464) | BUG-0472 | 0.13.0-beta.1 | passed | automated |
+| [FIX-0465](#fix-0465) | BUG-0473 | 0.13.0-beta.1 | passed | automated |
 
 ## FIX-0001
 
@@ -10186,7 +10186,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-23 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.13.0-beta.1 |
 | Commits | 79edca8387b19c0bfdb64da45fff185c4cebf5ea |
 | Components | src/rockforge/infrastructure/diagnostics.py; src/rockforge/infrastructure/components.py; start.bat; tools/check_deps.py; web/app.js |
 | Tests | tests/test_components.py; tests/test_check_deps.py; tests/test_start_bat.py; tests/test_diagnostics.py |
@@ -10207,7 +10207,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-23 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.13.0-beta.1 |
 | Commits | 79edca8387b19c0bfdb64da45fff185c4cebf5ea |
 | Components | src/rockforge/infrastructure/packaging/gear/gear_catalogue.py; src/rockforge/interfaces/api/app.py; web/app.js |
 | Tests | tests/test_api.py |
@@ -10228,7 +10228,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-23 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.13.0-beta.1 |
 | Commits | 79edca8387b19c0bfdb64da45fff185c4cebf5ea |
 | Components | src/rockforge/infrastructure/ai_assistant.py |
 | Tests | tests/test_ai_assistant.py |

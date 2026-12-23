@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.13.0 beta 1] — 2026-12-23
+
 ### Alterações
 
 - **Backup das músicas para o Google Drive.** Em Definições → Backup escolhes a pasta do Google Drive neste computador (ou do OneDrive, da Dropbox, de outro disco) e o RockForge guarda lá uma cópia de cada música depois de cada construção: a gravação, o ficheiro Guitar Pro, a capa e todas as correções. Num computador novo, ou se perderes a pasta de trabalho, «Restaurar as que faltam» traz tudo de volta. Precisas do programa «Google Drive para computador», que é quem envia os ficheiros. Está desligado até escolheres a pasta.

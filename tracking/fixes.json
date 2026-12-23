@@ -11770,7 +11770,7 @@
       "commits": [
         "79edca8387b19c0bfdb64da45fff185c4cebf5ea"
       ],
-      "version": "unreleased",
+      "version": "0.13.0-beta.1",
       "tests": [
         "tests/test_components.py",
         "tests/test_check_deps.py",
@@ -11801,7 +11801,7 @@
       "commits": [
         "79edca8387b19c0bfdb64da45fff185c4cebf5ea"
       ],
-      "version": "unreleased",
+      "version": "0.13.0-beta.1",
       "tests": [
         "tests/test_api.py"
       ],
@@ -11827,7 +11827,7 @@
       "commits": [
         "79edca8387b19c0bfdb64da45fff185c4cebf5ea"
       ],
-      "version": "unreleased",
+      "version": "0.13.0-beta.1",
       "tests": [
         "tests/test_ai_assistant.py"
       ],

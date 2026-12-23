@@ -679,7 +679,7 @@ A .rfproj (or a tone saved through the API) with a pedal knob holding HTML, in a
 
 **Root cause:** tone_from_dict stopped at the missing amp or cabinet before reading the pedals, detected tones and swaps were not read at all, and the page put the knob value into its HTML as it came.
 
-**Fixes:** [FIX-0464](../FIX_LOG.md#fix-0464) (unreleased)
+**Fixes:** [FIX-0464](../FIX_LOG.md#fix-0464) (0.13.0-beta.1)
 
 **Verified:** 2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values. (by Claude (AI coding assistant))
 
@@ -721,7 +721,7 @@ The keys of the AI providers were in the work folder, which on Windows is in Doc
 
 **Root cause:** The file was put with the other files of the work folder.
 
-**Fixes:** [FIX-0465](../FIX_LOG.md#fix-0465) (unreleased)
+**Fixes:** [FIX-0465](../FIX_LOG.md#fix-0465) (0.13.0-beta.1)
 
 **Verified:** _pending_ (by _pending_)
 

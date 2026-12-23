@@ -4,6 +4,31 @@
 
 Every version, newest first. What a version fixed and the bugs it still carried come from the bug and fix registers. Process: [docs/RELEASE_PROCESS.md](../docs/RELEASE_PROCESS.md).
 
+## 0.13.0-beta.1
+
+| | |
+|---|---|
+| Status | Beta |
+| Created | 2026-12-23 |
+| Published | _pending_ |
+| Commit | _pending_ |
+| Build | GitHub Actions release workflow |
+| Artifacts | — |
+| Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
+| Approved by | the maintainer (asked for the release) |
+
+**Goal:** Backup of the songs to a synced folder, the security fix for imported projects, and PyTorch for the NVIDIA card
+
+**Bugs fixed:** 
+
+- [BUG-0471](bugs/app.md#bug-0471) The command for the NVIDIA PyTorch installs nothing over the CPU-only one
+- [BUG-0472](bugs/security.md#bug-0472) A project file from somebody else can run code in the page
+- [BUG-0473](bugs/security.md#bug-0473) The AI keys are stored in a folder OneDrive may upload
+
+**Known bugs it carried:** —
+
+**Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
+
 ## 0.12.0-beta.23
 
 | | |
