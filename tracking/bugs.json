@@ -23227,7 +23227,8 @@
       "verified_by": "Claude (AI coding assistant)",
       "verification": "2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted.",
       "evidence": [
-        "2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted."
+        "2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted.",
+        "2026-12-23: the user, on their own PC with main: \"Já funciona\"."
       ],
       "resolved": "2026-12-23",
       "closed": "pending",

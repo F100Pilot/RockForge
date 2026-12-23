@@ -11657,7 +11657,7 @@
       "commits": [
         "f677ba4c015ee568abb8f25647e59ca110bffadb"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.23",
       "tests": [
         "tests/test_start_bat.py"
       ],
@@ -11684,7 +11684,7 @@
       "commits": [
         "b9f1243bdec9155e68032e00cf103fc3e267d0a7"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.23",
       "tests": [
         "tests/test_tone_plan.py"
       ],
@@ -11711,7 +11711,7 @@
       "commits": [
         "6909cd32c3fc346e2239f43252c3f2ef8edddaf0"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.23",
       "tests": [
         "tests/test_bass_arrangement.py"
       ],
@@ -11739,7 +11739,7 @@
       "commits": [
         "cfefff86ad88a6a1528d69661cd2db45f92875b1"
       ],
-      "version": "unreleased",
+      "version": "0.12.0-beta.23",
       "tests": [
         "tests/test_tone_plan.py",
         "tests/test_api.py"

@@ -4,6 +4,32 @@
 
 Every version, newest first. What a version fixed and the bugs it still carried come from the bug and fix registers. Process: [docs/RELEASE_PROCESS.md](../docs/RELEASE_PROCESS.md).
 
+## 0.12.0-beta.23
+
+| | |
+|---|---|
+| Status | Beta |
+| Created | 2026-12-23 |
+| Published | _pending_ |
+| Commit | _pending_ |
+| Build | GitHub Actions release workflow |
+| Artifacts | — |
+| Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
+| Approved by | the maintainer (asked for the release) |
+
+**Goal:** Tones with AI: Claude and GPT, one track at a time; start.bat installs what is missing
+
+**Bugs fixed:** 
+
+- [BUG-0467](bugs/app.md#bug-0467) Installing the PDF converter replaces the numpy the ML stack needs
+- [BUG-0468](bugs/tones.md#bug-0468) "Read the answer" seems to do nothing with a pasted tone answer
+- [BUG-0469](bugs/tones.md#bug-0469) A tone applied to one track is also played by the tracks with no tone chosen
+- [BUG-0470](bugs/tones.md#bug-0470) The AI answers for every track when the user named only one
+
+**Known bugs it carried:** —
+
+**Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
+
 ## 0.12.0-beta.22
 
 | | |

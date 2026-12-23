@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.12.0 beta 23] — 2026-12-23
+
 ### Alterações
 
 - **O nome de cada tom diz em que pista toca.** «LEAD · Main distortion» e «RHYTHM · Main distortion» em vez de dois nomes iguais, nos cartões, nas listas e na partitura. A pista muda sozinha quando dás o tom a outra, e um tom que ninguém usa diz «Sem pista».
