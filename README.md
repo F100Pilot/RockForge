@@ -48,8 +48,11 @@ song in the game with one click.
 - **Play along (experimental)**: plug in the guitar (Real Tone Cable) and see each note and chord
   marked in time, late, wrong or missed.
 - **Tones** with the game's amps, cabinets and pedals; tone changes during the song, per track; a
-  tone suggested for each part; an approximate preview; a tone library; tones pasted as text from
-  an AI assistant; the tones of the songs you already own, read from your `dlc` folder.
+  tone suggested for each part; an approximate preview; a tone library; the tones
+  of the songs you already own, read from your `dlc` folder.
+- **Tones with AI**: ask Claude, GPT, Gemini, OpenRouter or a model on your computer (Ollama) for
+  the song's tones, for the tracks you choose, or paste the answer of any assistant; you review
+  them before applying.
 - **Lyrics** from the Guitar Pro file, LRCLIB or the recording (WhisperX), synced to the voice and
   editable word by word, also beside the score.
 - **Cover, album and year** looked up online (iTunes, MusicBrainz), from any image link or pasted.
@@ -63,13 +66,15 @@ song in the game with one click.
   chart as a new GP5. Reload an edited Guitar Pro file without redoing the sync.
 - **Projects**: save a whole project in one file (`.rfproj`) to move or share it, create an album
   at once (batch), go back to the previous version after a rebuild.
-- **Portuguese and English** interface. Runs on your computer; nothing is uploaded.
+- **Portuguese and English** interface. Runs on your computer. Your files stay there; only if you ask an AI
+  does the request leave it, and the recording only if you tick it.
 
 | | |
 |---|---|
 | ![Projects page](docs/media/home-en.webp) | ![A project: its cover, progress and six blocks](docs/media/project-en.webp) |
 | ![The Sync screen: the score over the recording's waveform, with the tools on the right](docs/media/score-en.webp) | ![3D note highway](docs/media/highway-en.webp) |
 | ![The Tones screen](docs/media/tones-en.webp) | ![The Game screen: the checklist and Install in the game](docs/media/export-en.webp) |
+| ![Tones with AI: write where the lead is heard and ask only for its tones](docs/media/tones-ai-en.webp) | ![What the AI answered: each tone and where it comes in, to review before applying (example answer)](docs/media/tones-ai-plan-en.webp) |
 | ![New project: a track for each arrangement](docs/media/new-en.webp) | ![Settings](docs/media/settings-en.webp) |
 
 ### Tutorial video

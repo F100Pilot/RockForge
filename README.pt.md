@@ -52,9 +52,11 @@ tons e letra, e instala a música no jogo com um clique.
 - **Tocar com a guitarra (experimental)**: liga a guitarra (Real Tone Cable) e vê cada nota e
   acorde marcado como certo, atrasado, errado ou falhado.
 - **Tons** com os amplificadores, colunas e pedais do jogo; mudanças de tom ao longo da música, por
-  pista; um tom sugerido para cada parte; uma audição aproximada; uma biblioteca de tons; tons
-  colados como texto de um assistente de IA; os tons das músicas que já tens, lidos da tua pasta
-  `dlc`.
+  pista; um tom sugerido para cada parte; uma audição aproximada; uma biblioteca de tons; os
+  tons das músicas que já tens, lidos da tua pasta `dlc`.
+- **Tons com IA**: pergunta ao Claude, ao GPT, ao Gemini, ao OpenRouter ou a um modelo no teu
+  computador (Ollama) que tons a música usa, só para as pistas que escolheres, ou cola a resposta
+  de qualquer assistente; revês tudo antes de aplicar.
 - **Letra** do ficheiro Guitar Pro, do LRCLIB ou da gravação (WhisperX), sincronizada com a voz e
   editável palavra a palavra, também ao lado da partitura.
 - **Capa, álbum e ano** procurados online (iTunes, MusicBrainz), de um link de qualquer imagem ou
@@ -70,13 +72,15 @@ tons e letra, e instala a música no jogo com um clique.
   a sincronização.
 - **Projetos**: guarda um projeto inteiro num ficheiro (`.rfproj`) para o mudar de computador ou
   partilhar, cria um álbum de uma vez (lote), volta à versão anterior depois de reconstruir.
-- Interface em **português e inglês**. Corre no teu computador; nada é enviado para fora.
+- Interface em **português e inglês**. Corre no teu computador. Os teus ficheiros ficam lá; só se
+  perguntares a uma IA é que o pedido sai, e a gravação só se a escolheres enviar.
 
 | | |
 |---|---|
 | ![Página dos projetos](docs/media/home-pt.webp) | ![Um projeto: a capa, o progresso e os seis blocos](docs/media/project-pt.webp) |
 | ![O ecrã Sincronizar: a partitura sobre a onda da gravação, com as ferramentas à direita](docs/media/score-pt.webp) | ![Pista 3D](docs/media/highway-pt.webp) |
 | ![O ecrã Tons](docs/media/tones-pt.webp) | ![O ecrã Jogo: a lista "Antes de usar" e Instalar no jogo](docs/media/export-pt.webp) |
+| ![Tons com IA: escreve onde se ouve a Lead e pede só os tons dela](docs/media/tones-ai-pt.webp) | ![O que a IA respondeu: cada tom e onde entra, para rever antes de aplicar (resposta de exemplo)](docs/media/tones-ai-plan-pt.webp) |
 | ![Novo projeto: uma pista para cada arranjo](docs/media/new-pt.webp) | ![Definições](docs/media/settings-pt.webp) |
 
 ### Vídeo tutorial
