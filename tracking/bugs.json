@@ -23310,7 +23310,7 @@
       "observed": "The code ran in the page, which can call the whole local server.",
       "severity": "High",
       "priority": "P1",
-      "status": "Verified",
+      "status": "Closed",
       "root_cause": "tone_from_dict stopped at the missing amp or cabinet before reading the pedals, detected tones and swaps were not read at all, and the page put the knob value into its HTML as it came.",
       "fixes": [
         "FIX-0464"
@@ -23321,7 +23321,7 @@
         "2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values."
       ],
       "resolved": "2026-12-23",
-      "closed": "pending",
+      "closed": "2026-12-23",
       "history": [
         {
           "date": "2026-12-23",
@@ -23337,6 +23337,11 @@
           "date": "2026-12-23",
           "status": "Verified",
           "note": "2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values."
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Closed",
+          "note": "Verified and published in 0.13.0-beta.1"
         }
       ]
     },

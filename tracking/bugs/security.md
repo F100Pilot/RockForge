@@ -664,7 +664,7 @@ The wizard's LRC upload had the 500 MB limit of any upload, not the 200 000-char
 | Build / commit | _pending_ |
 | Severity | High |
 | Priority | P1 |
-| Status | Verified |
+| Status | Closed |
 
 A .rfproj (or a tone saved through the API) with a pedal knob holding HTML, in a tone with no amp or cabinet, was accepted, and opening that tone in the editor wrote it into the page, where it ran.
 
@@ -683,7 +683,7 @@ A .rfproj (or a tone saved through the API) with a pedal knob holding HTML, in a
 
 **Verified:** 2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values. (by Claude (AI coding assistant))
 
-**Resolved:** 2026-12-23 · **Closed:** _pending_
+**Resolved:** 2026-12-23 · **Closed:** 2026-12-23
 
 **Evidence:**
 
@@ -694,6 +694,7 @@ A .rfproj (or a tone saved through the API) with a pedal knob holding HTML, in a
 - 2026-12-23 — Open: found in the code review
 - 2026-12-23 — Fixed: commit 79edca8387
 - 2026-12-23 — Verified: 2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values.
+- 2026-12-23 — Closed: Verified and published in 0.13.0-beta.1
 
 ## BUG-0473
 

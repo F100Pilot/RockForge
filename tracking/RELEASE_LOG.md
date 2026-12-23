@@ -10,10 +10,10 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 |---|---|
 | Status | Beta |
 | Created | 2026-12-23 |
-| Published | _pending_ |
-| Commit | _pending_ |
+| Published | 2026-12-23 |
+| Commit | 562798cb760d91b1b94cc9058739779fa54e685f |
 | Build | GitHub Actions release workflow |
-| Artifacts | — |
+| Artifacts | https://github.com/F100Pilot/RockForge/releases/tag/v0.13.0-beta.1 |
 | Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
 | Approved by | the maintainer (asked for the release) |
 
@@ -33,7 +33,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 
 | | |
 |---|---|
-| Status | Beta |
+| Status | Superseded |
 | Created | 2026-12-23 |
 | Published | 2026-12-23 |
 | Commit | 05a3a985b599315ba9a2253d4feb2acdcfaa8a02 |
@@ -54,7 +54,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 **Known bugs it carried:** 
 
 - [BUG-0471](bugs/app.md#bug-0471) The command for the NVIDIA PyTorch installs nothing over the CPU-only one (Medium, now Fixed)
-- [BUG-0472](bugs/security.md#bug-0472) A project file from somebody else can run code in the page (High, now Verified)
+- [BUG-0472](bugs/security.md#bug-0472) A project file from somebody else can run code in the page (High, now Closed)
 - [BUG-0473](bugs/security.md#bug-0473) The AI keys are stored in a folder OneDrive may upload (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
