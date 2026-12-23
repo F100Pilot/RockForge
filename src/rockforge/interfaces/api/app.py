@@ -460,8 +460,9 @@ def _check_tones(tones: object) -> None:
     """Tone dicts a client sends (a rebuild, the library, a project file) are
     stored as they are and turned into gear only at build time — a volume of
     "loud" or NaN then failed the build with an error pointing nowhere. A tone
-    with no amp/cabinet is still allowed: the build skips it, as before."""
-    from rockforge.infrastructure.packaging.gear.gear_catalogue import tone_from_dict
+    with no amp/cabinet is still allowed (the build skips it, as before), but
+    every piece of it is read all the same: the page draws its knobs."""
+    from rockforge.infrastructure.packaging.gear.gear_catalogue import check_gear
 
     if not isinstance(tones, list):
         raise HTTPException(422, "tones must be a list")
@@ -469,9 +470,7 @@ def _check_tones(tones: object) -> None:
         try:
             if not isinstance(tone, dict):
                 raise TypeError("not an object")
-            built = tone_from_dict(tone)
-            if built is not None and not math.isfinite(built.volume):
-                raise ValueError("volume is not a number")
+            check_gear(tone)
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise HTTPException(422, i18n.tr(f"o tom {i + 1} não é válido: {exc}",
                                              f"tone {i + 1} is not valid: {exc}")) from exc
@@ -571,6 +570,13 @@ def _check_imported_params(params: dict[str, object]) -> None:
     detected = params.get("detected_tones")
     if isinstance(detected, dict) and not _detected_tones_ok(detected, number):
         raise bad("detected_tones", "o resultado de «Detetar tom»")
+    if isinstance(detected, dict):
+        _check_tones([t for k in ("lead", "rhythm") if (t := detected.get(k))]
+                     + [t for k in ("lead_candidates", "rhythm_candidates", "bass_candidates")
+                        for t in cast("list[object]", detected.get(k) or [])])
+    swaps = params.get("tone_swaps")
+    if isinstance(swaps, dict):
+        _check_tones([s.get("tone") if isinstance(s, dict) else s for s in swaps.values()])
 
 
 def _detected_tones_ok(detected: dict[str, object], number: Callable[[object], bool]) -> bool:

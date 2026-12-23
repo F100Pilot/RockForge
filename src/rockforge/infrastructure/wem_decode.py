@@ -46,6 +46,16 @@ def installed_copy() -> Path | None:
     return Path(base) / "RockForge" / "tools" / "vgmstream" / "vgmstream-cli.exe"
 
 
+def is_wav(path: Path) -> bool:
+    """A RIFF/WAVE file, by its first bytes (never reading the recording)."""
+    try:
+        with path.open("rb") as f:
+            head = f.read(12)
+    except OSError:
+        return False
+    return head[:4] == b"RIFF" and head[8:12] == b"WAVE"
+
+
 def decode(src: Path, dst: Path) -> Path:
     """Write ``src`` (.wem) as the WAV ``dst``; raises WemDecodeError."""
     program = decoder()
@@ -63,8 +73,7 @@ def decode(src: Path, dst: Path) -> Path:
         raise WemDecodeError(f"vgmstream took longer than {DECODE_TIMEOUT_S} s") from exc
     except OSError as exc:
         raise WemDecodeError(str(exc)) from exc
-    head = dst.read_bytes()[:12] if dst.is_file() else b""
-    if head[:4] != b"RIFF" or head[8:12] != b"WAVE":
+    if not is_wav(dst):
         dst.unlink(missing_ok=True)
         raise WemDecodeError("vgmstream wrote no WAV")
     return dst

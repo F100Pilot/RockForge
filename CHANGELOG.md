@@ -9,6 +9,14 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 ### Alterações
 
 - **Backup das músicas para o Google Drive.** Em Definições → Backup escolhes a pasta do Google Drive neste computador (ou do OneDrive, da Dropbox, de outro disco) e o RockForge guarda lá uma cópia de cada música depois de cada construção: a gravação, o ficheiro Guitar Pro, a capa e todas as correções. Num computador novo, ou se perderes a pasta de trabalho, «Restaurar as que faltam» traz tudo de volta. Precisas do programa «Google Drive para computador», que é quem envia os ficheiros. Está desligado até escolheres a pasta.
+- **Construir e usar é mais rápido.** Músicas com muitos arpejos constroem-se em menos tempo, e a página inicial só se redesenha quando algo muda.
+- **As chaves da IA saem da pasta de trabalho, no Windows.** Essa pasta está em Documentos, que o OneDrive pode estar a enviar para a nuvem. As chaves passam para a pasta de dados local do Windows, sozinhas, na primeira vez que forem precisas. Se tens o OneDrive a guardar os Documentos, o mais seguro é criares chaves novas e apagares as antigas no site do fornecedor.
+
+### Correções
+
+- **Segurança: um projeto de outra pessoa podia correr código no RockForge.** Um ficheiro `.rfproj` preparado para isso punha código no botão de um pedal, que corria ao abrires esse tom. Agora só entram números, e um ficheiro assim é recusado. Atualiza antes de importares projetos de outras pessoas.
+- **A placa NVIDIA passa a ser usada.** O comando que o RockForge mostrava para instalar o PyTorch da placa não mudava nada quando a versão só para CPU já lá estava. Está corrigido, e o `start.bat` faz agora a troca sozinho quando encontra uma placa NVIDIA (cerca de 2,5 GB, uma vez). No `.exe`, usa «Reinstalar» nos componentes extra, em Definições → Software.
+- **O botão de copiar copia só o comando** em Definições → Software; levava também a nota a seguir, e o comando dava erro.
 
 ## [0.12.0 beta 23] — 2026-12-23
 

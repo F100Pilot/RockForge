@@ -9,6 +9,14 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 ### Changes
 
 - **Backup of your songs to Google Drive.** In Settings → Backup you choose the Google Drive folder on this computer (or OneDrive's, Dropbox's, one on another disk) and RockForge keeps a copy of each song there after every build: the recording, the Guitar Pro file, the cover and every correction. On a new computer, or if you lose the work folder, "Restore the missing ones" brings everything back. You need the "Google Drive for desktop" program, which is what sends the files. It is off until you choose the folder.
+- **Building and using it is faster.** Songs with many arpeggios build in less time, and the home page is only drawn again when something changes.
+- **The AI keys leave the work folder, on Windows.** That folder is in Documents, which OneDrive may be sending to the cloud. The keys move to Windows' local app data by themselves, the first time they are needed. If OneDrive keeps your Documents, the safest is to create new keys and delete the old ones on the provider's site.
+
+### Fixes
+
+- **Security: somebody else's project could run code in RockForge.** A `.rfproj` file made for it put code in a pedal's knob, which ran when you opened that tone. Only numbers get in now, and such a file is refused. Update before importing other people's projects.
+- **The NVIDIA card is used.** The command RockForge showed for installing the card's PyTorch changed nothing when the CPU-only build was already there. It is right now, and `start.bat` makes the swap by itself when it finds an NVIDIA card (about 2.5 GB, once). In the `.exe`, use "Reinstall" in the extra components, in Settings → Software.
+- **The copy button copies only the command** in Settings → Software; it took the note after it as well, and the command failed.
 
 ## [0.12.0 beta 23] — 2026-12-23
 

@@ -242,10 +242,10 @@ def test_a_copy_cut_short_leaves_no_half_file_behind(env: Any) -> None:
 def test_google_drives_folder_is_found_on_its_drive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from rockforge.infrastructure import backup, tone_collection
+    from rockforge.infrastructure import _drives, backup
 
     (tmp_path / "G" / "O meu disco").mkdir(parents=True)
     (tmp_path / "home").mkdir()
-    monkeypatch.setattr(tone_collection, "_drives", lambda: [tmp_path / "G"])
+    monkeypatch.setattr(_drives, "drives", lambda: [tmp_path / "G"])
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     assert backup.suggested_folders() == [str(tmp_path / "G" / "O meu disco")]

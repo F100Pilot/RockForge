@@ -33,6 +33,7 @@ from importlib import resources
 from pathlib import Path
 
 from rockforge.domain.errors import PackagingError
+from rockforge.infrastructure._drives import SCAN_BUDGET, SKIP_AT_ROOT, drives
 
 _CONSOLE_RELATIVE_CANDIDATES = (
     "Authoring/x64/Release/bin/WwiseConsole.exe",
@@ -66,8 +67,8 @@ def _search_bases() -> list[Path]:
     """Where the Audiokinetic Launcher installs by default (``Program Files
     (x86)/Audiokinetic``) and its ``Audiokinetic`` folder on any drive."""
     roots = [os.environ.get("PROGRAMFILES(X86)"), os.environ.get("PROGRAMFILES")]
-    roots += [str(d) for d in _drives()]
-    roots += [str(d / sub) for d in _drives() for sub in ("Program Files (x86)", "Program Files")]
+    roots += [str(d) for d in drives()]
+    roots += [str(d / sub) for d in drives() for sub in ("Program Files (x86)", "Program Files")]
     out: list[Path] = []
     for r in roots:
         if r and (p := Path(r) / "Audiokinetic") not in out:
@@ -75,21 +76,11 @@ def _search_bases() -> list[Path]:
     return out
 
 
-def _drives() -> list[Path]:
-    if sys.platform != "win32":
-        return []
-    return [d for d in (Path(f"{c}:/") for c in "CDEFGHIJKLMNOPQRSTUVWXYZ") if d.exists()]
-
-
-# Folders at a drive's root that never hold a Wwise the user installed.
-_SKIP_AT_ROOT = {"windows", "$recycle.bin", "system volume information", "programdata",
-                 "recovery", "perflogs", "$windows.~bt", "$windows.~ws", "msocache"}
-_SCAN_BUDGET = 3000  # folders listed per drive, so a huge disk cannot stall the page
 _SCAN_TTL_S = 300.0
 _scan_cache: tuple[float, list[Path]] | None = None
 
 
-def scan_drive(root: Path, budget: int = _SCAN_BUDGET) -> list[Path]:
+def scan_drive(root: Path, budget: int = SCAN_BUDGET) -> list[Path]:
     """``Wwise…`` folders at most two levels under ``root`` (``I:/Wwise2023…``,
     ``I:/Rocksmith/Wwise_2023…``): the Launcher lets the user install anywhere,
     and that is where people put it."""
@@ -100,7 +91,7 @@ def scan_drive(root: Path, budget: int = _SCAN_BUDGET) -> list[Path]:
         return found
     for child in top:
         name = child.name.lower()
-        if name in _SKIP_AT_ROOT or name.startswith("."):
+        if name in SKIP_AT_ROOT or name.startswith("."):
             continue
         if name.startswith("wwise"):
             found.append(child)
@@ -117,7 +108,7 @@ def scan_drive(root: Path, budget: int = _SCAN_BUDGET) -> list[Path]:
     return found
 
 
-def _scan_drives() -> list[Path]:
+def _scandrives() -> list[Path]:
     """Every drive scanned, remembered for a few minutes (the Settings page
     and every build ask)."""
     global _scan_cache
@@ -125,7 +116,7 @@ def _scan_drives() -> list[Path]:
 
     now = time.monotonic()
     if _scan_cache is None or now - _scan_cache[0] > _SCAN_TTL_S:
-        _scan_cache = (now, [p for d in _drives() for p in scan_drive(d)])
+        _scan_cache = (now, [p for d in drives() for p in scan_drive(d)])
     return _scan_cache[1]
 
 
@@ -169,7 +160,7 @@ def find_wwise_installs(bases: list[Path] | None = None) -> list[WwiseInstall]:
         reg = _registry_wwiseroot()
         if reg is not None:
             extra.append(reg)
-        extra += _scan_drives()
+        extra += _scandrives()
     candidates: list[Path] = list(extra)
     for base in bases:
         try:

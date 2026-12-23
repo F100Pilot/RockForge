@@ -272,9 +272,9 @@ def test_the_bass_never_takes_the_songs_guitar_tones(guitar_and_bass: Path, tmp_
     are none — while a set chosen for the Bass itself is kept."""
     from rockforge.application.gp_pipeline import ArrangementTones
     from rockforge.infrastructure.packaging.gear.gear_catalogue import tones_from_dicts
-    from rockforge.infrastructure.packaging.gear.tone_presets import suggest_tones
+    from rockforge.infrastructure.packaging.gear.tone_presets import rank_tones
 
-    guitar = suggest_tones("high_gain")
+    guitar = rank_tones(0.85, 0.5, 0.5, "high_gain")
     tones = tones_from_dicts([guitar["lead"], guitar["rhythm"]])
     meta = SongMetadata(title="Low", artist="Band")
 
@@ -306,10 +306,10 @@ def test_a_guitar_chart_never_takes_the_songs_bass_tones(
     shipped with it as its tone. Its own set keeps every tone, its own first."""
     from rockforge.application.gp_pipeline import ArrangementTones
     from rockforge.infrastructure.packaging.gear.gear_catalogue import tones_from_dicts
-    from rockforge.infrastructure.packaging.gear.tone_presets import bass_presets, suggest_tones
+    from rockforge.infrastructure.packaging.gear.tone_presets import bass_presets, rank_tones
 
     bass = tones_from_dicts([bass_presets()[0]])
-    guitar = tones_from_dicts([suggest_tones("crunch")["lead"]])
+    guitar = tones_from_dicts([rank_tones(0.4, 0.5, 0.5, "crunch")["lead"]])
     seen: dict[str, list[str]] = {}
 
     class _Capture(DlcBuilderPackager):
@@ -342,9 +342,9 @@ def test_a_chart_whose_own_set_names_no_tone_keeps_the_standard_one(
     chart's, as the first of the list (BUG-0469)."""
     from rockforge.application.gp_pipeline import ArrangementTones
     from rockforge.infrastructure.packaging.gear.gear_catalogue import tones_from_dicts
-    from rockforge.infrastructure.packaging.gear.tone_presets import suggest_tones
+    from rockforge.infrastructure.packaging.gear.tone_presets import rank_tones
 
-    lead = tones_from_dicts([suggest_tones("high_gain")["lead"]])
+    lead = tones_from_dicts([rank_tones(0.85, 0.5, 0.5, "high_gain")["lead"]])
     seen: dict[str, tuple[list[str], str | None]] = {}
 
     class _Capture(DlcBuilderPackager):

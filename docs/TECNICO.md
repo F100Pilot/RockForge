@@ -283,14 +283,15 @@ ferramentas online).
 GPU tens de instalar o build **CUDA** do PyTorch (respeitando o pin `<2.5` do
 extra `lyrics`).
 
-⚠️ **Desinstala primeiro.** O build CPU e o build CUDA têm o **mesmo número de
+O `start.bat` trata disto sozinho quando encontra um driver NVIDIA e o build só
+para CPU (cerca de 2,5 GB, uma vez). À mão, com CUDA 12.1:
+
+⚠️ **Escreve o `+cu121`.** O build CPU e o build CUDA têm o **mesmo número de
 versão** (`2.4.1`), por isso um simples `pip install torch==2.4.1 --index-url …`
-é ignorado pelo pip ("já satisfeito") e ficas na mesma com o CPU. Tens de
-desinstalar antes. Com CUDA 12.1:
+é ignorado pelo pip ("já satisfeito") e ficas na mesma com o CPU.
 
 ```cmd
-py -3.11 -m pip uninstall -y torch torchaudio
-py -3.11 -m pip install torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cu121
+py -3.11 -m pip install torch==2.4.1+cu121 torchaudio==2.4.1+cu121 --index-url https://download.pytorch.org/whl/cu121
 ```
 
 Confirma que ficou o build **CUDA** (repara no sufixo `+cu121` da versão):

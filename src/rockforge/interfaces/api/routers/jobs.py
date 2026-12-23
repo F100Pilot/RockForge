@@ -853,6 +853,8 @@ def project_from_archive(archive: Path, *, backup_name: str | None = None) -> Jo
                         dest.write_bytes(data)
                         api._record_cover(job, dest)
                 if project.stems:
+                    from rockforge.infrastructure.wem_decode import is_wav
+
                     # Where a separation of this project would have left them
                     # (the shared Demucs cache): found by every stem reader,
                     # moved along by "drop the previous version".
@@ -861,8 +863,7 @@ def project_from_archive(archive: Path, *, backup_name: str | None = None) -> Jo
                     stored: dict[str, str] = {}
                     for name, member in project.stems.items():
                         path = project.extract(member, stem_dir / f"{name}.wav")
-                        head = path.read_bytes()[:12]
-                        if head[:4] != b"RIFF" or head[8:12] != b"WAVE":
+                        if not is_wav(path):
                             path.unlink(missing_ok=True)
                             continue
                         if name != "drums":

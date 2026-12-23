@@ -55,12 +55,6 @@ def vocals_has_signal(path: Path, threshold: float = DEFAULT_RMS_THRESHOLD) -> b
     return _runner.vocals_has_signal(str(path), threshold)
 
 
-def segments_to_vocal_events(
-    segments: list[dict[str, Any]], min_word_score: float = DEFAULT_MIN_WORD_SCORE
-) -> list[VocalEvent]:
-    return _events(_runner.segments_to_events(segments, min_word_score))
-
-
 def aligned_lines_to_events(
     segments: list[dict[str, Any]], *, one_line_per_segment: bool
 ) -> list[VocalEvent]:

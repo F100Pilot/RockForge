@@ -34,6 +34,7 @@ from typing import Any
 
 from rockforge import config
 from rockforge._atomic import write_text_atomic
+from rockforge.infrastructure._drives import SCAN_BUDGET, SKIP_AT_ROOT, drives
 
 logger = logging.getLogger(__name__)
 
@@ -129,18 +130,6 @@ def rocksmith_game_folders() -> list[Path]:
     return found
 
 
-# Folders at a drive's root that never hold a game the user installed.
-_SKIP_AT_ROOT = {"windows", "$recycle.bin", "system volume information", "programdata",
-                 "recovery", "perflogs", "$windows.~bt", "$windows.~ws", "msocache"}
-_SCAN_BUDGET = 3000  # folders listed per drive, so a huge disk cannot stall the page
-
-
-def _drives() -> list[Path]:
-    if sys.platform != "win32":
-        return []
-    return [d for d in (Path(f"{c}:/") for c in "CDEFGHIJKLMNOPQRSTUVWXYZ") if d.exists()]
-
-
 def _is_game(folder: Path) -> bool:
     try:
         return (folder / GAME_EXE).is_file()
@@ -148,7 +137,7 @@ def _is_game(folder: Path) -> bool:
         return False
 
 
-def scan_for_game(roots: list[Path] | None = None, budget: int = _SCAN_BUDGET) -> list[Path]:
+def scan_for_game(roots: list[Path] | None = None, budget: int = SCAN_BUDGET) -> list[Path]:
     """Rocksmith 2014 copies under the drives' roots that Steam does not list
     (a library it forgot, a copy moved by hand): ``X:/Rocksmith2014``,
     ``X:/<folder>/Rocksmith2014`` and ``…/steamapps/common/Rocksmith2014`` one
@@ -159,7 +148,7 @@ def scan_for_game(roots: list[Path] | None = None, budget: int = _SCAN_BUDGET) -
         if folder not in found and _is_game(folder):
             found.append(folder)
 
-    for root in _drives() if roots is None else roots:
+    for root in drives() if roots is None else roots:
         take(root / "Rocksmith2014")
         try:
             top = [c for c in root.iterdir() if c.is_dir()]
@@ -168,7 +157,7 @@ def scan_for_game(roots: list[Path] | None = None, budget: int = _SCAN_BUDGET) -
         left = budget
         for child in top:
             name = child.name.lower()
-            if name in _SKIP_AT_ROOT or name.startswith(("$", ".")):
+            if name in SKIP_AT_ROOT or name.startswith(("$", ".")):
                 continue
             if left <= 0:
                 break

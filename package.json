@@ -7,6 +7,6 @@
     "test": "node --test \"tests/web/*.test.js\""
   },
   "devDependencies": {
-    "eslint": "10.1.0"
+    "eslint": "10.17.0"
   }
 }

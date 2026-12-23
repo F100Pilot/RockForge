@@ -54,3 +54,24 @@ def test_the_exit_code_tells_start_bat(
     assert check_deps.main([], tmp_path) == 0
     assert check_deps.main(["x"], tmp_path) == 1
     assert "rf-not-there" in capsys.readouterr().out
+
+
+def test_the_cpu_only_pytorch_is_told_from_the_cuda_one(
+    site: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    versions: dict[str, str] = {}
+
+    def version(name: str) -> str:
+        if name not in versions:
+            raise check_deps.metadata.PackageNotFoundError(name)
+        return versions[name]
+
+    monkeypatch.setattr(check_deps.metadata, "version", version)
+    assert check_deps.main(["--cuda"]) == 0  # not installed: nothing to replace
+    versions.update(torch="2.4.1+cu121", torchaudio="2.4.1+cu121")
+    assert check_deps.main(["--cuda"]) == 0
+    versions["torchaudio"] = "2.4.1"
+    assert check_deps.main(["--cuda"]) == 1
+    versions["torch"] = "2.4.1"
+    assert check_deps.main(["--cuda"]) == 1
+    assert "torch 2.4.1 (CPU)" in capsys.readouterr().out

@@ -161,7 +161,7 @@ class NativePsarcPacker:
         psarc_error: str | None = None
         try:
             psarc_path = self._build_psarc(
-                _for_game(arrangements), audio, audio_dest, out_dir,
+                _for_game(arrangements), audio, out_dir,
                 _vocals_for_game(vocals), cover_art_dest,
                 wem_path, song_key, key_lower, meta.song_length, dynamic_difficulty,
             )
@@ -222,7 +222,6 @@ class NativePsarcPacker:
         self,
         arrangements: list[Arrangement],
         audio: Path,
-        audio_dest: Path,
         out_dir: Path,
         vocals: list[VocalEvent] | None,
         cover_art_dest: Path | None,

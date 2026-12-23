@@ -6011,6 +6011,46 @@ def test_a_projects_measurements_in_a_shape_nothing_reads_are_refused(
         assert imported(params) == 422, params
 
 
+def test_a_knob_that_is_not_a_number_never_gets_in(client: TestClient, tmp_path) -> None:
+    """BUG-0472: a tone with no cabinet was let through before its pedals were
+    read, and the page wrote a pedal's knob into its HTML: a project file from
+    somebody else could run code in the page."""
+    import io
+    import json
+    import zipfile
+
+    knob = '1"><img src=x onerror=alert(1)>'
+    amp = {"key": "Amp_CA100", "knobs": {}}
+    pedal = next(p for p in client.get("/gear-catalogue").json()["pedals"] if p["knobs"])
+    bad = {"key": "T", "name": "T", "amp": amp, "cabinet": None, "volume": -18.0,
+           "pre": [{"key": pedal["key"], "knobs": {pedal["knobs"][0]["key"]: knob}}]}
+    fine = {**bad, "pre": [{"key": pedal["key"], "knobs": {pedal["knobs"][0]["key"]: 5}}]}
+
+    def imported(params: dict) -> int:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("project.json", json.dumps({
+                "format": "rockforge-project", "version": 1,
+                "job": {"title": "T", "artist": "B", "source_type": "gp"}, "params": params}))
+            zf.writestr("files/recording.wav", b"RIFF0000WAVE")
+            zf.writestr("files/score.gp5", _make_gp5_bytes(tmp_path))
+        return client.post("/projects/import", files={
+            "file": ("p.rfproj", buf.getvalue(), "application/zip")}).status_code
+
+    for where in (
+        lambda t: {"tones": [t]},
+        lambda t: {"detected_tones": {"lead": t}},
+        lambda t: {"detected_tones": {"rhythm_candidates": [t]}},
+        lambda t: {"tone_swaps": {"RFLead_Clean": {"tone": t, "source": "project"}}},
+    ):
+        assert imported(where(fine)) == 202
+        assert imported(where(bad)) == 422
+        for slot in ("post", "racks"):
+            assert imported(where({**fine, slot: bad["pre"]})) == 422
+        assert imported(where({**fine, "volume": "loud"})) == 422
+    assert client.post("/tone-library", json=bad).status_code == 422
+
+
 def test_a_stored_gp_file_that_no_longer_reads_is_a_422(client: TestClient, tmp_path) -> None:
     """/gp-tracks and /detect-tempo read the stored file without catching the
     importer's refusal: a file a stricter parser now refuses (or one damaged on

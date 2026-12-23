@@ -139,3 +139,12 @@ def test_a_tag_with_or_without_the_leading_v_starts_the_release() -> None:
     for tag in ("v0.11.1-beta.1", "0.11.1-beta.1"):
         assert any(fnmatch.fnmatchcase(tag, p) for p in patterns), tag
     assert "TrimStart('v')" in wf  # compared with installer.iss without the v
+
+
+def test_only_the_job_that_runs_no_downloaded_code_may_write_to_the_repository() -> None:
+    wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    _, windows = wf.split("\n  windows:\n")
+    windows, publish = windows.split("\n  publish:\n")
+    assert "contents: write" not in windows and "persist-credentials: false" in windows
+    assert "contents: write" in publish
+    assert not any(tool in publish for tool in ("pip ", "choco", "python", "setup-"))

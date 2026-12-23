@@ -361,10 +361,6 @@ def _root(path: Path) -> ET.Element:
         raise Song2014Error(f"{path.name} is not valid XML: {exc}") from exc
 
 
-def is_vocals_xml(path: Path) -> bool:
-    return _root(path).tag == "vocals"
-
-
 def read_instrumental(path: Path) -> InstrumentalXml:
     """Every part of an instrumental arrangement XML (``<song>``)."""
     root = _root(path)

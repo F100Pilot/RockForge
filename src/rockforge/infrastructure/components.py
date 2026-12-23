@@ -63,7 +63,9 @@ VGMSTREAM_URL = (
 TORCH_CUDA_INDEX = "https://download.pytorch.org/whl/cu121"
 # The [lyrics] extra pins torch/torchaudio below 2.5; 2.4.1 is the newest
 # cu121 pair under it (the same pair docs/TECNICO.md tells start.bat users).
-TORCH_CUDA = ("torch==2.4.1", "torchaudio==2.4.1")
+# "+cu121" written out: for pip a CPU-only 2.4.1 already satisfies "==2.4.1", so
+# asking for that over one installed nothing (BUG-0471).
+TORCH_CUDA = ("torch==2.4.1+cu121", "torchaudio==2.4.1+cu121")
 # WhisperX 3.3 (the [lyrics] pin) requires ctranslate2 < 4.5, which loads cuDNN 8
 # (cudnn_ops_infer64_8.dll); the cu121 PyTorch above brings only cuDNN 9, so lyric
 # detection aborted on every GPU run (0xC0000409). This wheel puts cuDNN 8 in

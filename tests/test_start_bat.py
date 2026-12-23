@@ -41,3 +41,15 @@ def test_the_pdf_converter_is_installed_with_the_ml_stacks_limits() -> None:
     text = START_BAT.read_text(encoding="ascii")
     lines = [m.split(",") for m in re.findall(r'-e "\.\[([\w,]+)\]"', text)]
     assert [m for m in lines if "pdf" in m and "ml" not in m] == []
+
+
+def test_the_cuda_pytorch_is_installed_only_over_the_cpu_one_with_an_nvidia_driver() -> None:
+    """BUG-0471: the same packages as the .exe's components, behind both checks."""
+    from rockforge.infrastructure import components
+
+    text = START_BAT.read_text(encoding="ascii")
+    step = text[text.index("REM --- The CUDA PyTorch"):text.index("REM --- cuDNN 8")]
+    assert " ".join(components.TORCH_CUDA) in step and components.TORCH_CUDA_INDEX in step
+    driver, cpu, pip = (step.index(s) for s in (
+        "where nvidia-smi", "check_deps.py --cuda", "-m pip install"))
+    assert driver < cpu < pip

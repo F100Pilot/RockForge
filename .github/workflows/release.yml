@@ -100,16 +100,16 @@ jobs:
     needs: decide
     if: needs.decide.outputs.build == 'true'
     runs-on: windows-latest
+    # Read only: this job runs other people's code (pip, choco, ffmpeg, the extra
+    # components). The files are published by the job below, which runs none.
     permissions:
-      contents: write  # gh release create/upload, only with a tag
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
-      GH_TOKEN: ${{ github.token }}
       # The release the files go to: the new version's, the pushed tag, or the
       # one named by hand; empty for a dry build.
       RELEASE_TAG: ${{ needs.decide.outputs.tag }}
-      # The tag does not exist yet: the release creates it on this commit.
-      CREATE_TAG: ${{ needs.decide.outputs.create }}
-      TARGET_SHA: ${{ needs.decide.outputs.sha }}
     defaults:
       run:
         shell: pwsh
@@ -117,6 +117,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.decide.outputs.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -143,6 +144,8 @@ jobs:
         # only decodes audio and measures loudness, which needs none of the GPL
         # parts. Its licence and where its source is go in with it (ffmpeg/),
         # which rockforge.spec bundles whole.
+        env:
+          GH_TOKEN: ${{ github.token }}  # gh asks for one even to read
         run: |
           $names = gh release view latest -R BtbN/FFmpeg-Builds --json assets --jq '.assets[].name'
           $pick = $names | Where-Object { $_ -match '^ffmpeg-n([\d.]+)-latest-win64-lgpl-[\d.]+\.zip$' } |
@@ -212,16 +215,36 @@ jobs:
           # dry run's look at it (~170 MB each, counted in the Actions storage).
           retention-days: 1
 
+  publish:
+    needs: [decide, windows]
+    if: needs.decide.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # gh release create/upload
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.decide.outputs.tag }}
+      # The tag does not exist yet: the release creates it on this commit.
+      CREATE_TAG: ${{ needs.decide.outputs.create }}
+      TARGET_SHA: ${{ needs.decide.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4  # docs/RELEASE_NOTES.md
+        with:
+          ref: ${{ needs.decide.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: RockForge-${{ needs.windows.outputs.version }}-windows
+          path: release
       - name: Attach to the GitHub Release
-        if: env.RELEASE_TAG != ''
         run: |
-          $tag = $env:RELEASE_TAG
-          gh release view $tag *> $null
-          if ($LASTEXITCODE -ne 0) {
-            $opts = @("--title", "RockForge $($tag.TrimStart('v'))", "--notes-file", "docs/RELEASE_NOTES.md")
+          (cd release && sha256sum --check --strict <(tr -d '\r' < SHA256SUMS.txt))
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            opts=(--title "RockForge ${RELEASE_TAG#v}" --notes-file docs/RELEASE_NOTES.md)
             # A new version's tag is made here, on the commit CI passed; a pushed tag must exist.
-            if ($env:CREATE_TAG -eq 'true') { $opts += @("--target", $env:TARGET_SHA) } else { $opts += "--verify-tag" }
-            if ($tag -match '-') { $opts += "--prerelease" }  # a beta is a pre-release
-            gh release create $tag @opts
-          }
-          gh release upload $tag (Get-ChildItem release).FullName --clobber
+            if [ "$CREATE_TAG" = "true" ]; then opts+=(--target "$TARGET_SHA"); else opts+=(--verify-tag); fi
+            case "$RELEASE_TAG" in *-*) opts+=(--prerelease) ;; esac  # a beta is a pre-release
+            gh release create "$RELEASE_TAG" "${opts[@]}"
+          fi
+          gh release upload "$RELEASE_TAG" release/* --clobber

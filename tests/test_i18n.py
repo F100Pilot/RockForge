@@ -276,6 +276,13 @@ def test_every_translated_script_string_is_in_every_language(lang: str) -> None:
 
 
 @pytest.mark.parametrize("lang", LANGS)
+def test_no_translation_is_left_of_a_text_that_is_gone(lang: str) -> None:
+    used = {*html_texts(), *(k for _f, _ln, s, _e in t_keys() for k in (s, key(s)))}
+    stale = [k for k in dictionaries()[lang] if k not in used]
+    assert not stale, f"{len(stale)} {lang} texts nothing shows: {stale[:15]}"
+
+
+@pytest.mark.parametrize("lang", LANGS)
 def test_placeholders_survive_translation(lang: str) -> None:
     """``{n}`` in the Portuguese must be in the translation too, or the value is lost."""
     bad = []

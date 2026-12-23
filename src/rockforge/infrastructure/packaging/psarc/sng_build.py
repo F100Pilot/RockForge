@@ -4,13 +4,19 @@ hand shapes, the Dynamic Difficulty levels, notes and metadata. See ``sng``.
 
 from __future__ import annotations
 
-import bisect
-from collections.abc import Sequence
+from bisect import bisect_left, bisect_right
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 
 from rockforge.application.ports import VocalEvent
 from rockforge.domain.arrangement import Arrangement, Section, number_sections
-from rockforge.domain.chords import chart_arpeggios, chord_display, group_chords, hand_shape_spans
+from rockforge.domain.chords import (
+    chart_arpeggios,
+    chord_display,
+    chord_template_key,
+    group_chords,
+    hand_shape_spans,
+)
 from rockforge.domain.hand import HandPosition, auto_windows, fixed_windows, position_pin
 from rockforge.domain.music import (
     TabNote,
@@ -139,13 +145,6 @@ def _build_events(
 
 
 _group_chords = group_chords  # one rule with the XML writer and the manifest
-
-
-def _chord_template_key(group: list[TabNote]) -> tuple[int, ...]:
-    frets = [-1] * 6
-    for n in group:
-        frets[n.string] = n.fret
-    return tuple(frets)
 
 
 def _spread_order(n: int) -> list[int]:
@@ -312,7 +311,7 @@ def _find_phrase_iteration(
         return 0
     if starts is None:
         starts = [pi.start_time for pi in phrase_iters]
-    return min(len(phrase_iters) - 1, max(0, bisect.bisect_right(starts, time) - 1))
+    return min(len(phrase_iters) - 1, max(0, bisect_right(starts, time) - 1))
 
 
 def _build_anchors(
@@ -396,8 +395,8 @@ def _anchor_note_times(anchors: list[SngAnchor], notes: list[SngNote]) -> list[S
     times = [n.time for n in notes]
     out: list[SngAnchor] = []
     for a in anchors:
-        lo = bisect.bisect_left(times, a.start_time)
-        hi = bisect.bisect_left(times, a.end_time)
+        lo = bisect_left(times, a.start_time)
+        hi = bisect_left(times, a.end_time)
         if lo >= hi:
             out.append(replace(
                 a, first_note_time=ANCHOR_NO_NOTE_FIRST, last_note_time=ANCHOR_NO_NOTE_LAST,
@@ -419,7 +418,7 @@ def _template_pin(template: SngChordTemplate) -> int:
 
 
 def _level_positions(
-    notes: list[SngNote], chord_templates: list[SngChordTemplate], song_length: float
+    notes: list[SngNote], chord_templates: list[SngChordTemplate]
 ) -> list[tuple[float, float, list[int], int]]:
     """``(time, time, [fretted frets], index fret)`` per note for
     :func:`_build_anchors` — the index fret (``position_pin``) from a chord's
@@ -442,6 +441,26 @@ def _level_positions(
     return out
 
 
+def _arpeggio_finder(
+    arpeggios: Sequence[tuple[int, float, float]],
+) -> Callable[[float], tuple[float, float] | None]:
+    """``(start, end)`` of the arpeggio a time is inside of, or None. The shapes
+    are in order and never overlap (``chart_arpeggios``), so the last one
+    starting at or before the time is the only candidate: asked for every note
+    at every difficulty level, a scan of them all was most of a build."""
+    if not arpeggios:
+        return lambda t: None
+    starts = [a for _, a, _b in arpeggios]
+
+    def find(t: float) -> tuple[float, float] | None:
+        i = bisect_right(starts, t) - 1
+        if i < 0 or t >= arpeggios[i][2]:
+            return None
+        return arpeggios[i][1], arpeggios[i][2]
+
+    return find
+
+
 def _build_fingerprints(
     notes: list[SngNote], arpeggios: Sequence[tuple[int, float, float]] = ()
 ) -> list[SngFingerprint]:
@@ -452,9 +471,9 @@ def _build_fingerprints(
     Strings struck together inside an arpeggio get none of their own: the hand
     is already holding the arpeggio's shape (1200 of the 1364 chords inside the
     game's own arpeggios have none)."""
+    in_arpeggio = _arpeggio_finder(arpeggios)
     spans = hand_shape_spans([
-        (n.time, n.sustain,
-         -1 if any(a <= n.time < b for _, a, b in arpeggios) else n.chord_id)
+        (n.time, n.sustain, -1 if in_arpeggio(n.time) is not None else n.chord_id)
         for n in notes
     ])
     times = [n.time for n in notes]
@@ -486,7 +505,7 @@ def _build_arpeggio_prints(
     prints: list[SngFingerprint] = []
     times = [n.time for n in notes]
     for chord_id, start, end in arpeggios:
-        inside = [i for i, n in enumerate(notes) if start <= n.time < end]
+        inside = range(bisect_left(times, start), bisect_left(times, end))
         if not inside:
             continue
         k = len(prints)
@@ -517,8 +536,9 @@ def _hold_through_arpeggios(
         return positions
     out: list[tuple[float, float, list[int], int]] = []
     span_of: tuple[float, float] | None = None
+    find = _arpeggio_finder(arpeggios)
     for t, lt, frets, pin in positions:
-        span = next(((a, b) for _, a, b in arpeggios if a <= t < b), None)
+        span = find(t)
         if span is not None and span == span_of and out:
             ft, _, fr, _pin = out[-1]
             out[-1] = (ft, lt, fr + frets, -1)  # no one index fret: the hand is free
@@ -644,8 +664,8 @@ def _build_level(
     # holds them all (XmlToSng's AccuData: NotesInPhraseIterationsExclIgnored).
     scored_in_iter: list[int] = []
     for pi in phrase_iterations:
-        lo = bisect.bisect_left(times, pi.start_time)
-        hi = bisect.bisect_left(times, pi.end_time)
+        lo = bisect_left(times, pi.start_time)
+        hi = bisect_left(times, pi.end_time)
         idxs = list(range(lo, hi))
         for j, gi in enumerate(idxs):
             linked[gi] = replace(
@@ -679,7 +699,7 @@ def _build_level(
         )
     anchor_extensions.sort(key=lambda ae: ae.beat_time)
 
-    positions = _level_positions(linked, chord_templates, song_length)
+    positions = _level_positions(linked, chord_templates)
     anchors = _anchor_note_times(_build_anchors(
         # The user's FHPs say where the hand moves, arpeggios included.
         positions if hand_positions else _hold_through_arpeggios(positions, arpeggios),
@@ -695,7 +715,7 @@ def _build_level(
     for gi, n in enumerate(linked):
         if not anchors:
             break
-        a = anchors[max(0, bisect.bisect_right(anchor_starts, n.time) - 1)]
+        a = anchors[max(0, bisect_right(anchor_starts, n.time) - 1)]
         if (n.anchor_fret, n.anchor_width) != (a.fret, a.width):
             linked[gi] = replace(n, anchor_fret=a.fret, anchor_width=a.width)
 
@@ -790,7 +810,7 @@ def _chart_hand_shapes(
     keys: dict[tuple[int, ...], int] = {}
     rows = []
     for i, g in enumerate(groups):
-        cid = (keys.setdefault(_chord_template_key(g), len(keys))
+        cid = (keys.setdefault(chord_template_key(g), len(keys))
                if len(g) > 1 and i not in held else -1)
         rows.append((g[0].time, max(n.sustain for n in g), cid))
     shapes = [(rows[a][0], end) for _, a, _, end in hand_shape_spans(rows)]
@@ -1032,7 +1052,7 @@ def _build_chord_data(
     open_midi = arrangement.tuning.midi  # MIDI pitch of each open string
     chord_templates: list[SngChordTemplate] = []
     for g in chord_groups:
-        key = _chord_template_key(g)
+        key = chord_template_key(g)
         if key not in template_ids:
             template_ids[key] = len(template_ids)
             frets_bytes = tuple(max(0, f) if f >= 0 else 255 for f in key)
@@ -1155,7 +1175,7 @@ def _build_sng_notes(
         # anchors[0], and an empty anchor list to the neutral (1, 4) default.
         if not anchors:
             return 1, 4
-        idx = max(0, bisect.bisect_right(anchor_first_times, time) - 1)
+        idx = max(0, bisect_right(anchor_first_times, time) - 1)
         return anchors[idx].fret, anchors[idx].width
 
     # Single notes
@@ -1192,7 +1212,7 @@ def _build_sng_notes(
 
     # Chord notes (ChordPanel is settled per level, in _build_level)
     for gi, g in enumerate(chord_groups):
-        key = _chord_template_key(g)
+        key = chord_template_key(g)
         chord_id = template_ids[key]
         cn_id = chord_notes_map.get(gi, -1)
         is_double = len(g) == 2
@@ -1332,16 +1352,16 @@ def _apply_section_string_masks(
     if not sections:
         return sections
     out: list[SngSection] = []
+    times = [[n.time for n in lvl.notes] for lvl in levels]  # in time order
     for sec in sections:
         mask = bytearray(36)
-        for lvl in levels:
+        for lvl, at in zip(levels, times, strict=True):
             d = lvl.difficulty
             if not 0 <= d < 36:
                 continue
             bits = 0
-            for n in lvl.notes:
-                if not (sec.start_time - 1e-6 <= n.time < sec.end_time - 1e-6):
-                    continue
+            first = bisect_left(at, sec.start_time - 1e-6)
+            for n in lvl.notes[first:bisect_left(at, sec.end_time - 1e-6)]:
                 if 0 <= n.string <= 5:
                     bits |= 1 << n.string
                 elif 0 <= n.chord_id < len(chord_templates):
@@ -1558,7 +1578,7 @@ def from_arrangement(
     # a single note's from its left hand (``_level_positions``).
     chart_positions = [
         (g[0].time, g[-1].time, [n.fret for n in g if n.fret > 0],
-         _template_pin(chord_templates[template_ids[_chord_template_key(g)]]) if len(g) > 1
+         _template_pin(chord_templates[template_ids[chord_template_key(g)]]) if len(g) > 1
          else position_pin([g[0].fret], [g[0].left_hand]))
         for g in groups
     ]

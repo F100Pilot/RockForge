@@ -999,18 +999,7 @@
     };
   }
 
-  // A tone's overall character, for the cards' Limpo/Crunch/Distorção label:
-  // the strongest drive in the chain.
-  function planDrive(plan) {
-    let d = 0;
-    for (const st of plan.stages) {
-      if (st.kind === 'amp' || st.kind === 'drive') d = Math.max(d, st.drive);
-      if (st.kind === 'wwise') for (const e of st.effects) if (e.params.distortion > 0) d = Math.max(d, e.params.drive / 100);
-    }
-    return d;
-  }
-
-  const api = { planTone, buildToneChain, planDrive, driveCurve, bandFreq, knob, evalCurve, curveValue,
+  const api = { planTone, buildToneChain, driveCurve, bandFreq, knob, evalCurve, curveValue,
     toneLevelDb, volumeStepDb, MEASURE_LEVEL_DB };
   root.ToneChain = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

@@ -165,10 +165,10 @@ def update(*, folder: str | None = None, auto: bool | None = None,
 def suggested_folders() -> list[str]:
     """Google Drive for desktop's folders on this computer: the drive it mounts
     (``G:/My Drive``), or a folder of the user's own."""
-    from rockforge.infrastructure.tone_collection import _drives
+    from rockforge.infrastructure._drives import drives
 
     home = Path.home()
-    candidates = [root / name for root in [*_drives(), home, home / "Google Drive"]
+    candidates = [root / name for root in [*drives(), home, home / "Google Drive"]
                   for name in DRIVE_NAMES]
     candidates.append(home / "Google Drive")
     if sys.platform == "darwin":

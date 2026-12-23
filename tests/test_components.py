@@ -252,3 +252,14 @@ def test_vgmstream_alone_is_installed_from_settings(
     # Off Windows there is no place of its own to put it: said, not guessed.
     monkeypatch.delenv("LOCALAPPDATA")
     assert client.post("/components/vgmstream").status_code == 409
+
+
+def test_the_cuda_pytorch_asked_for_is_not_already_satisfied_by_the_cpu_one() -> None:
+    """BUG-0471: pip takes an installed CPU "2.4.1" for "torch==2.4.1", so the
+    command the app gave, and the repair, changed nothing."""
+    from packaging.requirements import Requirement
+
+    for text in components.TORCH_CUDA:
+        req = Requirement(text)
+        assert not req.specifier.contains("2.4.1", prereleases=True)
+        assert req.specifier.contains("2.4.1+cu121", prereleases=True)

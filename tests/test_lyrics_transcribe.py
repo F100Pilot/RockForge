@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from rockforge.infrastructure.lyrics.whisperx_adapter import segments_to_vocal_events
+from rockforge.infrastructure.lyrics._whisperx_runner import segments_to_events
 
 
 def seg(words: list[dict], **extra: object) -> dict:
@@ -12,7 +12,7 @@ def seg(words: list[dict], **extra: object) -> dict:
 
 
 def test_words_become_events_with_line_break_suffix() -> None:
-    events = segments_to_vocal_events(
+    events = segments_to_events(
         [
             seg([
                 {"word": "Hello", "start": 1.0, "end": 1.4, "score": 0.9},
@@ -21,13 +21,13 @@ def test_words_become_events_with_line_break_suffix() -> None:
             seg([{"word": "again", "start": 3.0, "end": 3.3, "score": 0.9}]),
         ]
     )
-    assert [e.lyric for e in events] == ["Hello", "world+", "again+"]
-    assert events[0].time == 1.0
-    assert events[0].length == pytest.approx(0.4)
+    assert [e["lyric"] for e in events] == ["Hello", "world+", "again+"]
+    assert events[0]["time"] == 1.0
+    assert events[0]["length"] == pytest.approx(0.4)
 
 
 def test_low_confidence_words_are_dropped() -> None:
-    events = segments_to_vocal_events(
+    events = segments_to_events(
         [
             seg([
                 {"word": "real", "start": 1.0, "end": 1.2, "score": 0.9},
@@ -36,23 +36,23 @@ def test_low_confidence_words_are_dropped() -> None:
         ],
         min_word_score=0.35,
     )
-    assert [e.lyric for e in events] == ["real+"]
+    assert [e["lyric"] for e in events] == ["real+"]
 
 
 def test_words_without_timestamps_are_dropped() -> None:
-    events = segments_to_vocal_events(
+    events = segments_to_events(
         [seg([{"word": "ghost", "start": None, "score": 0.9}])]
     )
     assert events == []
 
 
 def test_empty_segments_yield_no_events() -> None:
-    assert segments_to_vocal_events([]) == []
-    assert segments_to_vocal_events([seg([])]) == []
+    assert segments_to_events([]) == []
+    assert segments_to_events([seg([])]) == []
 
 
 def test_length_is_capped_and_has_floor() -> None:
-    events = segments_to_vocal_events(
+    events = segments_to_events(
         [
             seg([
                 {"word": "loong", "start": 0.0, "end": 30.0, "score": 0.9},
@@ -60,8 +60,8 @@ def test_length_is_capped_and_has_floor() -> None:
             ])
         ]
     )
-    assert events[0].length == pytest.approx(4.0)  # MAX_WORD_LENGTH_S cap
-    assert events[1].length == pytest.approx(0.1)  # floor
+    assert events[0]["length"] == pytest.approx(4.0)  # MAX_WORD_LENGTH_S cap
+    assert events[1]["length"] == pytest.approx(0.1)  # floor
 
 
 def test_long_segment_is_split_into_lines_by_word_cap() -> None:
@@ -71,15 +71,15 @@ def test_long_segment_is_split_into_lines_by_word_cap() -> None:
         {"word": f"w{i}", "start": float(i) * 0.3, "end": float(i) * 0.3 + 0.2, "score": 0.9}
         for i in range(16)
     ]
-    events = segments_to_vocal_events([seg(words)])
-    breaks = [i for i, e in enumerate(events) if e.lyric.endswith("+")]
+    events = segments_to_events([seg(words)])
+    breaks = [i for i, e in enumerate(events) if e["lyric"].endswith("+")]
     # 16 words, cap 7 → line breaks after words 7, 14, and the final word (16).
     assert breaks == [6, 13, 15]
 
 
 def test_segment_breaks_on_a_sung_pause() -> None:
     """A gap between words (a sung pause) ends a line even under the word cap."""
-    events = segments_to_vocal_events(
+    events = segments_to_events(
         [
             seg([
                 {"word": "stay", "start": 1.0, "end": 1.3, "score": 0.9},
@@ -90,7 +90,7 @@ def test_segment_breaks_on_a_sung_pause() -> None:
             ])
         ]
     )
-    assert [e.lyric for e in events] == ["stay", "with", "me+", "tonight+"]
+    assert [e["lyric"] for e in events] == ["stay", "with", "me+", "tonight+"]
 
 
 def test_add_cuda_dll_dirs_is_noop_off_windows(monkeypatch) -> None:

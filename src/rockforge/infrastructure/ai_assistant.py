@@ -38,7 +38,7 @@ for the ``gpt-audio`` models. None of it was run
 against the live services from where this was written (no keys there); the
 tests drive every request against recorded-shape fakes.
 
-The keys live in ``work_dir/ai_assistant.json`` on this computer, are never
+The keys live in ``ai_assistant.json`` on this computer (:func:`_file`), are never
 sent back to the page (only whether one is stored), and are taken out of the
 logs (``app_logging``). The recording goes along only when the caller passes
 ``audio`` (the user's own tick, :func:`hears_audio` models only). Nothing is
@@ -50,8 +50,10 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import secrets
+import shutil
 import threading
 import time
 import urllib.error
@@ -120,7 +122,22 @@ def _label(provider: str) -> str:
 # --- what is stored -----------------------------------------------------------
 
 def _file() -> Path:
-    return config.settings.work_dir / "ai_assistant.json"
+    """On Windows, the local app data: the work folder is in Documents, which
+    OneDrive may be sending to the cloud — no place for a key. A file an earlier
+    version left there is moved once. Elsewhere (Docker) it is the work folder,
+    the one that is kept."""
+    old = config.settings.work_dir / "ai_assistant.json"
+    base = os.environ.get("LOCALAPPDATA")
+    if not base:
+        return old
+    new = Path(base) / "RockForge" / "ai_assistant.json"
+    if not new.exists() and old.is_file():
+        try:
+            new.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(old, new)
+        except OSError:
+            return new if new.exists() else old  # tried again on the next read
+    return new
 
 
 def _load() -> dict[str, Any]:

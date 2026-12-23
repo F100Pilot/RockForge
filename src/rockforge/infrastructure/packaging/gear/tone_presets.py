@@ -5,8 +5,7 @@ real catalogue gear keys (from ``tone_gear_data.json``). Knobs omitted here
 are filled from catalogue defaults by ``tone_from_dict``.
 
 Presets are organized by gain category (clean / crunch / high_gain) and
-role (lead / rhythm). ``suggest_tones`` picks the single best preset per
-category (legacy path); ``rank_tones`` returns the whole library ranked by
+role (lead / rhythm). ``rank_tones`` returns the whole library ranked by
 spectral distance to the detected profile, so the user can browse SEVERAL
 "similar tones" — not one guess — when the closest amp is hard to find.
 
@@ -23,7 +22,6 @@ from typing import Any
 from rockforge.infrastructure.packaging.gear.gear_catalogue import (
     TONE_DESCRIPTORS,
     knob_defaults,
-    tone_from_dict,
 )
 
 # A tone's Volume gets LOUDER as it gets more negative: DLC Builder's editor
@@ -243,50 +241,6 @@ RHYTHM_HIGH_GAIN: dict[str, Any] = {
     "pre": [_gate(_GATE_HIGH_GAIN), _drive_eq()],
     "racks": _drive_racks(),
 }
-
-# ---------------------------------------------------------------------------
-# Category → preset mapping
-# ---------------------------------------------------------------------------
-
-_LEAD_PRESETS = {
-    "clean": LEAD_CLEAN,
-    "crunch": LEAD_CRUNCH,
-    "high_gain": LEAD_HIGH_GAIN,
-}
-
-_RHYTHM_PRESETS = {
-    "clean": RHYTHM_CLEAN,
-    "crunch": RHYTHM_CRUNCH,
-    "high_gain": RHYTHM_HIGH_GAIN,
-}
-
-
-def suggest_tones(
-    category: str,
-) -> dict[str, Any]:
-    """Return lead + rhythm tone dicts for a detected gain category.
-
-    The returned dict has ``lead`` and ``rhythm`` keys, each a tone dict
-    ready for ``tone_from_dict``.  ``category`` is one of
-    ``"clean"`` / ``"crunch"`` / ``"high_gain"``.
-    """
-    lead_dict = _LEAD_PRESETS.get(category, LEAD_CRUNCH)
-    rhythm_dict = _RHYTHM_PRESETS.get(category, RHYTHM_CRUNCH)
-
-    lead = tone_from_dict(lead_dict)
-    rhythm = tone_from_dict(rhythm_dict)
-
-    if lead is None or rhythm is None:
-        raise ValueError(f"failed to build preset tones for category '{category}'")
-
-    return {
-        "lead": _named(lead_dict),
-        "rhythm": _named(rhythm_dict),
-        "lead_tone": lead,
-        "rhythm_tone": rhythm,
-        "category": category,
-    }
-
 
 # ---------------------------------------------------------------------------
 # Extended library — several candidates per role spanning the gain axis and
@@ -646,8 +600,7 @@ def rank_tones(
 ) -> dict[str, Any]:
     """Rank the whole lead/rhythm library against a detected profile.
 
-    Unlike :func:`suggest_tones` (one preset per coarse category), this returns
-    EVERY candidate ranked by how close its target sound is to the recording —
+    Returns EVERY candidate ranked by how close its target sound is to the recording —
     so the user can browse several "similar tones" and pick the best match when
     the top guess is off. The closest lead/rhythm are also exposed as ``lead`` /
     ``rhythm`` for the one-click "apply suggested" path.

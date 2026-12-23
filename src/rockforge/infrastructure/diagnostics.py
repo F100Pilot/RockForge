@@ -524,6 +524,19 @@ def _cached(key: str, probe: Callable[[], T]) -> T:
     return value
 
 
+def _cuda_command() -> str:
+    """What replaces the CPU-only PyTorch, in the Python that runs the stages: a
+    bare "pip install torch==2.4.1" went to whatever Python was first on the
+    PATH, and changed nothing where a CPU 2.4.1 was already installed."""
+    from rockforge.infrastructure import components, ml_python
+
+    py = ml_python.resolve() or "python"
+    if " " in py:
+        py = f'"{py}"'
+    return (f"{py} -m pip install {' '.join(components.TORCH_CUDA)} "
+            f"--index-url {components.TORCH_CUDA_INDEX}")
+
+
 def _gpu(gpu_broken: bool, av: _MlAvailability | None = None) -> Requirement:
     installed = av.torch if av is not None else _has("torch")
     if not installed:
@@ -556,10 +569,12 @@ def _gpu(gpu_broken: bool, av: _MlAvailability | None = None) -> Requirement:
             )
         elif not report["build"]:
             detail = tr(
-                "o PyTorch instalado é a versão só para CPU — com uma placa "
-                "NVIDIA, instala a versão CUDA",
-                "the PyTorch installed is the CPU-only build — with an NVIDIA "
-                "card, install the CUDA build",
+                "o PyTorch instalado é a versão só para CPU. Com uma placa NVIDIA, "
+                "o start.bat troca-a sozinho pela versão CUDA; ou corre o comando "
+                "abaixo",
+                "the PyTorch installed is the CPU-only build. With an NVIDIA card, "
+                "start.bat replaces it with the CUDA build by itself; or run the "
+                "command below",
             )
         else:
             detail = tr(
@@ -583,14 +598,7 @@ def _gpu(gpu_broken: bool, av: _MlAvailability | None = None) -> Requirement:
             "Everything still works, on the CPU — it just takes much longer.",
         ),
         install=_extras_install(
-            tr(
-                "pip install torch==2.4.1 torchaudio==2.4.1 --index-url "
-                "https://download.pytorch.org/whl/cu121   (o pip install torch "
-                "normal no Windows é só-CPU)",
-                "pip install torch==2.4.1 torchaudio==2.4.1 --index-url "
-                "https://download.pytorch.org/whl/cu121   (the plain pip install "
-                "torch on Windows is CPU-only)",
-            ),
+            _cuda_command(),
             tr("aceleração por GPU", "GPU acceleration"),
         ),
     )

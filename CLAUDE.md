@@ -3016,7 +3016,7 @@ never hides a completed bundle or disables `/arrangements`. Results land in
 
 **Line breaks.** WhisperX segments are whole sentences, so putting the `+` line
 break only at segment ends made long segments scroll in-game as one wall of
-text. `segments_to_vocal_events` splits each segment into short display lines
+text. `segments_to_events` (`_whisperx_runner`) splits each segment into short display lines
 (`_whisperx_runner.break_into_lines`): a `+` on a sung pause (word gap > `LINE_BREAK_GAP_S`) or
 every `LINE_MAX_WORDS` words. This is detection-only — LRC/UltraStar/GP-embedded
 lyrics keep their authored line structure.
@@ -3152,8 +3152,11 @@ literal `"auto"`). The resolved device is written to the lyrics log
 (`device: cuda (GPU)`), so the user can confirm the GPU is in use. With an
 NVIDIA GPU this is the ~3-minute path online tools get — but note the default
 `pip install torch` on Windows is CPU-only; the CUDA build is needed (e.g.
-`pip install torch==2.4.1 torchaudio==2.4.1 --index-url
-https://download.pytorch.org/whl/cu121`, respecting the `<2.5` pin).
+`pip install torch==2.4.1+cu121 torchaudio==2.4.1+cu121 --index-url
+https://download.pytorch.org/whl/cu121`, respecting the `<2.5` pin). **The `+cu121` is
+needed** (BUG-0471): for pip an installed CPU `2.4.1` satisfies `==2.4.1`, so nothing
+changed. `start.bat` does it when `nvidia-smi` is there and `check_deps.py --cuda` finds
+the CPU build.
 
 The web UI's "Letras" panel lets the user edit words and per-word timings (and
 add/remove rows) regardless of whether detection ran. `applyAll()` sends the
@@ -4735,7 +4738,7 @@ loads the top presets into the tone editor so the user confirms/adjusts, then
 "Aplicar e reconstruir" commits them.
 
 **Ranked candidates, not one guess (`rank_tones`).** The old path mapped the
-detected category 1:1 to a single Lead+Rhythm preset (`suggest_tones`), so when
+detected category 1:1 to a single Lead+Rhythm preset, so when
 the guess was off the user had nothing to browse ("dificuldade em encontrar os
 tons semelhantes"). `tone_presets.rank_tones(gain, bright, low, category)` now
 ranks the WHOLE curated library (`_LEAD_LIBRARY`/`_RHYTHM_LIBRARY`, several
@@ -4747,8 +4750,7 @@ candidate annotated with a 0-100 `match`. The worker stores `lead_candidates` /
 `params["detected_tones"]`; `/detected-tones` returns them and the tab viewer
 renders the profile bars + two ranked lists, each candidate with its `match %`
 and a "usar" button that loads only that role's tone (Lead/Rhythm replaced
-independently). `suggest_tones` is kept for the legacy one-per-category callers/
-tests. Honesty unchanged: this proposes plausible catalogue matches by
+independently). Honesty unchanged: this proposes plausible catalogue matches by
 character, it does NOT identify the real amp.
 
 Honesty note: spectral analysis does NOT identify the actual amp/pedal used in
@@ -5038,7 +5040,8 @@ does — features only, none of its code or prompts):
   `/ai-assistant/openrouter/callback`, a localhost callback; or a pasted key),
   Gemini (a key, `x-goog-api-key`), Ollama (`clean_ollama_url`: loopback or
   host.docker.internal only — the setting must not reach other machines).
-  `work_dir/ai_assistant.json`; `public_state` never carries a key; urllib through
+  `ai_assistant.json` — on Windows in `%LOCALAPPDATA%\RockForge` (`_file` moves an old one there once:
+  Documents may be in OneDrive), else the work folder; `public_state` never carries a key; urllib through
   `_https.ssl_context()` with an opener that follows no redirect; errors mapped to
   401/402/404/429/502/504 (`AiError`). `list_models` gives prices (OpenRouter's
   free router `openrouter/free` first, the default model); `aiReadyToAsk` asks
@@ -7673,7 +7676,7 @@ automaticamente instalado com o exe, excepto o wwise." (2026-10-15). The
 another Python; what was missing was that Python. The app now installs it:
 the official `python` NuGet package (3.11.9, relocatable, no registry) into
 `%LOCALAPPDATA%\RockForge\components\python`, `ensurepip`, PyTorch's cu121
-pair (`torch==2.4.1`, `torchaudio==2.4.1`) when `nvidia-smi` exists, then ONE
+pair (`components.TORCH_CUDA`, `+cu121` written out) when `nvidia-smi` exists, then ONE
 pip call with the `[ml]`, `[lyrics]`, `[youtube]` and `[pdf]` requirement
 strings — read from `pyproject.toml` by `rockforge.spec` at build time into
 `components_requirements.json` (the frozen app has no pyproject), the `git+`
@@ -8379,6 +8382,20 @@ Untrusted input that could crash, hang or poison a project; the rules:
   placement (`placePopup`), one lead-in formula (`gp_pipeline.recording_pad`).
 - Removed as unused: `tone_features`, `APP_ID_DROPS_OF_JUPITER`, the
   normalizer's `offset_s` trim.
+
+## The code review of 2026-12-23 (BUG-0471…0473)
+
+- **What comes from a file never reaches `innerHTML` unescaped, numbers included**: a tone's
+  knob goes through `knobValue` (a number or the gear's default), and `_check_tones` reads every
+  piece of a tone (`gear_catalogue.check_gear`) even when it has no amp or cabinet, in `tones`,
+  `detected_tones` and `tone_swaps`. A new params key holding tones goes through it too.
+- **The arpeggios are asked by time with `_arpeggio_finder`** (ordered, never overlapping), not
+  by a scan per note and level. Checked byte for byte on 1200 invented SNGs/XMLs.
+- **`release.yml` builds without write permission**; only the `publish` job, which runs nothing
+  downloaded, has it.
+- `test_i18n.py` also fails on a translation nothing shows any more.
+- `refreshJobs(true)` is the poll: it redraws only when `/jobs` changed; any other call draws.
+- One copy: `chords.chord_template_key` (XML and SNG), `infrastructure/_drives.py`.
 
 ## Async detection tasks (the `detect_lyrics` / `detect_tones` pattern)
 

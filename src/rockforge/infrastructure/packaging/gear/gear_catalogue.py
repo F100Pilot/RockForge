@@ -214,6 +214,18 @@ def tone_from_dict(raw: dict[str, Any]) -> Tone | None:
     )
 
 
+def check_gear(raw: dict[str, Any]) -> None:
+    """Raise (ValueError, TypeError, KeyError…) unless every knob and the volume
+    of a tone dict are finite numbers — also in a tone ``tone_from_dict`` skips
+    for want of an amp or cabinet, which stopped at that and left the rest
+    unread (a project file put markup in a pedal's knob, and the page drew it)."""
+    if not math.isfinite(float(raw.get("volume", _DEFAULT_VOLUME))):
+        raise ValueError("volume is not a number")
+    for part in (raw.get("amp"), raw.get("cabinet"),
+                 *(p for slot in ("pre", "post", "racks") for p in (raw.get(slot) or []))):
+        _pedal_from_dict(part)
+
+
 def tones_from_dicts(rows: list[dict[str, Any]]) -> list[Tone]:
     """Build domain tones from a list of UI dicts, dropping any invalid ones."""
     out: list[Tone] = []

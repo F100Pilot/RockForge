@@ -155,6 +155,21 @@ if defined NEED_VGM (
   if errorlevel 1 echo WARNING: vgmstream was not installed. Importing a PSARC asks for the recording instead of its own sound.
 )
 
+REM --- The CUDA PyTorch, when there is an NVIDIA driver: PyPI's build for Windows
+REM is the CPU-only one, and every separation then ran on the processor. "+cu121"
+REM matters: pip takes the CPU 2.4.1 for a plain "torch==2.4.1" and does nothing.
+where nvidia-smi >nul 2>&1
+if not errorlevel 1 (
+  %PY% tools\check_deps.py --cuda
+  if errorlevel 1 (
+    echo A instalar o PyTorch para a placa NVIDIA ^(cerca de 2,5 GB, so uma vez^)...
+    echo Installing PyTorch for the NVIDIA card ^(about 2.5 GB, once^)...
+    %PY% -m pip install --disable-pip-version-check --no-warn-script-location torch==2.4.1+cu121 torchaudio==2.4.1+cu121 --index-url https://download.pytorch.org/whl/cu121
+    if errorlevel 1 echo AVISO: o PyTorch para a placa NVIDIA nao foi instalado. A separacao e a letra correm no processador, mais devagar.
+    if errorlevel 1 echo WARNING: the PyTorch for the NVIDIA card was not installed. Separation and lyrics run on the processor, slower.
+  )
+)
+
 REM --- cuDNN 8 for lyric detection on an NVIDIA GPU: WhisperX 3.3 needs
 REM ctranslate2 below 4.5, which loads cuDNN 8, while the CUDA PyTorch brings only
 REM cuDNN 9 - without it every GPU transcription aborted (0xC0000409). ~690 MB,

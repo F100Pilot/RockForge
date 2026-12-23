@@ -472,6 +472,15 @@ def group_chords(notes: Sequence[TabNote]) -> list[list[TabNote]]:
     return groups
 
 
+def chord_template_key(group: Sequence[TabNote]) -> tuple[int, ...]:
+    """Fret per string (-1 = unused): what makes two chords one chord template,
+    in the XML and in the SNG."""
+    frets = [-1] * 6
+    for n in group:
+        frets[n.string] = n.fret
+    return tuple(frets)
+
+
 def drop_repeated_chord_sustains(notes: Sequence[TabNote]) -> list[TabNote]:
     """Clear the sustain of a chord played again right after itself.
 

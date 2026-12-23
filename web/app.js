@@ -1248,6 +1248,10 @@ const SYS_STATE = {
   null: { cls: 'unk', ico: 'info', label: () => T('Não verificável aqui') },
 };
 
+// What the copy button puts on the clipboard: the command without the note after it,
+// which pip refuses ("pip install …   (it needs [ml] too)").
+function installCommand(text) { return text.replace(/\s{2,}[(+].*$/s, ''); }
+
 function renderSystemCheck(data) {
   const el = document.getElementById('sysCheck');
   if (!el) return;
@@ -1265,7 +1269,7 @@ function renderSystemCheck(data) {
     const why = gap
       ? unknown + `<div class="set-req-text"><b>${T('Sem ele:')}</b> ${esc(r.without_it)}</div>` +
         `<div class="set-code"><code>${esc(r.install)}</code>` +
-        `<button type="button" data-copy="${esc(r.install)}" title="${T('Copiar')}" aria-label="${T('Copiar')}">${icon('copy')}</button></div>`
+        `<button type="button" data-copy="${esc(installCommand(r.install))}" title="${T('Copiar')}" aria-label="${T('Copiar')}">${icon('copy')}</button></div>`
       : '';
     const flag = r.required ? `<span class="meta">${T('obrigatório')}</span>` : '';
     return `<div class="set-req${r.found === false ? ' missing' : ''}">
@@ -4044,7 +4048,9 @@ document.getElementById('jobSearch').addEventListener('input', renderJobCards);
 // is on screen: every 5 s this ran with a project open — redrawing a hidden page —
 // and not at all while the music plays. closeDetail draws it when it comes back.
 function homeShown() { return document.getElementById('detailOverlay').hidden; }
-async function refreshJobs() {
+let jobsDrawn = null;  // the answer the cards on screen were made from
+async function refreshJobs(polling = false) {
+  if (polling && document.hidden) return;  // read again as soon as the page is looked at
   if (audioIsPlaying() && !homeShown()) return;  // nothing on screen needs it
   try {
     jobsCache = await getJSON('/jobs');
@@ -4053,7 +4059,12 @@ async function refreshJobs() {
   }
   jobsLoaded = true;
   if (!homeShown()) return;
-  perfTask('refreshJobs', () => { renderJobCards(); renderHomeNotices(); });
+  // The same cards are not drawn again every 5 s (it also took the focus off them).
+  const answer = JSON.stringify(jobsCache);
+  if (!polling || answer !== jobsDrawn) {
+    jobsDrawn = answer;
+    perfTask('refreshJobs', () => { renderJobCards(); renderHomeNotices(); });
+  }
   checkWhatsNew();
 }
 
@@ -4536,7 +4547,7 @@ function techGlyphs(techs, cx, topY) {
   techs.forEach((t, i) => {
     const gx = cx - (n - 1) * slot / 2 + i * slot;
     const body = TECH_GLYPH[t]
-      || `<text x="0" y="-2" fill="#fff" font-size="9" font-weight="700" text-anchor="middle">${TECH_TEXT[t] || TECH_ABBR[t] || t}</text>`;
+      || `<text x="0" y="-2" fill="#fff" font-size="9" font-weight="700" text-anchor="middle">${TECH_TEXT[t] || TECH_ABBR[t] || esc(t)}</text>`;
     out += `<g transform="translate(${gx},${topY})">${body}</g>`;
   });
   return out;
@@ -5176,7 +5187,7 @@ function showArrNow(i) {
           s += techGlyphs(gt, x, y - R - 4);
           if (n.string >= 0 && n.string < 6) lastTechX[n.string] = x;
         }
-        s += `<title>${n.techniques.join(', ')}</title>`;
+        s += `<title>${esc(n.techniques.join(', '))}</title>`;
       }
       s += `</g>`;
     }
@@ -9800,13 +9811,19 @@ function knobAngle(v, min, max) {
   const frac = (max === min) ? 0 : (v - min) / (max - min);
   return -135 + Math.max(0, Math.min(1, frac)) * 270;
 }
+// A tone's own value for a knob, or the gear's default. Only a number gets through:
+// a tone may come from somebody else's project file, and this goes into the page's HTML.
+function knobValue(values, k) {
+  const v = values && k.key in values ? parseFloat(values[k.key]) : NaN;
+  return Number.isFinite(v) ? v : k.default;
+}
 function renderKnobs(container, gearItem, values) {
   if (!gearItem || !gearItem.knobs || !gearItem.knobs.length) {
     container.innerHTML = ''; container.style.display = 'none'; return;  // no empty faceplate
   }
   container.style.display = '';
   container.innerHTML = gearItem.knobs.map(k => {
-    const v = (values && k.key in values) ? values[k.key] : k.default;
+    const v = knobValue(values, k);
     return `<div class="knob" data-min="${k.min}" data-max="${k.max}" data-step="${k.step}" data-default="${k.default}" title="${esc(T('{name} — arrasta para rodar, ou escreve o valor; duplo-clique repõe', { name: k.name }))}">
       <div class="knob-dial" style="transform:rotate(${knobAngle(v, k.min, k.max).toFixed(1)}deg)"></div>
       <span class="knob-name">${esc(k.name)}</span>
@@ -9921,7 +9938,7 @@ function renderAlignedEffect(panel, gearItem, layout, values) {
   let vr = '<div class="te-eff-knobs rack-values">';
   matched.forEach((kn, i) => {
     const g = byName[kn.name];
-    const v = (values && g.key in values) ? values[g.key] : g.default;
+    const v = knobValue(values, g);
     ov += `<div class="oknob" data-i="${i}" title="${esc(T('{name} — arrasta ou escreve o valor', { name: kn.name }))}"
       style="left:${(kn.x / W * 100).toFixed(3)}%;top:${(kn.y / H * 100).toFixed(3)}%;width:${(2 * kn.r / W * 100).toFixed(3)}%">
       <div class="hit"></div><div class="ptr"></div></div>`;
@@ -17112,15 +17129,22 @@ function liveInfoAtTime(vtDisp, warp) {
   const a = arrangements[currentArr];
   if (!a || !a.beats || a.beats.length < 2) return null;
   warp = warp || buildTimeWarp(syncAnchors);
-  let idx = 0;
-  for (let i = 0; i < a.beats.length - 1; i++) {
-    if (warp(previewScale(a.beats[i])) <= vtDisp) idx = i; else break;
+  // The beat under the playhead, by halves: this runs every frame, and a scan from
+  // the start cost more the further into the song it was.
+  let idx = 0, hi = a.beats.length - 1;
+  while (hi - idx > 1) {
+    const mid = (idx + hi) >> 1;
+    if (warp(previewScale(a.beats[mid])) <= vtDisp) idx = mid; else hi = mid;
   }
   const iv = warp(previewScale(a.beats[idx + 1])) - warp(previewScale(a.beats[idx]));
   const bpm = iv > 0.01 ? 60 / iv : null;
-  let measure = null;
-  for (const b of (a.bars || [])) { if (b.time <= a.beats[idx] + 1e-6) measure = b.measure; else break; }
-  return { bpm, measure };
+  const bars = a.bars || [];
+  let lo = 0, end = bars.length;  // how many bars start at or before that beat
+  while (lo < end) {
+    const mid = (lo + end) >> 1;
+    if (bars[mid].time <= a.beats[idx] + 1e-6) lo = mid + 1; else end = mid;
+  }
+  return { bpm, measure: lo ? bars[lo - 1].measure : null };
 }
 function updateLiveBpm(vtDisp, warp) {
   const el = document.getElementById('liveBpm');
@@ -19668,7 +19692,7 @@ document.getElementById('gpJobForm').addEventListener('submit', async e => {
 });
 
 refreshJobs();
-setInterval(refreshJobs, 5000);
+setInterval(() => refreshJobs(true), 5000);
 
 // Local single-user setups (start.bat): tell the API this tab is still open so
 // it can shut itself (and the worker/Redis it launched) down once the tab is
@@ -19685,7 +19709,7 @@ setInterval(() => ping(document.hidden), 4000);
 ping(false);
 // Fire immediately on tab hide/show and on wake/bfcache-restore, so the server
 // learns the tab's state right away instead of waiting for the next interval.
-document.addEventListener('visibilitychange', () => ping(document.hidden));
+document.addEventListener('visibilitychange', () => { ping(document.hidden); refreshJobs(true); });
 addEventListener('pageshow', () => ping(false));
 // On tab close/navigate, beacon /closing so the server shuts down in ~3s
 // instead of waiting the full idle window. A refresh reloads and sends the

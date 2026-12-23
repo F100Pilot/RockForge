@@ -113,4 +113,7 @@ export default async (req: Request): Promise<Response> => {
 export const config: Config = {
   path: "/install-ping",
   method: ["GET", "POST"],
+  // An install sends one request per version; the app retries a refused one on
+  // its next start. This only stops a loop from filling the store.
+  rateLimit: { windowSize: 60, windowLimit: 20, aggregateBy: ["ip", "domain"] },
 };

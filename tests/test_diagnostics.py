@@ -162,6 +162,10 @@ def test_the_gpu_is_asked_of_the_python_that_runs_the_work(
     answers.append({"build": "", "available": False, "device": ""})
     row = diagnostics._gpu(gpu_broken=False)
     assert row.found is False and "CPU" in row.detail
+    # In the Python that runs the stages, and not satisfied by the CPU build
+    # that is there (BUG-0471); nothing after the command, which gets copied.
+    assert row.install.startswith(f"{ml_python.resolve()} -m pip install torch==2.4.1+cu121 ")
+    assert row.install.endswith("/whl/cu121")
 
     diagnostics.clear_probe_cache()
     answers.append({"build": "12.1", "available": False, "device": ""})

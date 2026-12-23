@@ -252,11 +252,6 @@
   .tone-cand { display:flex; align-items:center; gap:.5rem; margin:.15rem 0; font-size:.85rem; }
   /* Tons page — the larger scale the user approved (sketch "Proposta — tudo maior") */
   .tn-page { max-width:74rem; gap:1.6rem; font-size:1rem; }
-  .tn-head { display:flex; align-items:flex-end; gap:1rem; flex-wrap:wrap; }
-  .tn-head .pv-page-title { font-size:2.1rem; }
-  .tn-head-text { display:flex; flex-direction:column; gap:.35rem; }
-  .tn-sub { margin:0; font-size:1.05rem; color:var(--muted); }
-  .tn-head-acts { margin-left:auto; display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
   .tn-stack { display:flex; flex-direction:column; gap:1.6rem; }
   .tn-btn { height:2.75rem; padding:0 1.1rem; border-radius:10px; font-size:1rem; display:inline-flex; align-items:center; gap:.5rem; }
   .tn-btn .ic { width:1.2rem; height:1.2rem; }
@@ -373,7 +368,6 @@
   }
   /* Letra page — the same larger scale as the Tons page */
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  .ly-find { display:flex; flex-direction:column; gap:.8rem; }
   .ly-find-row { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
   .ly-status { font-size:1rem; color:var(--soft); }
   .ly-progress { display:flex; flex-direction:column; gap:.5rem; }
@@ -419,13 +413,10 @@
   button .ic, a .ic, label .ic, summary .ic { margin-right:.1em; }
   button.info-btn { font-size:1rem; }
   /* The note tools (Modo ▾ / Notas ▾) sit in the score's tool row. */
-  .tool-bar { display:flex; align-items:center; gap:.5rem; }
   .dd { position:relative; }
   button.dd-trigger { display:flex; align-items:center; gap:.55rem; min-height:2.9rem; padding:.35rem .8rem;
     background:var(--ctl); color:var(--text); border:1px solid var(--line-2); border-radius:10px; font-weight:600; font-size:.95rem; }
-  button.dd-trigger.has-mode { border-color:var(--accent); color:var(--accent); }
   button.dd-trigger .dd-ico { width:1.45rem; height:1.45rem; }
-  .dd-ico-wrap { display:inline-flex; }
   .dd-chev { width:1rem; height:1rem; opacity:.75; margin:0; }
   .dd-menu { position:absolute; z-index:60; top:calc(100% + .4rem); left:0; width:min(25rem, 88vw);
     max-height:70vh; overflow:auto; padding:.35rem; background:var(--ctl); border:1px solid var(--line-2);
@@ -885,7 +876,6 @@ button.next-step-more .ic { margin:0; }
 .ns-block span { display:flex; flex-direction:column; gap:.2rem; }
 .pv-top > .pv-btn { flex-shrink:0; }
 .pv-top > .pv-pending { flex-shrink:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-@media (max-width: 1100px) { .pv-dl-label { display:none; } }
 .pv-chip .ic { width:1.05rem; height:1.05rem; margin:0; }
 .pv-chip.warn { background:#3a2e12; color:#f2c14e; }
 .pv-chip.ok { background:#16331f; color:#5fd68a; }
@@ -900,7 +890,6 @@ button.next-step-more .ic { margin:0; }
 .pv-rail button:hover:not(:disabled) { background:var(--ctl); color:var(--text); filter:none; }
 .pv-rail button.active { background:var(--accent-soft); color:var(--accent); }
 .pv-rail button:disabled { opacity:.3; }
-.pv-rail-spacer { flex:1; }
 /* "Mostrar fps": a small gauge in the project rail, under Exportar. */
 .perf-rail { --pc:#36e0d0; position:relative; width:4.7rem; margin-top:.6rem; padding:.5rem .4rem .45rem; border-radius:.7rem;
   background:linear-gradient(160deg, rgba(20,28,40,.92), rgba(10,13,20,.92)); backdrop-filter:blur(6px);
@@ -928,24 +917,17 @@ button.next-step-more .ic { margin:0; }
 .pv-partitura { display:flex; height:100%; }
 .pv-partitura[hidden] { display:none; }
 .pv-center { flex:1; min-width:0; overflow:auto; padding:1rem 1.25rem 2rem; display:flex; flex-direction:column; gap:.8rem; }
-.pv-center > *, .pv-inspector > *, .pv-insp-body > * { flex-shrink:0; }
+.pv-center > *, .pv-inspector > * { flex-shrink:0; }
 .pv-inspector { width:23rem; flex-shrink:0; overflow:auto; border-left:1px solid var(--line); background:var(--inset);
   padding:1rem; display:flex; flex-direction:column; gap:.8rem; }
-.pv-insp-body { display:flex; flex-direction:column; gap:.75rem; }
-.pv-insp-body[hidden] { display:none; }
-.pv-insp-head { display:flex; align-items:center; gap:.4rem; }
-.pv-insp-head .pv-seg { flex:1; min-width:0; }
-.pv-insp-head .pv-seg button { padding:0 .4rem; }
 .pv-insp-fold { flex:none; width:2rem; height:2.3rem; padding:0; display:grid; place-items:center; border:0; border-radius:8px; background:transparent; color:var(--muted); }
 .pv-insp-fold:hover { background:var(--ctl); color:var(--text); filter:none; }
 .pv-insp-fold .ic { transform:rotate(180deg); }
 /* Folded: a strip with the tabs on their side, the room goes to the score. */
-.pv-inspector.folded .pv-insp-body { display:none; }
 .pv-inspector.folded .pv-insp-fold .ic { transform:none; }
 .pv-inspector.folded .pv-seg button.active { background:transparent; color:var(--muted); }
 .pv-inspector.folded .pv-seg button:hover { background:var(--ctl); color:var(--text); }
 @media (min-width: 1000.02px) {
-  .pv-inspector.folded .pv-insp-head { flex-direction:column; }
   .pv-inspector.folded .pv-seg { flex-direction:column; }
   .pv-inspector.folded .pv-seg button { flex:none; width:2rem; height:auto; padding:.8rem 0; writing-mode:vertical-rl; }
 }
@@ -981,7 +963,6 @@ body:not(.sync-simple) #syncGuide { display:none; }
 .about-info dt { color:var(--muted); }
 .about-info dd { margin:0; overflow-wrap:anywhere; }
 .about-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
-.pv-card-title { margin:0; font-size:1.05rem; }
 .pv-card .syncctrls { gap:.5rem; }
 .pv-row { display:flex; align-items:center; gap:.5rem; }
 .pv-row input[type=number] { width:6.5rem; font-size:1rem; }
@@ -1026,10 +1007,6 @@ button.pv-loop-btn.set { color:#c9b3ff; border-color:#7c5cff; }
 button.pv-loop-btn[aria-pressed="true"] { background:#2d2350; color:#e2d6ff; border-color:#7c5cff; }
 .pv-field { display:flex; align-items:center; gap:.6rem; font-size:.85rem; color:var(--muted); }
 .pv-field input[type=range] { flex:1; accent-color:#a97bff; }
-.pv-tools { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
-.pv-tools #arrTabs button { height:2.3rem; padding:0 .9rem; }
-.pv-group { display:flex; align-items:center; gap:.45rem; height:2.9rem; padding:0 .6rem; border:1px solid var(--line-2); border-radius:10px; font-size:.85rem; }
-.pv-group select { height:2.2rem; padding:0 .5rem; }
 .pv-zoom button { height:2.1rem; min-width:2.1rem; padding:0 .55rem; }
 .pv-zoom .meta { min-width:2.8rem; text-align:center; }
 #tabwrap { margin-top:0; border-radius:14px; background:var(--inset); border-color:var(--line); }
@@ -1090,20 +1067,14 @@ button.pv-loop-btn[aria-pressed="true"] { background:#2d2350; color:#e2d6ff; bor
 .fb-info .fb-key i.same { border:2px dashed #fff; }
 .fb-info .fb-key i.oct { background:rgba(63,155,220,.3); border:2px solid #e9edf5; }
 .fb-info .fb-key i.other { background:rgba(63,155,220,.16); border:1px solid rgba(63,155,220,.38); opacity:.55; }
-.pv-status { display:flex; align-items:center; gap:.5rem .9rem; flex-wrap:wrap; font-size:.85rem; color:var(--muted); }
-.pv-status > button.secondary { display:inline-flex; align-items:center; gap:.35rem; }
 .pv-hint { padding:.65rem .9rem; background:var(--card); border:1px solid var(--line); border-left:3px solid var(--accent);
   border-radius:12px; font-size:.87rem; color:var(--soft); line-height:1.5; }
 .pv-hint b { color:var(--text); }
-.pv-keys { display:flex; flex-wrap:wrap; gap:.3rem 1.2rem; font-size:.8rem; color:var(--muted); }
 .pv-page { max-width:72rem; padding:1.5rem 1.75rem 3rem; display:flex; flex-direction:column; gap:1rem; }
 .pv-page[hidden] { display:none; }
 .pv-page-title { margin:0; font-size:1.5rem; font-weight:700; }
 .pv-page .anchor-row { gap:.6rem; flex-wrap:wrap; }
 .pv-page .anchor-row button, .pv-page .pv-card > button { padding:.55rem 1rem; }
-.pv-grid2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:1rem; }
-@media (max-width: 1100px) { .pv-grid2 { grid-template-columns:minmax(0, 1fr); } }
-.pv-grid2 .complete-card { margin:0; }
 .pv-export-gp { display:flex; flex-direction:column; gap:.2rem; border-top:1px solid var(--line); padding-top:.4rem; }
 .pv-export-row { display:flex; align-items:center; gap:.8rem; padding:.55rem 0; }
 .pv-export-row > div { flex:1; display:flex; flex-direction:column; gap:.1rem; font-size:.9rem; }
@@ -1567,7 +1538,7 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
   .pv-inspector.folded > :not(.pv-insp-fold) { display:flex; } .pv-inspector.folded > .tool-grid { display:grid; } .pv-insp-fold { display:none; }
   .pv-scroll #review { height:auto !important; }
   .settings-view .pv-body { flex-direction:column; }
-  .settings-view .pv-rail { width:auto; margin:.2rem 1rem; flex-direction:row; overflow:auto hidden; } .settings-view .pv-rail button { width:auto; flex:none; } .settings-view .pv-rail-spacer { display:none; }
+  .settings-view .pv-rail { width:auto; margin:.2rem 1rem; flex-direction:row; overflow:auto hidden; } .settings-view .pv-rail button { width:auto; flex:none; }
 }
 @media (max-width: 860px) {
   #nextStepWrap { display:flex; }
@@ -1641,7 +1612,6 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
   <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></symbol>
-  <symbol id="i-mouse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14.5 8.5l2 2"/></symbol>
   <symbol id="i-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="12" rx="4"/><path d="M7 13h4M9 11v4M15 12h.5M17.5 14h.5"/></symbol>
   <symbol id="i-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c-.6 1 .6 2 0 3M12 3c-.6 1 .6 2 0 3"/></symbol>

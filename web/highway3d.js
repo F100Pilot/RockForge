@@ -1985,7 +1985,6 @@
       judge(verdict);
     },
     get cameraDefault() { return { ...CAMERA_DEFAULT }; },
-    get effectsDefault() { return { ...FX_DEFAULT }; },
     // "Gráficos": {bloom, materials, vibrate, gems, stage, camera}, each true or false. Glow and
     // reflections need three.js's add-ons; `effectsAvailable` is false when they would not load.
     setEffects(next) {

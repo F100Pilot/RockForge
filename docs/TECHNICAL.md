@@ -277,13 +277,15 @@ detection gets close to the ~3 min of online tools).
 ⚠️ **The `pip install` above installs the CPU-only PyTorch on Windows.** To use the GPU you
 have to install the **CUDA** build of PyTorch (respecting the `lyrics` extra's `<2.5` pin).
 
-⚠️ **Uninstall first.** The CPU build and the CUDA build have the **same version number**
+`start.bat` does it by itself when it finds an NVIDIA driver and the CPU-only build (about
+2.5 GB, once). By hand, with CUDA 12.1:
+
+⚠️ **Write the `+cu121`.** The CPU build and the CUDA build have the **same version number**
 (`2.4.1`), so a plain `pip install torch==2.4.1 --index-url …` is ignored by pip ("already
-satisfied") and you are left with the CPU build. You have to uninstall first. With CUDA 12.1:
+satisfied") and you are left with the CPU build.
 
 ```cmd
-py -3.11 -m pip uninstall -y torch torchaudio
-py -3.11 -m pip install torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cu121
+py -3.11 -m pip install torch==2.4.1+cu121 torchaudio==2.4.1+cu121 --index-url https://download.pytorch.org/whl/cu121
 ```
 
 Confirm you ended up with the **CUDA** build (note the `+cu121` suffix on the version):
@@ -293,8 +295,8 @@ py -3.11 -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 ```
 
 It should print `2.4.1+cu121 True`. If you see `+cpu` or `False`:
-- `…+cpu` → pip didn't replace the build; repeat the `uninstall` above (sometimes there are two
-  copies) and reinstall.
+- `…+cpu` → pip didn't replace the build; run `py -3.11 -m pip uninstall -y torch torchaudio`
+  (sometimes there are two copies) and install again.
 - `…+cu121 False` → the NVIDIA driver is missing/outdated; run `nvidia-smi` (it should list
   the GPU and the supported CUDA version) and update the driver at
   https://www.nvidia.com/Download/index.aspx.

@@ -17,6 +17,7 @@ from rockforge.domain.arrangement import Arrangement, ArrangementKind, Section, 
 from rockforge.domain.chords import (
     chart_arpeggios,
     chord_display,
+    chord_template_key,
     group_chords,
     hand_shape_spans,
     technique_flags,
@@ -75,14 +76,6 @@ def _build_anchors(
     if not anchors and groups:
         anchors.append((groups[0][0].time, 1, 4))
     return anchors
-
-
-def _chord_template_key(group: list[TabNote]) -> tuple[int, ...]:
-    """Fret per string (-1 = unused) — identifies a chordTemplate."""
-    frets = [-1] * 6
-    for n in group:
-        frets[n.string] = n.fret
-    return tuple(frets)
 
 
 def _drop_defaults(attrs: dict[str, str], required: set[str]) -> dict[str, str]:
@@ -307,7 +300,7 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
     template_ids: dict[tuple[int, ...], int] = {}
     first_group: dict[tuple[int, ...], list[TabNote]] = {}
     for g in chord_groups:
-        key = _chord_template_key(g)
+        key = chord_template_key(g)
         if key not in template_ids:
             template_ids[key] = len(template_ids)
             first_group[key] = g
@@ -388,7 +381,7 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
         _append_note_el(notes_el, "note", n)
     chords_el = ET.SubElement(level, "chords", count=str(len(chord_groups)))
     for g in chord_groups:
-        chord_id = template_ids[_chord_template_key(g)]
+        chord_id = template_ids[chord_template_key(g)]
         # The game reads palm mute / accent / HOPO from the <chord> element, not
         # from its chordNote children; an inconsistency between the two renders
         # the chord with a corrupt highway sprite. Mirror the per-note technique
@@ -434,7 +427,7 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
             starts_arp = any(a[0] == i for a in arpeggios)
             pins.append(
                 -1 if starts_arp
-                else template_pins[_chord_template_key(g)] if len(g) > 1
+                else template_pins[chord_template_key(g)] if len(g) > 1
                 else position_pin([g[0].fret], [g[0].left_hand])
             )
     anchor_list = _build_anchors(anchor_groups, pins, arr.hand_positions)
@@ -447,7 +440,7 @@ def render_arrangement(arr: Arrangement, album_art_urn: str | None = None) -> ET
     held = {k for first, last, *_ in arpeggios for k in range(first, last + 1)}
     shape_groups = [
         (g[0].time, max(n.sustain for n in g),
-         template_ids[_chord_template_key(g)] if len(g) > 1 and i not in held else -1)
+         template_ids[chord_template_key(g)] if len(g) > 1 and i not in held else -1)
         for i, g in enumerate(groups)
     ]
     spans = [(shape_groups[first][0], chord_id, end)

@@ -404,3 +404,33 @@ def test_a_long_recording_goes_at_the_low_rate_and_a_longer_one_is_refused(
     with pytest.raises(ai_assistant.AiError) as e:
         ai_audio.small_mp3(tmp_path / "a.wav")
     assert e.value.status == 413
+
+
+def test_on_windows_the_keys_leave_the_work_folder(ai, tmp_path, monkeypatch) -> None:
+    """BUG-0473: the work folder is in Documents, which OneDrive may be sending
+    to the cloud. A file left there by an earlier version is moved once."""
+    assistant, _net = ai
+    old = tmp_path / "ai_assistant.json"
+    assistant._save({"keys": {"openai": "sk-old"}})
+    assert old.is_file()  # no local app data (Docker): the folder that is kept
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    new = tmp_path / "local" / "RockForge" / "ai_assistant.json"
+    assert assistant.stored_keys() == ["sk-old"]
+    assert new.is_file() and not old.exists()
+    assistant._save({"keys": {"openai": "sk-new"}})
+    assert assistant.stored_keys() == ["sk-new"] and not old.exists()
+    # Another file there never replaces the one in use.
+    old.write_text('{"keys": {"openai": "sk-other"}}')
+    assert assistant.stored_keys() == ["sk-new"] and old.is_file()
+
+
+def test_keys_that_cannot_be_moved_are_still_used(ai, tmp_path, monkeypatch) -> None:
+    assistant, _net = ai
+    assistant._save({"keys": {"openai": "sk-old"}})
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+
+    def refuse(*_a: object) -> None:
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(assistant.shutil, "move", refuse)
+    assert assistant.stored_keys() == ["sk-old"]
