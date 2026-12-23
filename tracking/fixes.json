@@ -11778,11 +11778,12 @@
         "tests/test_diagnostics.py"
       ],
       "manual_checks": [
-        "2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org."
+        "2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org.",
+        "2026-12-23: the user reported that the GPU row in Settings → Software turned green on their PC: 'GPU ficou verde'."
       ],
       "test_result": "passed",
       "regression_risk": "start.bat downloads about 2.5 GB once on a PC with an NVIDIA card; if it fails it is tried again on the next start.",
-      "validation": "automated"
+      "validation": "confirmed by user"
     },
     {
       "id": "FIX-0464",

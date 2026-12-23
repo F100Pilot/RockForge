@@ -53,7 +53,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 
 **Known bugs it carried:** 
 
-- [BUG-0471](bugs/app.md#bug-0471) The command for the NVIDIA PyTorch installs nothing over the CPU-only one (Medium, now Fixed)
+- [BUG-0471](bugs/app.md#bug-0471) The command for the NVIDIA PyTorch installs nothing over the CPU-only one (Medium, now Closed)
 - [BUG-0472](bugs/security.md#bug-0472) A project file from somebody else can run code in the page (High, now Closed)
 - [BUG-0473](bugs/security.md#bug-0473) The AI keys are stored in a folder OneDrive may upload (Low, now Fixed)
 

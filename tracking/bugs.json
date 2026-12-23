@@ -23268,18 +23268,18 @@
       "observed": "Nothing is installed; the row still says the CPU-only build is there.",
       "severity": "Medium",
       "priority": "P1",
-      "status": "Fixed",
+      "status": "Closed",
       "root_cause": "The CPU and CUDA builds share the version 2.4.1, and pip takes the one installed for \"torch==2.4.1\"; the bare \"pip\" could also belong to another Python.",
       "fixes": [
         "FIX-0463"
       ],
-      "verified_by": "pending",
-      "verification": "pending",
+      "verified_by": "the maintainer (user)",
+      "verification": "2026-12-23: the user reported that the GPU row in Settings → Software turned green on their PC: 'GPU ficou verde'.",
       "evidence": [
         "2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org."
       ],
       "resolved": "2026-12-23",
-      "closed": "pending",
+      "closed": "2026-12-23",
       "history": [
         {
           "date": "2026-12-23",
@@ -23290,6 +23290,16 @@
           "date": "2026-12-23",
           "status": "Fixed",
           "note": "commit 79edca8387"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Verified",
+          "note": "The user confirmed it on their PC: 'GPU ficou verde'"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Closed",
+          "note": "Verified and published in 0.13.0-beta.1"
         }
       ]
     },

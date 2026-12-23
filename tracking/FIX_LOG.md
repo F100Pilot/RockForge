@@ -468,7 +468,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0460](#fix-0460) | BUG-0468 | 0.12.0-beta.23 | passed | automated |
 | [FIX-0461](#fix-0461) | BUG-0469 | 0.12.0-beta.23 | passed | automated |
 | [FIX-0462](#fix-0462) | BUG-0470 | 0.12.0-beta.23 | passed | automated |
-| [FIX-0463](#fix-0463) | BUG-0471 | 0.13.0-beta.1 | passed | automated |
+| [FIX-0463](#fix-0463) | BUG-0471 | 0.13.0-beta.1 | passed | confirmed by user |
 | [FIX-0464](#fix-0464) | BUG-0472 | 0.13.0-beta.1 | passed | automated |
 | [FIX-0465](#fix-0465) | BUG-0473 | 0.13.0-beta.1 | passed | automated |
 
@@ -10190,9 +10190,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Commits | 79edca8387b19c0bfdb64da45fff185c4cebf5ea |
 | Components | src/rockforge/infrastructure/diagnostics.py; src/rockforge/infrastructure/components.py; start.bat; tools/check_deps.py; web/app.js |
 | Tests | tests/test_components.py; tests/test_check_deps.py; tests/test_start_bat.py; tests/test_diagnostics.py |
-| Manual checks | 2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org. |
+| Manual checks | 2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org.; 2026-12-23: the user reported that the GPU row in Settings → Software turned green on their PC: 'GPU ficou verde'. |
 | Test result | passed |
-| Validation | automated |
+| Validation | confirmed by user |
 | Regression risk | start.bat downloads about 2.5 GB once on a PC with an NVIDIA card; if it fails it is tried again on the next start. |
 
 ## FIX-0464

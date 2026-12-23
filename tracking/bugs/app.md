@@ -2774,7 +2774,7 @@ start.bat installs the [pdf] extra in a step of its own, and pip then upgrades n
 | Build / commit | _pending_ |
 | Severity | Medium |
 | Priority | P1 |
-| Status | Fixed |
+| Status | Closed |
 
 With the CPU-only PyTorch 2.4.1 installed, the command shown for GPU acceleration ended with "requirement already satisfied" and the row stayed "Missing". start.bat never installed the CUDA build, and the .exe's components kept a CPU one. The copy button also took the note after the command.
 
@@ -2792,9 +2792,9 @@ With the CPU-only PyTorch 2.4.1 installed, the command shown for GPU acceleratio
 
 **Fixes:** [FIX-0463](../FIX_LOG.md#fix-0463) (0.13.0-beta.1)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** 2026-12-23: the user reported that the GPU row in Settings → Software turned green on their PC: 'GPU ficou verde'. (by the maintainer (user))
 
-**Resolved:** 2026-12-23 · **Closed:** _pending_
+**Resolved:** 2026-12-23 · **Closed:** 2026-12-23
 
 **Evidence:**
 
@@ -2804,3 +2804,5 @@ With the CPU-only PyTorch 2.4.1 installed, the command shown for GPU acceleratio
 
 - 2026-12-23 — Open: reported by the user
 - 2026-12-23 — Fixed: commit 79edca8387
+- 2026-12-23 — Verified: The user confirmed it on their PC: 'GPU ficou verde'
+- 2026-12-23 — Closed: Verified and published in 0.13.0-beta.1
