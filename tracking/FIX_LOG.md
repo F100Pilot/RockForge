@@ -468,6 +468,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0460](#fix-0460) | BUG-0468 | 0.12.0-beta.23 | passed | automated |
 | [FIX-0461](#fix-0461) | BUG-0469 | 0.12.0-beta.23 | passed | automated |
 | [FIX-0462](#fix-0462) | BUG-0470 | 0.12.0-beta.23 | passed | automated |
+| [FIX-0463](#fix-0463) | BUG-0471 | unreleased | passed | automated |
+| [FIX-0464](#fix-0464) | BUG-0472 | unreleased | passed | automated |
+| [FIX-0465](#fix-0465) | BUG-0473 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -10170,3 +10173,66 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Someone who wrote passages for some tracks and wanted tones for all has to empty the box or name them all; the page says so. |
+
+## FIX-0463
+
+**Bugs:** [BUG-0471](bugs/app.md#bug-0471)
+
+**Root cause:** The CPU and CUDA builds share the version 2.4.1, and pip takes the one installed for "torch==2.4.1"; the bare "pip" could also belong to another Python.
+
+**Solution:** "+cu121" is written out and the command names the Python that runs the stages; start.bat makes the swap by itself with an NVIDIA driver and the CPU build; the copy button leaves the note out.
+
+| | |
+|---|---|
+| Date | 2026-12-23 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 79edca8387b19c0bfdb64da45fff185c4cebf5ea |
+| Components | src/rockforge/infrastructure/diagnostics.py; src/rockforge/infrastructure/components.py; start.bat; tools/check_deps.py; web/app.js |
+| Tests | tests/test_components.py; tests/test_check_deps.py; tests/test_start_bat.py; tests/test_diagnostics.py |
+| Manual checks | 2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | start.bat downloads about 2.5 GB once on a PC with an NVIDIA card; if it fails it is tried again on the next start. |
+
+## FIX-0464
+
+**Bugs:** [BUG-0472](bugs/security.md#bug-0472)
+
+**Root cause:** tone_from_dict stopped at the missing amp or cabinet before reading the pedals, detected tones and swaps were not read at all, and the page put the knob value into its HTML as it came.
+
+**Solution:** Every piece of every tone is read (check_gear) in tones, detected tones and swaps; the page uses a knob only as a number.
+
+| | |
+|---|---|
+| Date | 2026-12-23 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 79edca8387b19c0bfdb64da45fff185c4cebf5ea |
+| Components | src/rockforge/infrastructure/packaging/gear/gear_catalogue.py; src/rockforge/interfaces/api/app.py; web/app.js |
+| Tests | tests/test_api.py |
+| Manual checks | 2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | A project file whose tone holds a value that is not a number is now refused instead of imported. |
+
+## FIX-0465
+
+**Bugs:** [BUG-0473](bugs/security.md#bug-0473)
+
+**Root cause:** The file was put with the other files of the work folder.
+
+**Solution:** On Windows it is kept in %LOCALAPPDATA%\RockForge; an earlier file is moved there once.
+
+| | |
+|---|---|
+| Date | 2026-12-23 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 79edca8387b19c0bfdb64da45fff185c4cebf5ea |
+| Components | src/rockforge/infrastructure/ai_assistant.py |
+| Tests | tests/test_ai_assistant.py |
+| Manual checks | 2026-12-23: the new tests (moved once, a file that cannot be moved still used) passed and fail without the change. Not run on Windows. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | Going back to an earlier version asks for the key again. |

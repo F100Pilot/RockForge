@@ -23249,6 +23249,137 @@
           "note": "2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted."
         }
       ]
+    },
+    {
+      "id": "BUG-0471",
+      "title": "The command for the NVIDIA PyTorch installs nothing over the CPU-only one",
+      "detected": "2026-12-23",
+      "reported_by": "the user",
+      "found_in_version": "0.12.0-beta.23",
+      "found_in_build": "pending",
+      "module": "app",
+      "description": "With the CPU-only PyTorch 2.4.1 installed, the command shown for GPU acceleration ended with \"requirement already satisfied\" and the row stayed \"Missing\". start.bat never installed the CUDA build, and the .exe's components kept a CPU one. The copy button also took the note after the command.",
+      "steps": [
+        "Install the CPU-only PyTorch (what start.bat installed)",
+        "Copy the command from Settings → Software → GPU acceleration and run it",
+        "Check again"
+      ],
+      "expected": "The CUDA build replaces the CPU-only one.",
+      "observed": "Nothing is installed; the row still says the CPU-only build is there.",
+      "severity": "Medium",
+      "priority": "P1",
+      "status": "Fixed",
+      "root_cause": "The CPU and CUDA builds share the version 2.4.1, and pip takes the one installed for \"torch==2.4.1\"; the bare \"pip\" could also belong to another Python.",
+      "fixes": [
+        "FIX-0463"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org."
+      ],
+      "resolved": "2026-12-23",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-23",
+          "status": "Open",
+          "note": "reported by the user"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Fixed",
+          "note": "commit 79edca8387"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0472",
+      "title": "A project file from somebody else can run code in the page",
+      "detected": "2026-12-23",
+      "reported_by": "Claude (AI coding assistant), code review",
+      "found_in_version": "0.12.0-beta.23",
+      "found_in_build": "pending",
+      "module": "security",
+      "description": "A .rfproj (or a tone saved through the API) with a pedal knob holding HTML, in a tone with no amp or cabinet, was accepted, and opening that tone in the editor wrote it into the page, where it ran.",
+      "steps": [
+        "Import a .rfproj whose tone has no cabinet and a pedal knob holding an <img onerror> tag",
+        "Open that tone in the tone editor"
+      ],
+      "expected": "The file is refused, and nothing from it runs.",
+      "observed": "The code ran in the page, which can call the whole local server.",
+      "severity": "High",
+      "priority": "P1",
+      "status": "Verified",
+      "root_cause": "tone_from_dict stopped at the missing amp or cabinet before reading the pedals, detected tones and swaps were not read at all, and the page put the knob value into its HTML as it came.",
+      "fixes": [
+        "FIX-0464"
+      ],
+      "verified_by": "Claude (AI coding assistant)",
+      "verification": "2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values.",
+      "evidence": [
+        "2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values."
+      ],
+      "resolved": "2026-12-23",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-23",
+          "status": "Open",
+          "note": "found in the code review"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Fixed",
+          "note": "commit 79edca8387"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Verified",
+          "note": "2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values."
+        }
+      ]
+    },
+    {
+      "id": "BUG-0473",
+      "title": "The AI keys are stored in a folder OneDrive may upload",
+      "detected": "2026-12-23",
+      "reported_by": "Claude (AI coding assistant), code review",
+      "found_in_version": "0.12.0-beta.23",
+      "found_in_build": "pending",
+      "module": "security",
+      "description": "The keys of the AI providers were in the work folder, which on Windows is in Documents; with OneDrive keeping Documents they were sent to the cloud and to the account's other PCs.",
+      "steps": [
+        "On Windows with Documents in OneDrive, save a key in Settings → Tones and AI"
+      ],
+      "expected": "The key stays on this computer, as the page says.",
+      "observed": "ai_assistant.json is in Documents/RockForge, inside OneDrive.",
+      "severity": "Low",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "The file was put with the other files of the work folder.",
+      "fixes": [
+        "FIX-0465"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-23: the new tests (moved once, a file that cannot be moved still used) passed and fail without the change. Not run on Windows."
+      ],
+      "resolved": "2026-12-23",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-23",
+          "status": "Open",
+          "note": "found in the code review"
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Fixed",
+          "note": "commit 79edca8387"
+        }
+      ]
     }
   ]
 }

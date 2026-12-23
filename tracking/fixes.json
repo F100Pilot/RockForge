@@ -11750,6 +11750,93 @@
       "test_result": "passed",
       "regression_risk": "Someone who wrote passages for some tracks and wanted tones for all has to empty the box or name them all; the page says so.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0463",
+      "bugs": [
+        "BUG-0471"
+      ],
+      "date": "2026-12-23",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The CPU and CUDA builds share the version 2.4.1, and pip takes the one installed for \"torch==2.4.1\"; the bare \"pip\" could also belong to another Python.",
+      "solution": "\"+cu121\" is written out and the command names the Python that runs the stages; start.bat makes the swap by itself with an NVIDIA driver and the CPU build; the copy button leaves the note out.",
+      "components": [
+        "src/rockforge/infrastructure/diagnostics.py",
+        "src/rockforge/infrastructure/components.py",
+        "start.bat",
+        "tools/check_deps.py",
+        "web/app.js"
+      ],
+      "commits": [
+        "79edca8387b19c0bfdb64da45fff185c4cebf5ea"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_components.py",
+        "tests/test_check_deps.py",
+        "tests/test_start_bat.py",
+        "tests/test_diagnostics.py"
+      ],
+      "manual_checks": [
+        "2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org."
+      ],
+      "test_result": "passed",
+      "regression_risk": "start.bat downloads about 2.5 GB once on a PC with an NVIDIA card; if it fails it is tried again on the next start.",
+      "validation": "automated"
+    },
+    {
+      "id": "FIX-0464",
+      "bugs": [
+        "BUG-0472"
+      ],
+      "date": "2026-12-23",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "tone_from_dict stopped at the missing amp or cabinet before reading the pedals, detected tones and swaps were not read at all, and the page put the knob value into its HTML as it came.",
+      "solution": "Every piece of every tone is read (check_gear) in tones, detected tones and swaps; the page uses a knob only as a number.",
+      "components": [
+        "src/rockforge/infrastructure/packaging/gear/gear_catalogue.py",
+        "src/rockforge/interfaces/api/app.py",
+        "web/app.js"
+      ],
+      "commits": [
+        "79edca8387b19c0bfdb64da45fff185c4cebf5ea"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_api.py"
+      ],
+      "manual_checks": [
+        "2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values."
+      ],
+      "test_result": "passed",
+      "regression_risk": "A project file whose tone holds a value that is not a number is now refused instead of imported.",
+      "validation": "automated"
+    },
+    {
+      "id": "FIX-0465",
+      "bugs": [
+        "BUG-0473"
+      ],
+      "date": "2026-12-23",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The file was put with the other files of the work folder.",
+      "solution": "On Windows it is kept in %LOCALAPPDATA%\\RockForge; an earlier file is moved there once.",
+      "components": [
+        "src/rockforge/infrastructure/ai_assistant.py"
+      ],
+      "commits": [
+        "79edca8387b19c0bfdb64da45fff185c4cebf5ea"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_ai_assistant.py"
+      ],
+      "manual_checks": [
+        "2026-12-23: the new tests (moved once, a file that cannot be moved still used) passed and fail without the change. Not run on Windows."
+      ],
+      "test_result": "passed",
+      "regression_risk": "Going back to an earlier version asks for the key again.",
+      "validation": "automated"
     }
   ]
 }

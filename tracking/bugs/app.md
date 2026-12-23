@@ -2761,3 +2761,46 @@ start.bat installs the [pdf] extra in a step of its own, and pip then upgrades n
 - 2026-12-22 — Open: found while testing the new dependency check
 - 2026-12-22 — Fixed: commit f677ba4c01
 - 2026-12-22 — Verified: 2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean.
+
+## BUG-0471
+
+**The command for the NVIDIA PyTorch installs nothing over the CPU-only one**
+
+| | |
+|---|---|
+| Detected | 2026-12-23 |
+| Reported by | the user |
+| Found in | 0.12.0-beta.23 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P1 |
+| Status | Fixed |
+
+With the CPU-only PyTorch 2.4.1 installed, the command shown for GPU acceleration ended with "requirement already satisfied" and the row stayed "Missing". start.bat never installed the CUDA build, and the .exe's components kept a CPU one. The copy button also took the note after the command.
+
+**Steps to reproduce:** 
+
+1. Install the CPU-only PyTorch (what start.bat installed)
+2. Copy the command from Settings → Software → GPU acceleration and run it
+3. Check again
+
+**Expected:** The CUDA build replaces the CPU-only one.
+
+**Observed:** Nothing is installed; the row still says the CPU-only build is there.
+
+**Root cause:** The CPU and CUDA builds share the version 2.4.1, and pip takes the one installed for "torch==2.4.1"; the bare "pip" could also belong to another Python.
+
+**Fixes:** [FIX-0463](../FIX_LOG.md#fix-0463) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-23 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-23: the new tests passed and fail without the change; start.bat in Wine with stand-in programs installed the CUDA build only with nvidia-smi and the CPU build, and went on when that failed; in the browser the copy button copied the command alone. Not run with a real NVIDIA card or pip against download.pytorch.org.
+
+**History:**
+
+- 2026-12-23 — Open: reported by the user
+- 2026-12-23 — Fixed: commit 79edca8387

@@ -651,3 +651,87 @@ The wizard's LRC upload had the 500 MB limit of any upload, not the 200 000-char
 - 2026-11-04 — Triaged: code review 2026-11-04; FIX-0402 (0f5d749)
 - 2026-11-04 — In Progress: code review 2026-11-04; FIX-0402 (0f5d749)
 - 2026-11-04 — Fixed: code review 2026-11-04; FIX-0402 (0f5d749)
+
+## BUG-0472
+
+**A project file from somebody else can run code in the page**
+
+| | |
+|---|---|
+| Detected | 2026-12-23 |
+| Reported by | Claude (AI coding assistant), code review |
+| Found in | 0.12.0-beta.23 |
+| Build / commit | _pending_ |
+| Severity | High |
+| Priority | P1 |
+| Status | Verified |
+
+A .rfproj (or a tone saved through the API) with a pedal knob holding HTML, in a tone with no amp or cabinet, was accepted, and opening that tone in the editor wrote it into the page, where it ran.
+
+**Steps to reproduce:** 
+
+1. Import a .rfproj whose tone has no cabinet and a pedal knob holding an <img onerror> tag
+2. Open that tone in the tone editor
+
+**Expected:** The file is refused, and nothing from it runs.
+
+**Observed:** The code ran in the page, which can call the whole local server.
+
+**Root cause:** tone_from_dict stopped at the missing amp or cabinet before reading the pedals, detected tones and swaps were not read at all, and the page put the knob value into its HTML as it came.
+
+**Fixes:** [FIX-0464](../FIX_LOG.md#fix-0464) (unreleased)
+
+**Verified:** 2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values. (by Claude (AI coding assistant))
+
+**Resolved:** 2026-12-23 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values.
+
+**History:**
+
+- 2026-12-23 — Open: found in the code review
+- 2026-12-23 — Fixed: commit 79edca8387
+- 2026-12-23 — Verified: 2026-12-23: the new test passed and fails without the change; in the browser, with the tone put straight into the database, the code ran on the version before and not on this one, and the knobs of a good tone kept their values.
+
+## BUG-0473
+
+**The AI keys are stored in a folder OneDrive may upload**
+
+| | |
+|---|---|
+| Detected | 2026-12-23 |
+| Reported by | Claude (AI coding assistant), code review |
+| Found in | 0.12.0-beta.23 |
+| Build / commit | _pending_ |
+| Severity | Low |
+| Priority | P2 |
+| Status | Fixed |
+
+The keys of the AI providers were in the work folder, which on Windows is in Documents; with OneDrive keeping Documents they were sent to the cloud and to the account's other PCs.
+
+**Steps to reproduce:** 
+
+1. On Windows with Documents in OneDrive, save a key in Settings → Tones and AI
+
+**Expected:** The key stays on this computer, as the page says.
+
+**Observed:** ai_assistant.json is in Documents/RockForge, inside OneDrive.
+
+**Root cause:** The file was put with the other files of the work folder.
+
+**Fixes:** [FIX-0465](../FIX_LOG.md#fix-0465) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-23 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-23: the new tests (moved once, a file that cannot be moved still used) passed and fail without the change. Not run on Windows.
+
+**History:**
+
+- 2026-12-23 — Open: found in the code review
+- 2026-12-23 — Fixed: commit 79edca8387

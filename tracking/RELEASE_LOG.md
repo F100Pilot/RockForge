@@ -26,7 +26,11 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0469](bugs/tones.md#bug-0469) A tone applied to one track is also played by the tracks with no tone chosen
 - [BUG-0470](bugs/tones.md#bug-0470) The AI answers for every track when the user named only one
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0471](bugs/app.md#bug-0471) The command for the NVIDIA PyTorch installs nothing over the CPU-only one (Medium, now Fixed)
+- [BUG-0472](bugs/security.md#bug-0472) A project file from somebody else can run code in the page (High, now Verified)
+- [BUG-0473](bugs/security.md#bug-0473) The AI keys are stored in a folder OneDrive may upload (Low, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

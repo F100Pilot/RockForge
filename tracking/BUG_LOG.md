@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 157 | 93 | 220 |
+| 159 | 94 | 220 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -480,3 +480,6 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0468](bugs/tones.md#bug-0468) | "Read the answer" seems to do nothing with a pasted tone answer | tones | Medium | P2 | Verified | 0.12.0-beta.22 | 0.12.0-beta.23 |
 | [BUG-0469](bugs/tones.md#bug-0469) | A tone applied to one track is also played by the tracks with no tone chosen | tones | Medium | P2 | Verified | 0.12.0-beta.22 | 0.12.0-beta.23 |
 | [BUG-0470](bugs/tones.md#bug-0470) | The AI answers for every track when the user named only one | tones | Medium | P2 | Verified | 0.12.0-beta.22 | 0.12.0-beta.23 |
+| [BUG-0471](bugs/app.md#bug-0471) | The command for the NVIDIA PyTorch installs nothing over the CPU-only one | app | Medium | P1 | Fixed | 0.12.0-beta.23 | — |
+| [BUG-0472](bugs/security.md#bug-0472) | A project file from somebody else can run code in the page | security | High | P1 | Verified | 0.12.0-beta.23 | — |
+| [BUG-0473](bugs/security.md#bug-0473) | The AI keys are stored in a folder OneDrive may upload | security | Low | P2 | Fixed | 0.12.0-beta.23 | — |
