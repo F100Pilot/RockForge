@@ -6,6 +6,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### Changes
+
+- **Each tone's name says which track plays it.** “LEAD · Main distortion” and “RHYTHM · Main distortion” instead of two equal names, on the cards, in the lists and on the score. The track changes by itself when you give the tone to another one, and a tone nothing uses says “No track”.
+
 ## [0.12.0 beta 23] — 2026-12-23
 
 ### Changes

@@ -4820,7 +4820,7 @@ function showArrNow(i) {
   // with the tone name — so you can see which tone plays where. The base tone is
   // labelled at the start.
   if (jobTones.length && (toneBase || toneChanges.length)) {
-    const tName = k => (jobTones.find(t => t.key === k) || {}).name || k;
+    const tName = k => toneNameOfKey(k);
     const marks = toneChanges  // already time-sorted (see loadTones)
       .map((c, i) => ({ x: timeToX(barWarp(previewScale(c.time))), name: tName(c.name), i }));
     if (toneBase) marks.unshift({ x: 32, name: tName(toneBase), i: -1 });
@@ -8225,6 +8225,24 @@ function chartTonesOf(kind) {
     changes: set.tone_changes.filter(c => fits(c.name)),
   };
 }
+// A project tone's name as shown everywhere: the tracks that play it, then its own
+// name — two tones of the same name, one per guitar, could not be told apart. Read
+// from the charts' tones as they are now, so it is never written into the tone.
+function toneNameFor(t, kinds) {
+  const name = t.name || t.key;
+  if (!arrangements.length) return name;
+  return `${kinds.length ? kinds.map(arrLabel).join(' + ') : T('Sem pista')} · ${name}`;
+}
+function toneName(t) {
+  return toneNameFor(t, arrangements.map(a => a.kind).filter(kind => {
+    const set = chartTonesOf(kind);
+    return set.base === t.key || set.changes.some(c => c.name === t.key);
+  }));
+}
+function toneNameOfKey(key) {
+  const t = jobTones.find(x => x.key === key);
+  return t ? toneName(t) : key;
+}
 // A card for each standard tone the charts use, to hear it (nothing to edit).
 function standardToneCards() {
   const kinds = arrangements.length ? arrangements.map(a => a.kind) : ['Lead', 'Rhythm'];
@@ -8295,7 +8313,7 @@ function toneCardHtml(t, opts = {}) {
       : { label: T('Distorção'), color: '#ff6b6b' };
   const vol = t.volume != null ? Math.round(-t.volume * 10) / 10 : null;
   return `<div class="tn-tone">
-    <div class="tn-tone-name"><span class="tn-dot" style="background:${kind.color}"></span>${esc(t.name || t.key)}${fittedBadge(t)}</div>
+    <div class="tn-tone-name"><span class="tn-dot" style="background:${kind.color}"></span><span>${esc(opts.name || t.name || t.key)}</span>${fittedBadge(t)}</div>
     ${gear ? `<div class="tn-tone-gear">${esc(gear)}</div>` : ''}
     <div class="tn-tags"><span class="tn-tag">${kind.label}</span>${vol != null ? `<span class="tn-tag tn-vol-tag">${T('Volume {v}', { v: vol })}</span>` : ''}</div>
     ${opts.volume ? toneVolumeRowHtml(t) : ''}
@@ -8927,18 +8945,23 @@ function renderTonePanel() {
   document.getElementById('openToneBuilder').style.display = isGp ? '' : 'none';
   if (!selectedJob) return;
 
-  const chips = document.getElementById('toneChips');
-  chips.innerHTML = jobTones.length
-    ? jobTones.map(t => toneCardHtml(t, { volume: true })).join('')
-    : `<div class="tn-standard"><span class="pv-chip unk">${icon('wave')}${T('Tons standard')}</span>
-       <span>${T('Sem tons teus, cada pista usa o tom por defeito do DLC Builder — {list}. Cria os teus em "+ Criar / editar tons".',
-    { list: standardTonesText() })}</span></div>${standardToneCards()}`;
-
+  renderToneCards();
   renderToneSetUi(false);
   renderToneChangesList();
   populatePreviewTones();
   renderToneSuggestions();
   renderCabIrCard();
+}
+
+let toneCardNames = '';
+function renderToneCards() {
+  toneCardNames = jobTones.map(toneName).join('\n');
+  const chips = document.getElementById('toneChips');
+  chips.innerHTML = jobTones.length
+    ? jobTones.map(t => toneCardHtml(t, { volume: true, name: toneName(t) })).join('')
+    : `<div class="tn-standard"><span class="pv-chip unk">${icon('wave')}${T('Tons standard')}</span>
+       <span>${T('Sem tons teus, cada pista usa o tom por defeito do DLC Builder — {list}. Cria os teus em "+ Criar / editar tons".',
+    { list: standardTonesText() })}</span></div>${standardToneCards()}`;
 }
 
 // The controls that show ONE chart's set (base, extras, changes, which track).
@@ -8955,12 +8978,12 @@ function renderToneSetUi(withChanges = true) {
 
   const baseSel = document.getElementById('toneBaseSel');
   baseSel.innerHTML = `<option value="">${chartTonesOf().base !== STANDARD_TONE ? '—' : esc(T('Tom standard: {tone}', { tone: standardToneFor(currentKind()) }))}</option>` +
-    jobTones.map(t => `<option value="${esc(t.key)}">${esc(t.name || t.key)}</option>`).join('');
+    jobTones.map(t => `<option value="${esc(t.key)}">${esc(toneName(t))}</option>`).join('');
   baseSel.value = toneBase || '';
 
   const extra = document.getElementById('toneExtraChecks');
   extra.innerHTML = jobTones.length
-    ? jobTones.map(t => `<label class="tn-pill"><input type="checkbox" class="tone-extra" value="${esc(t.key)}" ${toneNames.includes(t.key) ? 'checked' : ''}> ${esc(t.name || t.key)}</label>`).join('')
+    ? jobTones.map(t => `<label class="tn-pill"><input type="checkbox" class="tone-extra" value="${esc(t.key)}" ${toneNames.includes(t.key) ? 'checked' : ''}> ${esc(toneName(t))}</label>`).join('')
     : `<span class="tn-empty">${T('Cria tons primeiro.')}</span>`;
   if (withChanges) renderToneChangesList(false);
 }
@@ -8994,7 +9017,7 @@ function populatePreviewTones() {
   const canFollow = hasTones || !!standardToneOf();
   if (canFollow) {
     html += `<option value="__follow__">${hasTones ? T('Seguir partitura (tons marcados)') : T('Tons standard')}</option>` +
-      jobTones.map(t => `<option value="${esc(t.key)}">${esc(t.name || t.key)}</option>`).join('');
+      jobTones.map(t => `<option value="${esc(t.key)}">${esc(toneName(t))}</option>`).join('');
   }
   sel.innerHTML = html;
   sel.disabled = !canFollow;
@@ -9032,7 +9055,7 @@ document.getElementById('previewTone').addEventListener('change', async e => {
 
 document.getElementById('toneBaseSel').addEventListener('change', e => {
   toneBase = e.target.value || null;
-  renderToneTimeline();
+  renderTonePanel();  // every tone's name carries the tracks that play it
   if (arrangements.length) showArr(currentArr);  // refresh the on-score tone markers
 });
 document.getElementById('toneExtraChecks').addEventListener('change', e => {
@@ -9052,13 +9075,18 @@ function renderToneChangesList(redraw = true) {
   try { renderToneChangesListNow(redraw); } finally { renderingToneChanges = false; }
 }
 function renderToneChangesListNow(redraw) {
+  if (jobTones.length && toneCardNames !== jobTones.map(toneName).join('\n')) {
+    renderToneCards();
+    renderToneSetUi(false);
+    populatePreviewTones();
+  }
   const el = document.getElementById('toneChangesList');
   if (!toneChanges.length) {
     el.innerHTML = `<span class="tn-empty">${T('Sem mudanças de tom. Ativa o modo "Mudança de tom" e clica numa nota.')}</span>`;
   } else {
     const sorted = toneChanges;  // already time-sorted (see loadTones)
     el.innerHTML = sorted.map((c, i) => {
-      const name = (jobTones.find(t => t.key === c.name) || {}).name || c.name;
+      const name = toneNameOfKey(c.name);
       const shown = Math.max(0, toneChangeDisplay(c.time) - viewOrigin);
       return `<div class="tn-change"><span class="tn-change-time">${fmtClockTenths(shown)}</span>
         <input type="number" step="0.001" min="0" value="${shown.toFixed(3)}" class="tn-change-input" data-i="${i}"
@@ -9095,7 +9123,7 @@ function renderToneTimeline() {
   const kind = currentKind();
   el.hidden = !(kind && (toneBase || toneChanges.length));
   if (el.hidden) { el.innerHTML = ''; return; }
-  const nameOf = key => key ? ((jobTones.find(t => t.key === key) || {}).name || key)
+  const nameOf = key => key ? toneNameOfKey(key)
     : T('Tom standard: {tone}', { tone: standardToneFor(kind) });
   el.innerHTML = toneTimelineChart({
     kind, base: toneBase, changes: toneChanges, nameOf,
@@ -9127,7 +9155,7 @@ function setToneChangeTime(change, chartTime) {
 function placeToneChange(chartTime) {
   if (!toneNames.length) { toast(T('Marca primeiro tons "extra" para poder trocar.')); return; }
   const opts = toneNames.map((k, i) => {
-    const n = (jobTones.find(t => t.key === k) || {}).name || k;
+    const n = toneNameOfKey(k);
     return `${i + 1}) ${n}`;
   }).join('\n');
   const pick = prompt(T('Trocar para qual tom?\n{opts}', { opts }), '1');
@@ -9232,7 +9260,7 @@ document.getElementById('toneClose').addEventListener('click', closeToneBuilder)
 function renderToneListEditor() {
   const el = document.getElementById('toneListEditor');
   el.innerHTML = jobTones.length
-    ? jobTones.map(t => `<button type="button" class="secondary tone-pick ${t.key === editingToneKey ? 'active-mode' : ''}" data-key="${esc(t.key)}" style="text-align:left">${esc(t.name || t.key)}</button>`).join('')
+    ? jobTones.map(t => `<button type="button" class="secondary tone-pick ${t.key === editingToneKey ? 'active-mode' : ''}" data-key="${esc(t.key)}" style="text-align:left">${esc(toneName(t))}</button>`).join('')
     : `<span class="meta">${T('Ainda sem tons.')}</span>`;
   el.querySelectorAll('.tone-pick').forEach(b =>
     b.addEventListener('click', () => editToneInForm(b.dataset.key)));
@@ -10908,7 +10936,7 @@ function suggestedTones(tracks) {
 // The picker of what plays in place of the suggested tone ``key`` (named ``name``):
 // the same one map, whether it is picked above the tracks or in a part's row.
 function toneSwapSelect(key, name) {
-  const opts = (items, prefix) => items.map(t => `<option value="${prefix}${esc(t.key)}">${esc(t.name || t.key)}</option>`).join('');
+  const opts = (items, prefix) => items.map(t => `<option value="${prefix}${esc(t.key)}">${esc(prefix === 'p:' ? toneName(t) : t.name || t.key)}</option>`).join('');
   const sw = toneSwaps[key];
   const listed = sw && ((sw.source === 'project' && jobTones.some(t => t.key === sw.tone.key)) ||
     (sw.source === 'library' && toneLibrary.some(t => t.key === sw.tone.key)));
@@ -11321,11 +11349,12 @@ function renderTonePlan() {
     box.innerHTML = `<span class="tn-empty" style="color:#e88">${esc(typeof p.error === 'string' ? p.error : T('Não foi possível ler a resposta.'))}</span>`;
     return;
   }
-  const nameOf = key => { const t = p.tones.find(x => x.key === key); return t ? (t.name || t.key) : key; };
+  const planName = t => toneNameFor(t, p.tracks.filter(tr => tr.tone_base === t.key || (tr.tone_changes || []).some(c => c.name === t.key)).map(tr => tr.kind));
+  const nameOf = key => { const t = p.tones.find(x => x.key === key); return t ? planName(t) : key; };
   const clock = t => fmtClockTenths(Math.max(0, t - (p.pad_s || 0)));
   const tones = p.tones.map(t => {
     const note = p.notes && p.notes[t.key];
-    return toneCardHtml(t).replace(/<\/div>\s*$/, `${note ? `<div class="tp-note">${esc(note)}</div>` : ''}</div>`);
+    return toneCardHtml(t, { name: planName(t) }).replace(/<\/div>\s*$/, `${note ? `<div class="tp-note">${esc(note)}</div>` : ''}</div>`);
   }).join('');
   const tracks = p.tracks.map(tr => {
     const rows = [`<div class="tn-change"><span class="tn-change-time">${T('início')}</span>${icon('forward')}<b>${esc(nameOf(tr.tone_base))}</b></div>`]
@@ -16945,7 +16974,7 @@ function updateLiveTone(vtDisp, warp) {
   if (!jobTones.length || live === STANDARD_TONE) {
     html = `${icon('wave')}${esc(T('Tom standard: {tone}', { tone: standardToneFor(currentKind()) }))}`;
   } else if (live) {
-    html = `${icon('wave')}${esc((toneOfKey(live) || {}).name || live)}`;
+    html = `${icon('wave')}${esc(toneNameOfKey(live))}`;
   }
   if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
 }
