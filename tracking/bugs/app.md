@@ -2746,7 +2746,7 @@ start.bat installs the [pdf] extra in a step of its own, and pip then upgrades n
 
 **Root cause:** The step named only the pdf extra, so pip did not know the other extras' limits; the newest opencv-python requires numpy 2.
 
-**Fixes:** [FIX-0459](../FIX_LOG.md#fix-0459) (0.12.0-beta.23)
+**Fixes:** [FIX-0459](../FIX_LOG.md#fix-0459) (unreleased)
 
 **Verified:** 2026-12-22: tests/test_start_bat.py passed; a real install on Linux started from numpy 2.4.6 ended with numpy 1.26.4 and every check clean. (by Claude (AI coding assistant))
 

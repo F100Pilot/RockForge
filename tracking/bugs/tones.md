@@ -1403,7 +1403,7 @@ An AI answer pasted under Tones, From a text, whose opening brace sat outside it
 
 **Root cause:** extract_plan looked for the object only whole inside the fence or in the untouched text; the result was never brought into view.
 
-**Fixes:** [FIX-0460](../FIX_LOG.md#fix-0460) (0.12.0-beta.23)
+**Fixes:** [FIX-0460](../FIX_LOG.md#fix-0460) (unreleased)
 
 **Verified:** 2026-12-23: tests/test_tone_plan.py passed (its new cases fail without the change); in the browser (PT 1440 px, EN 760 px) an answer shaped like the user's was read and the result, or the refusal, scrolled into view. (by Claude (AI coding assistant))
 
@@ -1447,7 +1447,7 @@ Applying an AI answer that names only the LEAD put its tone on every chart that 
 
 **Root cause:** A chart whose set names no tone took the first tone of the project; the LEAD's tone became that first one.
 
-**Fixes:** [FIX-0461](../FIX_LOG.md#fix-0461) (0.12.0-beta.23)
+**Fixes:** [FIX-0461](../FIX_LOG.md#fix-0461) (unreleased)
 
 **Verified:** 2026-12-23: tests/test_bass_arrangement.py passed; in the browser (PT 1440 px, EN 760 px) an answer for the LEAD applied to an invented Lead + Rhythm + Bass project left the other two on the standard tone, and the PSARC built from it carries the new tone on the Lead only. (by Claude (AI coding assistant))
 

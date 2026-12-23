@@ -9,11 +9,6 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 ### Alterações
 
 - **O nome de cada tom diz em que pista toca.** «LEAD · Main distortion» e «RHYTHM · Main distortion» em vez de dois nomes iguais, nos cartões, nas listas e na partitura. A pista muda sozinha quando dás o tom a outra, e um tom que ninguém usa diz «Sem pista».
-
-## [0.12.0 beta 23] — 2026-12-23
-
-### Alterações
-
 - **«De um texto» chama-se agora «Tons com IA».** É a ferramenta que pede os tons à IA, ou lê a resposta que colares.
 - **Claude e GPT em «Perguntar à IA».** Em Definições → Tons e IA podes agora ligar o Claude ou o GPT com a tua chave da API, além do OpenRouter, do Gemini e do Ollama. A API é paga à parte da assinatura, e o RockForge pergunta antes de cada pedido.
 - **A IA pode ouvir a gravação.** Em Tons → Tons com IA, com uma IA que ouve áudio (Gemini, alguns modelos GPT e do OpenRouter), podes enviar também a guitarra separada ou a gravação completa. Está desligado de origem e pergunta sempre antes, porque a música sai do teu computador.

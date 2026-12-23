@@ -9,11 +9,6 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 ### Changes
 
 - **Each tone's name says which track plays it.** “LEAD · Main distortion” and “RHYTHM · Main distortion” instead of two equal names, on the cards, in the lists and on the score. The track changes by itself when you give the tone to another one, and a tone nothing uses says “No track”.
-
-## [0.12.0 beta 23] — 2026-12-23
-
-### Changes
-
 - **“From a text” is now called “Tones with AI”.** It is the tool that asks the AI for the tones, or reads the answer you paste.
 - **Claude and GPT in "Ask the AI".** In Settings → Tones and AI you can now connect Claude or GPT with your own API key, besides OpenRouter, Gemini and Ollama. The API is paid separately from the subscription, and RockForge asks before each request.
 - **The AI can hear the recording.** In Tones → Tones with AI, with an AI that hears audio (Gemini, some GPT and OpenRouter models), you can also send the separated guitar or the full recording. It is off by default and always asks first, because the music leaves your computer.
