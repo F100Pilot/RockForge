@@ -4797,7 +4797,10 @@ distortion curve (scaled to the song's peak), a strip of parts coloured by
 role (a click seeks), and one line per run of parts with the same tone, with
 the reasons in words; "Aplicar a esta pista"/"a todas" adds the presets to the
 project and sets the track's own set (with one chart, the song's). Pending
-until "Aplicar e reconstruir", like every tone edit.
+until "Aplicar e reconstruir", like every tone edit. **A chart's own set
+that names nothing is the STANDARD tone** (BUG-0469, `_tone_setup`/`chartTonesOf`), never the
+project's first; `setTonesPerTrack(true)` runs BEFORE new tones enter the project and names what
+each chart plays now, so a tone for one chart never becomes the others'.
 
 **The switch points with the user's own tones** ("usar a atribuição dos pontos
 em que entram os tons (detetado pela app), e substituir os tons por aqueles que

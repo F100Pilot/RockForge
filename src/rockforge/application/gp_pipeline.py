@@ -1172,6 +1172,10 @@ class GenerateFromGpUseCase:
             # as the guitar's base once only a bass preset had been "used").
             fits = [t for t in tones if is_bass_tone(t) == kind.is_bass]
             if kind.value in spec.arrangement_tones:
+                if not (setup.tone_base or setup.tone_names or setup.tone_changes):
+                    # A set of its own that names nothing is the standard tone, not
+                    # the project's first: that one was made for another chart.
+                    return setup, []
                 # Its own set may name any tone; with no base named the game
                 # takes the first, so the chart's own instrument goes first.
                 if setup.tone_base is None:

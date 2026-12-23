@@ -333,3 +333,32 @@ def test_a_guitar_chart_never_takes_the_songs_bass_tones(
                                tone_names=[bass[0].key, guitar[0].key])}),
                  meta, tmp_path / "b")
     assert seen["Combined"] == [guitar[0].key, bass[0].key]
+
+
+def test_a_chart_whose_own_set_names_no_tone_keeps_the_standard_one(
+    guitar_and_bass: Path, tmp_path: Path
+) -> None:
+    """A tone made for one chart entered the project and became every unnamed
+    chart's, as the first of the list (BUG-0469)."""
+    from rockforge.application.gp_pipeline import ArrangementTones
+    from rockforge.infrastructure.packaging.gear.gear_catalogue import tones_from_dicts
+    from rockforge.infrastructure.packaging.gear.tone_presets import suggest_tones
+
+    lead = tones_from_dicts([suggest_tones("high_gain")["lead"]])
+    seen: dict[str, tuple[list[str], str | None]] = {}
+
+    class _Capture(DlcBuilderPackager):
+        def package(self, arrangements, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003
+            seen.update({a.kind.value: ([t.key for t in a.tones], a.tone_base)
+                         for a in arrangements})
+            return super().package(arrangements, *args, **kwargs)
+
+    GenerateFromGpUseCase(
+        ingestor=_Ingest(), normalizer=_Normalize(), packager=_Capture(),
+    ).run(GpJobSpec(gp_path=guitar_and_bass, audio_source="x.wav", lead_track=0, bass_track=1,
+                    tones=lead, arrangement_tones={
+                        "Combined": ArrangementTones(tone_base=lead[0].key),
+                        "Bass": ArrangementTones()}),
+          SongMetadata(title="Low", artist="Band"), tmp_path / "a")
+    assert seen["Combined"] == ([lead[0].key], lead[0].key)
+    assert seen["Bass"] == ([], None)  # → DLC Builder's default bass tone

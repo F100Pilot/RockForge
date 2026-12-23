@@ -8125,13 +8125,19 @@ function toneSetFor(kind) {
   if (!tonesPerTrack || !kind || kind === toneSetKind) return toneSetFromGlobals();
   return toneSetByKind[kind] || songToneSet;
 }
-// Turn per-track tones on (each chart starts from the song's set) or off (every
-// chart takes the set of the one on screen).
+// Turn per-track tones on (each chart keeps what it plays now, named — a tone that
+// enters the project later must not become an unnamed chart's; an empty set is the
+// standard tone) or off (every chart takes the set of the one on screen).
 function setTonesPerTrack(on) {
   if (on === tonesPerTrack) return;
   stashToneSet();
   if (on) {
-    for (const a of arrangements) toneSetByKind[a.kind] = cleanToneSet(songToneSet);
+    for (const a of arrangements) {
+      const now = chartTonesOf(a.kind);
+      const fits = k => jobTones.some(t => t.key === k && isBassToneDict(t) === /bass/i.test(a.kind));
+      toneSetByKind[a.kind] = cleanToneSet(now.base === STANDARD_TONE ? {}
+        : { tone_base: now.base, tone_names: songToneSet.tone_names.filter(fits), tone_changes: now.changes });
+    }
   } else {
     songToneSet = cleanToneSet(toneSetFor(toneSetKind));
     toneSetByKind = {};
@@ -8201,13 +8207,15 @@ function toneOfKey(key, kind) {
   return key === STANDARD_TONE ? standardToneOf(kind || currentKind()) : jobTones.find(t => t.key === key) || null;
 }
 // The tones a chart is built with, as the build takes them (gp_pipeline's
-// _tone_setup): with its own set any of the project's; without one only those of
-// its instrument, and the standard one when there are none.
+// _tone_setup): with its own set any of the project's, and the standard one when
+// that set names nothing; without one only those of its instrument, and the
+// standard one when there are none.
 function chartTonesOf(kind) {
   kind = kind || currentKind();
   const set = toneSetFor(kind);
   const own = jobTones.filter(t => isBassToneDict(t) === /bass/i.test(kind || ''));
   if (tonesPerTrack && jobTones.length) {
+    if (!set.tone_base && !set.tone_names.length && !set.tone_changes.length) return { base: STANDARD_TONE, changes: [] };
     return { base: set.tone_base || set.tone_names[0] || (own[0] || jobTones[0]).key, changes: set.tone_changes };
   }
   if (!own.length) return { base: STANDARD_TONE, changes: [] };
@@ -8946,7 +8954,7 @@ function renderToneSetUi(withChanges = true) {
     `<button type="button" role="tab" class="tn-tab" data-i="${i}" aria-selected="${i === currentArr}">${esc(arrLabel(a.kind))}</button>`).join('');
 
   const baseSel = document.getElementById('toneBaseSel');
-  baseSel.innerHTML = `<option value="">${jobTones.length ? '—' : esc(T('Tom standard: {tone}', { tone: standardToneFor(currentKind()) }))}</option>` +
+  baseSel.innerHTML = `<option value="">${chartTonesOf().base !== STANDARD_TONE ? '—' : esc(T('Tom standard: {tone}', { tone: standardToneFor(currentKind()) }))}</option>` +
     jobTones.map(t => `<option value="${esc(t.key)}">${esc(t.name || t.key)}</option>`).join('');
   baseSel.value = toneBase || '';
 
@@ -11112,6 +11120,8 @@ function swapToneKey(sw) {
   return tone.key;
 }
 function applyToneSuggestion(plans) {
+  // First, so the charts not in these plans keep what they play (see applyTonePlan).
+  if (arrangements.length > 1) setTonesPerTrack(true);
   const keyMap = {};
   for (const [key, sw] of Object.entries(toneSwaps)) keyMap[key] = swapToneKey(sw);
   if (Object.keys(keyMap).length) saveToneSwaps();  // they now point at the project's copies
@@ -11124,7 +11134,6 @@ function applyToneSuggestion(plans) {
   if (arrangements.length <= 1) {
     toneSetToGlobals(setOf(plans[0]));
   } else {
-    setTonesPerTrack(true);
     stashToneSet();
     for (const p of plans) toneSetByKind[p.kind] = setOf(p);
     toneSetKind = null;
@@ -11324,6 +11333,8 @@ function renderTonePlan() {
         `<div class="tn-change"><span class="tn-change-time">${clock(c.time)}</span>${icon('forward')}<b>${esc(nameOf(c.name))}</b></div>`));
     return `<div class="tp-track"><span class="tp-track-name">${esc(arrLabel(tr.kind))}</span>${toneTimelineChart({ kind: tr.kind, base: tr.tone_base, changes: tr.tone_changes, nameOf, clock, colorOf: key => toneColor(p.tones, key) })}<div class="tn-changes">${rows.join('')}</div></div>`;
   }).join('') || `<span class="tn-empty">${T('A resposta não diz onde entra cada tom: só os tons passam para o projeto.')}</span>`;
+  const others = arrangements.filter(a => !p.tracks.some(t => t.kind === a.kind)).map(a => arrLabel(a.kind));
+  const kept = others.length ? `<p class="tn-hint">${esc(T('Ficam com os tons que têm: {list}.', { list: others.join(', ') }))}</p>` : '';
   const warns = (p.warnings || []).length
     ? `<details class="tp-warn-wrap" open><summary>${T('{n} adaptação(ões) — lê antes de aplicar', { n: p.warnings.length })}</summary><ul class="tp-warn">${p.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>`
     : '';
@@ -11332,7 +11343,7 @@ function renderTonePlan() {
     : '';
   box.innerHTML = `<span class="tn-label">${T('Tons')}</span><div class="tn-tones">${tones}</div>
     <span class="tn-label">${T('Onde entra cada um')}</span>${tracks}
-    ${warns}${sources}
+    ${kept}${warns}${sources}
     <p class="tn-hint">${T('São a opinião do assistente, não uma medição: confere de ouvido. "Aplicar" muda os tons como uma edição tua — podes desfazer, e só fica gravado com "Construir".')}</p>
     <div class="tp-acts"><button type="button" id="tonePlanApply" class="tn-btn">${T('Aplicar')}</button>
       <button type="button" id="tonePlanDiscard" class="secondary tn-btn">${T('Descartar')}</button></div>`;
@@ -11400,6 +11411,10 @@ function toneTimelineChart({ kind, base, changes: list, colorOf, nameOf, clock }
 // nothing) and each chart it names gets its own set; the others keep theirs.
 function applyTonePlan(p) {
   const keyMap = {};
+  const tracks = (p.tracks || []).filter(t => arrangements.some(a => a.kind === t.kind) || arrangements.length === 0);
+  // Before the tones enter the project: a chart the answer does not name keeps what
+  // it plays, instead of taking the first tone that came in for another one.
+  if (arrangements.length > 1 || (!tracks.length && arrangements.length)) setTonesPerTrack(true);
   for (const tone of p.tones) {
     const same = jobTones.find(t => t.key === tone.key);
     if (same && JSON.stringify(same) === JSON.stringify(tone)) { keyMap[tone.key] = tone.key; continue; }
@@ -11410,11 +11425,9 @@ function applyTonePlan(p) {
     keyMap[tone.key] = copy.key;
   }
   const setOf = t => cleanToneSet(swapPlan({ base: t.tone_base, names: t.tone_names, changes: t.tone_changes }, keyMap));
-  const tracks = (p.tracks || []).filter(t => arrangements.some(a => a.kind === t.kind) || arrangements.length === 0);
   if (tracks.length && arrangements.length <= 1) {
     toneSetToGlobals(setOf(tracks[0]));
   } else if (tracks.length) {
-    setTonesPerTrack(true);
     stashToneSet();
     for (const t of tracks) toneSetByKind[t.kind] = setOf(t);
     toneSetKind = null;

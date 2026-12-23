@@ -17,6 +17,7 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ### Correções
 
+- **Um tom pedido para uma pista fica só nessa pista.** Ao aplicar uma resposta da IA (ou uma sugestão) só para a LEAD, as outras pistas sem tom escolhido passavam a tocar o mesmo tom. Agora ficam com o que tinham, e a pré-visualização diz quais são. Um projeto já construído assim fica certo ao carregar em «Construir». Se numa pista tinhas deixado o tom por escolher de propósito, passa a usar o tom standard.
 - **«Ler a resposta» já se vê e aceita mais respostas.** O RockForge leva-te até ao resultado, que aparecia por baixo da caixa e podia ficar fora do ecrã. E lê também uma resposta em que a primeira `{` ficou fora do bloco ou se perdeu ao copiar.
 - **O conversor de PDF já não estraga a instalação das outras ferramentas.** Instalado à parte pelo `start.bat`, trazia uma versão do `numpy` que a separação de instrumentos e a deteção da letra não aceitam. O próximo arranque repõe a versão certa.
 - **Gravações `.m4a` sem avisos na análise.** O RockForge converte-as com o ffmpeg antes de medir ataques, andamento, afinação e tom, em vez de usar um leitor que vai desaparecer. Os resultados são os mesmos.
