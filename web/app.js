@@ -8430,10 +8430,15 @@ function toneNameOfKey(key) {
   const t = jobTones.find(x => x.key === key);
   return t ? toneName(t) : key;
 }
-// A card for each standard tone the charts use, to hear it (nothing to edit).
-function standardToneCards() {
+// One chart kind for each standard tone the song's charts have.
+function standardKinds() {
   const kinds = arrangements.length ? arrangements.map(a => a.kind) : ['Lead', 'Rhythm'];
-  return [...new Set(kinds.map(standardToneOf))].filter(Boolean).map(t => toneCardHtml(t)).join('');
+  const tones = kinds.map(standardToneOf);
+  return kinds.filter((k, i) => tones[i] && tones.indexOf(tones[i]) === i);
+}
+// A card for each standard tone the charts use, to hear it (edited in the tone editor).
+function standardToneCards() {
+  return standardKinds().map(k => toneCardHtml(standardToneOf(k))).join('');
 }
 function standardTonesText() {
   const kinds = arrangements.length ? arrangements.map(a => a.kind) : ['Lead', 'Rhythm'];
@@ -9429,11 +9434,11 @@ document.getElementById('addSectionAtCursor')?.addEventListener('click', () => {
 function openToneBuilder() {
   if (!selectedJob || selectedJob.source_type !== 'gp') { toast(T('Tons só se aplicam a projetos Guitar Pro.')); return; }
   loadGearCatalogue().then(() => {
+    editingToneKey = editingStandard = null;
     renderToneListEditor();
     loadToneLibrary();
     document.getElementById('toneEditForm').style.display = 'none';
     document.getElementById('toneEditEmpty').style.display = '';
-    editingToneKey = null;
     document.getElementById('toneOverlay').hidden = false;
   });
 }
@@ -9449,8 +9454,17 @@ function renderToneListEditor() {
   el.innerHTML = jobTones.length
     ? jobTones.map(t => `<button type="button" class="secondary tone-pick ${t.key === editingToneKey ? 'active-mode' : ''}" data-key="${esc(t.key)}" style="text-align:left">${esc(toneName(t))}</button>`).join('')
     : `<span class="meta">${T('Ainda sem tons.')}</span>`;
+  // The standard tones of the song's charts: not the project's, so opening one
+  // changes nothing and saving it makes a copy (saveStandardCopy).
+  const std = standardKinds();
+  if (std.length) {
+    el.innerHTML += `<div class="meta" style="margin-top:.55rem">${T('Tons standard')}</div>` +
+      std.map(kind => `<button type="button" class="secondary tone-std ${standardToneOf(kind) === editingStandard ? 'active-mode' : ''}" data-kind="${esc(kind)}" style="text-align:left" title="${esc(T('Abre uma cópia para alterares; o original fica sempre aqui.'))}">${esc(standardToneFor(kind))}</button>`).join('');
+  }
   el.querySelectorAll('.tone-pick').forEach(b =>
     b.addEventListener('click', () => editToneInForm(b.dataset.key)));
+  el.querySelectorAll('.tone-std').forEach(b =>
+    b.addEventListener('click', () => editStandardInForm(b.dataset.kind)));
 }
 
 async function loadToneLibrary() {
@@ -10017,12 +10031,13 @@ function blankFormDefaults() {
 }
 
 function showEditForm() {
+  document.getElementById('teDelete').hidden = !!editingStandard;
   document.getElementById('toneEditForm').style.display = '';
   document.getElementById('toneEditEmpty').style.display = 'none';
 }
 
 function newToneInForm() {
-  editingToneKey = null;
+  editingToneKey = editingStandard = null;
   blankFormDefaults();
   showEditForm();
   renderToneListEditor();
@@ -10032,6 +10047,38 @@ function editToneInForm(key) {
   const t = jobTones.find(x => x.key === key);
   if (!t) return;
   editingToneKey = key;
+  editingStandard = null;
+  fillToneForm(t);
+}
+// A standard tone in the form, to start from: named after its amplifier (its own
+// name is just "Lead"), and nothing in the project changes until it is saved.
+let editingStandard = null;
+function editStandardInForm(kind) {
+  const t = standardToneOf(kind);
+  if (!t) return;
+  editingToneKey = null;
+  editingStandard = t;
+  fillToneForm({ ...t, name: (gearByKey(gearCatalogue.amps, t.amp && t.amp.key) || {}).name || t.name });
+}
+// The user's copy of a standard tone enters the project on the charts that play that
+// standard tone. A chart of the same instrument on ANOTHER standard tone would take
+// the song's first tone (chartTonesOf), so tones go per track first. Returns the
+// charts that changed.
+function saveStandardCopy(std, tone) {
+  const guitar = kind => !/bass/i.test(kind);
+  const kinds = arrangements.map(a => a.kind);
+  const now = kinds.filter(k => chartTonesOf(k).base === STANDARD_TONE && standardToneOf(k) === std);
+  if (now.length && kinds.some(k => !now.includes(k) && guitar(k) === guitar(now[0]))) setTonesPerTrack(true);
+  jobTones.push(tone);
+  if (tonesPerTrack) {
+    stashToneSet();
+    for (const k of now) toneSetByKind[k] = cleanToneSet({ tone_base: tone.key });
+    toneSetToGlobals(toneSetKind ? toneSetByKind[toneSetKind] || songToneSet : songToneSet);
+  } else if (now.length && !toneBase) toneBase = tone.key;
+  return now;
+}
+
+function fillToneForm(t) {
   document.getElementById('teName').value = t.name || '';
   // Shown like DLC Builder does, positive and louder upwards; stored negative.
   document.getElementById('teVolume').value = t.volume != null ? -t.volume : 18;
@@ -10182,12 +10229,21 @@ document.getElementById('teSave').addEventListener('click', () => {
     while (jobTones.some(t => t.key === key)) key = `${base}_${++n}`;
   }
   const tone = { key, name, ...toneEditorGear() };
-  const i = jobTones.findIndex(t => t.key === key);
-  if (i >= 0) jobTones[i] = tone; else jobTones.push(tone);
+  let said = T('Tom guardado.');
+  if (editingStandard) {
+    const now = saveStandardCopy(editingStandard, tone);
+    editingStandard = null;
+    said = now.length ? T('Tom guardado. Passa a tocar em: {tracks}.', { tracks: now.map(arrLabel).join(', ') })
+      : T('Tom guardado. Escolhe em «Tons de cada pista» onde toca.');
+  } else {
+    const i = jobTones.findIndex(t => t.key === key);
+    if (i >= 0) jobTones[i] = tone; else jobTones.push(tone);
+  }
   editingToneKey = key;
+  showEditForm();
   renderToneListEditor();
   renderTonePanel();
-  toast(T('Tom guardado.'), 'ok');
+  toast(said, 'ok');
 });
 
 document.getElementById('teDelete').addEventListener('click', () => {

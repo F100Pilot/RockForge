@@ -793,6 +793,10 @@ Marshall Plexi; Rhythm: Orange AD50), and the app says "Standard tones".
 the knobs (drag, type the value, or double-click for the default). **Volume: higher = louder**
 (0.1–36). **Save tone**.
 
+To start from a tone that is there by default, pick it in the list under **Standard tones**. Saving
+makes a copy of your own, which plays on the tracks that used that tone; the others stay as they
+were. The original stays in the list, and if you remove the copy those tracks go back to it.
+
 To turn one tone up or down you don't need the editor: every card under **Project tones** has
 **Volume in game** (the same value, 0.1–36, higher = louder). It counts from the next **Build**.
 

@@ -792,6 +792,10 @@ Rhythm: Orange AD50), e a aplicação diz "Tons standard".
 roda os botões (arrasta, escreve o valor, ou duplo-clique para o valor de origem). **Volume:
 maior = mais alto** (0,1–36). **Guardar tom**.
 
+Para partires de um tom que já existe por defeito, escolhe-o na lista em **Tons standard**. Ao
+guardar fica uma cópia tua, que passa a tocar nas pistas que usavam esse tom; as outras ficam como
+estavam. O original continua na lista, e se removeres a cópia essas pistas voltam a ele.
+
 Para só subir ou baixar um tom não precisas do editor: cada cartão em **Tons do projeto** tem
 **Volume no jogo** (o mesmo valor, 0,1–36, maior = mais alto). Conta na próxima **Construir**.
 
