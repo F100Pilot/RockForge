@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 159 | 93 | 222 |
+| 159 | 94 | 222 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -483,4 +483,5 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0471](bugs/app.md#bug-0471) | The command for the NVIDIA PyTorch installs nothing over the CPU-only one | app | Medium | P1 | Closed | 0.12.0-beta.23 | 0.13.0-beta.1 |
 | [BUG-0472](bugs/security.md#bug-0472) | A project file from somebody else can run code in the page | security | High | P1 | Closed | 0.12.0-beta.23 | 0.13.0-beta.1 |
 | [BUG-0473](bugs/security.md#bug-0473) | The AI keys are stored in a folder OneDrive may upload | security | Low | P2 | Fixed | 0.12.0-beta.23 | 0.13.0-beta.1 |
-| [BUG-0474](bugs/app.md#bug-0474) | start.bat stops with an error when port 8000 is in use | app | Medium | P2 | Fixed | 0.13.0-beta.1 | — |
+| [BUG-0474](bugs/app.md#bug-0474) | start.bat stops with an error when port 8000 is in use | app | Medium | P2 | Verified | 0.13.0-beta.1 | — |
+| [BUG-0475](bugs/tones.md#bug-0475) | A default tone cannot be edited: it is not in the tone editor's list | tones | Medium | P2 | Fixed | 0.13.0-beta.1 | — |

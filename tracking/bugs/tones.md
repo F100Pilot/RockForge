@@ -1506,3 +1506,45 @@ The passages in 'Where each guitar is heard clearly' were only a hint: the reque
 - 2026-12-23 — Open: reported by the user
 - 2026-12-23 — Fixed: commit cfefff86ad
 - 2026-12-23 — Verified: 2026-12-23: tests/test_tone_plan.py and the tone tests of tests/test_api.py passed (the new cases fail without the change); in the browser (PT 1440 px, EN 760 px), with only LEAD in the box, an answer with tones for LEAD and RHYTHM gave the LEAD's only, said what was left out, and applying it left the other two tracks as they were. No AI service was contacted.
+
+## BUG-0475
+
+**A default tone cannot be edited: it is not in the tone editor's list**
+
+| | |
+|---|---|
+| Detected | 2026-12-26 |
+| Reported by | the user |
+| Found in | 0.13.0-beta.1 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+The Tones page shows and plays the default tone of each track, but the tone editor's list did not have it, so there was no way to start from it.
+
+**Steps to reproduce:** 
+
+1. Open a project with no tones of its own
+2. Tones → Create / edit tones
+
+**Expected:** The default tones are in the list and can be edited.
+
+**Observed:** The list says there are no tones yet.
+
+**Root cause:** The tone editor listed only the project's own tones; the standard ones are not in the project.
+
+**Fixes:** [FIX-0467](../FIX_LOG.md#fix-0467) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-26 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-26, Playwright on invented projects (Lead + Rhythm + Bass, and a single Lead; PT 1440 / EN 760 px): the old page's list read only 'Ainda sem tons'; now it has the three standard tones, opening one changes nothing and loads the same gear, saving the Lead's changed only the Lead, the Bass's only the Bass, removing the copy went back to the standard one, undo and redo worked, no page errors. A real build wrote the edited Rhythm tone on the Rhythm alone, with a clean PSARC check. Not heard in game.
+
+**History:**
+
+- 2026-12-26 — Open: reported by the user
+- 2026-12-26 — Fixed: commit 8632016482

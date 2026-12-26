@@ -2819,7 +2819,7 @@ With the CPU-only PyTorch 2.4.1 installed, the command shown for GPU acceleratio
 | Build / commit | _pending_ |
 | Severity | Medium |
 | Priority | P2 |
-| Status | Fixed |
+| Status | Verified |
 
 With port 8000 taken, by another program or by a RockForge still running, start.bat printed an error and stopped. The .exe did not look for another port either.
 
@@ -2836,7 +2836,7 @@ With port 8000 taken, by another program or by a RockForge still running, start.
 
 **Fixes:** [FIX-0466](../FIX_LOG.md#fix-0466) (unreleased)
 
-**Verified:** _pending_ (by _pending_)
+**Verified:** 2026-12-26: asked to run start.bat, the user answered: 'já abriu, funciona'. (by the maintainer (user))
 
 **Resolved:** 2026-12-26 · **Closed:** _pending_
 
@@ -2848,3 +2848,4 @@ With port 8000 taken, by another program or by a RockForge still running, start.
 
 - 2026-12-26 — Open: reported
 - 2026-12-26 — Fixed: commit 05a8536896
+- 2026-12-26 — Verified: The user confirmed it: 'já abriu, funciona'

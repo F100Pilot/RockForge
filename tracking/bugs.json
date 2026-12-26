@@ -23413,13 +23413,13 @@
       "observed": "\"ERROR: port 8000 is already in use\", and it stops.",
       "severity": "Medium",
       "priority": "P2",
-      "status": "Fixed",
+      "status": "Verified",
       "root_cause": "The port was fixed, and start.bat only checked it to refuse.",
       "fixes": [
         "FIX-0466"
       ],
-      "verified_by": "pending",
-      "verification": "pending",
+      "verified_by": "the maintainer (user)",
+      "verification": "2026-12-26: asked to run start.bat, the user answered: 'já abriu, funciona'.",
       "evidence": [
         "2026-12-26: the new tests (real sockets, the launcher, start.bat's order) passed and the launcher ones fail on the old files; start.bat in Wine with stand-in programs did the right thing with the port free, held by another program, held by a RockForge and with every port in use; with real servers here, another program on 8000 was skipped and a RockForge on 8001 found, and its page opened with no errors (Playwright, PT 1440 / EN 760 px). Not run on Windows."
       ],
@@ -23435,6 +23435,53 @@
           "date": "2026-12-26",
           "status": "Fixed",
           "note": "commit 05a8536896"
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Verified",
+          "note": "The user confirmed it: 'já abriu, funciona'"
+        }
+      ]
+    },
+    {
+      "id": "BUG-0475",
+      "title": "A default tone cannot be edited: it is not in the tone editor's list",
+      "detected": "2026-12-26",
+      "reported_by": "the user",
+      "found_in_version": "0.13.0-beta.1",
+      "found_in_build": "pending",
+      "module": "tones",
+      "description": "The Tones page shows and plays the default tone of each track, but the tone editor's list did not have it, so there was no way to start from it.",
+      "steps": [
+        "Open a project with no tones of its own",
+        "Tones → Create / edit tones"
+      ],
+      "expected": "The default tones are in the list and can be edited.",
+      "observed": "The list says there are no tones yet.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "The tone editor listed only the project's own tones; the standard ones are not in the project.",
+      "fixes": [
+        "FIX-0467"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-26, Playwright on invented projects (Lead + Rhythm + Bass, and a single Lead; PT 1440 / EN 760 px): the old page's list read only 'Ainda sem tons'; now it has the three standard tones, opening one changes nothing and loads the same gear, saving the Lead's changed only the Lead, the Bass's only the Bass, removing the copy went back to the standard one, undo and redo worked, no page errors. A real build wrote the edited Rhythm tone on the Rhythm alone, with a clean PSARC check. Not heard in game."
+      ],
+      "resolved": "2026-12-26",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-26",
+          "status": "Open",
+          "note": "reported by the user"
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Fixed",
+          "note": "commit 8632016482"
         }
       ]
     }

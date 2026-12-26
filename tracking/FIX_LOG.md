@@ -472,6 +472,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0464](#fix-0464) | BUG-0472 | 0.13.0-beta.1 | passed | automated |
 | [FIX-0465](#fix-0465) | BUG-0473 | 0.13.0-beta.1 | passed | automated |
 | [FIX-0466](#fix-0466) | BUG-0474 | unreleased | passed | automated |
+| [FIX-0467](#fix-0467) | BUG-0475 | unreleased | passed | manual |
 
 ## FIX-0001
 
@@ -10258,3 +10259,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | The browser keeps preferences and unsaved edits per port, so on another port they show as new. An update waits until the running RockForge is closed. |
+
+## FIX-0467
+
+**Bugs:** [BUG-0475](bugs/tones.md#bug-0475)
+
+**Root cause:** The tone editor listed only the project's own tones; the standard ones are not in the project.
+
+**Solution:** The list has a group with the standard tones of the song's tracks; saving one makes a copy on the tracks that played it, and the other tracks keep theirs.
+
+| | |
+|---|---|
+| Date | 2026-12-26 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 8632016482ec40683cb5ee0de6e000afc33a56ce |
+| Components | web/app.js; web/i18n-en.js |
+| Tests | tests/test_i18n.py |
+| Manual checks | 2026-12-26, Playwright on invented projects (Lead + Rhythm + Bass, and a single Lead; PT 1440 / EN 760 px): the old page's list read only 'Ainda sem tons'; now it has the three standard tones, opening one changes nothing and loads the same gear, saving the Lead's changed only the Lead, the Bass's only the Bass, removing the copy went back to the standard one, undo and redo worked, no page errors. A real build wrote the edited Rhythm tone on the Rhythm alone, with a clean PSARC check. Not heard in game. |
+| Test result | passed |
+| Validation | manual |
+| Regression risk | Saving a copy may turn off 'Same tones on all tracks', so that the other tracks keep their tone. |
