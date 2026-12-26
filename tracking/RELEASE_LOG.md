@@ -25,7 +25,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0472](bugs/security.md#bug-0472) A project file from somebody else can run code in the page
 - [BUG-0473](bugs/security.md#bug-0473) The AI keys are stored in a folder OneDrive may upload
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0474](bugs/app.md#bug-0474) start.bat stops with an error when port 8000 is in use (Medium, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

@@ -23395,6 +23395,48 @@
           "note": "commit 79edca8387"
         }
       ]
+    },
+    {
+      "id": "BUG-0474",
+      "title": "start.bat stops with an error when port 8000 is in use",
+      "detected": "2026-12-26",
+      "reported_by": "the user",
+      "found_in_version": "0.13.0-beta.1",
+      "found_in_build": "pending",
+      "module": "app",
+      "description": "With port 8000 taken, by another program or by a RockForge still running, start.bat printed an error and stopped. The .exe did not look for another port either.",
+      "steps": [
+        "Have a program, or a RockForge, listening on port 8000",
+        "Run start.bat"
+      ],
+      "expected": "RockForge opens: on another port, or on the one already running.",
+      "observed": "\"ERROR: port 8000 is already in use\", and it stops.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "The port was fixed, and start.bat only checked it to refuse.",
+      "fixes": [
+        "FIX-0466"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-26: the new tests (real sockets, the launcher, start.bat's order) passed and the launcher ones fail on the old files; start.bat in Wine with stand-in programs did the right thing with the port free, held by another program, held by a RockForge and with every port in use; with real servers here, another program on 8000 was skipped and a RockForge on 8001 found, and its page opened with no errors (Playwright, PT 1440 / EN 760 px). Not run on Windows."
+      ],
+      "resolved": "2026-12-26",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-26",
+          "status": "Open",
+          "note": "reported"
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Fixed",
+          "note": "commit 05a8536896"
+        }
+      ]
     }
   ]
 }

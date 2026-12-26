@@ -2806,3 +2806,45 @@ With the CPU-only PyTorch 2.4.1 installed, the command shown for GPU acceleratio
 - 2026-12-23 — Fixed: commit 79edca8387
 - 2026-12-23 — Verified: The user confirmed it on their PC: 'GPU ficou verde'
 - 2026-12-23 — Closed: Verified and published in 0.13.0-beta.1
+
+## BUG-0474
+
+**start.bat stops with an error when port 8000 is in use**
+
+| | |
+|---|---|
+| Detected | 2026-12-26 |
+| Reported by | the user |
+| Found in | 0.13.0-beta.1 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+With port 8000 taken, by another program or by a RockForge still running, start.bat printed an error and stopped. The .exe did not look for another port either.
+
+**Steps to reproduce:** 
+
+1. Have a program, or a RockForge, listening on port 8000
+2. Run start.bat
+
+**Expected:** RockForge opens: on another port, or on the one already running.
+
+**Observed:** "ERROR: port 8000 is already in use", and it stops.
+
+**Root cause:** The port was fixed, and start.bat only checked it to refuse.
+
+**Fixes:** [FIX-0466](../FIX_LOG.md#fix-0466) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-26 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-26: the new tests (real sockets, the launcher, start.bat's order) passed and the launcher ones fail on the old files; start.bat in Wine with stand-in programs did the right thing with the port free, held by another program, held by a RockForge and with every port in use; with real servers here, another program on 8000 was skipped and a RockForge on 8001 found, and its page opened with no errors (Playwright, PT 1440 / EN 760 px). Not run on Windows.
+
+**History:**
+
+- 2026-12-26 — Open: reported
+- 2026-12-26 — Fixed: commit 05a8536896

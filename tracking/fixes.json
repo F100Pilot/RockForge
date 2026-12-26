@@ -11838,6 +11838,37 @@
       "test_result": "passed",
       "regression_risk": "Going back to an earlier version asks for the key again.",
       "validation": "automated"
+    },
+    {
+      "id": "FIX-0466",
+      "bugs": [
+        "BUG-0474"
+      ],
+      "date": "2026-12-26",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The port was fixed, and start.bat only checked it to refuse.",
+      "solution": "Both launchers look for a RockForge already running on 8000-8019 and open its page, starting nothing; else they serve on the first free port of those and say which.",
+      "components": [
+        "src/rockforge/local_server.py",
+        "start.bat",
+        "start_standalone.py",
+        "web/app.js"
+      ],
+      "commits": [
+        "05a8536896db5b96a7aa4861f850894883d62eb5"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_local_server.py",
+        "tests/test_start_bat.py",
+        "tests/test_standalone_launcher.py"
+      ],
+      "manual_checks": [
+        "2026-12-26: the new tests (real sockets, the launcher, start.bat's order) passed and the launcher ones fail on the old files; start.bat in Wine with stand-in programs did the right thing with the port free, held by another program, held by a RockForge and with every port in use; with real servers here, another program on 8000 was skipped and a RockForge on 8001 found, and its page opened with no errors (Playwright, PT 1440 / EN 760 px). Not run on Windows."
+      ],
+      "test_result": "passed",
+      "regression_risk": "The browser keeps preferences and unsaved edits per port, so on another port they show as new. An update waits until the running RockForge is closed.",
+      "validation": "automated"
     }
   ]
 }

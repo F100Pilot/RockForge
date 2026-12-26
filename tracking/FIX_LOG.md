@@ -471,6 +471,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0463](#fix-0463) | BUG-0471 | 0.13.0-beta.1 | passed | confirmed by user |
 | [FIX-0464](#fix-0464) | BUG-0472 | 0.13.0-beta.1 | passed | automated |
 | [FIX-0465](#fix-0465) | BUG-0473 | 0.13.0-beta.1 | passed | automated |
+| [FIX-0466](#fix-0466) | BUG-0474 | unreleased | passed | automated |
 
 ## FIX-0001
 
@@ -10236,3 +10237,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | automated |
 | Regression risk | Going back to an earlier version asks for the key again. |
+
+## FIX-0466
+
+**Bugs:** [BUG-0474](bugs/app.md#bug-0474)
+
+**Root cause:** The port was fixed, and start.bat only checked it to refuse.
+
+**Solution:** Both launchers look for a RockForge already running on 8000-8019 and open its page, starting nothing; else they serve on the first free port of those and say which.
+
+| | |
+|---|---|
+| Date | 2026-12-26 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 05a8536896db5b96a7aa4861f850894883d62eb5 |
+| Components | src/rockforge/local_server.py; start.bat; start_standalone.py; web/app.js |
+| Tests | tests/test_local_server.py; tests/test_start_bat.py; tests/test_standalone_launcher.py |
+| Manual checks | 2026-12-26: the new tests (real sockets, the launcher, start.bat's order) passed and the launcher ones fail on the old files; start.bat in Wine with stand-in programs did the right thing with the port free, held by another program, held by a RockForge and with every port in use; with real servers here, another program on 8000 was skipped and a RockForge on 8001 found, and its page opened with no errors (Playwright, PT 1440 / EN 760 px). Not run on Windows. |
+| Test result | passed |
+| Validation | automated |
+| Regression risk | The browser keeps preferences and unsaved edits per port, so on another port they show as new. An update waits until the running RockForge is closed. |
