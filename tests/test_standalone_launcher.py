@@ -468,3 +468,50 @@ def test_quitting_with_work_left_ends_the_process_instead_of_lingering(
     monkeypatch.setattr(launcher, "work_in_flight", lambda: False)
     assert launcher.exit_now_if_work_is_left(exits.append) is False
     assert exits == [0]
+
+
+def _main_with(
+    monkeypatch: pytest.MonkeyPatch, *, running: int | None, free: int | None,
+) -> list[tuple[str, int]]:
+    from rockforge import local_server
+
+    did: list[tuple[str, int]] = []
+    monkeypatch.setattr(sys, "argv", ["rockforge.exe"])
+    monkeypatch.delenv("ROCKFORGE_PORT", raising=False)
+    for name in ("hide_child_consoles", "add_bundled_ffmpeg_to_path", "add_components_to_path",
+                 "exit_now_if_work_is_left"):
+        monkeypatch.setattr(launcher, name, lambda: None)
+    monkeypatch.setattr(launcher, "configure_environment", lambda **_k: None)
+    monkeypatch.setattr(local_server, "find_running", lambda base: running)
+    monkeypatch.setattr(local_server, "free_port", lambda base: free)
+    monkeypatch.setattr(
+        launcher, "run_windowed", lambda _h, p: did.append(("serve", p)) or True)
+    monkeypatch.setattr(launcher, "run_in_browser", lambda _h, p: did.append(("browser", p)))
+    return did
+
+
+def test_a_port_in_use_moves_the_exe_to_the_next_free_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fake_webview(monkeypatch)
+    did = _main_with(monkeypatch, running=None, free=8001)
+    launcher.main()
+    assert did == [("serve", 8001)]
+
+
+def test_a_second_exe_shows_the_running_one_and_starts_no_server(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two on the same projects: the second marks the first one's build failed."""
+    webview = _fake_webview(monkeypatch)
+    did = _main_with(monkeypatch, running=8001, free=8002)
+    launcher.main()
+    assert did == []
+    window = webview.windows[0]
+    assert window.url == "http://127.0.0.1:8001" and window.events.closing.handlers == []
+
+    opened: list[str] = []
+    _fake_webview(monkeypatch, start_raises=True)
+    monkeypatch.setattr(launcher.webbrowser, "open", opened.append)
+    launcher.main()
+    assert did == [] and opened == ["http://127.0.0.1:8001"]

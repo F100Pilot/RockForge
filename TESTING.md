@@ -922,7 +922,9 @@ Build with `py -3.11 build_exe.py` after installing `.[dev,psarc,desktop]`, then
 2. **Closing the window exits the process.** Check Task Manager: no
    `rockforge.exe` left behind. The idle-shutdown watchdog is deliberately off
    in windowed mode, so the window IS the only exit signal — if it leaks, the
-   next launch will fail to bind port 8000.
+   next launch shows that leftover instead of starting (`local_server.find_running`).
+   Opening the `.exe` twice must show the running one, and with another program on
+   port 8000 the window must open on 8001.
 3. **Closing mid-build asks first.** Start a build, close the window while it
    runs: a confirmation dialog must appear. Cancel → the app stays open and the
    build finishes. Confirm → it exits (and that job is left unfinished, which

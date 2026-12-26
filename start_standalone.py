@@ -376,6 +376,24 @@ def exit_now_if_work_is_left(exit_: Callable[[int], None] = os._exit) -> bool:
     return True
 
 
+def show_running(host: str, port_: int, *, windowed: bool) -> None:
+    """A RockForge is already running: show it, and start nothing. Closing this
+    window only closes the window — the app belongs to the other process."""
+    print(f"RockForge is already running on http://{host}:{port_}; showing it")
+    if windowed:
+        with contextlib.suppress(Exception):  # no WebView2 runtime: the browser
+            import webview
+
+            allow_downloads(webview)
+            webview.create_window(
+                WINDOW_TITLE, f"http://{host}:{port_}",
+                width=WINDOW_SIZE[0], height=WINDOW_SIZE[1], min_size=WINDOW_MIN_SIZE,
+            )
+            webview.start()
+            return
+    webbrowser.open(f"http://{host}:{port_}")
+
+
 def run_in_browser(host: str, port_: int) -> None:
     """The original behaviour: serve in the foreground, open the default
     browser, and let `ROCKFORGE_IDLE_SHUTDOWN_S` handle the tab closing."""
@@ -423,7 +441,16 @@ def main() -> None:
             redirect_output_to_log(default_log_path())
 
     add_components_to_path()
-    port_ = port()
+    from rockforge import local_server
+
+    wanted = port()
+    running = local_server.find_running(wanted)
+    if running is not None:
+        show_running(HOST, running, windowed=windowed)
+        return
+    port_ = local_server.free_port(wanted) or wanted
+    if port_ != wanted:
+        print(f"RockForge: port {wanted} is in use by another program; using {port_}")
     if windowed and run_windowed(HOST, port_):
         exit_now_if_work_is_left()
         return

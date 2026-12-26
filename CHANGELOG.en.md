@@ -6,6 +6,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### Fixes
+
+- **Port 8000 being in use no longer keeps RockForge from opening.** If another program is using it, RockForge opens on the next free port and says which. If a RockForge is already running, its page is opened instead of an error. A second one is never started, since it would spoil the first one's work. This goes for `start.bat` and the `.exe`. The browser keeps the preferences per address, so on another port they may show as new.
+
 ## [0.13.0 beta 1] — 2026-12-23
 
 ### Changes

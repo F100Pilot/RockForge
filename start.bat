@@ -59,6 +59,23 @@ if not defined PY (
   exit /b 1
 )
 
+REM --- A RockForge already running (on %PORT% or the port it moved to): open its
+REM page and start nothing. Two of them would share the same projects and stop
+REM each other's work. Asked before installing packages it may be using.
+%PY% src\rockforge\local_server.py running %PORT% > logs\port.txt 2>nul
+if not errorlevel 1 (
+  set /p PORT=<logs\port.txt
+  call :page_opener
+  echo O RockForge ja esta a correr - a abrir a pagina ^(porta !PORT!^).
+  echo RockForge is already running - opening its page ^(port !PORT!^).
+  echo Uma atualizacao so entra depois de o fechares e correres o start.bat de novo.
+  echo An update only takes effect after you close it and run start.bat again.
+  powershell -NoProfile -Command "!OPEN!"
+  timeout /t 6 >nul 2>&1
+  endlocal
+  exit /b 0
+)
+
 REM --- Programs: looked for on every start, downloaded when missing. Failing to
 REM get one only warns (the page says what is missing in Settings - Software).
 where git >nul 2>&1
@@ -186,13 +203,22 @@ if not errorlevel 1 (
   )
 )
 
-netstat -an | find ":%PORT% " | find "LISTENING" >nul
-if not errorlevel 1 (
-  echo ERRO: a porta %PORT% ja esta em uso - o RockForge ja esta a correr noutra janela?
-  echo ERROR: port %PORT% is already in use - is RockForge already running in another window?
+REM --- The port: %PORT%, or the next free one when another program has it.
+set "WANTED=%PORT%"
+%PY% src\rockforge\local_server.py free %PORT% > logs\port.txt
+if errorlevel 1 (
+  echo ERRO: a porta %PORT% e as 19 seguintes estao todas ocupadas. Fecha um dos programas que as usam.
+  echo ERROR: port %PORT% and the 19 after it are all in use. Close one of the programs using them.
   pause
   endlocal
   exit /b 1
+)
+set /p PORT=<logs\port.txt
+if not "%PORT%"=="%WANTED%" (
+  echo A porta %WANTED% esta ocupada por outro programa - o RockForge abre na %PORT%.
+  echo Port %WANTED% is in use by another program - RockForge opens on %PORT%.
+  echo O browser guarda as preferencias por endereco: nesta porta podem aparecer as de origem.
+  echo The browser keeps the preferences per address: on this port they may show as new.
 )
 
 REM --- Redis: reuse a running instance, else launch a found server binary ---
@@ -250,15 +276,8 @@ echo RockForge opens by itself in a window; closing it stops everything (after a
 echo.
 
 REM Open the page once the API is accepting connections: polls the port (up to
-REM ~30s) in the background, hidden, and exits on its own. In Chrome when it is
-REM installed, as a window of its own with no tabs or address bar (--app; the same
-REM profile, so what the page remembers stays), else the default browser.
-set "BROWSER="
-if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
-if not defined BROWSER if exist "%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
-if not defined BROWSER if exist "%LocalAppData%\Google\Chrome\Application\chrome.exe" set "BROWSER=%LocalAppData%\Google\Chrome\Application\chrome.exe"
-set "OPEN=Start-Process 'http://localhost:%PORT%'"
-if defined BROWSER set "OPEN=Start-Process '!BROWSER!' '--app=http://localhost:%PORT%'"
+REM ~30s) in the background, hidden, and exits on its own.
+call :page_opener
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 60;$i++){try{(New-Object Net.Sockets.TcpClient('localhost',%PORT%)).Close();!OPEN!;break}catch{Start-Sleep -Milliseconds 500}}"
 
 REM The web UI pings /heartbeat while its tab is open; once those pings stop
@@ -284,6 +303,18 @@ REM Fallback: if the window title didn't match (some Windows setups), kill the
 REM Celery worker by its command line so it never lingers after the tab closes.
 powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*rockforge.interfaces.worker.celery_app*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 endlocal
+exit /b 0
+
+REM --- Sets OPEN to the PowerShell that opens the page: in Chrome when it is
+REM installed, as a window of its own with no tabs or address bar (--app; the same
+REM profile, so what the page remembers stays), else the default browser.
+:page_opener
+set "BROWSER="
+if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
+if not defined BROWSER if exist "%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe" set "BROWSER=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
+if not defined BROWSER if exist "%LocalAppData%\Google\Chrome\Application\chrome.exe" set "BROWSER=%LocalAppData%\Google\Chrome\Application\chrome.exe"
+set "OPEN=Start-Process 'http://localhost:%PORT%'"
+if defined BROWSER set "OPEN=Start-Process '!BROWSER!' '--app=http://localhost:%PORT%'"
 exit /b 0
 
 REM --- Sets PY to a Python 3.11, or to nothing when there is none.

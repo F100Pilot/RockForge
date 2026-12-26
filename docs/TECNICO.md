@@ -339,12 +339,14 @@ O `start.bat`:
    `[desktop]`) com o pip, quando o `tools\check_deps.py` dá por falta de algum ou o
    `pyproject.toml` mudou — na primeira vez demora. Sem internet arranca na mesma se o
    núcleo já estiver instalado;
-3. recusa arrancar se a porta 8000 já estiver ocupada (o RockForge já a correr);
+3. se o RockForge já estiver a correr, abre a página desse e termina (a atualização entra
+   quando o fechares e correres o `start.bat` de novo); se a porta 8000 estiver ocupada por
+   outro programa, usa a primeira livre até à 8019 e diz qual;
 4. lança Redis + worker em segundo plano (logs em `logs\`) e a API na janela atual;
    sem Redis instalado (ex.: um portátil do trabalho sem permissões de
    administrador), as tarefas correm dentro da própria API, uma de cada vez, e
    fechar o separador espera que acabem;
-5. abre **http://localhost:8000** numa janela do Chrome sem separadores nem barra de
+5. abre **http://localhost:8000** (ou a porta que disse) numa janela do Chrome sem separadores nem barra de
    endereço (ou no browser predefinido, se não houver Chrome). Ctrl+C, ou fechar
    essa janela, para tudo.
 

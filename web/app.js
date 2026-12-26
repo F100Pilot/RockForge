@@ -16830,7 +16830,7 @@ async function practiceListInputs() {
 async function practiceConnect() {
   if (practice) { practiceDisconnect(); return; }
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    practiceMsg(T('O browser só deixa ouvir a guitarra numa página segura: abre o RockForge em http://localhost:8000 (ou com https).'));
+    practiceMsg(T('O browser só deixa ouvir a guitarra numa página segura: abre o RockForge em {url} (ou com https).', { url: `http://localhost:${location.port || 80}` }));
     return;
   }
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();

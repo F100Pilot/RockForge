@@ -332,7 +332,9 @@ pip, when `tools\check_deps.py` finds one missing or `pyproject.toml` changed. W
 internet it still starts if the core is installed.
 
 RockForge opens in a Chrome window with no tabs or address bar (the default browser without
-Chrome), at **http://localhost:8000**. `start.bat` launches Redis + the worker in the background
+Chrome), at **http://localhost:8000**. If another program has that port it uses the next free
+one, up to 8019, and says which; if RockForge is already running it opens that one's page and
+starts nothing (an update takes effect once you close it and run `start.bat` again). `start.bat` launches Redis + the worker in the background
 (logs in `logs\`) and the API in the current window; Ctrl+C stops everything.
 With no Redis installed (e.g. a work laptop without admin rights) the tasks run
 inside the API itself, one at a time, and closing the tab waits for them.

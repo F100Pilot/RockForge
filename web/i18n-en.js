@@ -1721,7 +1721,7 @@
  "Atraso estimado (ainda não calibrado):": "Estimated delay (not calibrated yet):",
  "Atraso calibrado:": "Calibrated delay:",
  "Entrada {n}": "Input {n}",
- "O browser só deixa ouvir a guitarra numa página segura: abre o RockForge em http://localhost:8000 (ou com https).": "The browser only lets a secure page hear the guitar: open RockForge at http://localhost:8000 (or over https).",
+ "O browser só deixa ouvir a guitarra numa página segura: abre o RockForge em {url} (ou com https).": "The browser only lets a secure page hear the guitar: open RockForge at {url} (or over https).",
  "Sem autorização para usar a entrada de áudio. Autoriza o microfone para esta página nas definições do browser.": "No permission to use the audio input. Allow the microphone for this page in the browser's settings.",
  "Não consegui abrir a entrada de áudio: {msg}": "Could not open the audio input: {msg}",
  "Desligar a guitarra": "Disconnect the guitar",

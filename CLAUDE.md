@@ -8484,10 +8484,25 @@ refuse. The file runs with delayed expansion: no `!` in a command line, and afte
 command test `if errorlevel 1`, not `||`. Checked in Wine with stand-in programs, not on
 a real Windows. Before the checks it runs `git pull --ff-only` and restarts itself
 (`--atualizado`: cmd reads a .bat while running it, so the pulled version must be
-re-read); after them it refuses a
-busy port 8000, and opens the page in Chrome when installed, as a window with no browser bars
+re-read); it never
+starts a second RockForge and never stops at a busy port (below), and opens the page in Chrome when installed, as a window with no browser bars
 (`--app`, the same profile, so localStorage stays). `.gitattributes` keeps `*.bat` CRLF: cmd
 mis-reads labels/`goto` in LF files.
+
+### A busy port, and a RockForge already running (`rockforge/local_server.py`)
+
+2026-12-26 (BUG-0474, the user: "Quando a porta está ocupada, deve abrir noutra"; asked, they chose
+to open the running one rather than start a second). Both launchers ask it: `find_running(base)`
+looks at every port of `base`…`base+19` for something answering `/version` with OUR keys (or a
+401 with our headers), posts a visible `/heartbeat` so a server whose window was closed a second
+ago stays up, and its page is opened and nothing started — a second one on the same projects marks
+the first one's build interrupted (`_recover_interrupted_work`) and its cleanup kills the first
+one's Celery worker; else `free_port(base)`. "Free" = bindable on 127.0.0.1 AND ::1 ("localhost"
+may reach either), exclusive on Windows. Standard library only and no `rockforge` import: start.bat
+runs it by path right after finding Python, BEFORE pip. `ROCKFORGE_PORT` is the `.exe`'s first port.
+Browser storage (preferences, unsaved drafts) is per port: known, said in the window. Guarded by
+`test_local_server.py` (real sockets), `test_start_bat.py` and `test_standalone_launcher.py`;
+start.bat in Wine with stand-in programs. Not run on Windows from here.
 
 ### Shutdown on tab close (`ROCKFORGE_IDLE_SHUTDOWN_S`)
 

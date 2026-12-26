@@ -53,3 +53,15 @@ def test_the_cuda_pytorch_is_installed_only_over_the_cpu_one_with_an_nvidia_driv
     driver, cpu, pip = (step.index(s) for s in (
         "where nvidia-smi", "check_deps.py --cuda", "-m pip install"))
     assert driver < cpu < pip
+
+
+def test_a_busy_port_moves_rockforge_and_a_running_one_is_opened() -> None:
+    """BUG-0474: port 8000 in use stopped start.bat with an error."""
+    text = START_BAT.read_text(encoding="ascii")
+    running = text.index(r"%PY% src\rockforge\local_server.py running %PORT%")
+    free = text.index(r"%PY% src\rockforge\local_server.py free %PORT%")
+    # Asked before pip touches packages the running one may be using, and the
+    # port chosen before anything is started.
+    assert text.index("call :find_python") < running < text.index("-m pip install") < free
+    assert free < text.index('start "RockForge-Redis"') < text.index("-m uvicorn")
+    assert (START_BAT.parent / "src" / "rockforge" / "local_server.py").is_file()
