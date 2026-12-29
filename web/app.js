@@ -4306,6 +4306,7 @@ async function selectJob(id, { poll = false, force = false } = {}) {
   }
   if (openJobId !== id) return;
   selectedJob = j;
+  if (j.status === 'completed') dropBuiltDraft(j.id);
   maybeDropPrevious(j);
   document.getElementById('detailOverlay').hidden = false;
   renderDetailHead(j);
@@ -4319,6 +4320,9 @@ async function selectJob(id, { poll = false, force = false } = {}) {
     (j.files_missing ? `<div class="errbox">${icon('alert')} <b>${T('Os ficheiros deste projeto já não estão no disco.')}</b> ` +
       `${T('Estavam em {path}, e essa pasta foi apagada ou esvaziada. Se tens uma cópia, repõe-na lá e volta a abrir o RockForge; senão, cria o projeto de novo a partir do ficheiro Guitar Pro e da gravação.', { path: esc(j.files_dir || '') })}</div>` : '') +
     (j.error ? `<div class="errbox">${icon('x')} ${esc(j.error)}</div>` : '') +
+    (j.status === 'failed' && buildDraft(j.id)
+      ? `<div class="pv-row" style="margin:.5rem 0"><button type="button" id="backToEdits" class="pv-primary">${icon('undo')}${T('Voltar às minhas alterações')}</button>` +
+        `<span class="meta">${T('Nada se perdeu: abre a versão anterior com tudo o que tinhas mudado, para corrigires e construíres de novo.')}</span></div>` : '') +
     (warns.length
       ? `<details class="pv-warn"><summary>${warns.length === 1 ? T('1 aviso técnico') : T('{n} avisos técnicos', { n: warns.length })}</summary>` +
         warns.map(w => `<div class="warnbox">${esc(w)}</div>`).join('') + '</details>'
@@ -7931,6 +7935,12 @@ async function applyAll(opts = {}) {
 async function applyAllNow(opts = {}) {
   mainSyncFollow();  // what the main chart changed must reach the others first
   lyricsFollowSync();  // the rows sent must carry every pending chart correction
+  if (renderSyncClash()) {  // the build would refuse it: nothing is sent, nothing is lost
+    showSyncClash();
+    toast(T('Há correções que se cruzam: vê o aviso por cima da partitura.'), 'err');
+    return;
+  }
+  recordPending();  // an edit made just now is in what is kept until the build is done
   const applyToAll = document.getElementById('applyToAllChk').checked;
   rebuildBarMaps = opts.barMaps || null;
   let b;
@@ -7992,7 +8002,7 @@ async function applyAllNow(opts = {}) {
     rebuildBarMaps = null;
   }
   toast(T('A reconstruir…'), 'ok');
-  dropDraft(selectedJob.id);  // the new version is built with them
+  keepDraftUntilBuilt(selectedJob.id, b.id);
   stopPendingHistory();
   // Every chart's pending sync was sent (other_sync), so all of it is built.
   for (const list of Object.values(syncAnchorsByKind)) list.length = 0;
@@ -12536,8 +12546,61 @@ function updatePendingChangesInfo() {
   document.getElementById('applyAll').title = el.textContent || T('Nada por construir: volta a construir o projeto como está.');
   pendingParts = parts.length;
   markPending();
+  renderSyncClash();
   notePendingChange();
 }
+
+// ── Corrections that cannot be built ─────────────────────────────────────────
+// Two corrections that cross, or one that folds the grid, make the build fail. Said
+// over the score the moment it happens, whichever tool did it, and "Construir"
+// waits until it is put right (GitHub issue #33).
+function syncClashOf(idx) {
+  const a = arrangements[idx], list = a && syncAnchorsByKind[a.kind];
+  if (!list || !list.length || !isGpJob()) return null;
+  const sorted = [...list].sort((p, q) => p[0] - q[0]);
+  // Beats before bar 1 are added after the sync, at the build: not the corrections'.
+  const from = Math.max(0, (a.beat_measures || []).findIndex(m => m > 0));
+  const clash = BarEdits.syncClash(sorted, (a.beats || []).slice(from).map(t => arrangementPreviewScale(idx, t)), buildTimeWarp(sorted));
+  return clash && { ...clash, idx, sorted };
+}
+// The first one, the chart on screen's before the others'. With "Aplicar a
+// sincronização a todas as pistas" only the chart on screen is sent.
+function firstSyncClash() {
+  const all = !document.getElementById('applyToAllChk').checked;
+  for (const idx of [currentArr, ...(all ? arrangements.keys() : [])]) {
+    const c = syncClashOf(idx);
+    if (c) return c;
+  }
+  return null;
+}
+function renderSyncClash() {
+  const c = firstSyncClash(), box = document.getElementById('syncClash');
+  box.hidden = !c;
+  if (!c) return c;
+  const s = x => x.toFixed(2);
+  document.getElementById('syncClashText').textContent = c.beat == null
+    ? T('{track}: a correção {i} fica em {a} s, antes da correção {j}, que está em {b} s. Assim a música não pode ser construída. Muda ou remove uma delas.',
+      { track: arrLabel(arrangements[c.idx].kind), i: c.at + 1, a: s(c.sorted[c.at][1]), j: c.prev + 1, b: s(c.sorted[c.prev][1]) })
+    : T('{track}: a correção {i} faz a partitura andar para trás perto de {a} s. Assim a música não pode ser construída. Muda-a ou remove-a.',
+      { track: arrLabel(arrangements[c.idx].kind), i: c.at + 1, a: s(c.beat) });
+  return c;
+}
+// To the score, on the chart it is in, with that correction's row in view.
+function showSyncClash() {
+  const c = firstSyncClash();
+  if (!c) return;
+  if (c.idx !== currentArr) showArr(c.idx);
+  if (currentPage !== 'partitura' || !currentTool() || !['daqui', 'arrastar'].includes(currentTool().k)) showTool('partitura', 'daqui');
+  setInspFolded(false);
+  renderAnchorsList();
+  const row = document.querySelectorAll('#syncAnchorsList .anchor-edit')[c.at];
+  if (!row) return;
+  row.scrollIntoView({ block: 'center' });
+  row.focus({ preventScroll: true });
+}
+document.getElementById('syncClashShow').addEventListener('click', showSyncClash);
+document.getElementById('syncClashUndo').addEventListener('click', () => undoPending());
+document.getElementById('applyToAllChk').addEventListener('change', () => { renderSyncClash(); });
 
 // ── Undo / redo of the pending edits ─────────────────────────────────────────
 // One snapshot holds everything "Construir" would send — every
@@ -12694,6 +12757,58 @@ function saveDraft() {
 function dropDraft(jobId) {
   try { localStorage.removeItem(DRAFT_PREFIX + jobId); } catch { /* no storage */ }
 }
+// The edits a build was made with, kept under the NEW version ({…, of: the version
+// they were made on}) until it is built: a build that failed used to take them with
+// it (GitHub issue #33).
+function readDraft(jobId) {
+  try { return JSON.parse(localStorage.getItem(DRAFT_PREFIX + jobId) || 'null'); } catch { return null; }
+}
+function buildDraft(jobId) {
+  const d = readDraft(jobId);
+  return d && d.of && d.snap ? d : null;
+}
+function keepDraftUntilBuilt(jobId, newId) {
+  const d = readDraft(jobId);
+  if (!d || d.of) return;
+  try {
+    localStorage.removeItem(DRAFT_PREFIX + jobId);  // first: twice the size may not fit
+    localStorage.setItem(DRAFT_PREFIX + newId, JSON.stringify({ ...d, of: jobId }));
+  } catch { /* no storage */ }
+}
+function dropBuiltDraft(jobId) { if (buildDraft(jobId)) dropDraft(jobId); }
+// The newest kept edits of version `jobId` whose build did not come out: [its id, draft].
+async function failedBuildDraft(jobId) {
+  const kept = [];
+  try {
+    for (let k = 0; k < localStorage.length; k++) {
+      const key = localStorage.key(k);
+      if (!key || !key.startsWith(DRAFT_PREFIX)) continue;
+      const id = key.slice(DRAFT_PREFIX.length), d = buildDraft(id);
+      if (d && d.of === jobId) kept.push([id, d]);
+    }
+  } catch { return null; }
+  kept.sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+  for (const [id, d] of kept) {
+    let r;
+    try { r = await fetch(`/jobs/${id}`); } catch { return null; }
+    if (r.status === 404) return [id, d];  // the failed version was deleted
+    if (!r.ok) continue;
+    const status = (await r.json()).status;
+    if (status === 'completed') dropDraft(id);
+    else if (status === 'failed') return [id, d];
+  }
+  return null;
+}
+// "Voltar às minhas alterações": the version they were made on, with them back.
+let restoreFrom = null;
+document.getElementById('warnings').addEventListener('click', e => {
+  if (!e.target.closest('#backToEdits') || !selectedJob) return;
+  const d = buildDraft(selectedJob.id);
+  if (!d) return;
+  restoreFrom = selectedJob.id;
+  pageAfterBuild = 'partitura';
+  selectJob(d.of, { force: true });
+});
 function pruneDrafts() {
   const drafts = [];
   for (let k = 0; k < localStorage.length; k++) {
@@ -12707,20 +12822,28 @@ function pruneDrafts() {
   for (const [, key] of drafts.slice(DRAFT_MAX)) localStorage.removeItem(key);
 }
 async function offerDraft(jobId) {
-  let draft = null;
-  try { draft = JSON.parse(localStorage.getItem(DRAFT_PREFIX + jobId) || 'null'); } catch { /* unreadable */ }
-  if (!draft || !draft.snap || draft.snap === pendingBase) return;
+  const asked = restoreFrom && (buildDraft(restoreFrom) || {}).of === jobId ? restoreFrom : null;
+  restoreFrom = null;
+  let from = asked || jobId, draft = readDraft(from);
+  if (!draft || (draft.of && !asked)) {
+    const failed = await failedBuildDraft(jobId);
+    if (!selectedJob || selectedJob.id !== jobId || pendingHistJob !== jobId) return;
+    if (!failed || pendingHistAt > 0) return;
+    [from, draft] = failed;
+  }
+  if (!draft.snap || draft.snap === pendingBase) return;
   const when = new Date(draft.t || Date.now()).toLocaleString(document.documentElement.lang || undefined);
-  const yes = await confirmModal(T('Este projeto tem alterações por aplicar, guardadas automaticamente em {when}. Recuperá-las?', { when }));
+  const yes = asked || await confirmModal(T('Este projeto tem alterações por aplicar, guardadas automaticamente em {when}. Recuperá-las?', { when }), T('Recuperar'));
   if (!selectedJob || selectedJob.id !== jobId || pendingHistJob !== jobId) return;
-  if (!yes) { dropDraft(jobId); return; }
+  if (!yes) { dropDraft(from); return; }
   try {
     restorePending(JSON.parse(draft.snap));
   } catch {
     toast(T('Não foi possível recuperar as alterações guardadas.'));
-    dropDraft(jobId);
+    dropDraft(from);
     return;
   }
+  if (from !== jobId) dropDraft(from);  // they are this version's pending edits again
   recordPending();  // a step of its own: undo goes back to the version as built
   toast(T('Alterações recuperadas — "Construir" para as guardar no projeto.'), 'ok');
 }

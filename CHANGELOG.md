@@ -10,6 +10,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 - **A porta 8000 ocupada já não impede o RockForge de abrir.** Se outro programa a estiver a usar, o RockForge abre na porta livre seguinte e diz qual. Se já houver um RockForge ligado, abre a página desse em vez de dar erro. Nunca arranca um segundo, que estragaria o trabalho do primeiro. Vale para o `start.bat` e para o `.exe`. O browser guarda as preferências por endereço, por isso noutra porta podem aparecer as de origem.
 - **Os tons standard já se podem editar.** Não apareciam na lista de «Criar / editar tons». Agora estão lá, em «Tons standard»: abres um, mudas o que quiseres e, ao guardar, fica uma cópia tua nas pistas que o usavam. As outras pistas não mudam, e o original continua disponível.
+- **Correções de sincronização que se cruzam são avisadas logo.** Um aviso por cima da partitura diz a pista e os tempos, com «Ver a correção» e «Desfazer», e «Construir» espera até estar resolvido. Antes só davas por isso quando a construção falhava.
+- **Uma construção que falha já não apaga as tuas alterações.** Na página da falha, «Voltar às minhas alterações» abre a versão anterior com tudo o que tinhas mudado. E a pergunta que oferece recuperar alterações guardadas tem agora o botão «Recuperar»; dizia «Remover».
 
 ## [0.13.0 beta 1] — 2026-12-23
 

@@ -303,7 +303,8 @@ para trás de uma reconstrução: começa sempre na versão aberta.
 
 As alterações pendentes também ficam **guardadas automaticamente** neste browser. Se fechares a
 aplicação (ou o computador desligar) antes de reconstruir, ao reabrir o projeto pergunta se as
-queres recuperar. Ficam pendentes como antes; Desfazer volta à versão construída.
+queres recuperar. Ficam pendentes como antes; Desfazer volta à versão construída. Se uma construção falhar, também não
+as perdes: carrega em **Voltar às minhas alterações** na página da falha.
 
 ### A partitura e o leitor
 
@@ -639,7 +640,9 @@ Para o que sobra, escolhe a ferramenta e clica onde a partitura foge (**Marcar**
 
 As correções ficam na lista **Correções por aplicar** (podes escrever o tempo exato de cada uma ou apagá-la)
 até **Construir**. Uma correção marcada "⚠ cruza a anterior" contradiz outra e
-tem de ser corrigida antes de reconstruir.
+tem de ser corrigida antes de reconstruir. Assim que isso acontece, com qualquer ferramenta, aparece
+um **aviso vermelho por cima da partitura** com a pista e os tempos: **Ver a correção** leva-te a ela,
+**Desfazer** tira a última alteração. **Construir** espera até estar resolvido.
 
 ### Marcar como sincronizada
 
@@ -1161,5 +1164,5 @@ lista na própria aplicação.
 | Erro de certificado ao procurar letra, capa ou Songsterr | Confirma a data e hora do PC, o antivírus (análise de HTTPS) e `pip install --upgrade certifi`. |
 | "Detetar letra/tom" ou "Separar instrumentos" não fazem nada | Falta o extra de ML (Definições → Software). No `.exe`, indica um Python em Definições → Python ML. Na CPU demora vários minutos. |
 | Mudei algo e o jogo não mudou | Carregaste em **Construir** e instalaste a versão nova? Em Jogo, "No jogo está uma versão anterior" quer dizer que não. |
-| A reconstrução falhou | A mensagem fica em Jogo; a versão anterior mantém-se. Uma nota fora dos compassos do ficheiro, ou correções de sincronização que se cruzam, são as causas mais comuns. |
+| A reconstrução falhou | A mensagem fica em Jogo; a versão anterior mantém-se e **Voltar às minhas alterações** repõe o que tinhas mudado. Uma nota fora dos compassos do ficheiro, ou correções de sincronização que se cruzam, são as causas mais comuns. |
 | O som está baixo ou com ruído no jogo | Definições → Volume (volume alvo); no editor de tons, o Volume (maior = mais alto), o ganho do amplificador e o noise gate. |

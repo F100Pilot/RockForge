@@ -123,7 +123,30 @@
     };
   }
 
-  const api = { editGrid, timeMap, EDGE_S };
+  // Why a chart's pending corrections cannot be built, or null: the rules the build
+  // refuses them by (gp_pipeline's _check_anchor_order and _warp_parsed_track).
+  // anchors: [[from, to]…] in chart order; beats: the grid before them, from bar 1;
+  // warp: the map they make. {at, prev}: correction `at` lands at or before `prev`,
+  // the one before it. {at, beat}: the grid runs backwards at `beat`, nearest to
+  // correction `at`, though the corrections themselves are in order.
+  function syncClash(anchors, beats, warp) {
+    for (let i = 1; i < anchors.length; i++) {
+      const [x0, y0] = anchors[i - 1], [x1, y1] = anchors[i];
+      if (x1 === x0 ? y1 !== y0 : y1 <= y0) return { at: i, prev: i - 1 };
+    }
+    for (let i = 1, last = warp(beats[0]); i < beats.length; i++) {
+      const y = warp(beats[i]);
+      if (y <= last) {
+        let at = 0;
+        anchors.forEach(([x], k) => { if (Math.abs(x - beats[i]) < Math.abs(anchors[at][0] - beats[i])) at = k; });
+        return { at, beat: beats[i] };
+      }
+      last = y;
+    }
+    return null;
+  }
+
+  const api = { editGrid, timeMap, EDGE_S, syncClash };
   root.BarEdits = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

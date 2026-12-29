@@ -1544,8 +1544,10 @@ step and redo puts each chart's tempo/anchors back; a tone and its change).
 undo and redo): `localStorage` `rf-draft:<job id>` = `{t, snap}`, removed when
 the state is back to the build (`pendingBase`), kept for the 20 most recent
 versions (`pruneDrafts`). Keyed by VERSION, so a draft always matches the
-build it was made on; "Aplicar e reconstruir" drops it (the new version is
-built with it). When a version finishes loading, `offerDraft` asks whether to
+build it was made on; "Aplicar e reconstruir" moves it under the NEW version with `of: <the version it was
+made on>` (`keepDraftUntilBuilt`) and it goes only when that one is built: a build that failed used to
+take every edit with it (BUG-0476). `#backToEdits` on the failed version's page, or `offerDraft` on the
+previous one (`failedBuildDraft`), brings it back. When a version finishes loading, `offerDraft` asks whether to
 recover it; yes restores it as a step of its own (undo goes back to the
 build), no deletes it. Browser storage only — never sent anywhere, lost with
 the browser's site data, as the honest limit. Verified with Playwright: tempo,
@@ -2019,7 +2021,11 @@ follows), and `renderAnchorsList` marks any row whose target is at or before the
 previous row's with "⚠ cruza a anterior". That is the same condition
 `_check_anchor_order` rejects at build time; surfacing it in the list means it
 is fixable while it is still pending, instead of failing at "Aplicar e
-reconstruir".
+reconstruir". **The list alone was not seen** (GitHub issue #33, BUG-0476): `renderSyncClash` (from
+`updatePendingChangesInfo`, so every tool) shows `#syncClash` over the score for any chart's clash, and
+`applyAllNow` refuses to send while there is one. `BarEdits.syncClash` holds the build's two rules —
+`_check_anchor_order`, and `_warp_parsed_track`'s grid that must move forward, over the beats from bar 1
+on; change one side, change the other (4000 random cases answered the same as the server's).
 
 **Conflicting anchors are rejected, not silently warped into nonsense.** Two
 anchors whose corrected times contradict their chart-time order (a later chart

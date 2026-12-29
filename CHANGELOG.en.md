@@ -10,6 +10,8 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 - **Port 8000 being in use no longer keeps RockForge from opening.** If another program is using it, RockForge opens on the next free port and says which. If a RockForge is already running, its page is opened instead of an error. A second one is never started, since it would spoil the first one's work. This goes for `start.bat` and the `.exe`. The browser keeps the preferences per address, so on another port they may show as new.
 - **The standard tones can be edited.** They were missing from the list in "Create / edit tones". They are there now, under "Standard tones": open one, change what you like and, when you save, a copy of your own goes on the tracks that used it. The other tracks do not change, and the original stays available.
+- **Sync corrections that cross are pointed out right away.** A notice above the score says the track and the times, with "Show the correction" and "Undo", and "Build" waits until it is solved. Before, you only found out when the build failed.
+- **A build that fails no longer deletes your changes.** On the page of the failure, "Back to my changes" opens the previous version with everything you had changed. And the question that offers to recover saved changes now has a "Recover" button; it said "Remove".
 
 ## [0.13.0 beta 1] — 2026-12-23
 

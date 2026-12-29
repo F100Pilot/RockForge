@@ -69,3 +69,23 @@ test('the time map moves starts, ends and drops like the build', () => {
   assert.equal(rem.end(4.5), 4.0);   // cut where the removed bar began
   assert.equal(rem.end(7.0), 5.0);
 });
+
+// The build's own answers to the same corrections are in tests/test_gp_pipeline.py.
+test('corrections the build would refuse are named, the others are not', () => {
+  const warpOf = pts => t => {
+    if (pts.length === 1) return t + pts[0][1] - pts[0][0];
+    if (t < pts[0][0] || t > pts[pts.length - 1][0]) return t;
+    const i = Math.max(1, pts.findIndex(p => p[0] >= t));
+    const [[x0, y0], [x1, y1]] = [pts[i - 1], pts[i]];
+    return y0 + (y1 - y0) * (t - x0) / (x1 - x0);
+  };
+  const beats = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const clash = pts => B.syncClash(pts, beats, warpOf(pts));
+  assert.equal(clash([[2, 5]]), null);                                    // one: a plain shift
+  assert.equal(clash([[0, 0], [4, 4.5], [8, 8]]), null);
+  assert.deepEqual(clash([[0, 0], [4, 6], [5, 5.5], [8, 8]]), { at: 2, prev: 1 });
+  assert.deepEqual(clash([[0, 0], [4, 5], [5, 5]]), { at: 2, prev: 1 });   // the same instant too
+  assert.deepEqual(clash([[4, 4], [4, 5]]), { at: 1, prev: 0 });
+  assert.deepEqual(clash([[3, 1.5], [5, 5]]), { at: 0, beat: 3 });         // in order, but beat 2 stays at 2
+  assert.deepEqual(clash([[3, 3], [5, 6.5]]), { at: 1, beat: 6 });
+});

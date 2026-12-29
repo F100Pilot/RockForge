@@ -77,6 +77,8 @@
   label.check input { width:auto; }
 
   .hint { font-size:.8rem; color:var(--muted); margin:.6rem 0 0; }
+  .sync-clash { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .6rem; margin:.2rem 0 .5rem; }
+  .sync-clash span { flex:1 1 16rem; }
   .est-bars { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin:.2rem 0 .5rem; font-size:.85rem; color:var(--warn); }
   .est-bars #barEstimatedList { display:flex; flex-wrap:wrap; gap:.35rem; }
   .est-bars button { height:1.8rem; padding:0 .65rem; }
@@ -1756,6 +1758,12 @@ button.dd-item.active-mode .dd-desc { color:var(--soft); }
         <div class="pv-center">
           <div class="work-tabs"><div class="tabnav" id="arrTabs"></div><button type="button" id="syncMarkTop" class="sync-mark" hidden></button></div>
           <div id="scoreArea" class="score-area glass">
+          <!-- Pending corrections that cannot be built (renderSyncClash) -->
+          <div class="errbox sync-clash" id="syncClash" role="alert" hidden>
+            <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span id="syncClashText"></span>
+            <button type="button" id="syncClashShow" class="secondary">Ver a correção</button>
+            <button type="button" id="syncClashUndo" class="secondary">Desfazer</button>
+          </div>
           <!-- Bars whose rhythm PDF-to-GP5 estimated from the note spacing (renderEstimatedBars) -->
           <div class="est-bars" id="barEstimatedRow" style="display:none">
             <span>Ritmo estimado pelo espaçamento (confere estes compassos primeiro):</span>

@@ -305,7 +305,8 @@ not go back past a rebuild: it always starts at the version that is open.
 
 Pending changes are also **saved automatically** in this browser. If you close the app (or the
 computer shuts down) before rebuilding, reopening the project asks whether to recover them.
-They stay pending as before; Undo goes back to the built version.
+They stay pending as before; Undo goes back to the built version. If a build fails you do not lose
+them either: press **Back to my changes** on the page of the failure.
 
 ### The score and the player
 
@@ -640,7 +641,9 @@ For what is left, pick the tool and click where the score drifts (**Mark**, **Ex
 
 Corrections stay in the **Corrections to apply** list (you can type each one's exact time or delete it) until
 **Build**. A correction marked "⚠ crosses the previous one" contradicts another
-and must be fixed before rebuilding.
+and must be fixed before rebuilding. As soon as it happens, with any tool, a **red notice above the
+score** says the track and the times: **Show the correction** takes you to it, **Undo** takes back the
+last change. **Build** waits until it is solved.
 
 ### Mark as in sync
 
@@ -1163,5 +1166,5 @@ the app itself.
 | Certificate error looking up lyrics, cover or Songsterr | Check the PC's date and time, the antivirus (HTTPS scanning) and `pip install --upgrade certifi`. |
 | "Detect lyrics/tone" or "Separate instruments" do nothing | The ML extra is missing (Settings → Software). In the `.exe`, set a Python in Settings → ML Python. On the CPU it takes several minutes. |
 | I changed something and the game did not | Did you press **Build** and install the new version? In Game, "An earlier version of this song is in the game" means no. |
-| The rebuild failed | The message stays in Game; the previous version is kept. A note outside the file's bars, or sync corrections that cross, are the usual causes. |
+| The rebuild failed | The message stays in Game; the previous version is kept and **Back to my changes** puts back what you had changed. A note outside the file's bars, or sync corrections that cross, are the usual causes. |
 | The sound is quiet or noisy in game | Settings → Volume (target loudness); in the tone editor, the Volume (higher = louder), the amp's gain and the noise gate. |
