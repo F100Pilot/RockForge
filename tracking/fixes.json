@@ -11896,6 +11896,36 @@
       "test_result": "passed",
       "regression_risk": "Saving a copy may turn off 'Same tones on all tracks', so that the other tracks keep their tone.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0468",
+      "bugs": [
+        "BUG-0476"
+      ],
+      "date": "2026-12-29",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "Only dragging warned about a crossing and Build sent it anyway; the automatically saved changes were deleted when the build was requested, not when it was done.",
+      "solution": "A notice above the score names the track and the corrections as soon as they cross, whichever tool did it, and Build waits until it is solved. The changes a build is made with are kept until the new version is ready; the page of a failed build has a button that opens the previous version with them back. The question that offers saved changes now has a Recover button (it read Remove).",
+      "components": [
+        "web/app.js",
+        "web/bar-edits.js",
+        "web/index.html",
+        "web/i18n-en.js"
+      ],
+      "commits": [
+        "abad1c6a7c467481a3855f05117be4cb03707879"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/web/bar-edits.test.js",
+        "tests/test_i18n.py"
+      ],
+      "manual_checks": [
+        "2026-12-29, Playwright on an invented project of 8 bars (Lead + Rhythm + Bass; PT 1440 / EN 760 px). Reproduced on the old page: two crossing corrections, no notice, the build failed ('sync corrections conflict') and, back on the previous version, 0 corrections and no saved changes. Now: a crossing made with 'Move following', 'Fix from here' (tempo answer faked), a drag (PT only) and a typed value shows the notice, also from another track; Build sends nothing and opens the correction; Undo and a corrected value take the notice away. A build made to fail for another reason (the Guitar Pro file taken away) gave back corrections, a note edit, a lyric word and a tone identical to before, by the button and by the question; the next build came out with a clean PSARC check and nothing was offered afterwards. No page errors. syncClash gave the server's answer on 4000 random cases."
+      ],
+      "test_result": "passed",
+      "regression_risk": "A correction the notice wrongly calls a crossing would stop Build; compared with the server's rules on 4000 random cases.",
+      "validation": "manual"
     }
   ]
 }

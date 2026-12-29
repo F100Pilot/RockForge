@@ -6,7 +6,7 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 
 | Fixed | Verified | Closed |
 |---|---|---|
-| 159 | 94 | 222 |
+| 160 | 94 | 222 |
 
 | ID | Title | Module | Severity | Priority | Status | Found in | Fixed in |
 |---|---|---|---|---|---|---|---|
@@ -485,3 +485,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0473](bugs/security.md#bug-0473) | The AI keys are stored in a folder OneDrive may upload | security | Low | P2 | Fixed | 0.12.0-beta.23 | 0.13.0-beta.1 |
 | [BUG-0474](bugs/app.md#bug-0474) | start.bat stops with an error when port 8000 is in use | app | Medium | P2 | Verified | 0.13.0-beta.1 | — |
 | [BUG-0475](bugs/tones.md#bug-0475) | A default tone cannot be edited: it is not in the tone editor's list | tones | Medium | P2 | Fixed | 0.13.0-beta.1 | — |
+| [BUG-0476](bugs/sync.md#bug-0476) | Sync corrections that cross make the build fail and every pending change is lost | sync | High | P1 | Fixed | 0.13.0-beta.1 | — |

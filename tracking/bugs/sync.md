@@ -2324,3 +2324,46 @@ In Sync → BPM the tempo was applied on every input event, clamped to a quarter
 - 2026-12-22 — Open: seen while recording
 - 2026-12-22 — Fixed: commit 8ee416fce1
 - 2026-12-22 — Verified: Playwright 2026-12-22
+
+## BUG-0476
+
+**Sync corrections that cross make the build fail and every pending change is lost**
+
+| | |
+|---|---|
+| Detected | 2026-12-23 |
+| Reported by | GitHub issue #33 |
+| Found in | 0.13.0-beta.1 |
+| Build / commit | _pending_ |
+| Severity | High |
+| Priority | P1 |
+| Status | Fixed |
+
+After many corrections ('Fix from here', 'Move following') two may cross. Applying and rebuilding then fails, and the reporter could not go back to what they had done and had to start over. Any other failed build lost the pending changes the same way.
+
+**Steps to reproduce:** 
+
+1. Make two sync corrections that cross, e.g. with 'Move following' and the cursor before the previous correction
+2. Build
+3. Open the previous version again
+
+**Expected:** The crossing is pointed out when it is made, and a failed build does not lose the changes.
+
+**Observed:** No notice, the build fails, and the previous version opens without the changes.
+
+**Root cause:** Only dragging warned about a crossing and Build sent it anyway; the automatically saved changes were deleted when the build was requested, not when it was done.
+
+**Fixes:** [FIX-0468](../FIX_LOG.md#fix-0468) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-29 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-29, Playwright on an invented project of 8 bars (Lead + Rhythm + Bass; PT 1440 / EN 760 px). Reproduced on the old page: two crossing corrections, no notice, the build failed ('sync corrections conflict') and, back on the previous version, 0 corrections and no saved changes. Now: a crossing made with 'Move following', 'Fix from here' (tempo answer faked), a drag (PT only) and a typed value shows the notice, also from another track; Build sends nothing and opens the correction; Undo and a corrected value take the notice away. A build made to fail for another reason (the Guitar Pro file taken away) gave back corrections, a note edit, a lyric word and a tone identical to before, by the button and by the question; the next build came out with a clean PSARC check and nothing was offered afterwards. No page errors. syncClash gave the server's answer on 4000 random cases.
+
+**History:**
+
+- 2026-12-23 — Open: GitHub issue #33 opened
+- 2026-12-29 — Fixed: commit abad1c6a7c
