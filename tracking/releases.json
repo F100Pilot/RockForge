@@ -1154,7 +1154,7 @@
       "status": "Beta",
       "created": "2026-12-29",
       "published": "2026-12-29",
-      "commit": "pending",
+      "commit": "3726f31cb87b52833088cae45b956dff66fd16fe",
       "build": "GitHub Actions release workflow",
       "artifacts": [
         "https://github.com/F100Pilot/RockForge/releases/tag/v0.13.0-beta.3"

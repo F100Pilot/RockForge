@@ -11,7 +11,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 | Status | Beta |
 | Created | 2026-12-29 |
 | Published | 2026-12-29 |
-| Commit | _pending_ |
+| Commit | 3726f31cb87b52833088cae45b956dff66fd16fe |
 | Build | GitHub Actions release workflow |
 | Artifacts | https://github.com/F100Pilot/RockForge/releases/tag/v0.13.0-beta.3 |
 | Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
