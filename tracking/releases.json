@@ -1132,7 +1132,7 @@
     },
     {
       "version": "0.13.0-beta.2",
-      "status": "Beta",
+      "status": "Superseded",
       "created": "2026-12-29",
       "published": "2026-12-29",
       "commit": "a41894a02dbd522aa4dd3cf86c428a22e589af4f",
@@ -1153,10 +1153,12 @@
       "version": "0.13.0-beta.3",
       "status": "Beta",
       "created": "2026-12-29",
-      "published": "pending",
+      "published": "2026-12-29",
       "commit": "pending",
       "build": "GitHub Actions release workflow",
-      "artifacts": [],
+      "artifacts": [
+        "https://github.com/F100Pilot/RockForge/releases/tag/v0.13.0-beta.3"
+      ],
       "goal": "Fix: RockSniffer reads songs with lyrics",
       "features": [],
       "improvements": [],
