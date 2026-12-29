@@ -11926,6 +11926,34 @@
       "test_result": "passed",
       "regression_risk": "A correction the notice wrongly calls a crossing would stop Build; compared with the server's rules on 4000 random cases.",
       "validation": "manual"
+    },
+    {
+      "id": "FIX-0469",
+      "bugs": [
+        "BUG-0477"
+      ],
+      "date": "2026-12-29",
+      "author": "Claude (AI coding assistant)",
+      "root_cause": "The vocals manifest wrote ArrangementType null, SongYear was null without a year, and SongXml and other fields the game's own vocals manifests have were missing. RockSniffer reads the numbers as non-nullable integers and finds the vocals' .sng through SongXml; one manifest that fails makes the whole song unreadable.",
+      "solution": "The vocals manifest has the fields of the game's own (AlbumArt, FullName, SongXml, InputEvent, ArrangementSort, RelativeDifficulty, DynamicVisualDensity) and no ArrangementType; every manifest has ModelName and IterationVersion; no year is written as 0. Songs built from Guitar Pro and from Rocksmith XMLs use the same function.",
+      "components": [
+        "src/rockforge/infrastructure/packaging/psarc/manifest.py",
+        "src/rockforge/infrastructure/packaging/psarc/xml_package.py"
+      ],
+      "commits": [
+        "10b887abfc22877e8d1657dbe7aa1ec299eeff9c"
+      ],
+      "version": "unreleased",
+      "tests": [
+        "tests/test_psarc_manifest.py",
+        "tests/test_xml_import.py"
+      ],
+      "manual_checks": [
+        "2026-12-29, a real build of an invented project (Lead + Bass + LRC lyrics, no year): PSARC check clean, no null in any manifest or the .hsan, the vocals have every field of an official song's vocals manifest except DLCRS1Key, every number field of RockSniffer's PSARC library model (commit bf741a7) holds a number and every SongXml leads to an .sng in the archive. RockSniffer itself and the game were not run."
+      ],
+      "test_result": "passed",
+      "regression_risk": "The game reads these manifests; the new fields are those of its own files and of DLC Builder's, but the result was not played.",
+      "validation": "manual"
     }
   ]
 }

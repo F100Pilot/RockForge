@@ -25,7 +25,9 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0475](bugs/tones.md#bug-0475) A default tone cannot be edited: it is not in the tone editor's list
 - [BUG-0476](bugs/sync.md#bug-0476) Sync corrections that cross make the build fail and every pending change is lost
 
-**Known bugs it carried:** —
+**Known bugs it carried:** 
+
+- [BUG-0477](bugs/psarc.md#bug-0477) RockSniffer cannot read songs with lyrics (Medium, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 
@@ -55,6 +57,7 @@ Every version, newest first. What a version fixed and the bugs it still carried 
 - [BUG-0474](bugs/app.md#bug-0474) start.bat stops with an error when port 8000 is in use (Medium, now Verified)
 - [BUG-0475](bugs/tones.md#bug-0475) A default tone cannot be edited: it is not in the tone editor's list (Medium, now Fixed)
 - [BUG-0476](bugs/sync.md#bug-0476) Sync corrections that cross make the build fail and every pending change is lost (High, now Fixed)
+- [BUG-0477](bugs/psarc.md#bug-0477) RockSniffer cannot read songs with lyrics (Medium, now Fixed)
 
 **Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
 

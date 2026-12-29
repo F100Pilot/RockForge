@@ -3353,3 +3353,45 @@ A run of the same power chord, each sustained to a little before the next one, s
 - 2026-12-21 — Open: reported
 - 2026-12-21 — Fixed: see FIX-0434
 - 2026-12-21 — Verified: confirmed by the user in game
+
+## BUG-0477
+
+**RockSniffer cannot read songs with lyrics**
+
+| | |
+|---|---|
+| Detected | 2026-12-29 |
+| Reported by | CustomsForge forum user |
+| Found in | 0.13.0-beta.1 |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+The native .psarc works in game, but RockSniffer 0.6.4 fails to parse every song with a vocals arrangement. The reporter named the null ArrangementType and SongYear and the missing fields.
+
+**Steps to reproduce:** 
+
+1. Build a song with lyrics
+2. Open it with RockSniffer running
+
+**Expected:** RockSniffer reads the song.
+
+**Observed:** RockSniffer fails to parse it.
+
+**Root cause:** The vocals manifest wrote ArrangementType null, SongYear was null without a year, and SongXml and other fields the game's own vocals manifests have were missing. RockSniffer reads the numbers as non-nullable integers and finds the vocals' .sng through SongXml; one manifest that fails makes the whole song unreadable.
+
+**Fixes:** [FIX-0469](../FIX_LOG.md#fix-0469) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-29 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-29, a real build of an invented project (Lead + Bass + LRC lyrics, no year): PSARC check clean, no null in any manifest or the .hsan, the vocals have every field of an official song's vocals manifest except DLCRS1Key, every number field of RockSniffer's PSARC library model (commit bf741a7) holds a number and every SongXml leads to an .sng in the archive. RockSniffer itself and the game were not run.
+
+**History:**
+
+- 2026-12-29 — Open: reported on the CustomsForge forum
+- 2026-12-29 — Fixed: commit 10b887abfc

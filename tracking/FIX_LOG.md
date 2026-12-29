@@ -474,6 +474,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0466](#fix-0466) | BUG-0474 | 0.13.0-beta.2 | passed | automated |
 | [FIX-0467](#fix-0467) | BUG-0475 | 0.13.0-beta.2 | passed | manual |
 | [FIX-0468](#fix-0468) | BUG-0476 | 0.13.0-beta.2 | passed | manual |
+| [FIX-0469](#fix-0469) | BUG-0477 | unreleased | passed | manual |
 
 ## FIX-0001
 
@@ -10302,3 +10303,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | manual |
 | Regression risk | A correction the notice wrongly calls a crossing would stop Build; compared with the server's rules on 4000 random cases. |
+
+## FIX-0469
+
+**Bugs:** [BUG-0477](bugs/psarc.md#bug-0477)
+
+**Root cause:** The vocals manifest wrote ArrangementType null, SongYear was null without a year, and SongXml and other fields the game's own vocals manifests have were missing. RockSniffer reads the numbers as non-nullable integers and finds the vocals' .sng through SongXml; one manifest that fails makes the whole song unreadable.
+
+**Solution:** The vocals manifest has the fields of the game's own (AlbumArt, FullName, SongXml, InputEvent, ArrangementSort, RelativeDifficulty, DynamicVisualDensity) and no ArrangementType; every manifest has ModelName and IterationVersion; no year is written as 0. Songs built from Guitar Pro and from Rocksmith XMLs use the same function.
+
+| | |
+|---|---|
+| Date | 2026-12-29 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 10b887abfc22877e8d1657dbe7aa1ec299eeff9c |
+| Components | src/rockforge/infrastructure/packaging/psarc/manifest.py; src/rockforge/infrastructure/packaging/psarc/xml_package.py |
+| Tests | tests/test_psarc_manifest.py; tests/test_xml_import.py |
+| Manual checks | 2026-12-29, a real build of an invented project (Lead + Bass + LRC lyrics, no year): PSARC check clean, no null in any manifest or the .hsan, the vocals have every field of an official song's vocals manifest except DLCRS1Key, every number field of RockSniffer's PSARC library model (commit bf741a7) holds a number and every SongXml leads to an .sng in the archive. RockSniffer itself and the game were not run. |
+| Test result | passed |
+| Validation | manual |
+| Regression risk | The game reads these manifests; the new fields are those of its own files and of DLC Builder's, but the result was not played. |
