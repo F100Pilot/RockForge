@@ -487,4 +487,4 @@ Every bug found in RockForge, with a permanent id; the full record of each is on
 | [BUG-0475](bugs/tones.md#bug-0475) | A default tone cannot be edited: it is not in the tone editor's list | tones | Medium | P2 | Fixed | 0.13.0-beta.1 | 0.13.0-beta.2 |
 | [BUG-0476](bugs/sync.md#bug-0476) | Sync corrections that cross make the build fail and every pending change is lost | sync | High | P1 | Fixed | 0.13.0-beta.1 | 0.13.0-beta.2 |
 | [BUG-0477](bugs/psarc.md#bug-0477) | RockSniffer cannot read songs with lyrics | psarc | Medium | P2 | Fixed | 0.13.0-beta.1 | 0.13.0-beta.3 |
-| [BUG-0478](bugs/tones.md#bug-0478) | Reading a large dlc folder with subfolders seems to hang | tones | Medium | P2 | Fixed | pending | — |
+| [BUG-0478](bugs/tones.md#bug-0478) | Reading a large dlc folder with subfolders seems to hang | tones | Medium | P2 | Fixed | pending | 0.13.0-beta.4 |

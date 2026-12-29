@@ -475,7 +475,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0467](#fix-0467) | BUG-0475 | 0.13.0-beta.2 | passed | manual |
 | [FIX-0468](#fix-0468) | BUG-0476 | 0.13.0-beta.2 | passed | manual |
 | [FIX-0469](#fix-0469) | BUG-0477 | 0.13.0-beta.3 | passed | manual |
-| [FIX-0470](#fix-0470) | BUG-0478 | unreleased | passed | manual |
+| [FIX-0470](#fix-0470) | BUG-0478 | 0.13.0-beta.4 | passed | manual |
 
 ## FIX-0001
 
@@ -10338,7 +10338,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-29 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.13.0-beta.4 |
 | Commits | 31322fbf2b90357a887f47f150b3645f90d858e3 |
 | Components | src/rockforge/infrastructure/tone_collection.py; src/rockforge/_atomic.py; src/rockforge/interfaces/api/routers/tones.py; web/app.js |
 | Tests | tests/test_tone_collection.py; tests/test_api.py |

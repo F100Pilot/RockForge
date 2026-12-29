@@ -1,13 +1,13 @@
-## RockForge 0.13.0 beta 3
+## RockForge 0.13.0 beta 4
 
 ### Fixes
 
-- **RockSniffer should now read songs with lyrics.** The lyrics' data inside the `.psarc` was missing fields and had empty ones, which made RockSniffer refuse the whole song. It now has the same fields as the game's own songs, and a song with no year carries 0 instead of nothing. Songs you already made need to be built again.
+- **Reading a large dlc folder no longer seems to hang.** With thousands of songs the reading got slower and slower and RockForge stopped answering. A test collection of 12,000 songs in subfolders now takes about 20 seconds (it depends on the disk), and the app keeps answering. A subfolder that points at a folder above it no longer traps the reading either.
 
 ---
 
-## RockForge 0.13.0 beta 3
+## RockForge 0.13.0 beta 4
 
 ### Correções
 
-- **O RockSniffer já deve ler as músicas com letra.** Faltavam campos nos dados da letra dentro do `.psarc` e alguns vinham vazios, o que fazia o RockSniffer recusar a música inteira. Agora têm os mesmos campos que as músicas do próprio jogo, e uma música sem ano leva 0 em vez de ficar vazia. As músicas já feitas precisam de ser construídas de novo.
+- **Ler uma pasta dlc grande já não parece bloquear.** Com milhares de músicas, a leitura ficava cada vez mais lenta e o RockForge deixava de responder. Uma coleção de teste com 12 mil músicas em subpastas lê-se agora em cerca de 20 segundos (depende do disco), e a aplicação continua a responder. Uma subpasta que aponta para uma pasta acima dela também já não prende a leitura.

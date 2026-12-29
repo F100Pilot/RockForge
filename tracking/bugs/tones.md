@@ -1576,7 +1576,7 @@ The scan of the dlc folder (Settings, and the tones of your songs) struggles or 
 
 **Root cause:** The whole collection (tens of MB for thousands of songs) was written every 25 archives, and parsed and sorted again each time the page asked how the scan was going, so the time grew with the square of the library and every other request waited.
 
-**Fixes:** [FIX-0470](../FIX_LOG.md#fix-0470) (unreleased)
+**Fixes:** [FIX-0470](../FIX_LOG.md#fix-0470) (0.13.0-beta.4)
 
 **Verified:** _pending_ (by _pending_)
 

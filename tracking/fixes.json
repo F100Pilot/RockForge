@@ -11973,7 +11973,7 @@
       "commits": [
         "31322fbf2b90357a887f47f150b3645f90d858e3"
       ],
-      "version": "unreleased",
+      "version": "0.13.0-beta.4",
       "tests": [
         "tests/test_tone_collection.py",
         "tests/test_api.py"
