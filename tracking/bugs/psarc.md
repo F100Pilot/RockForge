@@ -3381,7 +3381,7 @@ The native .psarc works in game, but RockSniffer 0.6.4 fails to parse every song
 
 **Root cause:** The vocals manifest wrote ArrangementType null, SongYear was null without a year, and SongXml and other fields the game's own vocals manifests have were missing. RockSniffer reads the numbers as non-nullable integers and finds the vocals' .sng through SongXml; one manifest that fails makes the whole song unreadable.
 
-**Fixes:** [FIX-0469](../FIX_LOG.md#fix-0469) (unreleased)
+**Fixes:** [FIX-0469](../FIX_LOG.md#fix-0469) (0.13.0-beta.3)
 
 **Verified:** _pending_ (by _pending_)
 

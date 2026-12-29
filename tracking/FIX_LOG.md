@@ -474,7 +474,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0466](#fix-0466) | BUG-0474 | 0.13.0-beta.2 | passed | automated |
 | [FIX-0467](#fix-0467) | BUG-0475 | 0.13.0-beta.2 | passed | manual |
 | [FIX-0468](#fix-0468) | BUG-0476 | 0.13.0-beta.2 | passed | manual |
-| [FIX-0469](#fix-0469) | BUG-0477 | unreleased | passed | manual |
+| [FIX-0469](#fix-0469) | BUG-0477 | 0.13.0-beta.3 | passed | manual |
 
 ## FIX-0001
 
@@ -10316,7 +10316,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-29 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.13.0-beta.3 |
 | Commits | 10b887abfc22877e8d1657dbe7aa1ec299eeff9c |
 | Components | src/rockforge/infrastructure/packaging/psarc/manifest.py; src/rockforge/infrastructure/packaging/psarc/xml_package.py |
 | Tests | tests/test_psarc_manifest.py; tests/test_xml_import.py |

@@ -11943,7 +11943,7 @@
       "commits": [
         "10b887abfc22877e8d1657dbe7aa1ec299eeff9c"
       ],
-      "version": "unreleased",
+      "version": "0.13.0-beta.3",
       "tests": [
         "tests/test_psarc_manifest.py",
         "tests/test_xml_import.py"
