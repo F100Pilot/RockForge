@@ -1387,8 +1387,7 @@ document.getElementById('sAppIdScan').addEventListener('click', async () => {
   try {
     for (;;) {
       await new Promise(r => setTimeout(r, 1200));
-      const c = await getJSON('/tone-collection?limit=1');
-      const st = c.status || {};
+      const st = await getJSON('/tone-collection/status');
       if (st.state !== 'scanning') {
         if (st.state === 'error') toast(st.error || T('erro'), 'err');
         break;
@@ -9616,7 +9615,8 @@ document.getElementById('toneDescAsk').addEventListener('click', async () => {
 
 // ── The tones of the songs in the player's Rocksmith dlc folder ──
 // (GET /tone-collection, DLC Builder's tone collection). The scan runs on the
-// server; while it does, the list is polled and grows.
+// server; while it does, only its progress is asked for, and the list is read
+// again when the server stored more of it (a large one is slow to list).
 let toneCollTimer = null;
 let toneCollSearchTimer = null;
 // Opened to PICK one tone (a stand-in for a suggested tone) instead of adding
@@ -9654,8 +9654,18 @@ async function refreshToneCollection(fillFolder) {
   renderToneCollArtists(data.artists || []);
   renderToneCollList(data);
   clearTimeout(toneCollTimer);
-  if (data.status.state === 'scanning' && !document.getElementById('toneCollOverlay').hidden)
-    toneCollTimer = setTimeout(() => refreshToneCollection(false), 800);
+  if (data.status.state === 'scanning') pollToneCollection(data.status.saved);
+}
+function pollToneCollection(saved) {
+  clearTimeout(toneCollTimer);
+  if (document.getElementById('toneCollOverlay').hidden) return;
+  toneCollTimer = setTimeout(async () => {
+    let st;
+    try { st = await getJSON('/tone-collection/status'); } catch { pollToneCollection(saved); return; }
+    if (st.state !== 'scanning' || st.saved !== saved) { refreshToneCollection(false); return; }
+    renderToneCollStatus({ status: st });
+    pollToneCollection(saved);
+  }, 800);
 }
 function renderToneCollStatus(data) {
   const st = data.status || {};
@@ -9664,7 +9674,7 @@ function renderToneCollStatus(data) {
   if (st.state === 'scanning') {
     el.textContent = st.total
       ? T('A ler {done} de {total} ficheiros… {name}', { done: st.done, total: st.total, name: st.current || '' })
-      : T('A procurar ficheiros .psarc…');
+      : `${T('A procurar ficheiros .psarc…')} ${st.current || ''}`;
   } else if (st.state === 'error') {
     el.textContent = T('A leitura falhou: {msg}', { msg: st.error || '' });
   } else if (data.scanned_at) {

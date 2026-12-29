@@ -10,8 +10,11 @@ reading them back needs only the archive's TOC and those small manifests
 
 Each archive is read once: the result is cached in
 ``work_dir/tone_collection.json`` by path, size and modification time, so a
-rescan only opens files that are new or changed. The archives are only ever
-read. A scan runs on a background thread in the API process (it is plain file
+rescan only opens files that are new or changed. That file reaches tens of MB
+for a few thousand songs, so it is parsed, sorted and written as seldom as it
+can be: doing it on every poll and every 25 archives made a large library take
+longer the more it had read, with the whole app waiting (BUG-0478). The archives
+are only ever read. A scan runs on a background thread in the API process (it is plain file
 I/O, minutes for a large library, no ML) and reports its progress through
 :func:`status`.
 """
@@ -39,10 +42,16 @@ from rockforge.infrastructure._drives import SCAN_BUDGET, SKIP_AT_ROOT, drives
 logger = logging.getLogger(__name__)
 
 _PEDAL_SLOTS = (("PrePedal", "pre"), ("PostPedal", "post"), ("Rack", "racks"))
-_SAVE_EVERY = 25
+# How often a scan stores what it has: at least this far apart, and never more
+# than a twentieth of the time spent writing.
+_SAVE_EVERY_S = 10.0
+_SAVE_SHARE = 20
+_SLOW_ARCHIVE_S = 5.0  # an archive this slow to read is named in the log
 
 _lock = threading.Lock()
-_status: dict[str, Any] = {"state": "idle", "done": 0, "total": 0, "current": "", "error": ""}
+_status: dict[str, Any] = {
+    "state": "idle", "done": 0, "total": 0, "current": "", "error": "", "saved": 0,
+}
 _thread: threading.Thread | None = None
 
 
@@ -314,21 +323,34 @@ def read_psarc_tones(path: Path) -> dict[str, Any]:
             "official": "toolkit.version" not in entries_read, **song}
 
 
-def _psarcs(folder: Path, blocked: list[str] | None = None) -> list[Path]:
+def _psarcs(
+    folder: Path, blocked: list[str] | None = None,
+    looking: Callable[[str], None] | None = None,
+) -> list[Path]:
     """Every ``.psarc`` under ``folder``, minus a Mac copy (``_m``) of a song
     whose PC copy (``_p``) is beside it — the same song, the same tones.
 
     A folder that cannot be opened (Windows: "Access is denied") is skipped and
     named in ``blocked``: it used to stop the whole scan (GitHub issue #15), and
     since files are read in name order the collection then held only the
-    artists before it."""
+    artists before it. ``looking`` is told each folder as it is opened."""
     found: list[Path] = []
 
     def refused(exc: OSError) -> None:
         if blocked is not None:
             blocked.append(str(exc.filename or exc))
 
+    seen: set[str] = set()
     for root, dirs, names in os.walk(folder, onerror=refused):
+        # A Windows junction is followed like a folder: one that points at a
+        # folder above it would be walked round and round.
+        real = os.path.realpath(root)
+        if real in seen:
+            dirs.clear()
+            continue
+        seen.add(real)
+        if looking:
+            looking(root)
         dirs.sort()
         found.extend(Path(root) / n for n in names if n.lower().endswith(".psarc"))
     found.sort()
@@ -339,27 +361,74 @@ def _psarcs(folder: Path, blocked: list[str] | None = None) -> list[Path]:
     ]
 
 
-def load() -> dict[str, Any]:
+# The stored collection as last read or written, and the lists made from it:
+# parsed and sorted once per version of the file. Read-only for everyone.
+_memo_lock = threading.RLock()
+_memo: dict[str, Any] = {"stamp": None, "data": {}, "rows": None, "texts": None, "artists": None}
+
+
+def _stamp() -> tuple[str, int, int, int] | None:
+    path = _file()
     try:
-        data = json.loads(_file().read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError, OSError):
-        return {}
-    return data if isinstance(data, dict) else {}
+        st = path.stat()
+    except OSError:
+        return None
+    return str(path), st.st_mtime_ns, st.st_size, st.st_ino
+
+
+def _remember(stamp: object, data: dict[str, Any]) -> None:
+    _memo.update(stamp=stamp, data=data, rows=None, texts=None, artists=None)
+
+
+def load() -> dict[str, Any]:
+    """The stored collection (shared: never change what it returns)."""
+    with _memo_lock:
+        stamp = _stamp()
+        if stamp is None:
+            return {}
+        if stamp != _memo["stamp"]:
+            try:
+                data = json.loads(_file().read_text(encoding="utf-8"))
+            except (ValueError, OSError):
+                return {}
+            _remember(stamp, data if isinstance(data, dict) else {})
+        kept: dict[str, Any] = _memo["data"]
+        return kept
 
 
 def _write(data: dict[str, Any]) -> None:
-    write_text_atomic(_file(), json.dumps(data, ensure_ascii=False))
+    # One record at a time: a single json.dumps of the whole collection keeps
+    # every other thread of the app waiting until it is done.
+    def text(value: object) -> str:
+        return json.dumps(value, ensure_ascii=False)
+
+    head = [f"{text(k)}: {text(v)}" for k, v in data.items() if k != "files"]
+    files = [f"{text(k)}: {text(v)}" for k, v in data["files"].items()]
+    write_text_atomic(
+        _file(), "{" + ", ".join([*head, '"files": {' + ", ".join(files) + "}"]) + "}",
+    )
+    with _memo_lock:
+        _remember(_stamp(), data)
 
 
-def scan(folder: Path, progress: Callable[[int, int, str], None] | None = None) -> dict[str, Any]:
+def scan(
+    folder: Path, progress: Callable[[int, int, str], None] | None = None,
+    saved: Callable[[int], None] | None = None,
+) -> dict[str, Any]:
     """Read every archive under ``folder`` not already cached with the same size
     and modification time, drop the ones that are gone, and store the result.
-    A scan of a different folder starts from nothing."""
+    A scan of a different folder starts from nothing. ``saved`` is told how many
+    archives are in the stored collection each time it is written."""
+    started = time.monotonic()
     cache = load()
     previous = cache.get("files") if cache.get("folder") == str(folder) else None
     previous = previous if isinstance(previous, dict) else {}
     blocked: list[str] = []
-    paths = _psarcs(folder, blocked)
+    paths = _psarcs(folder, blocked, (lambda at: progress(0, 0, at)) if progress else None)
+    logger.info("tone collection: %d archives found in %.1f s, %d folders refused",
+                len(paths), time.monotonic() - started, len(blocked))
+    opened = 0
+    save_at = time.monotonic() + _SAVE_EVERY_S
     files: dict[str, Any] = {}
     for i, path in enumerate(paths, start=1):
         rel = path.relative_to(folder).as_posix()
@@ -376,6 +445,8 @@ def scan(folder: Path, progress: Callable[[int, int, str], None] | None = None) 
                 and old.get("mtime") == st.st_mtime and ("appid" in old or "error" in old):
             files[rel] = old
         else:
+            opened += 1
+            t0 = time.monotonic()
             try:
                 read = read_psarc_tones(path)
             except ImportError:
@@ -383,11 +454,28 @@ def scan(folder: Path, progress: Callable[[int, int, str], None] | None = None) 
             except Exception as exc:  # noqa: BLE001 — one odd archive must not end the scan
                 read = {"error": f"{type(exc).__name__}: {exc}"}
             files[rel] = {"size": st.st_size, "mtime": st.st_mtime, **read}
-        if i % _SAVE_EVERY == 0:  # a scan cut short keeps what it read
-            _write({"folder": str(folder), "files": {**previous, **files}})
+            took = time.monotonic() - t0
+            if took > _SLOW_ARCHIVE_S:
+                logger.warning("tone collection: %s took %.1f s to read", rel, took)
+        t0 = time.monotonic()
+        if t0 >= save_at:  # a scan cut short keeps what it read
+            try:
+                _write({"folder": str(folder), "files": {**previous, **files}})
+            except OSError:  # the next one, or the last, will do
+                logger.warning("tone collection: could not store the scan so far", exc_info=True)
+            else:
+                if saved:
+                    saved(i)
+            now = time.monotonic()
+            save_at = now + max(_SAVE_EVERY_S, _SAVE_SHARE * (now - t0))
     data = {"folder": str(folder), "scanned_at": time.time(), "files": files,
             "blocked_folders": blocked}
     _write(data)
+    logger.info("tone collection: scan done in %.1f s, %d archives, %d opened, %d unreadable",
+                time.monotonic() - started, len(files), opened,
+                sum(1 for f in files.values() if f.get("error")))
+    if saved:
+        saved(len(paths))
     if progress:
         progress(len(paths), len(paths), "")
     return data
@@ -409,12 +497,12 @@ def start_scan(folder: Path) -> bool:
     with _lock:
         if _thread is not None and _thread.is_alive():
             return False
-        _status.update(state="scanning", done=0, total=0, current="", error="")
+        _status.update(state="scanning", done=0, total=0, current="", error="", saved=0)
 
         def run() -> None:
             try:
                 scan(folder, lambda done, total, current: _set(
-                    done=done, total=total, current=current))
+                    done=done, total=total, current=current), lambda n: _set(saved=n))
                 _set(state="done", current="")
             except ImportError:
                 _set(state="error", error="psarc")
@@ -441,6 +529,16 @@ def rows(data: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Every cached tone as one row (with its archive and a stable id), sorted
     by artist, song and tone name."""
     data = load() if data is None else data
+    with _memo_lock:
+        if data is _memo["data"]:
+            if _memo["rows"] is None:
+                _memo["rows"] = _rows(data)
+            kept: list[dict[str, Any]] = _memo["rows"]
+            return kept
+    return _rows(data)
+
+
+def _rows(data: dict[str, Any]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for rel, info in (data.get("files") or {}).items():
         for row in (info or {}).get("tones") or []:
@@ -457,6 +555,17 @@ def artists(data: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Every artist in the collection with how many songs and tones it has,
     sorted by name. Spellings that differ only in case or accents ("Motörhead",
     "MOTORHEAD") are one artist, shown as its most common spelling."""
+    data = load() if data is None else data
+    with _memo_lock:
+        if data is _memo["data"]:
+            if _memo["artists"] is None:
+                _memo["artists"] = _artists(data)
+            kept: list[dict[str, Any]] = _memo["artists"]
+            return kept
+    return _artists(data)
+
+
+def _artists(data: dict[str, Any]) -> list[dict[str, Any]]:
     groups: dict[str, dict[str, Any]] = {}
     for row in rows(data):
         name = str(row.get("artist", "")).strip()
@@ -481,23 +590,29 @@ def search(
     that are that artist's (the whole name, case and accents ignored)."""
     words = _fold(query).split()
     wanted = _fold(artist.strip())
-    found = [
-        r for r in rows(data)
-        if not wanted or _fold(str(r.get("artist", "")).strip()) == wanted
-    ]
-    if not words:
-        return found
+    data = load() if data is None else data
+    found = rows(data)
+    if words:
+        with _memo_lock:
+            texts = _memo["texts"] if data is _memo["data"] else None
+            if texts is None:
+                texts = [_haystack(r) for r in found]
+                if data is _memo["data"]:
+                    _memo["texts"] = texts
+        found = [r for r, text in zip(found, texts, strict=True) if all(w in text for w in words)]
+    if wanted:
+        found = [r for r in found if _fold(str(r.get("artist", "")).strip()) == wanted]
+    return found
 
-    def haystack(row: dict[str, Any]) -> str:
-        tone = row.get("tone") or {}
-        gear = [tone.get("amp"), tone.get("cabinet"),
-                *(tone.get("pre") or []), *(tone.get("post") or []), *(tone.get("racks") or [])]
-        parts = [row.get("song", ""), row.get("artist", ""), row.get("album", ""),
-                 str(tone.get("name", "")), str(tone.get("key", "")),
-                 *(str(g.get("key", "")) for g in gear if isinstance(g, dict))]
-        return _fold(" ".join(parts))
 
-    return [r for r in found if all(w in haystack(r) for w in words)]
+def _haystack(row: dict[str, Any]) -> str:
+    tone = row.get("tone") or {}
+    gear = [tone.get("amp"), tone.get("cabinet"),
+            *(tone.get("pre") or []), *(tone.get("post") or []), *(tone.get("racks") or [])]
+    parts = [row.get("song", ""), row.get("artist", ""), row.get("album", ""),
+             str(tone.get("name", "")), str(tone.get("key", "")),
+             *(str(g.get("key", "")) for g in gear if isinstance(g, dict))]
+    return _fold(" ".join(parts))
 
 
 # Names for the appids everybody talks about, for when no DLC of the player's

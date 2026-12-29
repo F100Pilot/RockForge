@@ -4,7 +4,24 @@ from __future__ import annotations
 
 import os
 import tempfile
+import time
 from pathlib import Path
+
+_REPLACE_TRIES = 20
+_REPLACE_WAIT_S = 0.05
+
+
+def _replace(tmp: Path, path: Path) -> None:
+    """``os.replace``, waiting for a reader to let go: Windows refuses to replace
+    a file another thread or program (an antivirus, a sync client) has open."""
+    for left in range(_REPLACE_TRIES - 1, -1, -1):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(_REPLACE_WAIT_S)
 
 
 def write_text_atomic(path: Path, text: str) -> None:
@@ -21,7 +38,7 @@ def write_text_atomic(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
-        os.replace(tmp, path)
+        _replace(tmp, path)
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise

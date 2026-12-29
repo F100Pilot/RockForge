@@ -354,3 +354,100 @@ def test_an_archive_from_the_dlc_folder_cannot_make_us_inflate_or_read_past_it(
     path.write_bytes(_crafted_psarc(b"manifests/x.json", b"{}", 2, toc_length=8))
     with pytest.raises(ValueError):
         read_entries(path, lambda n: True)
+
+
+def _many(folder: Path, count: int) -> Path:
+    for i in range(count):
+        sub = folder / f"Artist {i % 7}"
+        sub.mkdir(parents=True, exist_ok=True)
+        (sub / f"s{i}_p.psarc").write_bytes(b"x")
+    return folder
+
+
+def _fake_read(path: Path) -> dict:
+    tone = {"key": path.stem, "name": path.stem, "amp": {"key": "Amp_MarshallPlexi", "knobs": {}}}
+    return {"tones": [{"tone": tone, "song": path.stem, "artist": path.parent.name,
+                       "album": "", "arrangements": ["Lead"]}], "skipped": 0, "appid": ""}
+
+
+def test_a_large_library_is_not_stored_and_listed_again_and_again(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """The whole collection used to be written every 25 archives and parsed and
+    sorted on every poll, so a library of thousands never seemed to end."""
+    monkeypatch.setattr(tc.config.settings, "work_dir", tmp_path / "work")
+    monkeypatch.setattr(tc, "read_psarc_tones", _fake_read)
+    writes: list[int] = []
+    write = tc._write
+    monkeypatch.setattr(tc, "_write", lambda d: writes.append(len(d["files"])) or write(d))
+    built: list[int] = []
+    rows = tc._rows
+    monkeypatch.setattr(tc, "_rows", lambda d: built.append(1) or rows(d))
+
+    tc.scan(_many(tmp_path / "dlc", 120))
+    assert writes == [120]
+    for _ in range(5):  # what the page asks for, over and over
+        assert len(tc.search("", tc.load())) == 120 and len(tc.artists(tc.load())) == 7
+    assert len(tc.search("s11", tc.load())) == 11  # s11, s110…s119
+    assert len(tc.search("s11", tc.load(), "artist 4")) == 2  # s11 and s116
+    assert built == [1]
+    # the stored file is still the whole collection, and a newer one is read again
+    stored = json.loads(tc._file().read_text(encoding="utf-8"))
+    assert len(stored["files"]) == 120 and stored["folder"] == str(tmp_path / "dlc")
+    tc._file().write_text('{"files": {}}', encoding="utf-8")
+    assert tc.rows() == []
+
+
+def test_a_long_scan_stores_what_it_has_and_a_failed_store_does_not_end_it(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(tc.config.settings, "work_dir", tmp_path / "work")
+    monkeypatch.setattr(tc, "read_psarc_tones", _fake_read)
+    monkeypatch.setattr(tc, "_SAVE_EVERY_S", 0.0)
+    monkeypatch.setattr(tc, "_SAVE_SHARE", 0)
+    write = tc._write
+    tried: list[int] = []
+
+    def held_once(data: dict) -> None:
+        tried.append(len(data["files"]))
+        if len(tried) == 1:
+            raise PermissionError("[WinError 5] Access is denied")
+        write(data)
+
+    monkeypatch.setattr(tc, "_write", held_once)
+    saved: list[int] = []
+    data = tc.scan(_many(tmp_path / "dlc", 4), saved=saved.append)
+    assert tried == [1, 2, 3, 4, 4] and saved == [2, 3, 4, 4]
+    assert len(data["files"]) == 4
+
+
+def test_a_folder_that_leads_back_to_itself_is_walked_once(tmp_path: Path, monkeypatch) -> None:
+    """A Windows junction to a folder above it: Python 3.11 walks into it. A
+    symbolic link os.walk does not recognise as one stands in for it here."""
+    dlc = _many(tmp_path / "dlc", 3)
+    (dlc / "Artist 0" / "all").symlink_to(dlc, target_is_directory=True)
+    monkeypatch.setattr(os.path, "islink", lambda p: False)
+    looked: list[str] = []
+    assert len(tc._psarcs(dlc, looking=looked.append)) == 3
+    assert len(looked) == 4  # dlc and its three folders
+
+
+def test_a_store_held_open_for_a_moment_is_waited_for(tmp_path: Path, monkeypatch) -> None:
+    from rockforge import _atomic
+
+    monkeypatch.setattr(_atomic, "_REPLACE_WAIT_S", 0)
+    replace, tries = os.replace, []
+
+    def busy(src: object, dst: object) -> None:
+        tries.append(1)
+        if len(tries) < 4:
+            raise PermissionError("[WinError 5] Access is denied")
+        replace(src, dst)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(_atomic.os, "replace", busy)
+    _atomic.write_text_atomic(tmp_path / "a.json", "{}")
+    assert (tmp_path / "a.json").read_text() == "{}" and len(tries) == 4
+    monkeypatch.setattr(_atomic.os, "replace", lambda *a: (_ for _ in ()).throw(PermissionError()))
+    with pytest.raises(PermissionError):
+        _atomic.write_text_atomic(tmp_path / "b.json", "{}")
+    assert [p.name for p in tmp_path.iterdir()] == ["a.json"]  # no temporary file left

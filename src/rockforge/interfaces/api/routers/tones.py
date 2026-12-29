@@ -595,6 +595,13 @@ def get_tone_collection(
     }
 
 
+@router.get("/tone-collection/status")
+def get_tone_collection_status() -> dict[str, Any]:
+    """How the scan is going, and nothing else: asked every second while one runs.
+    ``saved`` grows when the stored list did, which is when to read it again."""
+    return _tone_collection_status()
+
+
 @router.get("/tone-collection/tone")
 def get_tone_collection_tone(id: str) -> dict[str, Any]:
     """One tone of the collection, whole, ready to add to a project or the library."""

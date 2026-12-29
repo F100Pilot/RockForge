@@ -6,6 +6,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### Fixes
+
+- **Reading a large dlc folder no longer seems to hang.** With thousands of songs the reading got slower and slower and RockForge stopped answering. A test collection of 12,000 songs in subfolders now takes about 20 seconds (it depends on the disk), and the app keeps answering. A subfolder that points at a folder above it no longer traps the reading either.
+
 ## [0.13.0 beta 3] — 2026-12-29
 
 ### Fixes

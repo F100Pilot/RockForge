@@ -5457,6 +5457,9 @@ def test_the_tones_of_the_songs_in_the_dlc_folder_are_listed_and_handed_out(
     assert body["status"]["state"] == "done", body["status"]
     assert body["folder"] == str(dlc)
     assert (body["files"], body["unreadable"], body["tones_total"]) == (3, 1, 4)
+    # what the page asks every second of a scan: the progress alone
+    status = client.get("/tone-collection/status").json()
+    assert status == body["status"] and (status["saved"], status["total"]) == (3, 3)
     row = next(e for e in body["entries"] if e["song"] == "Alpha" and e["key"] == "HTH_Lead")
     assert row["amp"] == "Marshall Plexi"  # the game's names, not the gear keys
     assert row["effects"] == ["Super Drive"] and row["arrangements"] == ["Lead", "Rhythm"]

@@ -5616,7 +5616,7 @@ whose `stat` fails is stored as `{"error": …}` (the ordinary unreadable count)
 status line says both. Guarded by
 `test_a_folder_or_file_without_permission_is_skipped_not_fatal` (mutation-checked). The result is cached in
 `work_dir/tone_collection.json` by relative path + size + mtime (written every
-25 files too, so a cut-short scan keeps its work): a rescan opens only new or
+10 s at most too, `_SAVE_EVERY_S`, so a cut-short scan keeps its work): a rescan opens only new or
 changed files, drops the ones that are gone, and a different folder starts from
 nothing. A Mac copy (`_m.psarc`) beside its PC copy (`_p`) is skipped. The scan
 is plain file I/O on a background thread in the API process
@@ -5624,7 +5624,15 @@ is plain file I/O on a background thread in the API process
 `GET /tone-collection` (`status`: scanning/done/error, done/total/current);
 the folder is remembered (`runtime_settings` `rocksmith_dlc_dir`) and Steam's
 default location is suggested when it exists (`suggested_folder`: the game
-folder set in Definições first, then every Steam library). The list is
+folder set in Definições first, then every Steam library). **That file is tens of MB for thousands of songs**
+(BUG-0478, a scan that "hangs" on large collections: written every 25 archives and parsed and sorted on
+every poll, 4000 songs took over 65 s and every other request half a second): `load()` keeps it parsed,
+and its rows, artists and search text made, once per version of the file (shared, read-only); `_write`
+encodes one record at a time so other threads run; a page asks `GET /tone-collection/status` every second
+and the list only when `saved` changed. 4000 songs 8 s, 12 000 21 s (invented, on this disk).
+`os.walk` follows a Windows junction in Python 3.11, so a folder is walked once by its real path;
+`write_text_atomic` waits for a reader (Windows refuses to replace an open file). `rockforge.log` says how
+many archives, the time, and any over 5 s. Not run on Windows or on the reporter's folder. The list is
 paged (`limit` ≤ 500, the UI shows 200 and says to type more), rows are light
 (names via `gear_catalogue.gear_name`), and `GET /tone-collection/tone?id=`
 hands one out whole (id = sha1 of path + key). Needs `[psarc]` (the TOC is
