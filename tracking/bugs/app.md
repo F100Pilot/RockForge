@@ -2834,7 +2834,7 @@ With port 8000 taken, by another program or by a RockForge still running, start.
 
 **Root cause:** The port was fixed, and start.bat only checked it to refuse.
 
-**Fixes:** [FIX-0466](../FIX_LOG.md#fix-0466) (unreleased)
+**Fixes:** [FIX-0466](../FIX_LOG.md#fix-0466) (0.13.0-beta.2)
 
 **Verified:** 2026-12-26: asked to run start.bat, the user answered: 'já abriu, funciona'. (by the maintainer (user))
 

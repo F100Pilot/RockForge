@@ -6,6 +6,8 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+## [0.13.0 beta 2] — 2026-12-29
+
 ### Correções
 
 - **A porta 8000 ocupada já não impede o RockForge de abrir.** Se outro programa a estiver a usar, o RockForge abre na porta livre seguinte e diz qual. Se já houver um RockForge ligado, abre a página desse em vez de dar erro. Nunca arranca um segundo, que estragaria o trabalho do primeiro. Vale para o `start.bat` e para o `.exe`. O browser guarda as preferências por endereço, por isso noutra porta podem aparecer as de origem.

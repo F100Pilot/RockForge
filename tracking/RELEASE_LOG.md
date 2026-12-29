@@ -4,6 +4,31 @@
 
 Every version, newest first. What a version fixed and the bugs it still carried come from the bug and fix registers. Process: [docs/RELEASE_PROCESS.md](../docs/RELEASE_PROCESS.md).
 
+## 0.13.0-beta.2
+
+| | |
+|---|---|
+| Status | Beta |
+| Created | 2026-12-29 |
+| Published | _pending_ |
+| Commit | _pending_ |
+| Build | GitHub Actions release workflow |
+| Artifacts | — |
+| Tests | CI (ruff, mypy, pytest, ESLint, Docker build) on the release commit, tools/release_check, and the frozen .exe smoke test of the release workflow |
+| Approved by | the maintainer (asked for the release) |
+
+**Goal:** Fixes: a busy port, standard tones, crossing sync corrections and failed builds that lost the edits
+
+**Bugs fixed:** 
+
+- [BUG-0474](bugs/app.md#bug-0474) start.bat stops with an error when port 8000 is in use
+- [BUG-0475](bugs/tones.md#bug-0475) A default tone cannot be edited: it is not in the tone editor's list
+- [BUG-0476](bugs/sync.md#bug-0476) Sync corrections that cross make the build fail and every pending change is lost
+
+**Known bugs it carried:** —
+
+**Update / rollback:** Install the new version over it (installer) or replace the folder (portable zip); start.bat pulls by itself. To go back, install an earlier release from the Releases page.
+
 ## 0.13.0-beta.1
 
 | | |

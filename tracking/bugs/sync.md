@@ -2353,7 +2353,7 @@ After many corrections ('Fix from here', 'Move following') two may cross. Applyi
 
 **Root cause:** Only dragging warned about a crossing and Build sent it anyway; the automatically saved changes were deleted when the build was requested, not when it was done.
 
-**Fixes:** [FIX-0468](../FIX_LOG.md#fix-0468) (unreleased)
+**Fixes:** [FIX-0468](../FIX_LOG.md#fix-0468) (0.13.0-beta.2)
 
 **Verified:** _pending_ (by _pending_)
 

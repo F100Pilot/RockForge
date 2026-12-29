@@ -11857,7 +11857,7 @@
       "commits": [
         "05a8536896db5b96a7aa4861f850894883d62eb5"
       ],
-      "version": "unreleased",
+      "version": "0.13.0-beta.2",
       "tests": [
         "tests/test_local_server.py",
         "tests/test_start_bat.py",
@@ -11886,7 +11886,7 @@
       "commits": [
         "8632016482ec40683cb5ee0de6e000afc33a56ce"
       ],
-      "version": "unreleased",
+      "version": "0.13.0-beta.2",
       "tests": [
         "tests/test_i18n.py"
       ],
@@ -11915,7 +11915,7 @@
       "commits": [
         "abad1c6a7c467481a3855f05117be4cb03707879"
       ],
-      "version": "unreleased",
+      "version": "0.13.0-beta.2",
       "tests": [
         "tests/web/bar-edits.test.js",
         "tests/test_i18n.py"

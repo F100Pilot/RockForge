@@ -1534,7 +1534,7 @@ The Tones page shows and plays the default tone of each track, but the tone edit
 
 **Root cause:** The tone editor listed only the project's own tones; the standard ones are not in the project.
 
-**Fixes:** [FIX-0467](../FIX_LOG.md#fix-0467) (unreleased)
+**Fixes:** [FIX-0467](../FIX_LOG.md#fix-0467) (0.13.0-beta.2)
 
 **Verified:** _pending_ (by _pending_)
 

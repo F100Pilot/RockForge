@@ -471,9 +471,9 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0463](#fix-0463) | BUG-0471 | 0.13.0-beta.1 | passed | confirmed by user |
 | [FIX-0464](#fix-0464) | BUG-0472 | 0.13.0-beta.1 | passed | automated |
 | [FIX-0465](#fix-0465) | BUG-0473 | 0.13.0-beta.1 | passed | automated |
-| [FIX-0466](#fix-0466) | BUG-0474 | unreleased | passed | automated |
-| [FIX-0467](#fix-0467) | BUG-0475 | unreleased | passed | manual |
-| [FIX-0468](#fix-0468) | BUG-0476 | unreleased | passed | manual |
+| [FIX-0466](#fix-0466) | BUG-0474 | 0.13.0-beta.2 | passed | automated |
+| [FIX-0467](#fix-0467) | BUG-0475 | 0.13.0-beta.2 | passed | manual |
+| [FIX-0468](#fix-0468) | BUG-0476 | 0.13.0-beta.2 | passed | manual |
 
 ## FIX-0001
 
@@ -10252,7 +10252,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-26 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.13.0-beta.2 |
 | Commits | 05a8536896db5b96a7aa4861f850894883d62eb5 |
 | Components | src/rockforge/local_server.py; start.bat; start_standalone.py; web/app.js |
 | Tests | tests/test_local_server.py; tests/test_start_bat.py; tests/test_standalone_launcher.py |
@@ -10273,7 +10273,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-26 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.13.0-beta.2 |
 | Commits | 8632016482ec40683cb5ee0de6e000afc33a56ce |
 | Components | web/app.js; web/i18n-en.js |
 | Tests | tests/test_i18n.py |
@@ -10294,7 +10294,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 |---|---|
 | Date | 2026-12-29 |
 | By | Claude (AI coding assistant) |
-| Version | unreleased |
+| Version | 0.13.0-beta.2 |
 | Commits | abad1c6a7c467481a3855f05117be4cb03707879 |
 | Components | web/app.js; web/bar-edits.js; web/index.html; web/i18n-en.js |
 | Tests | tests/web/bar-edits.test.js; tests/test_i18n.py |
