@@ -6,6 +6,10 @@ As alterações de cada versão. As entradas também vão em inglês, no `CHANGE
 
 ## [Por lançar]
 
+### Correções
+
+- **O RockSniffer já deve ler as músicas com letra.** Faltavam campos nos dados da letra dentro do `.psarc` e alguns vinham vazios, o que fazia o RockSniffer recusar a música inteira. Agora têm os mesmos campos que as músicas do próprio jogo, e uma música sem ano leva 0 em vez de ficar vazia. As músicas já feitas precisam de ser construídas de novo.
+
 ## [0.13.0 beta 2] — 2026-12-29
 
 ### Correções

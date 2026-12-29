@@ -284,6 +284,17 @@ def test_a_psarc_is_packed_from_the_xmls_with_their_own_tones(tmp_path: Path) ->
     assert attrs["ArrangementType"] == 2
     assert attrs["NotesHard"] == 4 and attrs["MaxPhraseDifficulty"] == 1
     assert "Metronome" not in attrs["ArrangementProperties"]
+    # The vocals' manifest is the one a Guitar Pro build writes, and none has a
+    # null: a program reading them (RockSniffer) refuses the song over one.
+    sung = json.loads(entries[f"manifests/songs_dlc_{key}/{key}_vocals.json"])
+    sung_attrs = next(iter(sung["Entries"].values()))["Attributes"]
+    assert sung_attrs["SongXml"] == f"urn:application:xml:{key}_vocals"
+    assert sung_attrs["AlbumArt"] == f"urn:image:dds:album_{key}"
+    assert "ArrangementType" not in sung_attrs
+    for name, data in entries.items():
+        if name.endswith((".json", ".hsan")):
+            assert b": null" not in data, name
+            assert name.endswith(".hsan") or json.loads(data)["IterationVersion"] == 2
     combo2 = json.loads(entries[f"manifests/songs_dlc_{key}/{key}_combo2.json"])
     assert next(iter(combo2["Entries"].values()))["Attributes"]["SongPartition"] == 2
     # The xblock reads each manifest by its entity's name in lower case.

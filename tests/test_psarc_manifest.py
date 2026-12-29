@@ -1,3 +1,4 @@
+import dataclasses
 import json
 
 import pytest
@@ -336,7 +337,7 @@ def test_include_vocals_adds_vocals_manifest() -> None:
     vocals = json.loads(files["manifests/songs_dlc_mysong/mysong_vocals.json"])
     (_, entry), = vocals["Entries"].items()
     attrs = entry["Attributes"]
-    assert attrs["ArrangementType"] is None  # vocals have no instrument type
+    assert "ArrangementType" not in attrs  # the game's own vocals have none
     assert attrs["ArrangementName"] == "Vocals"
     assert attrs["SongAsset"] == "urn:application:musicgame-song:mysong_vocals"
     # The vocals arrangement carries no tuning/capo.
@@ -344,6 +345,44 @@ def test_include_vocals_adds_vocals_manifest() -> None:
 
     hsan = json.loads(files["manifests/songs_dlc_mysong/songs_dlc_mysong.hsan"])
     assert len(hsan["Entries"]) == 2  # instrument + vocals
+
+
+def _nulls(node: object, at: str = "") -> list[str]:
+    if isinstance(node, dict):
+        return [n for k, v in node.items() for n in _nulls(v, f"{at}/{k}")]
+    if isinstance(node, list):
+        return [n for i, v in enumerate(node) for n in _nulls(v, f"{at}/{i}")]
+    return [at] if node is None else []
+
+
+@pytest.mark.parametrize("year", [None, 2024])
+def test_programs_that_read_the_manifests_find_no_null_and_the_vocals_whole(
+        year: int | None) -> None:
+    """RockSniffer reads the numbers as plain integers (a null ends the file) and
+    finds the vocals' .sng through SongXml. The fields are those of the game's own
+    vocals manifests."""
+    lead = _arrangement(ArrangementKind.LEAD)
+    lead = dataclasses.replace(lead, metadata=dataclasses.replace(lead.metadata, year=year))
+    files = build_manifest_files([(lead, "Lead")], "MySong", include_vocals=True,
+                                 has_album_art=True)
+    read = {name: json.loads(data) for name, data in files.items()
+            if name.endswith((".json", ".hsan"))}
+    assert len(read) == 3
+    assert [f"{name}{n}" for name, data in read.items() for n in _nulls(data)] == []
+    for name, data in read.items():
+        for entry in data["Entries"].values():
+            assert entry["Attributes"]["SongYear"] == (year or 0)
+        if name.endswith(".json"):
+            assert (data["ModelName"], data["IterationVersion"]) == ("RSEnumerable_Song", 2)
+
+    (entry,) = read["manifests/songs_dlc_mysong/mysong_vocals.json"]["Entries"].values()
+    attrs = entry["Attributes"]
+    assert attrs["SongXml"] == "urn:application:xml:mysong_vocals"
+    assert attrs["AlbumArt"] == "urn:image:dds:album_mysong"
+    assert attrs["FullName"] == "MySong_Vocals"
+    assert attrs["InputEvent"] == "Play_Tone_Standard_Mic"
+    assert (attrs["ArrangementSort"], attrs["RelativeDifficulty"]) == (0, 0)
+    assert attrs["DynamicVisualDensity"] == [2.0] * 20
 
 
 def test_song_difficulty_easy_medium_hard_are_three_different_densities() -> None:

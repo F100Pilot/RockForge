@@ -552,7 +552,7 @@ def build_arrangement_manifest(
         # Lead and its alternate both claimed to be the first Lead.
         "SongPartition": partition,
         "SongXml": f"urn:application:xml:{asset}",
-        "SongYear": meta.year,
+        "SongYear": meta.year or 0,  # as DLC Builder; never null
         # The score that counts as full mastery. 0 was a placeholder; DLC Builder
         # writes the arrangement's own max score.
         "TargetScore": _MAX_SCORE,
@@ -565,7 +565,7 @@ def build_arrangement_manifest(
     }
     if has_album_art:
         attributes["AlbumArt"] = f"urn:image:dds:album_{key_lower}"
-    return {"Entries": {pid: {"Attributes": attributes}}, "InsertRoot": _ENTRIES_ROOT}
+    return entries_manifest(pid, attributes)
 
 
 def _header_entry(
@@ -609,7 +609,7 @@ def _header_entry(
         "SongLength": meta.song_length,
         "SongName": meta.title,
         "SongNameSort": meta.title,
-        "SongYear": meta.year,
+        "SongYear": meta.year or 0,  # as DLC Builder; never null
         "Tuning": _tuning(arrangement),
     }
     if has_album_art:
@@ -617,25 +617,51 @@ def _header_entry(
     return pid, {"Attributes": attrs}
 
 
-def build_vocals_manifest(meta_source: Arrangement, song_key: str) -> dict[str, object]:
-    """Full ``Entries`` manifest for the song's vocals arrangement."""
+def entries_manifest(pid: str, attributes: dict[str, object]) -> dict[str, object]:
+    """One arrangement's full ``Entries`` manifest, as the game's own files wrap it."""
+    return {
+        "Entries": {pid: {"Attributes": attributes}},
+        "ModelName": "RSEnumerable_Song",
+        "IterationVersion": 2,
+        "InsertRoot": _ENTRIES_ROOT,
+    }
+
+
+# The part of the vocals' attributes that goes in the song list (.hsan).
+_VOCALS_HEADER_KEYS = (
+    "AlbumArt", "AlbumName", "ArrangementName", "ArtistName", "DLC", "DLCKey",
+    "LeaderboardChallengeRating", "ManifestUrn", "MasterID_RDV", "PersistentID",
+    "Shipping", "SKU", "SongKey", "SongLength", "SongName", "SongYear",
+)
+
+
+def vocals_attributes(
+    song_key: str, *, title: str, artist: str, album: str, year: int | None,
+    song_length: float, has_album_art: bool = False,
+) -> dict[str, object]:
+    """The vocals arrangement's attributes: those of the game's own vocals
+    manifests and DLC Builder's, plus the song's names. No ArrangementType (they
+    have none) and never a null: RockSniffer cannot read a song that has one."""
     pid = persistent_id(song_key, "Vocals")
     key_lower = song_key.lower()
-    meta = meta_source.metadata
-    attributes = {
-        "AlbumName": meta.album,
+    attributes: dict[str, object] = {
+        "AlbumName": album,
         "ArrangementName": "Vocals",
-        "ArrangementType": None,
-        "ArtistName": meta.artist,
+        "ArrangementSort": 0,
+        "ArtistName": artist,
         "BlockAsset": f"urn:emergent-world:{key_lower}",
         "DLC": True,
         "DLCKey": song_key,
+        "DynamicVisualDensity": [2.0] * 20,
+        "FullName": f"{song_key}_Vocals",
+        "InputEvent": "Play_Tone_Standard_Mic",
         "LeaderboardChallengeRating": 0,
         "ManifestUrn": f"urn:database:json-db:{key_lower}_vocals",
         "MasterID_PS3": -1, "MasterID_XBox360": -1,
         "MasterID_RDV": _master_id(pid),
         "PersistentID": pid,
         "PreviewBankPath": f"song_{key_lower}_preview.bnk",
+        "RelativeDifficulty": 0,
         "SKU": "RS2",
         "Shipping": True,
         "ShowlightsXML": f"urn:application:xml:{key_lower}_showlights",
@@ -643,34 +669,21 @@ def build_vocals_manifest(meta_source: Arrangement, song_key: str) -> dict[str, 
         "SongBank": f"song_{key_lower}.bnk",
         "SongEvent": f"Play_{song_key}",
         "SongKey": song_key,
-        "SongLength": meta.song_length,
-        "SongName": meta.title,
-        "SongYear": meta.year,
+        "SongLength": song_length,
+        "SongName": title,
+        "SongXml": f"urn:application:xml:{key_lower}_vocals",
+        "SongYear": year or 0,
     }
-    return {"Entries": {pid: {"Attributes": attributes}}, "InsertRoot": _ENTRIES_ROOT}
+    if has_album_art:
+        attributes["AlbumArt"] = f"urn:image:dds:album_{key_lower}"
+    return attributes
 
 
-def _vocals_header(meta_source: Arrangement, song_key: str) -> tuple[str, dict[str, object]]:
-    pid = persistent_id(song_key, "Vocals")
-    key_lower = song_key.lower()
-    meta = meta_source.metadata
-    return pid, {"Attributes": {
-        "AlbumName": meta.album,
-        "ArrangementName": "Vocals",
-        "ArtistName": meta.artist,
-        "DLC": True,
-        "DLCKey": song_key,
-        "LeaderboardChallengeRating": 0,
-        "ManifestUrn": f"urn:database:json-db:{key_lower}_vocals",
-        "MasterID_RDV": _master_id(pid),
-        "PersistentID": pid,
-        "Shipping": True,
-        "SKU": "RS2",
-        "SongKey": song_key,
-        "SongLength": meta.song_length,
-        "SongName": meta.title,
-        "SongYear": meta.year,
-    }}
+def vocals_header(attributes: dict[str, object]) -> tuple[str, dict[str, object]]:
+    """The vocals' entry in the song list, from :func:`vocals_attributes`."""
+    return str(attributes["PersistentID"]), {
+        "Attributes": {k: attributes[k] for k in _VOCALS_HEADER_KEYS if k in attributes}
+    }
 
 
 def build_hsan(headers: list[tuple[str, dict[str, object]]]) -> dict[str, object]:
@@ -722,10 +735,14 @@ def build_manifest_files(
         ).encode("utf-8")
 
     if include_vocals and arrangements:
-        vocals_manifest = build_vocals_manifest(arrangements[0][0], song_key)
-        headers.append(_vocals_header(arrangements[0][0], song_key))
+        meta = arrangements[0][0].metadata
+        vocals = vocals_attributes(
+            song_key, title=meta.title, artist=meta.artist, album=meta.album, year=meta.year,
+            song_length=meta.song_length, has_album_art=has_album_art,
+        )
+        headers.append(vocals_header(vocals))
         files[f"manifests/songs_dlc_{key_lower}/{key_lower}_vocals.json"] = json.dumps(
-            vocals_manifest, indent=2
+            entries_manifest(str(vocals["PersistentID"]), vocals), indent=2
         ).encode("utf-8")
 
     hsan = build_hsan(headers)

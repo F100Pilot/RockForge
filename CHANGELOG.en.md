@@ -6,6 +6,10 @@ The changes in each version. Every entry is also in Portuguese, in `CHANGELOG.md
 
 ## [Unreleased]
 
+### Fixes
+
+- **RockSniffer should now read songs with lyrics.** The lyrics' data inside the `.psarc` was missing fields and had empty ones, which made RockSniffer refuse the whole song. It now has the same fields as the game's own songs, and a song with no year carries 0 instead of nothing. Songs you already made need to be built again.
+
 ## [0.13.0 beta 2] — 2026-12-29
 
 ### Fixes

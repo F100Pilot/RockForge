@@ -7070,6 +7070,11 @@ emitted so the native PSARC matches the retail layout file-for-file:
   `ArrangementType` an **int** enum not a string) **and** the aggregated
   `songs_dlc_<key>.hsan` (**header** subset, `InsertRoot = Static.Songs.Headers`)
   — two distinct layers;
+- **no `null` in any manifest or in the `.hsan`** (BUG-0477): RockSniffer reads their numbers into
+  plain ints and one null makes it refuse the whole song. No year = `SongYear` 0 (DLC Builder's);
+  the vocals have no `ArrangementType` (nor do the game's) and carry `SongXml`, which RockSniffer
+  finds their `.sng` by. `vocals_attributes`/`entries_manifest` serve both PSARC paths. Guarded by
+  `test_programs_that_read_the_manifests_find_no_null_and_the_vocals_whole`; RockSniffer not run here;
 - the SNG under **`songs/bin/generic/<asset>.sng`** (not `songs/arr/`, which now
   holds only the showlights), written as a **full retail `.sng` file**
   (`crypto.pack_sng`: 8-byte header `0x4A`/platform 3 + zero IV + AES-256-CTR of

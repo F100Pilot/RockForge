@@ -221,9 +221,7 @@ def _manifest(chart: InstrumentalXml, model: SngModel, song_key: str, asset: str
         "Techniques": manifest._techniques(model),
         **tones,
     }
-    full: dict[str, object] = {
-        "Entries": {pid: {"Attributes": attributes}}, "InsertRoot": manifest._ENTRIES_ROOT}
-    return full, (pid, {"Attributes": common})
+    return manifest.entries_manifest(pid, attributes), (pid, {"Attributes": common})
 
 
 def build_xml_psarc(
@@ -295,30 +293,13 @@ def build_xml_psarc(
     if vocals:
         files[f"songs/bin/generic/{key_lower}_vocals.sng"] = crypto.pack_sng(
             write_sng(vocals_to_sng(vocals)))
-        pid = manifest.persistent_id(song_key, "Vocals")
-        vocal_attrs: dict[str, object] = {
-            "AlbumName": album, "ArrangementName": "Vocals", "ArrangementType": None,
-            "ArtistName": artist, "BlockAsset": f"urn:emergent-world:{key_lower}",
-            "DLC": True, "DLCKey": song_key, "LeaderboardChallengeRating": 0,
-            "ManifestUrn": f"urn:database:json-db:{key_lower}_vocals",
-            "MasterID_PS3": -1, "MasterID_XBox360": -1,
-            "MasterID_RDV": manifest._master_id(pid), "PersistentID": pid,
-            "PreviewBankPath": f"song_{key_lower}_preview.bnk", "SKU": "RS2",
-            "Shipping": True, "ShowlightsXML": f"urn:application:xml:{key_lower}_showlights",
-            "SongAsset": f"urn:application:musicgame-song:{key_lower}_vocals",
-            "SongBank": f"song_{key_lower}.bnk", "SongEvent": f"Play_{song_key}",
-            "SongKey": song_key, "SongLength": round(first.song_length / 1000.0, 3),
-            "SongName": title, "SongYear": year,
-        }
+        vocal_attrs = manifest.vocals_attributes(
+            song_key, title=title, artist=artist, album=album, year=year,
+            song_length=round(first.song_length / 1000.0, 3), has_album_art=True)
+        pid, vocal_header = manifest.vocals_header(vocal_attrs)
         files[f"manifests/songs_dlc_{key_lower}/{key_lower}_vocals.json"] = json.dumps(
-            {"Entries": {pid: {"Attributes": vocal_attrs}}, "InsertRoot": manifest._ENTRIES_ROOT},
-            indent=2).encode("utf-8")
-        headers.append((pid, {"Attributes": {
-            k: vocal_attrs[k] for k in (
-                "AlbumName", "ArrangementName", "ArtistName", "DLC", "DLCKey",
-                "LeaderboardChallengeRating", "ManifestUrn", "MasterID_RDV", "PersistentID",
-                "Shipping", "SKU", "SongKey", "SongLength", "SongName", "SongYear")
-        }}))
+            manifest.entries_manifest(pid, vocal_attrs), indent=2).encode("utf-8")
+        headers.append((pid, vocal_header))
         entities.append((pid, f"{song_key}_Vocals"))
 
     files[f"manifests/songs_dlc_{key_lower}/songs_dlc_{key_lower}.hsan"] = json.dumps(
