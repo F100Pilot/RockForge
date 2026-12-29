@@ -23569,6 +23569,48 @@
           "note": "commit 10b887abfc"
         }
       ]
+    },
+    {
+      "id": "BUG-0478",
+      "title": "Reading a large dlc folder with subfolders seems to hang",
+      "detected": "2026-12-29",
+      "reported_by": "CustomsForge forum user",
+      "found_in_version": "pending",
+      "found_in_build": "pending",
+      "module": "tones",
+      "description": "The scan of the dlc folder (Settings, and the tones of your songs) struggles or hangs with a large collection in subfolders.",
+      "steps": [
+        "Have a dlc folder with thousands of songs in subfolders",
+        "Read the dlc folder"
+      ],
+      "expected": "The scan moves on at a steady pace and the app answers.",
+      "observed": "The scan slows down until it seems stopped.",
+      "severity": "Medium",
+      "priority": "P2",
+      "status": "Fixed",
+      "root_cause": "The whole collection (tens of MB for thousands of songs) was written every 25 archives, and parsed and sorted again each time the page asked how the scan was going, so the time grew with the square of the library and every other request waited.",
+      "fixes": [
+        "FIX-0470"
+      ],
+      "verified_by": "pending",
+      "verification": "pending",
+      "evidence": [
+        "2026-12-29, invented libraries in subfolders on this Linux machine. 4000 songs: before, 3499 read after 65.5 s and other requests took 0.18 s (median) to 0.85 s; now done in 8.1 s, other requests 0.007 s (median). 12000 songs through the pages with Playwright (tones list, PT 1440 px; AppID in Settings, EN 760 px): 22 s, the progress moving all along, no page errors. Not run on Windows nor on the reporter's folder, so it is not confirmed to be all of what they see."
+      ],
+      "resolved": "2026-12-29",
+      "closed": "pending",
+      "history": [
+        {
+          "date": "2026-12-29",
+          "status": "Open",
+          "note": "reported on the CustomsForge forum"
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Fixed",
+          "note": "commit 31322fbf2b"
+        }
+      ]
     }
   ]
 }

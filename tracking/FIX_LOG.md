@@ -475,6 +475,7 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | [FIX-0467](#fix-0467) | BUG-0475 | 0.13.0-beta.2 | passed | manual |
 | [FIX-0468](#fix-0468) | BUG-0476 | 0.13.0-beta.2 | passed | manual |
 | [FIX-0469](#fix-0469) | BUG-0477 | 0.13.0-beta.3 | passed | manual |
+| [FIX-0470](#fix-0470) | BUG-0478 | unreleased | passed | manual |
 
 ## FIX-0001
 
@@ -10324,3 +10325,24 @@ Every change made to fix a bug. One fix may close several bugs and one bug may n
 | Test result | passed |
 | Validation | manual |
 | Regression risk | The game reads these manifests; the new fields are those of its own files and of DLC Builder's, but the result was not played. |
+
+## FIX-0470
+
+**Bugs:** [BUG-0478](bugs/tones.md#bug-0478)
+
+**Root cause:** The whole collection (tens of MB for thousands of songs) was written every 25 archives, and parsed and sorted again each time the page asked how the scan was going, so the time grew with the square of the library and every other request waited.
+
+**Solution:** The collection and the lists made from it are kept in memory, once per version of the file; a scan stores what it has every 10 s at most; the pages ask only for the progress. A folder that leads back to one above it is walked once, a file another program holds open for a moment is waited for, and the log says how many songs were read, in how long, and any that took over 5 s.
+
+| | |
+|---|---|
+| Date | 2026-12-29 |
+| By | Claude (AI coding assistant) |
+| Version | unreleased |
+| Commits | 31322fbf2b90357a887f47f150b3645f90d858e3 |
+| Components | src/rockforge/infrastructure/tone_collection.py; src/rockforge/_atomic.py; src/rockforge/interfaces/api/routers/tones.py; web/app.js |
+| Tests | tests/test_tone_collection.py; tests/test_api.py |
+| Manual checks | 2026-12-29, invented libraries in subfolders on this Linux machine. 4000 songs: before, 3499 read after 65.5 s and other requests took 0.18 s (median) to 0.85 s; now done in 8.1 s, other requests 0.007 s (median). 12000 songs through the pages with Playwright (tones list, PT 1440 px; AppID in Settings, EN 760 px): 22 s, the progress moving all along, no page errors. Not run on Windows nor on the reporter's folder, so it is not confirmed to be all of what they see. |
+| Test result | passed |
+| Validation | manual |
+| Regression risk | The lists are shared in memory: code that changed one would change it for everyone. A scan cut short may lose up to about 10 s of reading. |

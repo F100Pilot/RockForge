@@ -1548,3 +1548,45 @@ The Tones page shows and plays the default tone of each track, but the tone edit
 
 - 2026-12-26 — Open: reported by the user
 - 2026-12-26 — Fixed: commit 8632016482
+
+## BUG-0478
+
+**Reading a large dlc folder with subfolders seems to hang**
+
+| | |
+|---|---|
+| Detected | 2026-12-29 |
+| Reported by | CustomsForge forum user |
+| Found in | _pending_ |
+| Build / commit | _pending_ |
+| Severity | Medium |
+| Priority | P2 |
+| Status | Fixed |
+
+The scan of the dlc folder (Settings, and the tones of your songs) struggles or hangs with a large collection in subfolders.
+
+**Steps to reproduce:** 
+
+1. Have a dlc folder with thousands of songs in subfolders
+2. Read the dlc folder
+
+**Expected:** The scan moves on at a steady pace and the app answers.
+
+**Observed:** The scan slows down until it seems stopped.
+
+**Root cause:** The whole collection (tens of MB for thousands of songs) was written every 25 archives, and parsed and sorted again each time the page asked how the scan was going, so the time grew with the square of the library and every other request waited.
+
+**Fixes:** [FIX-0470](../FIX_LOG.md#fix-0470) (unreleased)
+
+**Verified:** _pending_ (by _pending_)
+
+**Resolved:** 2026-12-29 · **Closed:** _pending_
+
+**Evidence:**
+
+- 2026-12-29, invented libraries in subfolders on this Linux machine. 4000 songs: before, 3499 read after 65.5 s and other requests took 0.18 s (median) to 0.85 s; now done in 8.1 s, other requests 0.007 s (median). 12000 songs through the pages with Playwright (tones list, PT 1440 px; AppID in Settings, EN 760 px): 22 s, the progress moving all along, no page errors. Not run on Windows nor on the reporter's folder, so it is not confirmed to be all of what they see.
+
+**History:**
+
+- 2026-12-29 — Open: reported on the CustomsForge forum
+- 2026-12-29 — Fixed: commit 31322fbf2b
