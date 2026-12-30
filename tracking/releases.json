@@ -1151,7 +1151,7 @@
     },
     {
       "version": "0.13.0-beta.3",
-      "status": "Beta",
+      "status": "Superseded",
       "created": "2026-12-29",
       "published": "2026-12-29",
       "commit": "3726f31cb87b52833088cae45b956dff66fd16fe",
@@ -1172,10 +1172,12 @@
       "version": "0.13.0-beta.4",
       "status": "Beta",
       "created": "2026-12-29",
-      "published": "pending",
-      "commit": "pending",
+      "published": "2026-12-30",
+      "commit": "565e7e64bf5117e6cf620f6bb587cea7c253979b",
       "build": "GitHub Actions release workflow",
-      "artifacts": [],
+      "artifacts": [
+        "https://github.com/F100Pilot/RockForge/releases/tag/v0.13.0-beta.4"
+      ],
       "goal": "Fix: reading a large dlc folder no longer slows down until it seems stopped",
       "features": [],
       "improvements": [],
